@@ -50,6 +50,7 @@ import { cn } from "@/lib/utils";
 import { api } from "@/trpc/react";
 import {
   groupNotices,
+  noticeKind,
   noticePreview,
   type Notice,
 } from "./notification-groups";
@@ -67,19 +68,41 @@ const noticeIcons = new Map([
 ]);
 
 function noticeDestination(notice: Notice) {
+  const metadata = notice.metadata;
+  const kind = noticeKind(notice);
+  const configuredPath =
+    metadata?.reviewPath ??
+    (notice.type === "post_reported" ? metadata?.path : null);
+  const slug =
+    kind === "event" || kind === "challenge"
+      ? metadata?.eventSlug
+      : kind === "project"
+        ? metadata?.projectSlug
+        : undefined;
   const path =
-    notice.metadata?.reviewPath ??
-    (notice.type === "post_reported" ? notice.metadata?.path : null);
-  if (typeof path === "string" && /^\/(?![\\/])/.test(path)) {
-    const label = notice.metadata?.linkLabel;
-    return {
-      href: path,
-      stored: true,
-      label: typeof label === "string" ? label.trim() : "",
-    };
-  }
-  return { href: notificationNoticeHref(notice.id), stored: false, label: "" };
+    typeof configuredPath === "string" && /^\/(?![\\/])/.test(configuredPath)
+      ? configuredPath
+      : typeof slug === "string" && /^[A-Za-z0-9_-]+$/.test(slug)
+        ? `/${kind === "project" ? "launchpad" : "events"}/${slug}`
+        : null;
+  const label = metadata?.linkLabel;
+  const destinationKind =
+    path && /^(?:\/communities\/[^/]+)?\/events\//.test(path)
+      ? kind === "challenge"
+        ? "openChallenge"
+        : "openEvent"
+      : path?.startsWith("/launchpad/")
+        ? "openProject"
+        : undefined;
+  return {
+    href: path ?? notificationNoticeHref(notice.id),
+    stored: path !== null,
+    label: typeof label === "string" ? label.trim() : "",
+    destinationKind,
+  } as const;
 }
+
+const AUTOMATIC_SCAN_PAGES = 5;
 
 function InboxRow({
   notice,
@@ -101,6 +124,8 @@ function InboxRow({
   focused?: boolean;
   summary?: {
     label: string;
+    subject?: string;
+    updates: number;
     unread: boolean;
     expanded: boolean;
     toggle: () => void;
@@ -114,11 +139,13 @@ function InboxRow({
   const destination = noticeDestination(notice);
   const label =
     destination.label ||
-    (destination.stored
-      ? notice.type === "post_reported"
-        ? copy("reviewPost")
-        : t("reviewSuggestion")
-      : copy("fallback"));
+    (destination.destinationKind
+      ? copy(destination.destinationKind)
+      : destination.stored
+        ? notice.type === "post_reported"
+          ? copy("reviewPost")
+          : t("reviewSuggestion")
+        : copy("fallback"));
   const Icon = noticeIcons.get(notice.type) ?? Bell;
   const stateLabel = unread ? t("markRead") : t("markUnread");
   const preview = compact ? noticePreview(notice.content) : "";
@@ -164,7 +191,7 @@ function InboxRow({
                 aria-expanded={summary.expanded}
                 onClick={summary.toggle}
                 className={cn(
-                  "hover:bg-background/70 -ms-1 flex h-auto min-h-11 max-w-full items-center justify-start gap-1 px-1 py-0.5 text-start whitespace-normal sm:min-h-0",
+                  "hover:bg-background/70 -ms-1 flex h-auto min-h-11 max-w-full items-center justify-start gap-1 px-1 py-0.5 text-start whitespace-normal has-[>svg]:px-1 sm:min-h-0",
                   unread ? "font-bold" : "font-medium",
                 )}
               >
@@ -172,7 +199,11 @@ function InboxRow({
                   dir="auto"
                   className="leading-snug wrap-break-word sm:line-clamp-2"
                 >
-                  {summary.label}
+                  {notice.title}{" "}
+                  <span className="text-muted-foreground font-normal">
+                    {"· "}
+                    {copy("moreUpdates", { count: summary.updates - 1 })}
+                  </span>
                 </span>
                 <ChevronDown
                   className={summary.expanded ? "rotate-180" : undefined}
@@ -200,6 +231,13 @@ function InboxRow({
                 )}
               </Link>
             )}
+            {summary?.subject && (
+              <p className="text-muted-foreground mt-0.5 text-xs wrap-break-word">
+                <bdi>{summary.subject}</bdi>
+                {" · "}
+                {copy("updates", { count: summary.updates })}
+              </p>
+            )}
             <p
               dir="auto"
               className="text-muted-foreground line-clamp-2 text-xs wrap-break-word sm:mt-1"
@@ -207,7 +245,7 @@ function InboxRow({
               {preview}
             </p>
             <div className="text-muted-foreground flex flex-wrap items-center gap-x-2 text-xs">
-              {destination.stored && (
+              {(destination.stored || summary) && (
                 <Link
                   href={destination.href}
                   onClick={onOpen}
@@ -306,24 +344,6 @@ function InboxRow({
       <div
         className={cn("flex items-center", !compact && "flex-col sm:flex-row")}
       >
-        {compact && summary && !destination.stored && (
-          <Button
-            asChild
-            variant="ghost"
-            size="icon"
-            className="text-muted-foreground size-11 sm:size-8"
-          >
-            <Link
-              href={destination.href}
-              aria-label={label}
-              aria-describedby={titleId}
-              title={label}
-              onClick={onOpen}
-            >
-              <ArrowRight aria-hidden />
-            </Link>
-          </Button>
-        )}
         <Button
           variant="ghost"
           size="icon"
@@ -410,6 +430,7 @@ export function NotificationInbox({
   const [view, setView] = useState<NotificationView>("all");
   const [expanded, setExpanded] = useState<string | null>(null);
   const [updatingGroup, setUpdatingGroup] = useState(false);
+  const [scanLimit, setScanLimit] = useState(AUTOMATIC_SCAN_PAGES);
   const confirm = useConfirm();
   const utils = api.useUtils();
   const unread = api.notifications.unreadCount.useQuery();
@@ -430,10 +451,15 @@ export function NotificationInbox({
   });
   const { fetchNextPage, hasNextPage, isFetching, isFetchNextPageError } =
     query;
-  const scanning = items.length === 0 && hasNextPage && !isFetchNextPageError;
+  const loadedPages = query.data?.pages.length ?? 0;
+  const unmatched =
+    items.length === 0 && hasNextPage && (!!noticeId || view !== "all");
+  const scanning =
+    unmatched && loadedPages < scanLimit && !isFetchNextPageError;
+  const canKeepLooking = unmatched && !scanning && !isFetchNextPageError;
   useEffect(() => {
     if (scanning && !isFetching) void fetchNextPage({ cancelRefetch: false });
-  }, [fetchNextPage, isFetching, scanning]);
+  }, [fetchNextPage, isFetching, loadedPages, scanning]);
   const knownCount = unread.isError ? undefined : unread.data?.count;
   const mutationOptions = {
     onSuccess: async () => {
@@ -493,6 +519,7 @@ export function NotificationInbox({
   function setFilter(next: NotificationView) {
     if (viewport.current) viewport.current.scrollTop = 0;
     setExpanded(null);
+    setScanLimit(AUTOMATIC_SCAN_PAGES);
     setView(next);
   }
 
@@ -602,16 +629,33 @@ export function NotificationInbox({
           title={
             noticeId
               ? copy("noticeUnavailable")
-              : view === "all"
-                ? t("emptyTitle")
-                : copy(view === "unread" ? "emptyUnread" : "emptyMentions")
+              : canKeepLooking
+                ? copy("noMatchesYet")
+                : view === "all"
+                  ? t("emptyTitle")
+                  : copy(view === "unread" ? "emptyUnread" : "emptyMentions")
           }
           description={
-            !noticeId && view === "all" ? t("emptyDescription") : undefined
+            canKeepLooking
+              ? copy("moreNotices")
+              : !noticeId && view === "all"
+                ? t("emptyDescription")
+                : undefined
           }
           className={cn("py-8", compact && "h-full px-4")}
           action={
-            noticeId ? undefined : view !== "all" ? (
+            canKeepLooking ? (
+              <Button
+                variant="outline"
+                className="min-h-11 shadow-none"
+                onClick={() => {
+                  viewport.current?.focus();
+                  setScanLimit(loadedPages + AUTOMATIC_SCAN_PAGES);
+                }}
+              >
+                {copy("keepLooking")}
+              </Button>
+            ) : noticeId ? undefined : view !== "all" ? (
               <Button
                 variant="ghost"
                 className="min-h-11"
@@ -636,7 +680,7 @@ export function NotificationInbox({
       }
     >
       <ul ref={listRef}>
-        {groups.map(({ key, newest, notices, kind }) => {
+        {groups.map(({ key, newest, notices, kind, subject }) => {
           if (notices.length === 1) return showRow(newest);
           const unreadGroup = notices.some((notice) => !notice.readAt);
           const isExpanded = expanded === key;
@@ -657,6 +701,8 @@ export function NotificationInbox({
                 }}
                 summary={{
                   label: groupLabel,
+                  subject,
+                  updates: notices.length,
                   unread: unreadGroup,
                   expanded: isExpanded,
                   toggle: () => setExpanded(isExpanded ? null : key),
@@ -668,7 +714,14 @@ export function NotificationInbox({
         })}
       </ul>
       {(!noticeId || isFetchNextPageError) && (
-        <LoadMore query={query} skeleton className="pb-3" />
+        <LoadMore
+          query={{
+            ...query,
+            fetchNextPage: () => fetchNextPage({ cancelRefetch: false }),
+          }}
+          skeleton
+          className="pb-3"
+        />
       )}
     </SectionBody>
   );
@@ -708,21 +761,23 @@ export function NotificationInbox({
         </div>
         <div className="flex flex-wrap items-center">
           {!compact && preferences}
-          <Button
-            variant="ghost"
-            size="sm"
-            className="aria-disabled:text-muted-foreground min-h-11"
-            aria-disabled={pending || knownCount === 0}
-            onClick={() => {
-              if (!pending && knownCount !== 0)
-                void markRead
-                  .mutateAsync({})
-                  .then(mutationOptions.onSuccess, () => undefined);
-            }}
-          >
-            <CheckCheck aria-hidden />
-            {t("markAllRead")}
-          </Button>
+          {!noticeId && (
+            <Button
+              variant="ghost"
+              size="sm"
+              className="aria-disabled:text-muted-foreground min-h-11"
+              aria-disabled={pending || knownCount === 0}
+              onClick={() => {
+                if (!pending && knownCount !== 0)
+                  void markRead
+                    .mutateAsync({})
+                    .then(mutationOptions.onSuccess, () => undefined);
+              }}
+            >
+              <CheckCheck aria-hidden />
+              {t("markAllRead")}
+            </Button>
+          )}
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
               <Button
@@ -740,23 +795,27 @@ export function NotificationInbox({
               align="end"
               className="motion-reduce:animate-none"
             >
-              {(["read", "all"] as const).map((which) => (
-                <DropdownMenuItem
-                  key={which}
-                  disabled={pending}
-                  className="min-h-11 sm:min-h-8"
-                  onSelect={() =>
-                    void clear(which, () => document.getElementById(controlsId))
-                  }
-                >
-                  {which === "read" ? (
-                    <BellOff aria-hidden />
-                  ) : (
-                    <Trash2 aria-hidden />
-                  )}
-                  {t(which === "read" ? "clearRead" : "clearAll")}
-                </DropdownMenuItem>
-              ))}
+              {(["read", "all"] as const)
+                .filter((which) => !noticeId || which === "read")
+                .map((which) => (
+                  <DropdownMenuItem
+                    key={which}
+                    disabled={pending}
+                    className="min-h-11 sm:min-h-8"
+                    onSelect={() =>
+                      void clear(which, () =>
+                        document.getElementById(controlsId),
+                      )
+                    }
+                  >
+                    {which === "read" ? (
+                      <BellOff aria-hidden />
+                    ) : (
+                      <Trash2 aria-hidden />
+                    )}
+                    {t(which === "read" ? "clearRead" : "clearAll")}
+                  </DropdownMenuItem>
+                ))}
             </DropdownMenuContent>
           </DropdownMenu>
         </div>
@@ -795,7 +854,9 @@ export function NotificationInbox({
         <div
           id={resultsId}
           ref={viewport}
+          tabIndex={-1}
           className={cn(
+            "focus-visible:outline-ring focus-visible:outline-2 focus-visible:-outline-offset-2",
             compact &&
               "relative max-h-[min(54dvh,26rem)] min-h-32 overflow-y-auto overscroll-contain",
             compact && query.isError && "px-3",

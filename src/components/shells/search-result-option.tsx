@@ -4,7 +4,6 @@ import { useFormatter, useTranslations } from "next-intl";
 import {
   ArrowRight,
   BookOpen,
-  CalendarDays,
   MessageSquareText,
   UsersRound,
 } from "lucide-react";
@@ -18,7 +17,6 @@ import { searchMatchPattern } from "@/lib/communities/search-match";
 
 const icons = {
   threads: MessageSquareText,
-  events: CalendarDays,
   members: UsersRound,
   courses: BookOpen,
 };
@@ -33,7 +31,7 @@ export function SearchMatch({ text, query }: { text: string; query: string }) {
       text.slice(end, match.index),
       <mark
         key={match.index}
-        className="bg-highlight text-highlight-foreground rounded-xs"
+        className="bg-muted text-foreground group-data-[selected=true]:bg-background rounded-xs font-semibold"
       >
         {match[0]}
       </mark>,
@@ -47,36 +45,28 @@ export function SearchMatch({ text, query }: { text: string; query: string }) {
 function ResultMetadata({
   item,
   query,
+  communityName,
 }: {
   item: SearchResult;
   query: string;
+  communityName?: string;
 }) {
-  const t = useTranslations("redesign.notificationsSearch.search");
   const roles = useTranslations("communities.roles");
   const format = useFormatter();
   const { meta } = item;
   const pieces: string[] = [];
-  const day = (date: string, timed = false, calendarDay = false) => {
-    const value = new Date(
-      calendarDay ? `${date.slice(0, 10)}T12:00:00` : date,
-    );
-    return Number.isNaN(value.getTime())
-      ? date
-      : format.dateTime(value, {
-          dateStyle: "medium",
-          timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone,
-          ...(timed ? { timeStyle: "short" } : {}),
-        });
-  };
+  if (communityName) pieces.push(communityName);
   switch (meta?.kind) {
     case "thread":
       if (meta.author) pieces.push(meta.author);
-      pieces.push(day(meta.date));
-      break;
-    case "event":
-      pieces.push(day(meta.date, meta.timed, !meta.timed));
-      if (meta.online) pieces.push(t("online"));
-      else if (meta.place) pieces.push(meta.place);
+      if (Number.isFinite(Date.parse(meta.date))) {
+        pieces.push(
+          format.dateTime(new Date(meta.date), {
+            dateStyle: "medium",
+            timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone,
+          }),
+        );
+      }
       break;
     case "member":
       pieces.push(roles(meta.role));
@@ -100,11 +90,13 @@ export function SearchResultOption({
   kind,
   item,
   query,
+  communityName,
   onSelect,
 }: {
   kind: SearchGroup;
   item: SearchResult;
   query: string;
+  communityName?: string;
   onSelect: (href: string) => void;
 }) {
   const Icon = icons[kind];
@@ -122,7 +114,11 @@ export function SearchResultOption({
         >
           <SearchMatch text={item.title} query={query} />
         </span>
-        <ResultMetadata item={item} query={query} />
+        <ResultMetadata
+          item={item}
+          query={query}
+          communityName={communityName}
+        />
         {item.detail && (
           <span
             dir="auto"

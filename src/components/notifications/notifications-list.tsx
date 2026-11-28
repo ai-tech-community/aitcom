@@ -180,7 +180,7 @@ export function NotificationsList({
   noticeId?: string;
 }) {
   return redesigned ? (
-    <NotificationInbox noticeId={noticeId} />
+    <NotificationInbox key={noticeId} noticeId={noticeId} />
   ) : (
     <LegacyNotificationsList />
   );

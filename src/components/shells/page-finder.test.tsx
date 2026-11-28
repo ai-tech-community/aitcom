@@ -17,7 +17,6 @@ const state = vi.hoisted(() => ({
   threads: vi.fn(),
   roster: vi.fn(),
   people: vi.fn(),
-  events: vi.fn(),
   courses: vi.fn(),
   push: vi.fn(),
 }));
@@ -30,7 +29,6 @@ vi.mock("@/trpc/react", () => ({
         members: { listMembers: { query: state.people } },
       },
     }),
-    events: { getCommunityEvents: { useQuery: state.events } },
     classrooms: { list: { useQuery: state.courses } },
   },
 }));
@@ -54,6 +52,7 @@ function open() {
         <PageFinder
           communitySlug="workbench-notes"
           communityName="Workbench Notes"
+          communityNames={new Map([["workbench-id", "Workbench Notes"]])}
           signedIn
           groups={[
             {
@@ -61,6 +60,7 @@ function open() {
               items: [
                 { href: `${community}/forum`, label: "Forum" },
                 { href: locked, label: "Hidden room", locked: true },
+                { href: community + "/events", label: "Events" },
               ],
             },
             {
@@ -86,7 +86,7 @@ function thread(
   authorName = "Ada",
   createdAt = "2026-11-26",
 ) {
-  return { title, slug, authorName, createdAt };
+  return { id: slug, title, slug, authorName, createdAt };
 }
 
 beforeEach(() => {
@@ -94,7 +94,6 @@ beforeEach(() => {
   state.threads.mockResolvedValue({ threads: [], hasNextPage: false });
   state.roster.mockResolvedValue({ items: [] });
   state.people.mockResolvedValue({ items: [] });
-  state.events.mockReturnValue({ data: [] });
   state.courses.mockReturnValue({ data: [] });
   window.history.replaceState({}, "");
   scrollIntoView.mockClear();
@@ -105,7 +104,7 @@ it("scores navigation like cmdk and retains a locked room’s original access ro
   const input = open();
   expect(screen.getByRole("group", { name: /Community pages/ })).toBeVisible();
   expect(screen.getByRole("group", { name: /Account/ })).toBeVisible();
-  fireEvent.click(screen.getByRole("radio", { name: "All my communities" }));
+  fireEvent.click(screen.getByRole("radio", { name: "All communities" }));
   expect(screen.getByRole("group", { name: /Hub pages/ })).toBeVisible();
   search(input, "hdn rm");
   const result = screen.getByRole("option", {
@@ -123,22 +122,6 @@ it("queries only the existing sources, ranks and highlights matches, and restore
       thread("Repair records", "records"),
     ],
   });
-  state.events.mockReturnValue({
-    data: [
-      {
-        title: "Repair cafe",
-        slug: "repair-cafe",
-        source: "native",
-        date: "2026-11-26",
-      },
-      {
-        title: "Repair elsewhere",
-        slug: "external",
-        source: "luma",
-        date: "2026-11-26",
-      },
-    ],
-  });
   state.roster.mockResolvedValue({
     items: [
       {
@@ -152,8 +135,13 @@ it("queries only the existing sources, ranks and highlights matches, and restore
   });
   state.courses.mockReturnValue({
     data: [
-      { slug: "clinic", title: "Repair clinic", createdAt: "2026-11-27" },
-      { slug: "unmatched", title: "Woodwork", createdAt: "2026-11-27" },
+      {
+        id: 1,
+        slug: "clinic",
+        title: "Repair clinic",
+        createdAt: "2026-11-27",
+      },
+      { id: 2, slug: "unmatched", title: "Woodwork", createdAt: "2026-11-27" },
     ],
   });
   const input = open();
@@ -171,10 +159,13 @@ it("queries only the existing sources, ranks and highlights matches, and restore
   ).toEqual([
     `threads:${community}/forum/records`,
     `threads:${community}/forum/note`,
-    "events:/events/repair-cafe",
     "members:/members/friend",
     `courses:${community}/classroom/clinic`,
     `pages:${locked}`,
+    "destination:/communities/workbench-notes/forum?q=repair",
+    "destination:/members?q=repair",
+    "destination:/communities?q=repair#all-communities-title",
+    "destination:/communities/workbench-notes/events",
   ]);
   expect(state.threads).toHaveBeenCalledWith(
     { search: "repair", limit: 24, page: 1, communitySlug: "workbench-notes" },
@@ -183,10 +174,6 @@ it("queries only the existing sources, ranks and highlights matches, and restore
   expect(state.roster).toHaveBeenCalledWith(
     { slug: "workbench-notes", q: "repair", limit: 24, cursor: null },
     { signal: expect.any(AbortSignal) },
-  );
-  expect(state.events).toHaveBeenLastCalledWith(
-    { communitySlug: "workbench-notes" },
-    expect.objectContaining({ enabled: true }),
   );
   expect(state.courses).toHaveBeenLastCalledWith(
     { communitySlug: "workbench-notes" },
@@ -209,7 +196,7 @@ it("cancels stale requests, keeps partial results and retries only the failing H
     items: [{ profile: { userId: "ada", displayName: "Zadie" } }],
   });
   const input = open();
-  fireEvent.click(screen.getByRole("radio", { name: "All my communities" }));
+  fireEvent.click(screen.getByRole("radio", { name: "All communities" }));
   search(input, "obsolete");
   await waitFor(() => expect(state.threads).toHaveBeenCalledTimes(1));
   const stale = state.threads.mock.calls[0]![1].signal as AbortSignal;
@@ -245,7 +232,7 @@ it("keeps expanded tabs, newest sorting, author filtering and continuation", asy
       hasNextPage: true,
     })
     .mockResolvedValueOnce({
-      threads: [thread("More repair", "fifth")],
+      threads: [thread("Repair", "exact"), thread("More repair", "fifth")],
       hasNextPage: false,
     });
   const input = open();
@@ -276,6 +263,9 @@ it("keeps expanded tabs, newest sorting, author filtering and continuation", asy
   expect(
     await screen.findByRole("option", { name: /More repair/ }),
   ).toBeVisible();
+  expect(
+    document.querySelectorAll('[data-value$="/forum/exact"]'),
+  ).toHaveLength(1);
   expect(state.threads).toHaveBeenLastCalledWith(
     expect.objectContaining({ page: 2 }),
     expect.anything(),
@@ -294,4 +284,48 @@ it("offers a next action when a search is empty", async () => {
   );
   fireEvent.click(await screen.findByRole("button", { name: "Clear" }));
   expect(input).toHaveValue("");
+});
+
+it.each([
+  ["Search the forum for", "/communities/workbench-notes/forum?q=A%26B"],
+  ["Filter members by", "/members?q=A%26B"],
+  ["Filter communities by", "/communities?q=A%26B#all-communities-title"],
+  ["See events", "/communities/workbench-notes/events"],
+])("opens the existing destination for %s", (label, href) => {
+  const input = open();
+  search(input, "A&B");
+  fireEvent.click(screen.getByRole("option", { name: new RegExp(label) }));
+  expect(state.push).toHaveBeenCalledWith(href);
+});
+
+it("shows the community name from shell data in All communities results", async () => {
+  state.threads.mockResolvedValue({
+    threads: [
+      { ...thread("Repair yours", "repair"), communityId: "workbench-id" },
+    ],
+  });
+  const input = open();
+  fireEvent.click(screen.getByRole("radio", { name: "All communities" }));
+  search(input, "repair");
+  expect(
+    await screen.findByRole("option", {
+      name: /Repair yours.*Workbench Notes/,
+    }),
+  ).toBeVisible();
+});
+
+it("suppresses the trigger ring only after a pointer close", async () => {
+  const input = open();
+  const close = screen.getByRole("button", { name: "Close" });
+  fireEvent.pointerDown(close);
+  fireEvent.click(close);
+  const trigger = screen.getByRole("button", { name: "Search", hidden: true });
+  await waitFor(() => expect(trigger).toHaveAttribute("data-pointer-return"));
+  expect(trigger).toHaveFocus();
+  fireEvent.keyDown(trigger, { key: "Enter" });
+  fireEvent.click(trigger);
+  expect(screen.getByRole("combobox")).not.toBe(input);
+  fireEvent.keyDown(screen.getByRole("combobox"), { key: "Escape" });
+  await waitFor(() => expect(trigger).toHaveFocus());
+  expect(trigger).not.toHaveAttribute("data-pointer-return");
 });

@@ -8,6 +8,16 @@ export type ResultKind = (typeof resultKinds)[number];
 export type ResultTab = "all" | ResultKind;
 export type ResultSort = "relevance" | "newest";
 
+/** Paging can repeat an item after new records reach the first page. */
+export function uniqueResults(items: SearchResult[]) {
+  const seen = new Set<SearchResult["id"]>();
+  return items.filter(({ id }) => {
+    if (seen.has(id)) return false;
+    seen.add(id);
+    return true;
+  });
+}
+
 export function resultAuthor(item: SearchResult) {
   return item.meta?.kind === "thread" ? item.meta.author?.trim() : undefined;
 }

@@ -127,6 +127,8 @@ export function ShellHeader({
   account,
   user,
   communitySlug,
+  communityNames,
+  wrapLocation,
 }: {
   className?: string;
   location: string;
@@ -142,6 +144,8 @@ export function ShellHeader({
   account: readonly ShellDestination[];
   user: HubAuthUser | null;
   communitySlug?: string;
+  communityNames?: ReadonlyMap<string, string>;
+  wrapLocation?: boolean;
 }) {
   const t = useTranslations("redesign.shell");
   const nav = useTranslations("nav");
@@ -209,18 +213,27 @@ export function ShellHeader({
         {t("skipContent")}
       </a>
       <div className="flex min-h-12 items-center justify-between gap-1 px-2 sm:gap-3 sm:px-4">
-        <div className="flex min-w-0 items-center gap-1.5 sm:gap-3">
+        <div
+          className={cn(
+            "flex min-w-0 items-center gap-1.5 sm:gap-3",
+            wrapLocation && "lg:shrink-0",
+          )}
+        >
           {leading}
           <div
             className={cn(
               "flex min-w-0 items-center gap-x-2",
               !locationControl &&
                 "max-lg:flex-col max-lg:items-start max-lg:gap-y-0.5",
+              wrapLocation && "flex-col items-start gap-y-0.5",
             )}
           >
             {locationControl ?? (
               <span
-                className="max-w-full truncate text-xs leading-tight font-semibold lg:text-sm"
+                className={cn(
+                  "max-w-full text-xs leading-tight font-semibold lg:text-sm",
+                  wrapLocation ? "wrap-break-word" : "truncate",
+                )}
                 title={location}
               >
                 {location}
@@ -243,13 +256,17 @@ export function ShellHeader({
                   </span>
                 ) : (
                   <ChevronRight
-                    className="text-muted-foreground hidden size-3.5 shrink-0 lg:block"
+                    className={cn(
+                      "text-muted-foreground hidden size-3.5 shrink-0",
+                      !wrapLocation && "lg:block",
+                    )}
                     aria-hidden
                   />
                 )}
                 <span
                   className={cn(
-                    "block max-w-full truncate text-xs leading-tight lg:text-sm",
+                    "block max-w-full text-xs leading-tight lg:text-sm",
+                    wrapLocation ? "wrap-break-word" : "truncate",
                     community
                       ? "text-foreground font-semibold lg:text-base"
                       : "text-muted-foreground font-medium",
@@ -269,6 +286,7 @@ export function ShellHeader({
             groups={searchable}
             communitySlug={communitySlug}
             communityName={location}
+            communityNames={communityNames}
             signedIn={!!user}
           />
           {user ? (

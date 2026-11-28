@@ -10,11 +10,11 @@ import {
   type SearchGroup,
   type SearchResult,
 } from "@/lib/communities/header-search";
-import { eventStartInstant } from "@/lib/event-time";
 import { lexicalPlainText } from "@/lib/lexical-text";
 import { matchingExcerpt } from "@/lib/communities/search-match";
 import { profileTabHref } from "@/lib/member-profile-routes";
 import { api, type RouterInputs } from "@/trpc/react";
+import { uniqueResults } from "./search-results";
 
 type RosterCursor = RouterInputs["communities"]["getMembers"]["cursor"];
 
@@ -66,6 +66,8 @@ export function usePageFinderResults(
       return {
         items: result.threads.map(
           (thread): SearchResult => ({
+            id: thread.id,
+            communityId: thread.communityId,
             href: `${slug ? `/communities/${slug}` : ""}/forum/${thread.slug}`,
             title: thread.title,
             detail: matchingExcerpt(lexicalPlainText(thread.content), query),
@@ -96,6 +98,7 @@ export function usePageFinderResults(
           person.canOpenProfile && person.displayName
             ? [
                 {
+                  id: person.userId,
                   href: profileTabHref(person.userId, "overview"),
                   title: person.displayName,
                   detail: person.bio ?? undefined,
@@ -130,6 +133,7 @@ export function usePageFinderResults(
       return {
         items: result.items.map(
           ({ profile }): SearchResult => ({
+            id: profile.userId,
             href: profileTabHref(profile.userId, "overview"),
             title: profile.displayName,
             detail: profile.company ?? undefined,
@@ -140,14 +144,6 @@ export function usePageFinderResults(
     },
     getNextPageParam: (last) => last.next,
   });
-  const events = api.events.getCommunityEvents.useQuery(
-    { communitySlug: slug ?? "" },
-    {
-      ...options,
-      enabled: options.enabled && !!slug,
-      trpc: { abortOnUnmount: true },
-    },
-  );
   const courses = api.classrooms.list.useQuery(
     { communitySlug: slug ?? "" },
     {
@@ -157,10 +153,10 @@ export function usePageFinderResults(
     },
   );
   const kinds: SearchGroup[] = slug
-    ? ["threads", "events", "members", "courses"]
+    ? ["threads", "members", "courses"]
     : ["threads", "members"];
   const pageGroups = { threads, members: slug ? roster : directory };
-  const sources = { ...pageGroups, events, courses };
+  const sources = { ...pageGroups, courses };
 
   return kinds
     .filter((kind) => !sourceUnavailable(sources[kind].error))
@@ -170,7 +166,9 @@ export function usePageFinderResults(
         return {
           kind,
           items: searchable
-            ? (source.data?.pages.flatMap((page) => page.items) ?? [])
+            ? uniqueResults(
+                source.data?.pages.flatMap((page) => page.items) ?? [],
+              )
             : [],
           loading: searchable && source.isPending && !source.isError,
           failed: searchable && source.isError,
@@ -184,51 +182,27 @@ export function usePageFinderResults(
         };
       }
 
-      const source = kind === "events" ? events : courses;
-      const items: SearchResult[] =
-        kind === "events"
-          ? (events.data ?? []).flatMap((event): SearchResult[] => {
-              if (
-                event.source !== "native" ||
-                !event.slug ||
-                !matches(query, event.title, event.city, event.location)
-              )
-                return [];
-              return [
-                {
-                  href: `/events/${event.slug}`,
-                  title: event.title,
-                  meta: {
-                    kind: "event",
-                    date: event.startTime
-                      ? (eventStartInstant(event)?.toISOString() ?? event.date)
-                      : event.date,
-                    timed: !!event.startTime,
-                    online: event.format === "online",
-                    place: event.city ?? event.location ?? "",
-                  },
+      const source = courses;
+      const items = (courses.data ?? []).flatMap((course): SearchResult[] =>
+        matches(query, course.title, course.summary, course.authorName)
+          ? [
+              {
+                id: course.id,
+                href: `/communities/${slug}/classroom/${course.slug}`,
+                title: course.title,
+                detail: course.summary ?? undefined,
+                meta: {
+                  kind: "course",
+                  author: course.authorName,
+                  date: course.createdAt,
                 },
-              ];
-            })
-          : (courses.data ?? []).flatMap((course): SearchResult[] =>
-              matches(query, course.title, course.summary, course.authorName)
-                ? [
-                    {
-                      href: `/communities/${slug}/classroom/${course.slug}`,
-                      title: course.title,
-                      detail: course.summary ?? undefined,
-                      meta: {
-                        kind: "course",
-                        author: course.authorName,
-                        date: course.createdAt,
-                      },
-                    },
-                  ]
-                : [],
-            );
+              },
+            ]
+          : [],
+      );
       return {
         kind,
-        items: searchable ? items : [],
+        items: searchable ? uniqueResults(items) : [],
         loading: searchable && source.isPending,
         failed: searchable && source.isError,
         more: false,

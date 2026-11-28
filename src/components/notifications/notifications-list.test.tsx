@@ -411,10 +411,10 @@ it("filters the loaded notification pages with the same list input", () => {
   ).toBe(true);
 });
 
-function renderInbox(
+function inboxContent(
   props: React.ComponentProps<typeof NotificationInbox> = {},
 ) {
-  return render(
+  return (
     <NextIntlClientProvider
       locale="en"
       messages={en}
@@ -424,8 +424,37 @@ function renderInbox(
       <ConfirmProvider>
         <NotificationInbox {...props} />
       </ConfirmProvider>
-    </NextIntlClientProvider>,
+    </NextIntlClientProvider>
   );
+}
+
+function renderInbox(
+  props: React.ComponentProps<typeof NotificationInbox> = {},
+) {
+  return render(inboxContent(props));
+}
+
+function pagedNotices(pages: number, start: Row[], base: ListQuery): ListQuery {
+  return {
+    ...base,
+    hasNextPage: true,
+    data: {
+      pages: Array.from({ length: pages }, (_, i) => ({
+        notifications: i === 0 ? start : [],
+        nextCursor: String(i + 1),
+      })),
+    },
+  };
+}
+
+function renderInboxWithPages(
+  pages: number,
+  start: Row[],
+  base: ListQuery,
+  noticeId?: string,
+) {
+  state.list = pagedNotices(pages, start, base);
+  return renderInbox({ noticeId });
 }
 
 it("finds a focused notification across existing cursor pages", async () => {
@@ -471,6 +500,7 @@ it("keeps grouped notices expandable and deletes the whole group after one confi
       ...UNREAD,
       title: "You’re now an organizer",
       type: "hackathon_staff_grant",
+      content: 'You were added as an organizer for "Open bench".',
       metadata: { role: "organizer", challengeId: "42" },
     },
     {
@@ -482,11 +512,14 @@ it("keeps grouped notices expandable and deletes the whole group after one confi
   ]);
   renderInbox({ onClose: vi.fn() });
   const disclosure = screen.getByRole("button", {
-    name: "2 updates about this challenge",
+    name: "You’re now an organizer · 1 more update",
   });
+  expect(screen.getByText("Open bench").parentElement).toHaveTextContent(
+    "2 updates",
+  );
   fireEvent.click(disclosure);
   expect(disclosure).toHaveAttribute("aria-expanded", "true");
-  expect(screen.getByText("You’re now an organizer")).toBeVisible();
+  expect(screen.getAllByText("You’re now an organizer")).toHaveLength(2);
   expect(screen.getByText("You’re now a judge")).toBeVisible();
   const group = disclosure.closest("li")!;
   fireEvent.keyDown(
@@ -552,5 +585,77 @@ it("keeps stored markdown destinations on the focused notice", () => {
     "href",
     "/events/bench",
   );
-  expect(screen.queryByRole("link", { name: "View notice" })).toBeNull();
+  expect(screen.queryByRole("link", { name: "Open notification" })).toBeNull();
 });
+
+it.each(["Unread", "Mentions"])(
+  "caps the automatic %s scan and resumes only on request",
+  (view) => {
+    const base = loaded([]);
+    const { rerender } = renderInboxWithPages(1, [READ], base);
+    fireEvent.click(screen.getByRole("button", { name: view }));
+    for (let page = 2; page <= 5; page++) {
+      state.list = pagedNotices(page, [READ], base);
+      rerender(inboxContent());
+    }
+    expect(base.fetchNextPage).toHaveBeenCalledTimes(4);
+    expect(
+      screen.getByText("No matches in the notifications checked"),
+    ).toBeVisible();
+    fireEvent.click(screen.getByRole("button", { name: "Keep looking" }));
+    expect(base.fetchNextPage).toHaveBeenCalledTimes(5);
+  },
+);
+
+it("stops a focused notice scan at five pages and hides all-notice actions", async () => {
+  const base = loaded([]);
+  renderInboxWithPages(5, [READ], base, UNREAD.id);
+  expect(base.fetchNextPage).not.toHaveBeenCalled();
+  expect(screen.getByText("This notification is unavailable")).toBeVisible();
+  expect(screen.queryByRole("button", { name: "Mark all read" })).toBeNull();
+  expect(screen.getByRole("link", { name: "Back to inbox" })).toBeVisible();
+  fireEvent.keyDown(screen.getByRole("button", { name: "Inbox actions" }), {
+    key: "Enter",
+  });
+  expect(
+    await screen.findByRole("menuitem", { name: "Clear read" }),
+  ).toBeVisible();
+  expect(screen.queryByRole("menuitem", { name: "Clear all" })).toBeNull();
+});
+
+it.each([
+  [
+    "event_conflict",
+    { reviewPath: "/events/bench" },
+    "Open event",
+    "/events/bench",
+  ],
+  [
+    "hackathon_staff_grant",
+    { eventSlug: "bench" },
+    "Open the challenge",
+    "/events/bench",
+  ],
+  [
+    "launchpad_comment",
+    { projectSlug: "bench" },
+    "Open project",
+    "/launchpad/bench",
+  ],
+  [
+    "hackathon_staff_grant",
+    { challengeId: "42" },
+    "Open notification",
+    "/dashboard/notifications?notice=n1",
+  ],
+] as const)(
+  "names the existing destination for %s",
+  (type, metadata, label, href) => {
+    state.list = loaded([{ ...UNREAD, type, metadata }]);
+    renderInbox();
+    const action = screen.getByRole("link", { name: label });
+    expect(action).toHaveAttribute("href", href);
+    fireEvent.click(action);
+    expect(state.mutate.markRead).toHaveBeenCalledWith({ id: UNREAD.id });
+  },
+);

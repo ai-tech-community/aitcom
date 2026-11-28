@@ -7600,16 +7600,15 @@
     "notificationsSearch": {
       "search": {
         "title": "Zoeken",
-        "description": "Zoek naar pagina’s, discussies, evenementen, leden en cursussen. Kies een zoekbereik en blader met de pijltjestoetsen door de resultaten.",
+        "description": "Zoek pagina’s, discussies, leden en cursussen. Kies een zoekbereik en blader met de pijltjestoetsen door de resultaten.",
         "inputLabel": "Zoek pagina’s en inhoud",
         "placeholder": "Zoek naar pagina’s, discussies, mensen en meer…",
         "scope": "Zoekbereik",
         "community": "Deze community",
-        "allCommunities": "Al mijn communities",
+        "allCommunities": "Alle communities",
         "publicSearch": "Openbaar zoeken",
         "shortcut": "Ctrl K",
         "resultsLabel": "Zoekresultaten",
-        "events": "Evenementen",
         "members": "Leden",
         "courses": "Cursussen",
         "emptyTitle": "Geen resultaten",
@@ -7638,12 +7637,16 @@
         "searchAllCommunities": "Zoek in alle communities",
         "searchPublic": "Zoek in openbare inhoud",
         "clear": "Wissen",
-        "online": "Online",
         "threads": "Discussies",
         "loadingKind": "{kind} laden",
         "lockedPage": "Privékamer",
         "partialResults": "{count, plural, one {# resultaat uit beschikbare bronnen} other {# resultaten uit beschikbare bronnen}}",
-        "shortcutMac": "⌘K"
+        "shortcutMac": "⌘K",
+        "searchDestinations": "Zoeken op een pagina",
+        "searchForum": "Zoek in het forum naar ‘{query}’",
+        "filterMembers": "Filter leden op ‘{query}’",
+        "filterCommunities": "Filter communities op ‘{query}’",
+        "seeEvents": "Bekijk evenementen"
       },
       "inbox": {
         "activity": "Je recente activiteit",
@@ -7660,7 +7663,7 @@
         "emptyUnread": "Geen ongelezen meldingen",
         "emptyMentions": "Nog geen vermeldingen",
         "showAllNotices": "Toon alle meldingen",
-        "fallback": "Melding bekijken",
+        "fallback": "Open melding",
         "eventUpdates": "{count, plural, one {# update over dit evenement} other {# updates over dit evenement}}",
         "challengeUpdates": "{count, plural, one {# update over deze uitdaging} other {# updates over deze uitdaging}}",
         "postUpdates": "{count, plural, one {# update over dit bericht} other {# updates over dit bericht}}",
@@ -7668,7 +7671,15 @@
         "backToInbox": "Terug naar meldingen",
         "deleteGroupTitle": "Deze meldingen verwijderen?",
         "deleteGroupDescription": "Hiermee verwijder je {count} meldingen.",
-        "noticeUnavailable": "Deze melding is niet beschikbaar"
+        "noticeUnavailable": "Deze melding is niet beschikbaar",
+        "openChallenge": "Open de challenge",
+        "openEvent": "Open evenement",
+        "openProject": "Open project",
+        "updates": "{count, plural, one {# update} other {# updates}}",
+        "moreUpdates": "{count, plural, one {nog # update} other {nog # updates}}",
+        "keepLooking": "Verder zoeken",
+        "noMatchesYet": "Geen treffers in de bekeken meldingen",
+        "moreNotices": "Er zijn nog oudere meldingen om te doorzoeken."
       },
       "unsubscribe": {
         "hub": "Terug naar de Hub"

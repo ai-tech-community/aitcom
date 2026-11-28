@@ -7600,16 +7600,15 @@
     "notificationsSearch": {
       "search": {
         "title": "Search",
-        "description": "Find pages, discussions, events, members and courses. Choose a scope, then use the arrow keys to browse results.",
+        "description": "Find pages, discussions, members and courses. Choose a scope, then use the arrow keys to browse results.",
         "inputLabel": "Search pages and content",
         "placeholder": "Search pages, discussions, people and more…",
         "scope": "Search scope",
         "community": "This community",
-        "allCommunities": "All my communities",
+        "allCommunities": "All communities",
         "publicSearch": "Public search",
         "shortcut": "Ctrl K",
         "resultsLabel": "Search results",
-        "events": "Events",
         "members": "Members",
         "courses": "Courses",
         "emptyTitle": "No matches",
@@ -7638,12 +7637,16 @@
         "searchAllCommunities": "Search all communities",
         "searchPublic": "Search public content",
         "clear": "Clear",
-        "online": "Online",
         "threads": "Discussions",
         "loadingKind": "Loading {kind}",
         "lockedPage": "Private room",
         "partialResults": "{count, plural, one {# match from available sources} other {# matches from available sources}}",
-        "shortcutMac": "⌘K"
+        "shortcutMac": "⌘K",
+        "searchDestinations": "Search on a page",
+        "searchForum": "Search the forum for “{query}”",
+        "filterMembers": "Filter members by “{query}”",
+        "filterCommunities": "Filter communities by “{query}”",
+        "seeEvents": "See events"
       },
       "inbox": {
         "activity": "Your recent activity",
@@ -7660,7 +7663,7 @@
         "emptyUnread": "No unread notifications",
         "emptyMentions": "No mentions yet",
         "showAllNotices": "Show all notifications",
-        "fallback": "View notice",
+        "fallback": "Open notification",
         "eventUpdates": "{count, plural, one {# update about this event} other {# updates about this event}}",
         "challengeUpdates": "{count, plural, one {# update about this challenge} other {# updates about this challenge}}",
         "postUpdates": "{count, plural, one {# update about this post} other {# updates about this post}}",
@@ -7668,7 +7671,15 @@
         "backToInbox": "Back to inbox",
         "deleteGroupTitle": "Delete these notifications?",
         "deleteGroupDescription": "This will delete {count} notifications.",
-        "noticeUnavailable": "This notification is unavailable"
+        "noticeUnavailable": "This notification is unavailable",
+        "openChallenge": "Open the challenge",
+        "openEvent": "Open event",
+        "openProject": "Open project",
+        "updates": "{count, plural, one {# update} other {# updates}}",
+        "moreUpdates": "{count, plural, one {# more update} other {# more updates}}",
+        "keepLooking": "Keep looking",
+        "noMatchesYet": "No matches in the notifications checked",
+        "moreNotices": "There are older notifications to check."
       },
       "unsubscribe": {
         "hub": "Back to Hub"

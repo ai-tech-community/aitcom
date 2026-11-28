@@ -17,3 +17,19 @@ it("returns the matching sentence without a leading cut marker", () => {
   );
   expect(excerpt).toBe("Check that the repair is stable before you leave.");
 });
+
+it("keeps the match on a word boundary without Intl.Segmenter", () => {
+  const segmenter = Intl.Segmenter;
+  try {
+    Object.defineProperty(Intl, "Segmenter", { value: undefined });
+    expect(
+      matchingExcerpt(
+        "First put down all your tools. Check that the repair is stable before you leave.",
+        "repair",
+        28,
+      ),
+    ).toBe("that the repair is stable…");
+  } finally {
+    Object.defineProperty(Intl, "Segmenter", { value: segmenter });
+  }
+});

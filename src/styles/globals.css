@@ -73,8 +73,6 @@
   --color-muted-foreground: var(--muted-foreground);
   --color-accent: var(--accent);
   --color-accent-foreground: var(--accent-foreground);
-  --color-highlight: var(--highlight);
-  --color-highlight-foreground: var(--highlight-foreground);
   --color-destructive: var(--destructive);
   --color-success: var(--success);
   --color-success-foreground: var(--success-foreground);
@@ -120,8 +118,6 @@
   --muted-foreground: oklch(0.556 0 0);
   --accent: oklch(0.97 0 0);
   --accent-foreground: oklch(0.205 0 0);
-  --highlight: oklch(0.94 0.11 98);
-  --highlight-foreground: oklch(0.25 0.035 90);
   --destructive: oklch(0.577 0.245 27.325);
   /* Semantic status tokens — WCAG AA verified as text on white (>=4.5:1) and as
      white-on-fill. Pair with a non-color cue (icon/label); never color alone. */
@@ -184,8 +180,6 @@
 }
 
 .dark {
-  --highlight: oklch(0.44 0.085 87);
-  --highlight-foreground: oklch(0.97 0 0);
   --background: oklch(0.145 0 0);
   --foreground: oklch(0.985 0 0);
   --card: oklch(0.205 0 0);

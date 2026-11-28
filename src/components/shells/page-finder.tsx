@@ -15,10 +15,14 @@ import {
   ArrowLeft,
   ArrowRight,
   ArrowUp,
+  CalendarDays,
+  Compass,
   FileText,
   LockKeyhole,
   Search,
   SearchX,
+  MessageSquareText,
+  UsersRound,
   X,
 } from "lucide-react";
 
@@ -101,11 +105,13 @@ export function PageFinder({
   groups,
   communitySlug,
   communityName,
+  communityNames,
   signedIn,
 }: {
   groups: readonly ShellNavGroup[];
   communitySlug?: string;
   communityName: string;
+  communityNames?: ReadonlyMap<string, string>;
   signedIn: boolean;
 }) {
   const t = useTranslations("redesign.notificationsSearch.search");
@@ -124,6 +130,8 @@ export function PageFinder({
     scope: communitySlug ? "community" : "all",
   });
   const input = useRef<HTMLInputElement>(null);
+  const trigger = useRef<HTMLButtonElement>(null);
+  const pointerReturn = useRef(false);
   const scopeDescription = useId();
   const scope = communitySlug ? draft.scope : "all";
   const query = draft.query.trim();
@@ -133,6 +141,41 @@ export function PageFinder({
     scope === "community" ? communitySlug : undefined,
     open,
   );
+  const communityRoot = communitySlug ? `/communities/${communitySlug}` : "";
+  const communityPages = groups.flatMap(({ items }) => items);
+  const localForum = `${communityRoot}/forum`;
+  const localEvents = `${communityRoot}/events`;
+  const forumHref =
+    scope === "community" &&
+    communityPages.some(({ href }) => href === localForum)
+      ? localForum
+      : "/forum";
+  const eventsHref = communityPages.some(({ href }) => href === localEvents)
+    ? localEvents
+    : "/events";
+  const searchParams = new URLSearchParams({ q: query });
+  const destinations = [
+    ...(searchable
+      ? [
+          {
+            href: `${forumHref}?${searchParams}`,
+            label: t("searchForum", { query }),
+            icon: MessageSquareText,
+          },
+          {
+            href: `/members?${searchParams}`,
+            label: t("filterMembers", { query }),
+            icon: UsersRound,
+          },
+          {
+            href: `/communities?${searchParams}#all-communities-title`,
+            label: t("filterCommunities", { query }),
+            icon: Compass,
+          },
+        ]
+      : []),
+    { href: eventsHref, label: t("seeEvents"), icon: CalendarDays },
+  ];
   const hub = useHubNavigation(signedIn);
   const navigation: readonly ShellNavGroup[] =
     scope === "all" && communitySlug
@@ -285,7 +328,6 @@ export function PageFinder({
       more: groupsWithResults.some((group) => group.more),
     },
     threads: { count: 0 },
-    events: { count: 0 },
     members: { count: 0 },
     courses: { count: 0 },
     pages: { count: pageCount },
@@ -383,10 +425,15 @@ export function PageFinder({
       <>
         {visible.map((item) => (
           <SearchResultOption
-            key={item.href}
+            key={item.id}
             kind={kind}
             item={item}
             query={query}
+            communityName={
+              scope === "all" && item.communityId
+                ? communityNames?.get(item.communityId)
+                : undefined
+            }
             onSelect={select}
           />
         ))}
@@ -423,11 +470,13 @@ export function PageFinder({
                 void group.loadMore?.().then((result) => {
                   if (version !== searchVersion.current || !result.isSuccess)
                     return;
+                  const previous = new Set(items.map(({ id }) => id));
                   const next = result.data?.pages
                     .at(-1)
                     ?.items.find(
                       (item) =>
-                        !view.author || resultAuthor(item) === view.author,
+                        !previous.has(item.id) &&
+                        (!view.author || resultAuthor(item) === view.author),
                     );
                   if (next) {
                     setSelected((current) =>
@@ -454,12 +503,19 @@ export function PageFinder({
       <DialogTrigger asChild>
         <button
           type="button"
+          ref={trigger}
+          onBlur={(event) =>
+            event.currentTarget.removeAttribute("data-pointer-return")
+          }
+          onKeyDown={(event) =>
+            event.currentTarget.removeAttribute("data-pointer-return")
+          }
           aria-label={t("title")}
           aria-keyshortcuts={mac ? "Meta+K" : "Control+K"}
           title={t("title")}
           className={cn(
             shellIconButton,
-            "text-muted-foreground hover:text-foreground lg:w-auto lg:gap-2 lg:px-2.5",
+            "text-muted-foreground hover:text-foreground data-[pointer-return]:focus-visible:ring-0 lg:w-auto lg:gap-2 lg:px-2.5",
           )}
         >
           <Search className="size-4 shrink-0" aria-hidden />
@@ -473,6 +529,23 @@ export function PageFinder({
       </DialogTrigger>
       <DialogContent
         showCloseButton={false}
+        onPointerDownCapture={() => {
+          pointerReturn.current = true;
+        }}
+        onPointerDownOutside={() => {
+          pointerReturn.current = true;
+        }}
+        onKeyDownCapture={() => {
+          pointerReturn.current = false;
+        }}
+        onEscapeKeyDown={() => {
+          pointerReturn.current = false;
+        }}
+        onCloseAutoFocus={() => {
+          if (pointerReturn.current)
+            trigger.current?.setAttribute("data-pointer-return", "");
+          pointerReturn.current = false;
+        }}
         overlayClassName="motion-reduce:animate-none"
         className={cn(
           "border-border top-[max(0.75rem,env(safe-area-inset-top))] flex h-[min(39rem,calc(100dvh-1.5rem))] max-w-[calc(100%-1.5rem)] translate-y-0 flex-col gap-0 overflow-hidden p-0 motion-reduce:animate-none sm:top-[6dvh] sm:h-[min(39rem,88dvh)] sm:max-w-2xl",
@@ -672,6 +745,29 @@ export function PageFinder({
                       );
                     }),
                   ),
+              )}
+              {shownKind("pages") && !view.author && (
+                <CommandGroup
+                  heading={
+                    <SectionLabel as="span" bordered={false}>
+                      {t("searchDestinations")}
+                    </SectionLabel>
+                  }
+                  className="min-w-0"
+                >
+                  {destinations.map(({ href, label, icon: Icon }) => (
+                    <CommandItem
+                      key={href}
+                      value={`destination:${href}`}
+                      onSelect={() => select(href)}
+                      className="data-[selected=true]:bg-secondary min-h-11 cursor-pointer px-2.5"
+                    >
+                      <Icon aria-hidden />
+                      <span dir="auto">{label}</span>
+                      <ArrowRight className="ms-auto" aria-hidden />
+                    </CommandItem>
+                  ))}
+                </CommandGroup>
               )}
             </SearchResultsList>
           </SearchResultsControls>

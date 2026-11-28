@@ -21,6 +21,24 @@ const groupObjects = new Map<string, readonly [NoticeSubject, string]>([
   ["launchpad_reply", ["project", "projectId"]],
 ]);
 
+export function noticeKind(notice: Notice) {
+  return groupObjects.get(notice.type)?.[0];
+}
+
+function noticeSubject(notice: Notice) {
+  const kind = noticeKind(notice);
+  if (!kind) return undefined;
+  const title = notice.metadata?.[`${kind}Title`];
+  if (typeof title === "string" && title.trim()) return title.trim();
+  // Older producers stored the object title in their message, including
+  // organizer grants. Conflict notices name the competing event in the body.
+  if (notice.type === "event_reminder")
+    return /^Reminder: (.+)$/.exec(notice.title)?.[1];
+  const source =
+    notice.type === "event_conflict" ? notice.title : notice.content;
+  return /"([^"\n]+)"/.exec(source)?.[1];
+}
+
 export function groupNotices(items: Notice[]) {
   const groups = new Map<string, Notice[]>();
   for (const item of items) {
@@ -39,7 +57,8 @@ export function groupNotices(items: Notice[]) {
     key,
     notices,
     newest: notices[0]!,
-    kind: groupObjects.get(notices[0]!.type)?.[0],
+    kind: noticeKind(notices[0]!),
+    subject: notices.map(noticeSubject).find(Boolean),
   }));
 }
 

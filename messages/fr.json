@@ -7600,16 +7600,15 @@
     "notificationsSearch": {
       "search": {
         "title": "Rechercher",
-        "description": "Trouvez des pages, des discussions, des événements, des membres et des cours. Choisissez une portée, puis parcourez les résultats avec les flèches.",
+        "description": "Trouvez des pages, des discussions, des membres et des cours. Choisissez une portée, puis parcourez les résultats avec les flèches.",
         "inputLabel": "Rechercher des pages et du contenu",
         "placeholder": "Rechercher des pages, des discussions, des personnes…",
         "scope": "Périmètre de recherche",
         "community": "Cette communauté",
-        "allCommunities": "Toutes mes communautés",
+        "allCommunities": "Toutes les communautés",
         "publicSearch": "Recherche publique",
         "shortcut": "Ctrl K",
         "resultsLabel": "Résultats de recherche",
-        "events": "Événements",
         "members": "Membres",
         "courses": "Cours",
         "emptyTitle": "Aucun résultat",
@@ -7638,12 +7637,16 @@
         "searchAllCommunities": "Rechercher dans toutes les communautés",
         "searchPublic": "Rechercher dans le contenu public",
         "clear": "Effacer",
-        "online": "En ligne",
         "threads": "Discussions",
         "loadingKind": "Chargement · {kind}",
         "lockedPage": "Salon privé",
         "partialResults": "{count, plural, one {# résultat parmi les sources disponibles} other {# résultats parmi les sources disponibles}}",
-        "shortcutMac": "⌘K"
+        "shortcutMac": "⌘K",
+        "searchDestinations": "Rechercher sur une page",
+        "searchForum": "Rechercher « {query} » dans le forum",
+        "filterMembers": "Filtrer les membres par « {query} »",
+        "filterCommunities": "Filtrer les communautés par « {query} »",
+        "seeEvents": "Voir les événements"
       },
       "inbox": {
         "activity": "Votre activité récente",
@@ -7660,7 +7663,7 @@
         "emptyUnread": "Aucune notification non lue",
         "emptyMentions": "Aucune mention pour le moment",
         "showAllNotices": "Afficher toutes les notifications",
-        "fallback": "Voir la notification",
+        "fallback": "Ouvrir la notification",
         "eventUpdates": "{count, plural, one {# mise à jour sur cet événement} other {# mises à jour sur cet événement}}",
         "challengeUpdates": "{count, plural, one {# mise à jour sur ce défi} other {# mises à jour sur ce défi}}",
         "postUpdates": "{count, plural, one {# mise à jour sur cette publication} other {# mises à jour sur cette publication}}",
@@ -7668,7 +7671,15 @@
         "backToInbox": "Retour aux notifications",
         "deleteGroupTitle": "Supprimer ces notifications ?",
         "deleteGroupDescription": "Cette action supprimera {count} notifications.",
-        "noticeUnavailable": "Cette notification est indisponible"
+        "noticeUnavailable": "Cette notification est indisponible",
+        "openChallenge": "Ouvrir le défi",
+        "openEvent": "Ouvrir l’événement",
+        "openProject": "Ouvrir le projet",
+        "updates": "{count, plural, one {# mise à jour} other {# mises à jour}}",
+        "moreUpdates": "{count, plural, one {# autre mise à jour} other {# autres mises à jour}}",
+        "keepLooking": "Continuer la recherche",
+        "noMatchesYet": "Aucun résultat dans les notifications consultées",
+        "moreNotices": "Il reste des notifications plus anciennes à vérifier."
       },
       "unsubscribe": {
         "hub": "Retour au Hub"

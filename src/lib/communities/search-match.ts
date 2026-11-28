@@ -11,10 +11,12 @@ export function matchingExcerpt(text: string, query: string, max = 142) {
   const pattern = searchMatchPattern(query);
   const match = pattern?.exec(normalized);
   const at = match?.index ?? 0;
-  const sentences = new Intl.Segmenter(undefined, {
-    granularity: "sentence",
-  }).segment(normalized);
-  const sentence = sentences.containing(at);
+  const sentence =
+    typeof Intl.Segmenter === "function"
+      ? new Intl.Segmenter(undefined, { granularity: "sentence" })
+          .segment(normalized)
+          .containing(at)
+      : undefined;
   const sentenceStart = sentence?.index ?? 0;
   // A long run-on sentence needs a nearer word boundary to keep the hit visible.
   const offset =

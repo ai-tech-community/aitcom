@@ -32,6 +32,8 @@ These exceptions keep the existing permissions. Read-path changes run with the r
 
 - **Item 4, chat and direct messages.** With the redesign flag on, existing inbox and community responses use the shared avatar resolver to supply `avatarUrl` and `viewerAvatarUrl` where applicable. The unread divider reads `inbox.getConversation` before `inbox.getMessages` to capture the read marker before the existing message read advances it. Room pages subscribe to the existing shared inbox stream. These read-only additions use the existing permissions and transport and open no second connection.
 
+- **Item 8, header search palette.** The client composes existing read APIs for forum threads, the member directory, community rosters and courses using their current permissions. Event discovery links to the existing events page. Server-side unified content search remains out of scope.
+
 ## Consequences
 
 Each slice must preserve the route inventory and workflow parity. Rollback selects the existing UI on the same routes and records. Capabilities that require behavior or data changes belong in separate work.
