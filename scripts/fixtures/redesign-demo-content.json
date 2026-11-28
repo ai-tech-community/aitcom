@@ -133,6 +133,139 @@
       "role": "member"
     }
   ],
+  "forumThreads": [
+    {
+      "slug": "workbench-bring-one-repair-to-open-bench",
+      "title": "Bring one repair to open bench",
+      "category": "general",
+      "authorId": "paper-kite",
+      "body": "Bring a small repair you can work on at a table. A photo and a description of what went wrong are enough to get started. Put loose screws in a labelled bag and bring any tools that fit your item.\n\nIf you are unsure what to bring, describe it here and we can help you narrow it down.",
+      "createdAt": "2026-11-13T09:15:00Z",
+      "pinned": true,
+      "locked": false,
+      "replies": [
+        {
+          "id": "chair-rung",
+          "authorId": "glass-pebble",
+          "body": "I have a dining chair with a loose rung. I can bring just the rung and some pictures of the joint if the chair itself is too much.",
+          "createdAt": "2026-11-13T15:20:00Z"
+        },
+        {
+          "id": "moderator-joint",
+          "authorId": "copper-fern",
+          "body": "Photos of both ends of the rung would help. Take one from the side so we can see whether the shoulder meets the leg. We can dry-fit it before opening any glue.",
+          "createdAt": "2026-11-14T10:05:00Z"
+        },
+        {
+          "id": "spare-clamps",
+          "authorId": "maple-clamp",
+          "body": "I can bring a pair of long clamps and a few scraps of cork to pad the jaws.",
+          "createdAt": "2026-11-24T17:10:00Z"
+        }
+      ]
+    },
+    {
+      "slug": "workbench-skipping-teeth-on-a-tool-bag-zip",
+      "title": "The zip on my tool bag skips teeth",
+      "category": "question",
+      "authorId": "blue-spool",
+      "body": "The zip closes while I pull it, then opens about halfway along when the bag is full. The teeth look straight and the cloth tape is intact. I cleaned out grit with a brush, but it still opens at the same spot.\n\nHas anyone fixed this by replacing the slider? The opening is 42 cm and I would like to keep the tape sewn into the bag.",
+      "createdAt": "2026-11-22T14:10:00Z",
+      "pinned": false,
+      "locked": false,
+      "replies": [
+        {
+          "id": "slider-number",
+          "authorId": "linen-loop",
+          "body": "Check the underside of the slider for a number before you buy a replacement. Numbers can match across different types of zip, so take a close photo of the teeth too.",
+          "createdAt": "2026-11-22T16:35:00Z"
+        },
+        {
+          "id": "empty-bag-test",
+          "authorId": "quiet-hinge",
+          "body": "If it closes on an empty bag, mark the spot where it opens under load. That will help you tell a worn slider from a problem on one stretch of teeth.",
+          "createdAt": "2026-11-23T11:45:00Z"
+        },
+        {
+          "id": "old-slider",
+          "authorId": "blue-spool",
+          "body": "The slider is stamped 8. The zip stays closed when the bag is empty, but I can pull it apart by hand anywhere along the middle.",
+          "createdAt": "2026-11-23T18:05:00Z"
+        },
+        {
+          "id": "replace-stopper",
+          "authorId": "linen-loop",
+          "body": "If the lower ends are sewn in, try removing the top stop and feeding the new slider on there. I use a few tight stitches as a temporary stop while I test it.",
+          "createdAt": "2026-11-24T08:50:00Z"
+        },
+        {
+          "id": "bring-spare",
+          "authorId": "glass-pebble",
+          "body": "I've got a spare slider from a worn backpack. I'll bring it to the bench so we can compare the openings.",
+          "createdAt": "2026-11-25T14:05:00Z"
+        },
+        {
+          "id": "repair-result",
+          "authorId": "blue-spool",
+          "body": "The replacement held with the bag packed. The old slider had spread just enough to let the teeth separate. I kept the tape and moved the stop up one tooth.",
+          "createdAt": "2026-11-27T08:30:00Z"
+        }
+      ]
+    },
+    {
+      "slug": "workbench-drawer-runner-from-a-beech-offcut",
+      "title": "A drawer runner made from a beech offcut",
+      "category": "showcase",
+      "authorId": "maple-clamp",
+      "body": "A cracked runner was letting the bottom drawer tilt and catch. I traced the intact runner onto a beech offcut, planed the edge until the drawer travelled freely, then marked the screw holes through the old part.\n\nThe useful part was leaving the replacement a little thick until the first test fit. Two passes with a plane made a bigger difference than sanding the whole edge.",
+      "createdAt": "2026-11-18T10:20:00Z",
+      "pinned": false,
+      "locked": false,
+      "replies": [
+        {
+          "id": "grain-direction",
+          "authorId": "small-bracket",
+          "body": "Did you put the grain along the runner? I tried an offcut across the grain and split it while drilling.",
+          "createdAt": "2026-11-19T13:15:00Z"
+        },
+        {
+          "id": "pilot-hole",
+          "authorId": "maple-clamp",
+          "body": "Yes, the grain runs end to end. I also drilled a pilot hole and eased the screw in by hand so I could feel when it seated.",
+          "createdAt": "2026-11-21T09:50:00Z"
+        }
+      ]
+    },
+    {
+      "slug": "workbench-november-tool-swap-pickup",
+      "title": "November tool swap pickup is complete",
+      "category": "general",
+      "authorId": "glass-pebble",
+      "body": "Everything on the November pickup shelf has been collected. Thanks for putting the spare blades and bits in labelled envelopes. The two unclaimed clamps went back to their owner.\n\nIf you're bringing something to the next swap, start a fresh thread with a photo and the size.",
+      "createdAt": "2026-11-16T17:40:00Z",
+      "pinned": false,
+      "locked": true,
+      "replies": [
+        {
+          "id": "clamps-returned",
+          "authorId": "river-reed",
+          "body": "I have the clamps back. The shelf is clear for the next open bench.",
+          "createdAt": "2026-11-17T09:20:00Z"
+        }
+      ]
+    },
+    {
+      "slug": "workbench-fastening-a-wobbly-stool-foot",
+      "title": "Can I save this wobbly stool foot?",
+      "category": "question",
+      "authorId": "folding-rule",
+      "body": "One rubber foot on my kitchen stool twists out of its socket. The other three are snug and the stool itself is square. The socket is 16 mm across and the rubber is still soft. What would you try before replacing the whole set?",
+      "createdAt": "2026-11-26T12:00:00Z",
+      "pinned": false,
+      "locked": false,
+      "replies": []
+    }
+  ],
   "posts": [
     {
       "id": "first-visit",

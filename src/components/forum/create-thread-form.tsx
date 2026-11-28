@@ -13,13 +13,31 @@ import {
 import { documentAuthUser } from "@/server/better-auth/hub-session";
 import { useRequireAuth } from "@/components/auth/auth-required-dialog";
 import { toast } from "sonner";
-import { ArrowLeft } from "lucide-react";
+import { AlertCircle, ArrowLeft } from "lucide-react";
+import { useSiteShell } from "@/components/site-chrome-gate";
+import { useRulesModal } from "@/components/community/rules-provider";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { DiscussionEditor } from "./discussion-editor";
+import { ForumBackLink } from "./discussion-ui";
 import { MarkdownToolbar } from "./markdown-toolbar";
 
-type Category = "general" | "question" | "showcase" | "job";
+const categories = ["general", "question", "showcase", "job"] as const;
+type Category = (typeof categories)[number];
 
 export function CreateThreadForm() {
   const t = useTranslations("forum");
+  const td = useTranslations("redesign.discussions");
+  const redesigned = useSiteShell() === "hub";
+  const { openRulesModal } = useRulesModal();
   const tRules = useTranslations("community.rules");
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -53,6 +71,7 @@ export function CreateThreadForm() {
       );
     },
     onError: (err) => {
+      if (redesigned) return;
       if (err.message === "RULES_NOT_ACCEPTED") {
         toast.error(tRules("mustAccept"));
         return;
@@ -60,6 +79,141 @@ export function CreateThreadForm() {
       toast.error(err.message);
     },
   });
+
+  if (redesigned) {
+    const pending = createMutation.isPending;
+    const needsRules = createMutation.error?.message === "RULES_NOT_ACCEPTED";
+    const canSubmit =
+      !pending &&
+      form.title.trim().length >= 3 &&
+      form.content.trim().length > 0;
+    return (
+      <div data-discussion-create="" className="mx-auto w-full max-w-2xl">
+        <ForumBackLink href={backHref} />
+        <h1
+          id="discussion-create-title"
+          className="text-foreground mt-3 mb-5 text-3xl leading-tight font-semibold tracking-tight sm:mt-5 sm:mb-7 sm:text-4xl"
+        >
+          {td("newThread")}
+        </h1>
+        {!user ? (
+          <Button
+            variant="outline"
+            className="min-h-11 shadow-none"
+            onClick={() => promptAuth(t("loginToPost"))}
+          >
+            {t("loginToPost")}
+          </Button>
+        ) : (
+          <form
+            aria-labelledby="discussion-create-title"
+            aria-busy={pending}
+            onSubmit={(event) => {
+              event.preventDefault();
+              if (canSubmit) createMutation.mutate({ ...form, communitySlug });
+            }}
+            className="space-y-5"
+          >
+            <div className="space-y-2">
+              <Label htmlFor="discussion-title">{t("titleLabel")}</Label>
+              <Input
+                id="discussion-title"
+                value={form.title}
+                onChange={(event) =>
+                  setForm({ ...form, title: event.target.value })
+                }
+                placeholder={td("titlePlaceholder")}
+                minLength={3}
+                maxLength={255}
+                readOnly={pending}
+                dir="auto"
+                required
+                className="min-h-11 shadow-none"
+              />
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="discussion-category">{t("categoryLabel")}</Label>
+              <Select
+                value={form.category}
+                onValueChange={(category) =>
+                  setForm({ ...form, category: category as Category })
+                }
+                disabled={pending}
+              >
+                <SelectTrigger
+                  id="discussion-category"
+                  className="min-h-11 w-full shadow-none sm:w-48"
+                >
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent
+                  position="popper"
+                  className="motion-reduce:animate-none"
+                >
+                  {categories.map((category) => (
+                    <SelectItem
+                      key={category}
+                      value={category}
+                      className="min-h-11 sm:min-h-8"
+                    >
+                      {t(category)}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="discussion-content">{t("contentLabel")}</Label>
+              <DiscussionEditor
+                id="discussion-content"
+                textareaRef={textareaRef}
+                onUpdate={(content) => setForm({ ...form, content })}
+                value={form.content}
+                placeholder={td("contentPlaceholder")}
+                maxLength={10000}
+                rows={6}
+                readOnly={pending}
+                required
+              />
+            </div>
+            {createMutation.isError && (
+              <div>
+                <p
+                  role="alert"
+                  className="text-destructive flex items-center gap-2 text-sm"
+                >
+                  <AlertCircle aria-hidden="true" className="size-4 shrink-0" />
+                  {needsRules ? tRules("mustAccept") : td("publishFailed")}
+                </p>
+                {needsRules && (
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    className="-ms-3 min-h-11"
+                    onClick={() => openRulesModal(communitySlug)}
+                  >
+                    {td("rules")}
+                  </Button>
+                )}
+              </div>
+            )}
+            <div className="border-border flex flex-wrap gap-2 border-t pt-4">
+              <Button
+                type="submit"
+                className="min-h-11 motion-reduce:transition-none"
+                disabled={!canSubmit}
+              >
+                {pending ? t("creating") : t("post")}
+              </Button>
+              <Button asChild variant="ghost" className="min-h-11">
+                <Link href={backHref}>{t("cancel")}</Link>
+              </Button>
+            </div>
+          </form>
+        )}
+      </div>
+    );
+  }
 
   if (!user) {
     return (

@@ -1,7 +1,7 @@
 /**
  * Seed the Workbench Notes redesign preview. Run through test-env.sh.
- * Use --feed-timestamps-only or --feed-topics-only to update the local aitcom_test preview.
- * Pass --module-titles-only to refresh the existing classroom module names.
+ * Use --forum-only, --feed-timestamps-only, --feed-topics-only or --module-titles-only for
+ * targeted updates of the local aitcom_test preview.
  */
 import { createHash } from "node:crypto";
 import { isDeepStrictEqual } from "node:util";
@@ -38,6 +38,7 @@ if (process.env.NEON_LOCAL_PROXY !== localProxy) {
 delete process.env.RESEND_API_KEY;
 
 const communitySlug = fixture.community.id;
+const seedLockKey = `aitcom.seed.${communitySlug}`;
 const memberEmail = (id: string) => `${id}@${communitySlug}.aitcommunity.local`;
 const previewMemberId = "glass-pebble";
 const feedTopics = [
@@ -66,6 +67,8 @@ type SeedCollection =
   | "community-topics"
   | "feed-posts"
   | "feed-comments"
+  | "forum-threads"
+  | "forum-replies"
   | "events"
   | "courses"
   | "modules"
@@ -92,7 +95,219 @@ function scopedKey(
   };
 }
 
+async function seedForumOnly() {
+  const { and, eq, inArray, isNull, sql } = await import("drizzle-orm");
+  const { db } = await import("@/server/db");
+  const { communities, communityMemberships, user } =
+    await import("@/server/db/schema");
+  const { getPayloadClient } = await import("@/server/payload");
+  const { plainTextToLexical } =
+    await import("@/server/challenge-engine/lexical");
+  const { forumBodyToLexical } =
+    await import("@/server/communities/forum-body");
+  const { forumThreadFromDraft } =
+    await import("@/server/communities/forum-thread-draft");
+  const { liveForumRepliesWhere } =
+    await import("@/server/communities/live-forum-replies");
+  const { pinForumThread } =
+    await import("@/server/communities/pin-forum-thread");
+
+  const payload = await getPayloadClient();
+  payload.db.allowIDOnCreate = true;
+
+  await db.transaction(async (lock) => {
+    await lock.execute(
+      sql`select pg_advisory_xact_lock(hashtext(${seedLockKey}))`,
+    );
+    const community = await lock.query.communities.findFirst({
+      columns: { id: true },
+      where: and(
+        eq(communities.slug, communitySlug),
+        isNull(communities.deletedAt),
+      ),
+    });
+    if (!community) throw new Error("The demo community has not been seeded.");
+
+    const members = await lock
+      .select({
+        email: user.email,
+        id: user.id,
+        name: user.name,
+        role: communityMemberships.role,
+      })
+      .from(communityMemberships)
+      .innerJoin(user, eq(user.id, communityMemberships.userId))
+      .where(
+        and(
+          eq(communityMemberships.communityId, community.id),
+          eq(communityMemberships.status, "active"),
+          inArray(
+            user.email,
+            fixture.members.map((member) => memberEmail(member.id)),
+          ),
+        ),
+      );
+    const membersByEmail = new Map(
+      members.map((member) => [member.email, member]),
+    );
+    const getMember = (fixtureId: string) => {
+      const member = membersByEmail.get(memberEmail(fixtureId));
+      if (!member) throw new Error(`Missing active demo member: ${fixtureId}`);
+      const { id, name, role } = member;
+      return {
+        id,
+        name,
+        role,
+        authorRole: role === "owner" ? ("member" as const) : role,
+      };
+    };
+    const ownerFixture = fixture.members.find(
+      (member) => member.role === "owner",
+    );
+    const owner = ownerFixture && getMember(ownerFixture.id);
+    if (owner?.role !== "owner") throw new Error("The demo owner is missing.");
+
+    let createdThreads = 0;
+    let createdReplies = 0;
+    for (const seed of fixture.forumThreads) {
+      // Demo content uses the same collections and body formats as the app.
+      // Publishing through the interactive helper would also award XP and log activity.
+      const draft = forumThreadFromDraft({
+        content: seed.body,
+        metadata: { title: seed.title, category: seed.category },
+      });
+      const author = getMember(seed.authorId);
+      const id = fixtureDocumentId("forum-threads", seed.slug);
+      const existing = await payload.findByID({
+        collection: "forum-threads",
+        id,
+        depth: 0,
+        disableErrors: true,
+      });
+      if (
+        existing &&
+        (existing.communityId !== community.id || existing.slug !== seed.slug)
+      ) {
+        throw new Error(`Demo thread ID is already in use: ${seed.slug}`);
+      }
+      const thread =
+        existing ??
+        (await payload.create({
+          collection: "forum-threads",
+          depth: 0,
+          data: {
+            id,
+            slug: seed.slug,
+            communityId: community.id,
+            title: draft.title,
+            category: draft.category,
+            content: forumBodyToLexical(draft.content),
+            authorId: author.id,
+            authorName: author.name,
+            authorRole: author.authorRole,
+            createdAt: seed.createdAt,
+            lastActivityAt: seed.createdAt,
+          },
+        }));
+      if (thread.id !== id)
+        throw new Error(`Payload did not preserve thread ID: ${seed.slug}`);
+      if (!existing) createdThreads++;
+
+      for (const reply of seed.replies) {
+        const replyId = fixtureDocumentId(
+          "forum-replies",
+          `${seed.slug}/${reply.id}`,
+        );
+        const author = getMember(reply.authorId);
+        const existingReply = await payload.findByID({
+          collection: "forum-replies",
+          id: replyId,
+          depth: 0,
+          disableErrors: true,
+        });
+        if (existingReply) {
+          if (
+            existingReply.thread !== thread.id ||
+            existingReply.communityId !== community.id
+          ) {
+            throw new Error(
+              `Demo reply ID is already in use: ${seed.slug}/${reply.id}`,
+            );
+          }
+          continue;
+        }
+        const saved = await payload.create({
+          collection: "forum-replies",
+          depth: 0,
+          data: {
+            id: replyId,
+            thread: thread.id,
+            communityId: community.id,
+            authorId: author.id,
+            authorName: author.name,
+            authorRole: author.authorRole,
+            authorType: "member",
+            content: plainTextToLexical(reply.body),
+            createdAt: reply.createdAt,
+          },
+        });
+        if (saved.id !== replyId)
+          throw new Error(
+            `Payload did not preserve reply ID: ${seed.slug}/${reply.id}`,
+          );
+        createdReplies++;
+      }
+
+      const {
+        docs: [latestReply],
+        totalDocs: replyCount,
+      } = await payload.find({
+        collection: "forum-replies",
+        depth: 0,
+        limit: 1,
+        sort: "-createdAt",
+        where: liveForumRepliesWhere(thread.id),
+      });
+      const lastActivityAt = latestReply?.createdAt ?? thread.createdAt;
+      const lockThread = seed.locked && !thread.isLocked;
+      if (
+        lockThread ||
+        thread.replyCount !== replyCount ||
+        thread.lastActivityAt !== lastActivityAt
+      ) {
+        await payload.update({
+          collection: "forum-threads",
+          id: thread.id,
+          depth: 0,
+          data: {
+            replyCount,
+            lastActivityAt,
+            ...(lockThread ? { isLocked: true } : {}),
+          },
+        });
+      }
+      if (seed.pinned && !thread.isPinned) {
+        await pinForumThread(
+          db,
+          owner.id,
+          { threadId: thread.id, isPinned: true },
+          { allowHubThread: false },
+        );
+      }
+      console.log(`${seed.slug} (${replyCount} replies)`);
+    }
+    console.log(
+      `Created ${createdThreads} forum threads and ${createdReplies} replies in ${communitySlug}.`,
+    );
+  });
+}
+
 async function main() {
+  if (process.argv.includes("--forum-only")) {
+    await seedForumOnly();
+    return;
+  }
+
   const { and, eq, sql } = await import("drizzle-orm");
   const { db } = await import("@/server/db");
   const {
@@ -107,7 +322,7 @@ async function main() {
     spaces,
     user,
   } = await import("@/server/db/schema");
-  const seedLock = sql`select pg_advisory_xact_lock(hashtext(${`aitcom.seed.${communitySlug}`}))`;
+  const seedLock = sql`select pg_advisory_xact_lock(hashtext(${seedLockKey}))`;
 
   if (process.argv.includes("--feed-timestamps-only")) {
     await db.transaction(async (tx) => {

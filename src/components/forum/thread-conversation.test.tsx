@@ -1,0 +1,304 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { act, fireEvent, render, screen, within } from "@testing-library/react";
+import { NextIntlClientProvider } from "next-intl";
+import en from "../../../messages/en.json";
+import { plainTextToLexical } from "@/server/challenge-engine/lexical";
+import { createMemoryStorage } from "@/test/memory-storage";
+import type { ForumReply, ForumThread } from "@/payload-types";
+
+const m = vi.hoisted(() => ({
+  mutate: vi.fn(),
+  unlock: vi.fn(),
+  promptAuth: vi.fn(),
+  openRulesModal: vi.fn(),
+  error: undefined as Error | undefined,
+  pending: false,
+}));
+
+vi.mock("@/i18n/navigation", () => ({ Link: "a" }));
+vi.mock("@/trpc/react", () => ({
+  api: {
+    useUtils: () => ({}),
+    forum: {
+      editReply: { useMutation: () => ({}) },
+      deleteReply: { useMutation: () => ({}) },
+      pinThread: { useMutation: () => ({}) },
+      lockThread: { useMutation: () => ({ mutate: m.unlock }) },
+      addReply: {
+        useMutation: () => ({
+          mutate: m.mutate,
+          isPending: m.pending,
+          isError: !!m.error,
+          error: m.error,
+        }),
+      },
+    },
+  },
+}));
+vi.mock("@/server/better-auth/client", () => ({
+  authClient: { useSession: () => ({ data: null }) },
+}));
+vi.mock("@/components/auth/auth-required-dialog", () => ({
+  useRequireAuth: () => ({ promptAuth: m.promptAuth }),
+}));
+vi.mock("@/components/confirm-dialog", () => ({ useConfirm: () => vi.fn() }));
+vi.mock("@/components/community/rules-provider", () => ({
+  useRulesModal: () => ({ openRulesModal: m.openRulesModal }),
+}));
+
+import { ThreadConversation } from "./thread-conversation";
+import { ThreadRow } from "./thread-row";
+import { ReplyList } from "./reply-list";
+import { ThreadActions } from "./thread-actions";
+
+const thread: ForumThread = {
+  id: 7,
+  slug: "build-a-jig",
+  title: "Build a jig",
+  content: plainTextToLexical("Try a straight guide first."),
+  category: "showcase",
+  authorId: "a1",
+  authorName: "Ada Example",
+  replyCount: 1,
+  createdAt: "2026-11-24T00:00:00Z",
+  updatedAt: "2026-11-24T10:30:00Z",
+};
+
+function conversation(
+  props: Partial<React.ComponentProps<typeof ThreadConversation>> = {},
+) {
+  return (
+    <NextIntlClientProvider
+      locale="en"
+      messages={en}
+      timeZone="UTC"
+      now={new Date("2026-11-28")}
+    >
+      <ThreadConversation
+        thread={thread}
+        communitySlug="workbench-notes"
+        user={{ id: "a1", name: "Ada Example" }}
+        replies={<p>I’ve tried this with hardwood.</p>}
+        {...props}
+      />
+    </NextIntlClientProvider>
+  );
+}
+
+describe("ThreadConversation", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    vi.stubGlobal("localStorage", createMemoryStorage());
+    m.error = undefined;
+    m.pending = false;
+  });
+
+  afterEach(() => vi.unstubAllGlobals());
+
+  it("opens the collapsed composer on focus and keeps it as the only reply entry", () => {
+    render(conversation());
+    const original = screen.getByRole("article", { name: "Build a jig" });
+    expect(
+      within(original).getByText("Try a straight guide first."),
+    ).toBeVisible();
+    const replyText = screen.getByText("I’ve tried this with hardwood.");
+    expect(original).not.toContainElement(replyText);
+    const composer = screen.getByRole("textbox", { name: "Write a reply" });
+    expect(screen.queryByRole("link", { name: "Reply" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Reply" })).toBeNull();
+    expect(composer).toBeVisible();
+    expect(within(original).getByRole("textbox")).toBe(composer);
+    expect(
+      composer.compareDocumentPosition(replyText) &
+        Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+    expect(composer).toHaveAttribute("rows", "1");
+    expect(screen.queryByRole("group", { name: "Text formatting" })).toBeNull();
+
+    act(() => composer.focus());
+    expect(composer).toHaveFocus();
+    expect(composer).toHaveAttribute("rows", "2");
+    expect(
+      screen.getByRole("group", { name: "Text formatting" }),
+    ).toBeVisible();
+
+    act(() => composer.blur());
+    expect(composer).toHaveAttribute("rows", "1");
+    expect(screen.queryByRole("group", { name: "Text formatting" })).toBeNull();
+  });
+
+  it("compacts row details while showing the latest reply and author in the thread", () => {
+    const withReply = {
+      ...thread,
+      lastReply: {
+        createdAt: "2026-11-26T00:00:00Z",
+        authorName: "Alex Smith",
+      },
+    };
+    render(
+      <NextIntlClientProvider
+        locale="en"
+        messages={en}
+        timeZone="UTC"
+        now={new Date("2026-11-28")}
+      >
+        <ul>
+          <ThreadRow thread={withReply} canModerate={false} />
+        </ul>
+        <ThreadConversation thread={withReply} replies={null} />
+      </NextIntlClientProvider>,
+    );
+    const activity = "Last reply 2 days ago · Alex Smith";
+    const row = screen.getByRole("listitem");
+    const timestamp = within(row).getByText("2d");
+    expect(timestamp).toHaveClass("font-mono");
+    expect(timestamp.closest("time")).toHaveAttribute("title", "2 days ago");
+    const count = within(row).getByText("1", { exact: true });
+    expect(count).toHaveClass("font-mono");
+    expect(count.parentElement).not.toHaveClass("font-mono");
+    expect(row).toHaveTextContent(/1\s*reply/);
+    expect(row).not.toHaveTextContent(/views|Alex Smith/);
+    expect(screen.getByRole("region", { name: "1 reply" })).toHaveTextContent(
+      activity,
+    );
+  });
+
+  it("shows when an unreplied thread started and places the actions beside the title", () => {
+    render(
+      conversation({
+        thread: { ...thread, replyCount: 0, lastReply: null },
+        actions: <button type="button">Moderate</button>,
+      }),
+    );
+    const title = screen.getByRole("heading", { name: "Build a jig" });
+    expect(title.parentElement).toContainElement(
+      screen.getByRole("button", { name: "Moderate" }),
+    );
+    expect(screen.getByRole("region", { name: "0 replies" })).toHaveTextContent(
+      "Started 4 days ago",
+    );
+  });
+
+  it("holds text on a failed reply and retries the same draft", () => {
+    const { rerender } = render(conversation());
+    const input = screen.getByRole("textbox", { name: "Write a reply" });
+    const composer = screen.getByRole("form", { name: "Write a reply" });
+    fireEvent.change(input, { target: { value: "Try it on scrap wood." } });
+    fireEvent.submit(composer);
+    expect(m.mutate).toHaveBeenCalledWith({
+      threadId: 7,
+      content: "Try it on scrap wood.",
+    });
+
+    m.pending = true;
+    rerender(conversation());
+    expect(input).toHaveAttribute("readonly");
+    fireEvent.submit(composer);
+    expect(m.mutate).toHaveBeenCalledTimes(1);
+
+    m.pending = false;
+    m.error = new Error("Connection lost");
+    rerender(conversation());
+    expect(input).toHaveValue("Try it on scrap wood.");
+    expect(screen.getByRole("alert")).toHaveTextContent(
+      "Couldn't post your reply.",
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Retry reply" }));
+    expect(m.mutate).toHaveBeenCalledTimes(2);
+  });
+
+  it("offers the existing rules dialog for the thread’s community without discarding the draft", () => {
+    m.error = new Error("RULES_NOT_ACCEPTED");
+    render(conversation());
+    const input = screen.getByRole("textbox", { name: "Write a reply" });
+    fireEvent.change(input, { target: { value: "Still editing." } });
+    fireEvent.click(screen.getByRole("button", { name: "Community rules" }));
+    expect(m.openRulesModal).toHaveBeenCalledWith("workbench-notes");
+    expect(input).toHaveValue("Still editing.");
+  });
+
+  it("restores the draft after leaving the thread and keeps it scoped to its author", () => {
+    const { unmount } = render(conversation());
+    fireEvent.change(screen.getByRole("textbox", { name: "Write a reply" }), {
+      target: { value: "A note I want to finish later." },
+    });
+    unmount();
+    const reopened = render(conversation());
+    expect(screen.getByRole("textbox", { name: "Write a reply" })).toHaveValue(
+      "A note I want to finish later.",
+    );
+    expect(
+      screen.getByRole("group", { name: "Text formatting" }),
+    ).toBeVisible();
+    reopened.rerender(conversation({ user: { id: "member-2" } }));
+    expect(screen.getByRole("textbox", { name: "Write a reply" })).toHaveValue(
+      "",
+    );
+  });
+
+  it("tags only replies from the original poster by author ID", () => {
+    const reply: ForumReply = {
+      id: 1,
+      thread: thread.id,
+      authorId: thread.authorId,
+      authorName: "Ada Example",
+      content: plainTextToLexical("Here is what worked."),
+      createdAt: "2026-11-25T00:00:00Z",
+      updatedAt: "2026-11-25T00:00:00Z",
+    };
+    render(
+      conversation({
+        replies: (
+          <ReplyList
+            replies={[reply, { ...reply, id: 2, authorId: "other-member" }]}
+            threadSlug={thread.slug}
+            threadAuthorId={thread.authorId}
+            redesigned
+          />
+        ),
+      }),
+    );
+
+    const [fromAuthor, fromOtherMember] = screen.getAllByRole("listitem");
+    expect(
+      within(fromAuthor!).getByText("Author", { exact: true }),
+    ).toBeVisible();
+    expect(
+      within(fromOtherMember!).queryByText("Author", { exact: true }),
+    ).toBeNull();
+  });
+
+  it("keeps replies readable for guests and explains closed threads", () => {
+    const { rerender } = render(conversation({ user: null }));
+    expect(screen.queryByRole("textbox")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Sign in to reply" }));
+    expect(m.promptAuth).toHaveBeenCalledWith("Sign in to reply");
+    const locked = { ...thread, isLocked: true };
+    rerender(
+      conversation({
+        thread: locked,
+        actions: <ThreadActions thread={locked} canModerate />,
+      }),
+    );
+    expect(screen.getByText("Locked", { exact: true })).toBeVisible();
+    const notice = screen.getByText("This discussion is closed to new replies");
+    expect(notice).toBeVisible();
+    expect(notice).toHaveClass("text-foreground", "bg-muted");
+    expect(notice.querySelector("svg[aria-hidden='true']")).not.toBeNull();
+    expect(screen.queryByRole("link", { name: "Reply" })).toBeNull();
+    expect(screen.queryByRole("textbox")).toBeNull();
+    expect(screen.getByText("I’ve tried this with hardwood.")).toBeVisible();
+
+    fireEvent.keyDown(
+      screen.getByRole("button", { name: "Moderate Build a jig" }),
+      { key: "Enter" },
+    );
+    fireEvent.click(
+      screen.getByRole("menuitem", { name: en.forum.unlockThread }),
+    );
+    expect(m.unlock).toHaveBeenCalledWith({
+      threadId: locked.id,
+      isLocked: false,
+    });
+  });
+});

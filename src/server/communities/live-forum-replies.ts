@@ -1,3 +1,4 @@
+import type { ForumReply, ForumThread } from "@/payload-types";
 import type { Where } from "payload";
 
 import type { getPayloadClient } from "@/server/payload";
@@ -20,6 +21,14 @@ export function liveForumRepliesWhere(threadId: number): Where {
   };
 }
 
+async function countLiveReplies(payload: Payload, threadId: number) {
+  const { totalDocs } = await payload.count({
+    collection: "forum-replies",
+    where: liveForumRepliesWhere(threadId),
+  });
+  return totalDocs;
+}
+
 export async function liveReplyCounts(
   payload: Payload,
   threadIds: readonly number[],
@@ -27,12 +36,41 @@ export async function liveReplyCounts(
   const counts = new Map<number, number>();
   await Promise.all(
     threadIds.map(async (threadId) => {
-      const { totalDocs } = await payload.count({
-        collection: "forum-replies",
-        where: liveForumRepliesWhere(threadId),
-      });
-      counts.set(threadId, totalDocs);
+      counts.set(threadId, await countLiveReplies(payload, threadId));
     }),
   );
   return counts;
+}
+
+export type ForumReplyActivity = Pick<ForumReply, "authorName" | "createdAt">;
+
+export async function withLiveForumReplySummary(
+  payload: Payload,
+  thread: ForumThread,
+  includeLastReply: boolean,
+): Promise<ForumThread & { lastReply?: ForumReplyActivity | null }> {
+  if (!includeLastReply) {
+    return {
+      ...thread,
+      replyCount: await countLiveReplies(payload, thread.id),
+    };
+  }
+  const {
+    docs: [latest],
+    totalDocs,
+  } = await payload.find({
+    collection: "forum-replies",
+    where: liveForumRepliesWhere(thread.id),
+    sort: ["-createdAt", "-id"],
+    limit: 1,
+    depth: 0,
+    select: { authorName: true, createdAt: true },
+  });
+  return {
+    ...thread,
+    replyCount: totalDocs,
+    lastReply: latest
+      ? { authorName: latest.authorName, createdAt: latest.createdAt }
+      : null,
+  };
 }

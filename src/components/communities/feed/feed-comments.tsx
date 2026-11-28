@@ -19,12 +19,15 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { MoreHorizontal, Loader2, Pencil, Trash2 } from "lucide-react";
+import { cn } from "@/lib/utils";
+import { SectionLabel } from "@/components/ui/section-label";
 import { toast } from "sonner";
 
 interface FeedCommentsProps {
   postId: number;
   communitySlug: string;
   currentUserId?: string;
+  signInToComment?: () => void;
   memberRole?: "owner" | "admin" | "moderator" | "member" | null;
 }
 
@@ -33,11 +36,14 @@ export function FeedComments({
   communitySlug,
   currentUserId,
   memberRole,
+  signInToComment,
 }: FeedCommentsProps) {
   const t = useTranslations("communities.feed");
+  const td = useTranslations("redesign.discussions");
   const tCard = useTranslations("memberCard");
   const utils = api.useUtils();
   const confirm = useConfirm();
+  const redesigned = !!signInToComment;
   const [newComment, setNewComment] = useState("");
   const [editingId, setEditingId] = useState<number | null>(null);
   const [editContent, setEditContent] = useState("");
@@ -66,7 +72,9 @@ export function FeedComments({
       void utils.feed.getActivity.invalidate({ communitySlug });
       void utils.feed.getHomeActivity.invalidate();
     },
-    onError: () => toast.error(t("toastCommentAddError")),
+    onError: () => {
+      if (!redesigned) toast.error(t("toastCommentAddError"));
+    },
   });
 
   const editComment = api.feed.editComment.useMutation({
@@ -112,6 +120,14 @@ export function FeedComments({
 
   return (
     <div className="space-y-3">
+      {redesigned && (
+        <SectionLabel bordered={false} as="h3">
+          {td("comments")}
+        </SectionLabel>
+      )}
+      {redesigned && !comments.length && (
+        <p className="text-muted-foreground text-sm">{td("noComments")}</p>
+      )}
       {/* Comment list */}
       {comments.map((comment) => {
         const isAuthor = !!currentUserId && comment.authorId === currentUserId;
@@ -122,7 +138,10 @@ export function FeedComments({
           return (
             <p
               key={comment.id}
-              className="text-muted-foreground font-mono text-xs"
+              className={cn(
+                "text-muted-foreground text-xs",
+                !redesigned && "font-mono",
+              )}
             >
               {t("commentDeletedMessage")}
             </p>
@@ -130,8 +149,13 @@ export function FeedComments({
         }
 
         return (
-          <div key={comment.id} className="flex items-start gap-2">
-            <Avatar className="mt-0.5 size-6 shrink-0">
+          <div
+            key={comment.id}
+            className={cn("flex items-start gap-2", redesigned && "gap-3")}
+          >
+            <Avatar
+              className={cn("mt-0.5 size-6 shrink-0", redesigned && "size-8")}
+            >
               {comment.authorImage ? (
                 <AvatarImage src={comment.authorImage} alt="" />
               ) : null}
@@ -139,9 +163,11 @@ export function FeedComments({
             </Avatar>
             <div className="min-w-0 flex-1">
               <div className="flex items-start justify-between gap-1">
-                <div>
+                <div
+                  className={redesigned ? "min-w-0 wrap-anywhere" : undefined}
+                >
                   <MemberHoverName
-                    className="text-xs"
+                    className={redesigned ? "text-sm font-medium" : "text-xs"}
                     member={{
                       userId: comment.authorId,
                       name: comment.authorName ?? tCard("fallback"),
@@ -163,12 +189,29 @@ export function FeedComments({
                       <Button
                         variant="ghost"
                         size="icon"
-                        className="size-5 shrink-0"
+                        className={cn(
+                          "size-5 shrink-0",
+                          redesigned && "size-11 sm:size-8",
+                        )}
+                        aria-label={
+                          redesigned
+                            ? td("commentActions", {
+                                author: comment.authorName ?? tCard("fallback"),
+                              })
+                            : undefined
+                        }
                       >
                         <MoreHorizontal className="size-3" />
                       </Button>
                     </DropdownMenuTrigger>
-                    <DropdownMenuContent align="end">
+                    <DropdownMenuContent
+                      align="end"
+                      className={
+                        redesigned
+                          ? "motion-reduce:animate-none [&_[role=menuitem]]:min-h-11 sm:[&_[role=menuitem]]:min-h-8"
+                          : undefined
+                      }
+                    >
                       {isAuthor && (
                         <DropdownMenuItem
                           onClick={() => {
@@ -208,13 +251,23 @@ export function FeedComments({
                     onChange={(e) => setEditContent(e.target.value)}
                     maxLength={1000}
                     rows={2}
-                    className="resize-none text-sm"
+                    className={cn(
+                      "resize-none text-sm",
+                      redesigned && "text-base shadow-none sm:text-sm",
+                    )}
+                    aria-label={redesigned ? td("editComment") : undefined}
+                    dir={redesigned ? "auto" : undefined}
+                    readOnly={redesigned ? editComment.isPending : undefined}
                     autoFocus
                   />
                   <div className="flex gap-1.5">
                     <Button
                       size="sm"
-                      className="h-7 text-xs"
+                      className={cn(
+                        "h-7 text-xs",
+                        redesigned && "min-h-11 text-sm sm:min-h-8",
+                      )}
+                      variant={redesigned ? "ink" : "default"}
                       onClick={() =>
                         editComment.mutate({
                           commentId: comment.id,
@@ -228,7 +281,10 @@ export function FeedComments({
                     <Button
                       size="sm"
                       variant="ghost"
-                      className="h-7 text-xs"
+                      className={cn(
+                        "h-7 text-xs",
+                        redesigned && "min-h-11 text-sm sm:min-h-8",
+                      )}
                       onClick={() => setEditingId(null)}
                     >
                       {t("cancel")}
@@ -249,7 +305,59 @@ export function FeedComments({
       })}
 
       {/* New comment form */}
-      {currentUserId ? (
+      {redesigned ? (
+        currentUserId ? (
+          <form
+            aria-label={td("writeComment")}
+            aria-busy={addComment.isPending}
+            className="border-border space-y-2 border-t pt-3"
+            onSubmit={(event) => {
+              event.preventDefault();
+              if (!addComment.isPending && newComment.trim()) {
+                addComment.mutate({ postId, content: newComment.trim() });
+              }
+            }}
+          >
+            <Textarea
+              aria-label={td("writeComment")}
+              placeholder={td("writeComment")}
+              value={newComment}
+              onChange={(event) => setNewComment(event.target.value)}
+              maxLength={1000}
+              rows={2}
+              readOnly={addComment.isPending}
+              dir="auto"
+              className="resize-y shadow-none"
+            />
+            {addComment.isError && (
+              <p role="alert" className="text-destructive text-sm">
+                {t("toastCommentAddError")}
+              </p>
+            )}
+            <Button
+              type="submit"
+              variant="ink"
+              className="min-h-11 motion-reduce:transition-none sm:min-h-9"
+              disabled={!newComment.trim() || addComment.isPending}
+            >
+              {addComment.isPending
+                ? td("postingComment")
+                : addComment.isError
+                  ? td("retryComment")
+                  : t("post")}
+            </Button>
+          </form>
+        ) : (
+          <Button
+            type="button"
+            variant="outline"
+            className="min-h-11 shadow-none"
+            onClick={signInToComment}
+          >
+            {td("signInToComment")}
+          </Button>
+        )
+      ) : currentUserId ? (
         <div className="flex items-start gap-2 pt-1">
           <Avatar className="mt-0.5 size-6 shrink-0">
             <AvatarFallback className="text-xs">Y</AvatarFallback>

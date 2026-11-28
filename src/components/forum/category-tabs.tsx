@@ -43,10 +43,12 @@ export function CategoryTabs({
           className={cn(
             "shrink-0 rounded-md px-2.5 py-1 transition-colors",
             redesigned
-              ? "focus-visible:ring-ring min-h-9 text-sm font-medium outline-none focus-visible:ring-2 focus-visible:ring-inset"
+              ? "focus-visible:ring-ring min-h-11 min-w-11 px-3 text-sm font-medium outline-none focus-visible:ring-2 focus-visible:ring-inset motion-reduce:transition-none sm:min-h-9"
               : "rounded font-mono text-xs font-semibold tracking-widest uppercase",
             active === cat
-              ? "bg-muted text-foreground"
+              ? redesigned
+                ? "bg-foreground text-background"
+                : "bg-muted text-foreground"
               : "text-muted-foreground hover:text-foreground",
           )}
         >
