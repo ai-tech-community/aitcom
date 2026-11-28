@@ -12,6 +12,7 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from "@/components/ui/popover";
+import { NotificationInbox } from "./notification-inbox";
 import { NotificationPanel } from "./notification-panel";
 
 export function NotificationBell({
@@ -97,10 +98,21 @@ function CompactNotificationBell({
       </PopoverTrigger>
       <PopoverContent
         align="end"
-        className="w-[min(24rem,calc(100vw-1.5rem))] overflow-hidden p-0 motion-reduce:animate-none"
+        sideOffset={8}
+        collisionPadding={12}
+        className="border-border bg-background w-[min(28rem,calc(100vw-1.5rem))] overflow-hidden p-0 motion-reduce:animate-none"
         aria-label={t("notifications")}
+        onInteractOutside={(event) => {
+          if (
+            event.target instanceof Element &&
+            event.target.closest(
+              '[data-slot="alert-dialog-content"], [data-slot="dropdown-menu-content"]',
+            )
+          )
+            event.preventDefault();
+        }}
       >
-        <NotificationPanel onClose={() => setOpen(false)} embedded />
+        <NotificationInbox onClose={() => setOpen(false)} />
       </PopoverContent>
     </Popover>
   );

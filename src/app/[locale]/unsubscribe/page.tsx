@@ -1,3 +1,4 @@
+import { isOpenCommunitiesEnabled } from "@/lib/communities/redesign-flag";
 import { resolveLocale } from "@/i18n/messages";
 import type { Metadata } from "next";
 import { getTranslations } from "next-intl/server";
@@ -79,6 +80,11 @@ export default async function UnsubscribePage({
     doneBody: t("doneBody"),
     invalidTitle: t("invalidTitle"),
     invalidBody: t("invalidBody"),
+    hub: isOpenCommunitiesEnabled()
+      ? (await getTranslations("redesign.notificationsSearch.unsubscribe"))(
+          "hub",
+        )
+      : undefined,
     settings: namespace === "magazineUnsubscribe" ? undefined : t("settings"),
   };
 

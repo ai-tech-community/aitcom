@@ -1,0 +1,297 @@
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
+import { NextIntlClientProvider } from "next-intl";
+import { beforeEach, expect, it, vi } from "vitest";
+
+import messages from "../../../messages/en.json";
+import { PageFinder } from "./page-finder";
+
+const state = vi.hoisted(() => ({
+  threads: vi.fn(),
+  roster: vi.fn(),
+  people: vi.fn(),
+  events: vi.fn(),
+  courses: vi.fn(),
+  push: vi.fn(),
+}));
+vi.mock("@/trpc/react", () => ({
+  api: {
+    useUtils: () => ({
+      client: {
+        forum: { getThreads: { query: state.threads } },
+        communities: { getMembers: { query: state.roster } },
+        members: { listMembers: { query: state.people } },
+      },
+    }),
+    events: { getCommunityEvents: { useQuery: state.events } },
+    classrooms: { list: { useQuery: state.courses } },
+  },
+}));
+vi.mock("@/i18n/navigation", () => ({
+  usePathname: () => "/communities/workbench-notes",
+  useRouter: () => ({ push: state.push }),
+}));
+
+const community = "/communities/workbench-notes";
+const locked = `${community}/spaces/hidden-room`;
+const scrollIntoView = vi.fn();
+
+function open() {
+  render(
+    <QueryClientProvider client={new QueryClient()}>
+      <NextIntlClientProvider
+        locale="en"
+        messages={messages}
+        timeZone="Europe/Amsterdam"
+      >
+        <PageFinder
+          communitySlug="workbench-notes"
+          communityName="Workbench Notes"
+          signedIn
+          groups={[
+            {
+              label: "Community pages",
+              items: [
+                { href: `${community}/forum`, label: "Forum" },
+                { href: locked, label: "Hidden room", locked: true },
+              ],
+            },
+            {
+              label: "Account",
+              items: [{ href: "/messages", label: "Messages" }],
+            },
+          ]}
+        />
+      </NextIntlClientProvider>
+    </QueryClientProvider>,
+  );
+  fireEvent.click(screen.getByRole("button", { name: "Search" }));
+  return screen.getByRole("combobox");
+}
+
+function search(input: HTMLElement, value: string) {
+  fireEvent.change(input, { target: { value } });
+}
+
+function thread(
+  title: string,
+  slug: string,
+  authorName = "Ada",
+  createdAt = "2026-11-26",
+) {
+  return { title, slug, authorName, createdAt };
+}
+
+beforeEach(() => {
+  for (const mock of Object.values(state)) mock.mockReset();
+  state.threads.mockResolvedValue({ threads: [], hasNextPage: false });
+  state.roster.mockResolvedValue({ items: [] });
+  state.people.mockResolvedValue({ items: [] });
+  state.events.mockReturnValue({ data: [] });
+  state.courses.mockReturnValue({ data: [] });
+  window.history.replaceState({}, "");
+  scrollIntoView.mockClear();
+  HTMLElement.prototype.scrollIntoView = scrollIntoView;
+});
+
+it("scores navigation like cmdk and retains a locked room’s original access route in both scopes", () => {
+  const input = open();
+  expect(screen.getByRole("group", { name: /Community pages/ })).toBeVisible();
+  expect(screen.getByRole("group", { name: /Account/ })).toBeVisible();
+  fireEvent.click(screen.getByRole("radio", { name: "All my communities" }));
+  expect(screen.getByRole("group", { name: /Hub pages/ })).toBeVisible();
+  search(input, "hdn rm");
+  const result = screen.getByRole("option", {
+    name: /Hidden room.*Private room/,
+  });
+  expect(result.querySelector(".lucide-lock-keyhole")).toBeInTheDocument();
+  fireEvent.click(result);
+  expect(state.push).toHaveBeenCalledWith(locked);
+});
+
+it("queries only the existing sources, ranks and highlights matches, and restores after selection", async () => {
+  state.threads.mockResolvedValue({
+    threads: [
+      thread("A repair note", "note"),
+      thread("Repair records", "records"),
+    ],
+  });
+  state.events.mockReturnValue({
+    data: [
+      {
+        title: "Repair cafe",
+        slug: "repair-cafe",
+        source: "native",
+        date: "2026-11-26",
+      },
+      {
+        title: "Repair elsewhere",
+        slug: "external",
+        source: "luma",
+        date: "2026-11-26",
+      },
+    ],
+  });
+  state.roster.mockResolvedValue({
+    items: [
+      {
+        userId: "friend",
+        displayName: "Repair guide",
+        canOpenProfile: true,
+        role: "member",
+      },
+      { userId: "other", displayName: "Repair private", canOpenProfile: false },
+    ],
+  });
+  state.courses.mockReturnValue({
+    data: [
+      { slug: "clinic", title: "Repair clinic", createdAt: "2026-11-27" },
+      { slug: "unmatched", title: "Woodwork", createdAt: "2026-11-27" },
+    ],
+  });
+  const input = open();
+  search(input, "repair");
+  expect(state.threads).not.toHaveBeenCalled();
+  const first = await screen.findByRole("option", { name: /Repair records/ });
+  expect(first.querySelector("mark")).toHaveTextContent("Repair");
+  await waitFor(() =>
+    expect(screen.getByRole("option", { name: /Repair guide/ })).toBeVisible(),
+  );
+  expect(
+    screen
+      .getAllByRole("option")
+      .map((node) => node.getAttribute("data-value")),
+  ).toEqual([
+    `threads:${community}/forum/records`,
+    `threads:${community}/forum/note`,
+    "events:/events/repair-cafe",
+    "members:/members/friend",
+    `courses:${community}/classroom/clinic`,
+    `pages:${locked}`,
+  ]);
+  expect(state.threads).toHaveBeenCalledWith(
+    { search: "repair", limit: 24, page: 1, communitySlug: "workbench-notes" },
+    { signal: expect.any(AbortSignal) },
+  );
+  expect(state.roster).toHaveBeenCalledWith(
+    { slug: "workbench-notes", q: "repair", limit: 24, cursor: null },
+    { signal: expect.any(AbortSignal) },
+  );
+  expect(state.events).toHaveBeenLastCalledWith(
+    { communitySlug: "workbench-notes" },
+    expect.objectContaining({ enabled: true }),
+  );
+  expect(state.courses).toHaveBeenLastCalledWith(
+    { communitySlug: "workbench-notes" },
+    expect.objectContaining({ enabled: true }),
+  );
+  fireEvent.pointerMove(first);
+  fireEvent.keyDown(input, { key: "ArrowDown" });
+  fireEvent.keyDown(input, { key: "Enter" });
+  expect(state.push).toHaveBeenCalledWith(`${community}/forum/note`);
+  await act(async () => window.dispatchEvent(new PopStateEvent("popstate")));
+  expect(screen.getByRole("combobox")).toHaveValue("repair");
+});
+
+it("cancels stale requests, keeps partial results and retries only the failing Hub source", async () => {
+  state.threads
+    .mockImplementationOnce(() => new Promise(() => undefined))
+    .mockRejectedValueOnce(new Error("offline"))
+    .mockResolvedValueOnce({ threads: [] });
+  state.people.mockResolvedValue({
+    items: [{ profile: { userId: "ada", displayName: "Zadie" } }],
+  });
+  const input = open();
+  fireEvent.click(screen.getByRole("radio", { name: "All my communities" }));
+  search(input, "obsolete");
+  await waitFor(() => expect(state.threads).toHaveBeenCalledTimes(1));
+  const stale = state.threads.mock.calls[0]![1].signal as AbortSignal;
+  search(input, "zadie");
+  expect(stale.aborted).toBe(true);
+  expect(await screen.findByRole("option", { name: "Zadie" })).toBeVisible();
+  fireEvent.click(
+    await screen.findByRole("option", { name: /Discussions · Retry/ }),
+  );
+  await waitFor(() => expect(state.threads).toHaveBeenCalledTimes(3));
+  expect(state.threads).toHaveBeenLastCalledWith(
+    { search: "zadie", limit: 24, page: 1, communitySlug: undefined },
+    expect.anything(),
+  );
+  expect(state.people).toHaveBeenLastCalledWith(
+    { search: "zadie", limit: 24, cursor: 0 },
+    expect.anything(),
+  );
+  expect(state.roster).not.toHaveBeenCalled();
+  fireEvent.click(await screen.findByRole("button", { name: "Show all 1" }));
+  expect(screen.queryByRole("tab", { name: /Events|Courses/ })).toBeNull();
+});
+
+it("keeps expanded tabs, newest sorting, author filtering and continuation", async () => {
+  state.threads
+    .mockResolvedValueOnce({
+      threads: [
+        thread("Repair", "exact", "Lin", "2026-11-24"),
+        thread("Other repair", "newest"),
+        thread("Third repair", "third", "Lin", "2026-11-25"),
+        thread("Fourth repair", "fourth", "Ada", "2026-11-23"),
+      ],
+      hasNextPage: true,
+    })
+    .mockResolvedValueOnce({
+      threads: [thread("More repair", "fifth")],
+      hasNextPage: false,
+    });
+  const input = open();
+  search(input, "repair");
+  const group = await screen.findByRole("group", { name: /Discussions · 4/ });
+  expect(within(group).getAllByRole("option")).toHaveLength(3);
+  fireEvent.click(screen.getByRole("button", { name: "Show 5+ results" }));
+  expect(screen.getByRole("dialog", { name: "Search results" })).toBeVisible();
+  fireEvent.mouseDown(screen.getByRole("tab", { name: /Discussions 4/ }), {
+    button: 0,
+  });
+  fireEvent.change(screen.getByRole("combobox", { name: "Sort" }), {
+    target: { value: "newest" },
+  });
+  expect(
+    within(screen.getByRole("listbox")).getAllByRole("option")[0],
+  ).toHaveTextContent("Other repair");
+  fireEvent.change(screen.getByRole("combobox", { name: "Author" }), {
+    target: { value: "Lin" },
+  });
+  expect(screen.queryByText("Other repair")).toBeNull();
+  fireEvent.change(screen.getByRole("combobox", { name: "Author" }), {
+    target: { value: "" },
+  });
+  fireEvent.click(
+    screen.getByRole("option", { name: "Load more · Discussions" }),
+  );
+  expect(
+    await screen.findByRole("option", { name: /More repair/ }),
+  ).toBeVisible();
+  expect(state.threads).toHaveBeenLastCalledWith(
+    expect.objectContaining({ page: 2 }),
+    expect.anything(),
+  );
+  fireEvent.click(
+    screen.getByRole("button", { name: "Back to search preview" }),
+  );
+  expect(screen.getByRole("dialog", { name: "Search" })).toBeVisible();
+});
+
+it("offers a next action when a search is empty", async () => {
+  const input = open();
+  search(input, "zzzzzzz");
+  fireEvent.click(
+    await screen.findByRole("button", { name: "Search all communities" }),
+  );
+  fireEvent.click(await screen.findByRole("button", { name: "Clear" }));
+  expect(input).toHaveValue("");
+});

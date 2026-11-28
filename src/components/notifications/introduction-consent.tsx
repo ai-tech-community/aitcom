@@ -1,5 +1,6 @@
 "use client";
 
+import { INTRODUCTION_NOTICE_ANCHOR } from "@/lib/notification-view";
 import { useTranslations } from "next-intl";
 import { toast } from "sonner";
 
@@ -16,7 +17,11 @@ import {
  * skeleton) until there is one to answer, and a failed load leaves it out
  * instead of taking space from the notifications.
  */
-export function IntroductionConsent() {
+export function IntroductionConsent({
+  redesigned = false,
+}: {
+  redesigned?: boolean;
+}) {
   const t = useTranslations("advisory");
   const tSection = useTranslations("dashboard.notifications");
   const utils = api.useUtils();
@@ -34,9 +39,10 @@ export function IntroductionConsent() {
 
   return (
     <DashboardSection
+      id={redesigned ? INTRODUCTION_NOTICE_ANCHOR : undefined}
       title={tSection("introductionsTitle")}
       status={statusFromQueries(pending, { isEmpty: items.length === 0 })}
-      optional
+      optional={!redesigned}
       appearWhenReady
     >
       <ul className="divide-border -mt-3 divide-y">
@@ -54,6 +60,8 @@ export function IntroductionConsent() {
             <div className="flex shrink-0 gap-2">
               <Button
                 size="sm"
+                variant={redesigned ? "ink" : "default"}
+                className={redesigned ? "min-h-11" : undefined}
                 disabled={respond.isPending}
                 onClick={() =>
                   respond.mutate({ introId: p.introId, accept: true })
@@ -64,6 +72,7 @@ export function IntroductionConsent() {
               <Button
                 size="sm"
                 variant="ghost"
+                className={redesigned ? "min-h-11" : undefined}
                 disabled={respond.isPending}
                 onClick={() =>
                   respond.mutate({ introId: p.introId, accept: false })

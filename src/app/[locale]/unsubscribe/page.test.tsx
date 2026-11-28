@@ -5,6 +5,11 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import en from "../../../../messages/en.json";
 import { signUnsubscribeToken } from "@/server/notifications/unsubscribe-token";
 
+const flag = vi.hoisted(() => ({ enabled: false }));
+vi.mock("@/lib/communities/redesign-flag", () => ({
+  isOpenCommunitiesEnabled: () => flag.enabled,
+}));
+
 vi.mock("next-intl/server", () => ({
   getTranslations: async (namespace: string) =>
     createTranslator({
@@ -39,6 +44,7 @@ type Query = {
 const params = Promise.resolve({ locale: "en" });
 
 beforeEach(() => {
+  flag.enabled = false;
   vi.stubEnv("DIGEST_UNSUBSCRIBE_SECRET", SECRET);
 });
 afterEach(() => vi.unstubAllEnvs());
@@ -129,6 +135,26 @@ describe("unsubscribe page", () => {
     expect(
       (await generateMetadata({ searchParams: Promise.resolve({ t }) })).title,
     ).toBe(en.storyUnsubscribe.metaTitle);
+  });
+
+  it("keeps the form contract and offers a Hub exit in the redesign", async () => {
+    flag.enabled = true;
+    const token = signUnsubscribeToken(
+      { userId: "user-1", scope: "digest" },
+      SECRET,
+    );
+    await renderPage({ t: token });
+    expect(screen.getByRole("link", { name: "Back to Hub" })).toHaveAttribute(
+      "href",
+      "/",
+    );
+    expect(
+      screen.getByRole("link", { name: en.digestUnsubscribe.settings }),
+    ).toHaveAttribute("href", "/dashboard/settings#notifications");
+    const form = document.querySelector("form");
+    expect(form).toHaveAttribute("method", "post");
+    expect(form).toHaveAttribute("action", "/api/email/unsubscribe");
+    expect(form?.querySelector('[name="t"]')).toHaveValue(token);
   });
 
   it("does not let an unverified kind choose magazine copy before completion", async () => {

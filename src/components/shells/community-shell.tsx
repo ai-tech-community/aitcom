@@ -293,7 +293,7 @@ export function CommunityShell({
               destinations={destinations}
               account={account}
               user={user}
-              community
+              communitySlug={community.slug}
               locationControl={
                 <h1
                   className="min-w-0 outline-none"

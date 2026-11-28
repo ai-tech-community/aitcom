@@ -22,6 +22,7 @@ import {
 } from "@/components/dashboard/dashboard-section";
 import { ListSkeleton } from "@/components/dashboard/list-skeleton";
 
+import { NotificationInbox } from "./notification-inbox";
 import { NOTIFICATIONS_PAGE_SIZE } from "./notifications-query";
 
 type Notification =
@@ -171,7 +172,21 @@ function NotificationsEmpty() {
  * (mark all read, clear read, clear all) above it. Clearing deletes for
  * good, so it asks first. Every change refreshes the list and the bell.
  */
-export function NotificationsList() {
+export function NotificationsList({
+  redesigned = false,
+  noticeId,
+}: {
+  redesigned?: boolean;
+  noticeId?: string;
+}) {
+  return redesigned ? (
+    <NotificationInbox noticeId={noticeId} />
+  ) : (
+    <LegacyNotificationsList />
+  );
+}
+
+function LegacyNotificationsList() {
   const t = useTranslations("dashboard.notifications");
   const confirm = useConfirm();
   const utils = api.useUtils();

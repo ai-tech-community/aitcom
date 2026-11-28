@@ -1,50 +1,24 @@
 "use client";
 
-import {
-  useEffect,
-  useRef,
-  useState,
-  type KeyboardEvent,
-  type ReactNode,
-} from "react";
+import { useEffect, useState, type KeyboardEvent, type ReactNode } from "react";
 import { useTranslations } from "next-intl";
-import { useCommandState } from "cmdk";
 import {
   ChevronRight,
   Globe,
   LogOut,
   MessageSquare,
-  Search,
   UserRound,
-  X,
 } from "lucide-react";
 import { LanguageSwitcher } from "@/components/language-switcher";
 import { MessagesNavLink } from "@/components/inbox/messages-nav-link";
 import { NotificationBell } from "@/components/notifications/notification-bell";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import {
-  Command,
-  CommandEmpty,
-  CommandGroup,
-  CommandInput,
-  CommandItem,
-  CommandList,
-} from "@/components/ui/command";
-import {
-  Dialog,
-  DialogClose,
-  DialogContent,
-  DialogDescription,
-  DialogTitle,
-  DialogTrigger,
-} from "@/components/ui/dialog";
-import {
   Popover,
   PopoverContent,
   PopoverTrigger,
 } from "@/components/ui/popover";
 import { SectionLabel } from "@/components/ui/section-label";
-import { Button } from "@/components/ui/button";
 import { Link, usePathname, useRouter } from "@/i18n/navigation";
 import { getInitials } from "@/lib/avatar";
 import { clearAllPostDrafts } from "@/lib/post-drafts";
@@ -52,171 +26,9 @@ import { cn } from "@/lib/utils";
 import { authClient } from "@/server/better-auth/client";
 import type { HubAuthUser } from "@/server/better-auth/hub-session";
 import { JOIN_HREF, keyboardNavItems } from "@/components/site-nav";
-import type { ShellDestination, ShellNavGroup } from "./navigation";
+import type { ShellDestination } from "./navigation";
 import { shellIconButton, ShellNavLink } from "./shell-navigation";
-
-function PageFinderFooter() {
-  const t = useTranslations("redesign.shell");
-  const count = useCommandState((state) => state.filtered.count);
-  return (
-    <div className="border-border text-muted-foreground flex flex-wrap items-center justify-between gap-x-3 gap-y-2 border-t px-3 py-2 text-xs">
-      <span aria-live="polite">{t("pageResults", { count })}</span>
-      <ul className="flex flex-wrap items-center gap-x-3 gap-y-1">
-        <li>
-          <kbd className="bg-secondary text-foreground mr-1 rounded px-1">
-            ↑↓
-          </kbd>
-          {t("keysNavigate")}
-        </li>
-        <li>
-          <kbd className="bg-secondary text-foreground mr-1 rounded px-1">
-            {t("keyEnter")}
-          </kbd>
-          {t("keysOpen")}
-        </li>
-        <li>
-          <kbd className="bg-secondary text-foreground mr-1 rounded px-1">
-            {t("keyEscape")}
-          </kbd>
-          {t("keysClose")}
-        </li>
-      </ul>
-    </div>
-  );
-}
-
-function PageFinder({ groups }: { groups: readonly ShellNavGroup[] }) {
-  const t = useTranslations("redesign.shell");
-  const common = useTranslations("common");
-  const pathname = usePathname();
-  const router = useRouter();
-  const [open, setOpen] = useState(false);
-  const input = useRef<HTMLInputElement>(null);
-  const trigger = useRef<HTMLButtonElement>(null);
-  const pointerReturn = useRef(false);
-
-  useEffect(() => setOpen(false), [pathname]);
-  useEffect(() => {
-    function onKey(event: globalThis.KeyboardEvent) {
-      if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "k") {
-        if (
-          event.defaultPrevented ||
-          (event.target instanceof HTMLElement &&
-            event.target.closest("input, select, textarea, [contenteditable]"))
-        )
-          return;
-        // Let the shell's own dialogs retain their focus trap.
-        if (document.querySelector('[role="dialog"][data-state="open"]'))
-          return;
-        event.preventDefault();
-        setOpen(true);
-      }
-    }
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, []);
-
-  return (
-    <Dialog open={open} onOpenChange={setOpen}>
-      <DialogTrigger asChild>
-        <button
-          type="button"
-          ref={trigger}
-          onBlur={(event) =>
-            event.currentTarget.removeAttribute("data-pointer-return")
-          }
-          onKeyDown={(event) =>
-            event.currentTarget.removeAttribute("data-pointer-return")
-          }
-          aria-label={t("findPage")}
-          aria-keyshortcuts="Control+K Meta+K"
-          title={t("findPage")}
-          className={cn(
-            shellIconButton,
-            "text-muted-foreground hover:text-foreground data-[pointer-return]:focus-visible:ring-0 lg:w-auto lg:gap-2 lg:px-2.5",
-          )}
-        >
-          <Search className="size-4 shrink-0" aria-hidden />
-          <span className="hidden text-sm font-medium xl:inline">
-            {t("findPage")}
-          </span>
-        </button>
-      </DialogTrigger>
-      <DialogContent
-        showCloseButton={false}
-        onPointerDownCapture={() => {
-          pointerReturn.current = true;
-        }}
-        onPointerDownOutside={() => {
-          pointerReturn.current = true;
-        }}
-        onKeyDownCapture={() => {
-          pointerReturn.current = false;
-        }}
-        onEscapeKeyDown={() => {
-          pointerReturn.current = false;
-        }}
-        onCloseAutoFocus={() => {
-          if (pointerReturn.current)
-            trigger.current?.setAttribute("data-pointer-return", "");
-          pointerReturn.current = false;
-        }}
-        className="top-[max(1rem,env(safe-area-inset-top))] translate-y-0 gap-0 overflow-hidden p-0 motion-reduce:animate-none sm:top-[12vh]"
-        onOpenAutoFocus={(event) => {
-          event.preventDefault();
-          input.current?.focus();
-        }}
-      >
-        <div className="border-border flex items-center justify-between gap-2 border-b px-4">
-          <DialogTitle>{t("findPage")}</DialogTitle>
-          <DialogClose asChild>
-            <Button
-              variant="ghost"
-              className={shellIconButton}
-              aria-label={common("close")}
-            >
-              <X className="size-5" aria-hidden />
-            </Button>
-          </DialogClose>
-        </div>
-        <DialogDescription className="sr-only">
-          {t("findDescription")}
-        </DialogDescription>
-        <Command>
-          <CommandInput
-            ref={input}
-            aria-label={t("findPage")}
-            placeholder={t("findPlaceholder")}
-            className="h-11 text-base sm:text-sm"
-          />
-          <CommandList className="max-h-[min(50dvh,23rem)] p-2 [scrollbar-width:thin]">
-            <CommandEmpty>{t("noPages")}</CommandEmpty>
-            {groups.map(({ label, items }) => (
-              <CommandGroup key={label} heading={label}>
-                {items.map((item) => (
-                  <CommandItem
-                    key={item.href}
-                    value={item.href}
-                    keywords={[item.label]}
-                    onSelect={() => {
-                      setOpen(false);
-                      router.push(item.href);
-                    }}
-                    className="min-h-11 cursor-pointer px-2 py-2"
-                  >
-                    {item.icon ? <item.icon aria-hidden /> : null}
-                    {item.label}
-                  </CommandItem>
-                ))}
-              </CommandGroup>
-            ))}
-          </CommandList>
-          <PageFinderFooter />
-        </Command>
-      </DialogContent>
-    </Dialog>
-  );
-}
+import { PageFinder } from "./page-finder";
 
 function AccountMenu({
   user,
@@ -314,7 +126,7 @@ export function ShellHeader({
   destinations,
   account,
   user,
-  community = false,
+  communitySlug,
 }: {
   className?: string;
   location: string;
@@ -329,21 +141,23 @@ export function ShellHeader({
   destinations: readonly ShellDestination[];
   account: readonly ShellDestination[];
   user: HubAuthUser | null;
-  community?: boolean;
+  communitySlug?: string;
 }) {
   const t = useTranslations("redesign.shell");
   const nav = useTranslations("nav");
   const router = useRouter();
+  const community = communitySlug !== undefined;
   const accountItems = user
     ? [
         ...account,
         { href: "/messages", label: nav("messages"), icon: MessageSquare },
       ]
     : [...account];
+  const accountPaths = new Set(accountItems.map((item) => item.href));
   const searchable = [
     {
       label: t(community ? "communityPages" : "hubPages"),
-      items: [...destinations],
+      items: destinations.filter((item) => !accountPaths.has(item.href)),
     },
     { label: t("account"), items: accountItems },
   ];
@@ -451,7 +265,12 @@ export function ShellHeader({
         </div>
         {navigation}
         <div className="flex shrink-0 items-center gap-0.5">
-          <PageFinder groups={searchable} />
+          <PageFinder
+            groups={searchable}
+            communitySlug={communitySlug}
+            communityName={location}
+            signedIn={!!user}
+          />
           {user ? (
             <>
               <NotificationBell
