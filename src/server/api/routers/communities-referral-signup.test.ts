@@ -3,6 +3,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 // Exercise the real redemption procedure, with only storage/auth infrastructure
 // replaced. No database connection or email transport is available to this test.
+vi.mock("@/env", () => ({
+  env: { NODE_ENV: "test", NEXT_PUBLIC_APP_URL: "https://app.test" },
+}));
 vi.mock("@/server/db", () => ({ db: {} }));
 vi.mock("@/server/payload", () => ({ getPayloadClient: vi.fn() }));
 vi.mock("@/server/api/trpc", async () => {

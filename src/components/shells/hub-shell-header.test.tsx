@@ -3,10 +3,12 @@ import { NextIntlClientProvider } from "next-intl";
 import { describe, expect, it, vi } from "vitest";
 import en from "../../../messages/en.json";
 import { Link } from "@/i18n/navigation";
+import { ChatSignIn } from "@/components/messages/chat-sign-in";
 import { HubShellHeader } from "./hub-shell-header";
 
 const data = vi.hoisted(() => ({
   path: "/events/sample-event",
+  search: "",
   spaces: [
     { data: [{ builtinSurface: "events", slug: "events" }] },
     { isError: true, data: [{ builtinSurface: "events", slug: "events" }] },
@@ -15,6 +17,9 @@ const data = vi.hoisted(() => ({
   getSpaces: vi.fn(),
 }));
 
+vi.mock("next/navigation", () => ({
+  useSearchParams: () => new URLSearchParams(data.search),
+}));
 vi.mock("@/i18n/navigation", () => ({
   usePathname: () => data.path,
   useRouter: () => ({ push: vi.fn() }),
@@ -32,6 +37,7 @@ vi.mock("@/server/better-auth/client", () => ({
 vi.mock("@/trpc/react", () => ({
   api: {
     communities: {
+      getBySlug: { useQuery: () => ({ data: { name: "Workbench Notes" } }) },
       getMyCommunities: { useQuery: () => ({ data: undefined }) },
     },
     useQueries: (createQueries: (proxy: unknown) => unknown) => {
@@ -52,18 +58,20 @@ vi.mock("./shell-header", () => ({
   ShellHeader: ({
     location,
     leading,
+    locationControl,
     section,
     navigation,
     trailing,
   }: {
     location: string;
     leading: React.ReactNode;
+    locationControl?: React.ReactNode;
     section: string;
     navigation: React.ReactNode;
     trailing: React.ReactNode;
   }) => (
     <header>
-      {location}
+      {locationControl ?? location}
       {leading}
       <span data-testid="section">{section}</span>
       {navigation}
@@ -84,6 +92,28 @@ vi.mock("./shell-navigation", async (importOriginal) => {
 });
 
 describe("Hub shell header", () => {
+  it("has a single top-level heading on the signed-out Messages page", () => {
+    const previousPath = data.path;
+    data.path = "/messages";
+    try {
+      render(
+        <NextIntlClientProvider locale="en" messages={en}>
+          <HubShellHeader initialUser={null} initialMemberships={[]} />
+          <ChatSignIn redirect="/messages" />
+        </NextIntlClientProvider>,
+      );
+      expect(screen.getAllByRole("heading", { level: 1 })).toHaveLength(1);
+      expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent(
+        "Messages",
+      );
+      expect(screen.getByRole("heading", { level: 2 })).toHaveTextContent(
+        "Sign in to see your messages",
+      );
+    } finally {
+      data.path = previousPath;
+    }
+  });
+
   it("keeps Hub Events active and links to a permitted local Events space", () => {
     render(
       <NextIntlClientProvider locale="en" messages={en}>
@@ -130,4 +160,31 @@ describe("Hub shell header", () => {
     expect(screen.getAllByRole("link", { name: "Messages" })).toHaveLength(1);
     expect(data.getSpaces).not.toHaveBeenCalledWith({ slug: "pending" });
   });
+});
+
+it("uses the full Messages title and named return link on a conversation deep link", () => {
+  const previousPath = data.path;
+  data.path = "/messages/dm";
+  data.search = "fromCommunity=workbench-notes";
+  try {
+    render(
+      <NextIntlClientProvider locale="en" messages={en}>
+        <HubShellHeader
+          initialUser={{ id: "viewer" }}
+          initialMemberships={[]}
+        />
+      </NextIntlClientProvider>,
+    );
+    const header = within(screen.getByRole("banner"));
+    expect(
+      header.getByRole("heading", { name: "Messages" }),
+    ).toBeInTheDocument();
+    expect(
+      header.getByRole("link", { name: "Back to Workbench Notes" }),
+    ).toHaveAttribute("href", "/communities/workbench-notes");
+    expect(header.getByTestId("section")).toBeEmptyDOMElement();
+  } finally {
+    data.path = previousPath;
+    data.search = "";
+  }
 });

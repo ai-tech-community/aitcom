@@ -30,6 +30,8 @@ These exceptions keep the existing permissions. Read-path changes run with the r
 
   `editThread` saves through `forumBodyToLexical` in both variants. Flag-off edits now render Markdown lists and bold text as formatting, and a single line break within a paragraph merges into the paragraph. This is intentional and matches thread creation.
 
+- **Item 4, chat and direct messages.** With the redesign flag on, existing inbox and community responses use the shared avatar resolver to supply `avatarUrl` and `viewerAvatarUrl` where applicable. The unread divider reads `inbox.getConversation` before `inbox.getMessages` to capture the read marker before the existing message read advances it. Room pages subscribe to the existing shared inbox stream. These read-only additions use the existing permissions and transport and open no second connection.
+
 ## Consequences
 
 Each slice must preserve the route inventory and workflow parity. Rollback selects the existing UI on the same routes and records. Capabilities that require behavior or data changes belong in separate work.

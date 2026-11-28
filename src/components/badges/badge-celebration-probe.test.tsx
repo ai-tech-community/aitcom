@@ -66,10 +66,8 @@ vi.mock("next/dynamic", () => ({
     },
 }));
 
-import {
-  BadgeCelebrationProbe,
-  isEditingElement,
-} from "./badge-celebration-probe";
+import { isEditingElement } from "@/lib/dom-editing";
+import { BadgeCelebrationProbe } from "./badge-celebration-probe";
 
 const SOME: UnseenEarnings = {
   items: [

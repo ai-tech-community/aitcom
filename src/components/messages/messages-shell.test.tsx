@@ -1,15 +1,27 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 
-vi.mock("next-intl", () => ({ useTranslations: () => (k: string) => k }));
+const media = vi.hoisted(() => ({ desktop: false }));
+vi.mock("@/hooks/use-media-query", () => ({
+  useMediaQuery: () => media.desktop,
+}));
+vi.mock("next-intl", () => ({
+  useLocale: () => "en",
+  useTranslations: () => (k: string, values?: { community: string }) =>
+    values ? `${k} ${values.community}` : k,
+}));
 vi.mock("@/server/better-auth/client", () => ({
   authClient: { useSession: () => ({ data: { user: { id: "ada" } } }) },
 }));
 vi.mock("@/i18n/navigation", () => ({
-  Link: ({ children }: { children: React.ReactNode }) => <a>{children}</a>,
+  useRouter: () => ({ replace: vi.fn() }),
+  Link: ({ children, href }: React.ComponentProps<"a">) => (
+    <a href={href}>{children}</a>
+  ),
 }));
 vi.mock("@/components/inbox/use-inbox-stream", () => ({
   useInboxStream: () => undefined,
+  useInboxConnectionStatus: () => "idle",
 }));
 vi.mock("@/components/inbox/conversation-messages", () => ({
   useConversationMessages: () => ({
@@ -20,11 +32,15 @@ vi.mock("@/components/inbox/conversation-messages", () => ({
 // Records the kind the view hands the composer.
 vi.mock("@/components/inbox/message-composer", () => ({
   MessageComposer: ({ kind }: { kind: string }) => (
-    <div data-testid="composer" data-kind={kind} />
+    <textarea aria-label="Message" data-testid="composer" data-kind={kind} />
   ),
 }));
-vi.mock("./conversation-list", () => ({ ConversationList: () => null }));
-vi.mock("./new-message", () => ({ NewMessage: () => null }));
+vi.mock("./conversation-list", () => ({
+  ConversationList: ({ onNewMessage }: { onNewMessage: () => void }) => (
+    <button onClick={onNewMessage}>Write</button>
+  ),
+}));
+vi.mock("./new-message", () => ({ NewMessage: () => <p>New message form</p> }));
 // Records whose profile the docked pane shows.
 vi.mock("./profile-pane", () => ({
   ProfilePane: ({ peerUserId }: { peerUserId: string | null }) => (
@@ -39,6 +55,9 @@ const queries = vi.hoisted(() => ({
 }));
 vi.mock("@/trpc/react", () => ({
   api: {
+    communities: {
+      getBySlug: { useQuery: () => ({ data: { name: "Workbench Notes" } }) },
+    },
     inbox: {
       listConversations: { useQuery: queries.list },
       getConversation: { useQuery: queries.one },
@@ -100,6 +119,7 @@ function lookUpEnabled(): boolean | undefined {
 
 describe("MessagesShell active conversation", () => {
   beforeEach(() => {
+    media.desktop = false;
     queries.list.mockReset();
     queries.one.mockReset();
     queries.one.mockReturnValue({ data: undefined });
@@ -159,5 +179,121 @@ describe("MessagesShell active conversation", () => {
     expect(rule(0, trpcError("INTERNAL_SERVER_ERROR"))).toBe(true);
     expect(rule(2, trpcError("INTERNAL_SERVER_ERROR"))).toBe(true);
     expect(rule(3, trpcError("INTERNAL_SERVER_ERROR"))).toBe(false);
+  });
+
+  it("selects the most recently active conversation on desktop", () => {
+    media.desktop = true;
+    queries.list.mockReturnValue({
+      data: {
+        conversations: [
+          dmWithBob("empty"),
+          {
+            ...dmWithBob("earlier"),
+            participants: [
+              { userId: "earlier", displayName: "Earlier", image: null },
+            ],
+            lastMessage: { createdAt: new Date("2026-01-02") },
+          },
+          {
+            ...dmWithBob("latest"),
+            participants: [
+              { userId: "latest", displayName: "Latest", image: null },
+            ],
+            lastMessage: { createdAt: new Date("2026-01-03") },
+          },
+        ],
+      },
+    });
+    render(<MessagesShell redesigned fromCommunity="workbench-notes" />);
+    expect(screen.getByRole("heading", { name: "Latest" })).toBeInTheDocument();
+  });
+
+  it("does not auto-read a conversation when opening the Unread view", () => {
+    media.desktop = true;
+    queries.list.mockReturnValue({
+      data: { conversations: [dmWithBob("bob")] },
+    });
+    render(<MessagesShell redesigned unreadOnly />);
+    expect(screen.queryByTestId("composer")).not.toBeInTheDocument();
+  });
+
+  it("keeps the same composer when filtering and narrowing an open desktop inbox", () => {
+    media.desktop = true;
+    queries.list.mockReturnValue({
+      data: { conversations: [dmWithBob("bob")] },
+    });
+    const { rerender } = render(<MessagesShell redesigned />);
+    const composer = screen.getByRole("textbox", { name: "Message" });
+    fireEvent.change(composer, { target: { value: "Keep this draft" } });
+
+    rerender(<MessagesShell redesigned unreadOnly />);
+    expect(screen.getByTestId("composer")).toBe(composer);
+    media.desktop = false;
+    rerender(<MessagesShell redesigned unreadOnly />);
+    expect(screen.getByTestId("composer")).toBe(composer);
+    expect(composer).toHaveValue("Keep this draft");
+    expect(composer.closest("section")).not.toHaveClass("hidden");
+  });
+
+  it.each([false, true])(
+    "closes the new-message form and profile when the conversation changes (redesigned: %s)",
+    (redesigned) => {
+      queries.list.mockReturnValue({
+        data: { conversations: [dmWithBob("first"), dmWithBob("second")] },
+      });
+      const { rerender } = render(
+        <MessagesShell redesigned={redesigned} activeConversationId="first" />,
+      );
+      fireEvent.click(screen.getByRole("button", { name: "Write" }));
+      fireEvent.click(screen.getByRole("button", { name: /Profile$/ }));
+      expect(screen.getByText("New message form")).toBeInTheDocument();
+      expect(screen.getByRole("dialog")).toBeInTheDocument();
+
+      rerender(
+        <MessagesShell redesigned={redesigned} activeConversationId="second" />,
+      );
+
+      expect(screen.queryByText("New message form")).not.toBeInTheDocument();
+      expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    },
+  );
+
+  it("previews a read conversation instead of opening the newest unread DM", () => {
+    media.desktop = true;
+    queries.list.mockReturnValue({
+      data: {
+        conversations: [
+          {
+            ...dmWithBob("newest"),
+            lastMessage: { createdAt: new Date("2026-01-03") },
+            participants: [
+              { userId: "alice", displayName: "Alice", image: null },
+            ],
+            unreadCount: 1,
+          },
+          dmWithBob("read"),
+        ],
+      },
+    });
+    render(<MessagesShell redesigned />);
+    expect(screen.getByRole("heading", { name: "Bob" })).toBeVisible();
+    expect(screen.queryByRole("heading", { name: "Alice" })).toBeNull();
+  });
+
+  it("keeps the desktop preview closed if every conversation is unread", () => {
+    media.desktop = true;
+    queries.list.mockReturnValue({
+      data: { conversations: [{ ...dmWithBob("newest"), unreadCount: 1 }] },
+    });
+    render(<MessagesShell redesigned />);
+    expect(screen.queryByTestId("composer")).not.toBeInTheDocument();
+  });
+
+  it("leaves the conversation unopened on a narrow inbox", () => {
+    queries.list.mockReturnValue({
+      data: { conversations: [dmWithBob("bob")] },
+    });
+    render(<MessagesShell redesigned />);
+    expect(screen.queryByTestId("composer")).not.toBeInTheDocument();
   });
 });

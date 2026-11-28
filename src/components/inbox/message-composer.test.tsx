@@ -76,17 +76,29 @@ vi.mock("@/components/composer/gif-picker-button", () => ({
 }));
 
 import type { PickedGif } from "@/components/composer/gif-picker-button";
+import { BuildingModal } from "@/components/community/building-modal";
 import { MESSAGE_MAX_LENGTH } from "@/lib/message-rules";
 
 import { MessageComposer } from "./message-composer";
 
-function renderComposer(kind: "agent" | "person" = "person") {
-  render(
-    <MessageComposer conversationId="c1" placeholder="Write…" kind={kind} />,
+function renderComposer(
+  kind: "agent" | "person" = "person",
+  redesigned = false,
+  scope?: { userId: string; conversationId: string },
+) {
+  const view = render(
+    <MessageComposer
+      conversationId={scope?.conversationId ?? "c1"}
+      draftUserId={scope?.userId}
+      placeholder="Write…"
+      kind={kind}
+      redesigned={redesigned}
+    />,
   );
-  return screen.getByRole<HTMLTextAreaElement>("textbox", {
-    name: "messageLabel",
-  });
+  return Object.assign(
+    screen.getByRole<HTMLTextAreaElement>("textbox", { name: "messageLabel" }),
+    { closeComposer: view.unmount },
+  );
 }
 
 /** Lets PromptInput's async submit run to the end. */
@@ -116,6 +128,12 @@ function deferred() {
 
 describe("MessageComposer", () => {
   beforeEach(() => {
+    const records = new Map<string, string>();
+    vi.stubGlobal("localStorage", {
+      getItem: (key: string) => records.get(key) ?? null,
+      setItem: (key: string, value: string) => records.set(key, value),
+      removeItem: (key: string) => records.delete(key),
+    });
     send.mockReset();
     send.mockResolvedValue(undefined);
     nextPick.gif = null;
@@ -141,6 +159,147 @@ describe("MessageComposer", () => {
       "type",
       "submit",
     );
+  });
+
+  it("keeps an offline draft and enables Send after reconnect", async () => {
+    let online = true;
+    const getter = vi
+      .spyOn(navigator, "onLine", "get")
+      .mockImplementation(() => online);
+    try {
+      const field = renderComposer("person", true);
+      const button = screen.getByRole("button", { name: "send" });
+      expect(button).toBeDisabled();
+      fireEvent.change(field, { target: { value: "  " } });
+      expect(button).toBeDisabled();
+      fireEvent.change(field, { target: { value: "A draft" } });
+      expect(button).toBeEnabled();
+      online = false;
+      fireEvent(window, new Event("offline"));
+      expect(button).toBeDisabled();
+      expect(button).toHaveClass("disabled:bg-muted");
+      expect(field.form).toHaveClass("[--ring:var(--muted-foreground)]");
+      fireEvent.submit(field.form!);
+      await settle();
+      expect(send).not.toHaveBeenCalled();
+      expect(field).toHaveValue("A draft");
+      online = true;
+      fireEvent(window, new Event("online"));
+      expect(button).toBeEnabled();
+      expect(field.form).not.toHaveClass("[--ring:var(--muted-foreground)]");
+    } finally {
+      getter.mockRestore();
+    }
+  });
+
+  it("treats an existing GIF attachment as a draft", () => {
+    renderComposer("person", true);
+    const button = screen.getByRole("button", { name: "send" });
+    expect(button).toBeDisabled();
+    fireEvent.click(screen.getByRole("button", { name: "gif" }));
+    expect(button).toBeEnabled();
+  });
+
+  it("restores text and GIF after reopening and scopes the draft to its account and conversation", () => {
+    const scope = { userId: "member", conversationId: "room" };
+    vi.stubGlobal("matchMedia", () => ({
+      matches: false,
+      addEventListener: vi.fn(),
+      removeEventListener: vi.fn(),
+      addListener: vi.fn(),
+      removeListener: vi.fn(),
+    }));
+    function openRoom() {
+      const modal = render(
+        <BuildingModal
+          isOpen
+          title="Room"
+          roomWindow={{ community: "Community" }}
+          onClose={() => modal.unmount()}
+        >
+          <MessageComposer
+            kind="person"
+            redesigned
+            placeholder="Write…"
+            conversationId={scope.conversationId}
+            draftUserId={scope.userId}
+          />
+        </BuildingModal>,
+      );
+      return screen.getByRole("textbox", { name: "messageLabel" });
+    }
+    const field = openRoom();
+    fireEvent.change(field, { target: { value: "Room draft" } });
+    fireEvent.click(screen.getByRole("button", { name: "emoji" }));
+    fireEvent.click(screen.getByRole("button", { name: "gif" }));
+    const close = screen.getByRole("button", { name: "close" });
+    close.focus();
+    fireEvent.keyDown(close, { key: "Escape" });
+    expect(screen.queryByRole("region", { name: "Room" })).toBeNull();
+
+    for (const other of [
+      { ...scope, userId: "other" },
+      { ...scope, conversationId: "dm" },
+    ]) {
+      const empty = renderComposer("person", true, other);
+      expect(empty).toHaveValue("");
+      expect(screen.queryByRole("img")).toBeNull();
+      empty.closeComposer();
+    }
+
+    const restored = openRoom();
+    expect(restored).toHaveValue("Room draft🎉");
+    expect(screen.getByRole("img", { name: "Party parrot" })).toHaveAttribute(
+      "src",
+      partyGif.preview.stillUrl,
+    );
+    expect(screen.getByRole("button", { name: "send" })).toBeEnabled();
+  });
+
+  it("does not restore a successfully sent draft", async () => {
+    const scope = { userId: "member", conversationId: "room" };
+    const field = renderComposer("person", true, scope);
+    fireEvent.change(field, { target: { value: "A draft to send" } });
+    fireEvent.click(screen.getByRole("button", { name: "gif" }));
+    fireEvent.keyDown(field, { key: "Enter" });
+    await settle();
+    field.closeComposer();
+
+    expect(renderComposer("person", true, scope)).toHaveValue("");
+    expect(screen.queryByRole("img")).toBeNull();
+  });
+
+  it("keeps newer edits when a send completes after the composer closes", async () => {
+    const scope = { userId: "member", conversationId: "room" };
+    const pending = deferred();
+    send.mockReturnValueOnce(pending.promise);
+    const field = renderComposer("person", true, scope);
+    fireEvent.change(field, { target: { value: "First draft" } });
+    fireEvent.keyDown(field, { key: "Enter" });
+    await settle();
+    fireEvent.change(field, { target: { value: "Next draft" } });
+    field.closeComposer();
+    pending.resolve();
+    await settle();
+
+    expect(renderComposer("person", true, scope)).toHaveValue("Next draft");
+  });
+
+  it("restores a failed send after the composer closes", async () => {
+    const scope = { userId: "member", conversationId: "room" };
+    const pending = deferred();
+    send.mockReturnValueOnce(pending.promise);
+    const field = renderComposer("person", true, scope);
+    fireEvent.change(field, { target: { value: "First draft" } });
+    fireEvent.click(screen.getByRole("button", { name: "gif" }));
+    fireEvent.keyDown(field, { key: "Enter" });
+    await settle();
+    field.closeComposer();
+    pending.reject(new Error("offline"));
+    await settle();
+
+    expect(renderComposer("person", true, scope)).toHaveValue("First draft");
+    expect(screen.getByRole("img", { name: "Party parrot" })).toBeVisible();
   });
 
   it("stops the field at the longest message the server takes", () => {
