@@ -3,23 +3,39 @@ import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
 import en from "../../../messages/en.json";
 import { plainTextToLexical } from "@/server/challenge-engine/lexical";
+import { forumBodyToLexical } from "@/server/communities/forum-body";
 import { createMemoryStorage } from "@/test/memory-storage";
 import type { ForumReply, ForumThread } from "@/payload-types";
 
 const m = vi.hoisted(() => ({
   mutate: vi.fn(),
+  editThread: vi.fn(),
   unlock: vi.fn(),
   promptAuth: vi.fn(),
   openRulesModal: vi.fn(),
-  error: undefined as Error | undefined,
+  error: undefined as { message: string; data?: { code: string } } | undefined,
   pending: false,
+  rulesAccepted: false,
+  thread: undefined as ForumThread | undefined,
 }));
 
 vi.mock("@/i18n/navigation", () => ({ Link: "a" }));
 vi.mock("@/trpc/react", () => ({
   api: {
     useUtils: () => ({}),
+    communities: { getMyCommunities: { useQuery: () => ({}) } },
     forum: {
+      getRules: {
+        useQuery: () => ({
+          isSuccess: true,
+          data: { hasAccepted: m.rulesAccepted },
+        }),
+      },
+      getThread: { useQuery: () => ({ data: m.thread }) },
+      getReplies: { useQuery: () => ({}) },
+      incrementViewCount: { useMutation: () => ({ mutate: vi.fn() }) },
+      editThread: { useMutation: () => ({ mutate: m.editThread }) },
+      deleteThread: { useMutation: () => ({}) },
       editReply: { useMutation: () => ({}) },
       deleteReply: { useMutation: () => ({}) },
       pinThread: { useMutation: () => ({}) },
@@ -34,6 +50,11 @@ vi.mock("@/trpc/react", () => ({
       },
     },
   },
+}));
+vi.mock("@/components/site-chrome-gate", () => ({ useSiteShell: () => "hub" }));
+vi.mock("@/components/auth/session-provider", () => ({
+  useInitialAuthUser: () => ({ id: "a1" }),
+  usePageDocumentAuthUser: () => null,
 }));
 vi.mock("@/server/better-auth/client", () => ({
   authClient: { useSession: () => ({ data: null }) },
@@ -50,6 +71,7 @@ import { ThreadConversation } from "./thread-conversation";
 import { ThreadRow } from "./thread-row";
 import { ReplyList } from "./reply-list";
 import { ThreadActions } from "./thread-actions";
+import { ThreadDetail } from "./thread-detail";
 
 const thread: ForumThread = {
   id: 7,
@@ -91,6 +113,8 @@ describe("ThreadConversation", () => {
     vi.stubGlobal("localStorage", createMemoryStorage());
     m.error = undefined;
     m.pending = false;
+    m.rulesAccepted = false;
+    m.thread = undefined;
   });
 
   afterEach(() => vi.unstubAllGlobals());
@@ -209,11 +233,70 @@ describe("ThreadConversation", () => {
 
   it("offers the existing rules dialog for the thread’s community without discarding the draft", () => {
     m.error = new Error("RULES_NOT_ACCEPTED");
-    render(conversation());
+    const { rerender } = render(conversation());
     const input = screen.getByRole("textbox", { name: "Write a reply" });
     fireEvent.change(input, { target: { value: "Still editing." } });
+    expect(screen.getByRole("alert")).toHaveTextContent(
+      "Please review and accept the community rules",
+    );
+    expect(screen.queryByRole("button", { name: "Retry reply" })).toBeNull();
+    fireEvent.submit(screen.getByRole("form", { name: "Write a reply" }));
+    expect(m.mutate).not.toHaveBeenCalled();
     fireEvent.click(screen.getByRole("button", { name: "Community rules" }));
     expect(m.openRulesModal).toHaveBeenCalledWith("workbench-notes");
+    expect(input).toHaveValue("Still editing.");
+
+    m.rulesAccepted = true;
+    rerender(conversation());
+    expect(screen.queryByRole("alert")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Reply" }));
+    expect(m.mutate).toHaveBeenCalledWith({
+      threadId: 7,
+      content: "Still editing.",
+    });
+  });
+
+  it.each([
+    ["This thread is locked", "This discussion is closed to new replies"],
+    [
+      "Must be an active community member",
+      "Check your community membership before replying",
+    ],
+  ])(
+    "keeps the draft when the server refuses to reply: %s",
+    (message, reason) => {
+      const { rerender, unmount } = render(conversation());
+      const input = screen.getByRole("textbox", { name: "Write a reply" });
+      fireEvent.change(input, { target: { value: "Still editing." } });
+      fireEvent.click(screen.getByRole("button", { name: "Reply" }));
+
+      m.error = new Error(message);
+      rerender(conversation());
+      expect(screen.getByRole("alert")).toHaveTextContent(reason);
+      expect(screen.queryByRole("button", { name: "Retry reply" })).toBeNull();
+      fireEvent.submit(screen.getByRole("form", { name: "Write a reply" }));
+      expect(m.mutate).toHaveBeenCalledTimes(1);
+      expect(input).toHaveValue("Still editing.");
+
+      unmount();
+      render(conversation());
+      expect(
+        screen.getByRole("textbox", { name: "Write a reply" }),
+      ).toHaveValue("Still editing.");
+    },
+  );
+
+  it("offers sign-in after an expired session and preserves the draft", () => {
+    const { rerender } = render(conversation());
+    const input = screen.getByRole("textbox", { name: "Write a reply" });
+    fireEvent.change(input, { target: { value: "Still editing." } });
+    m.error = { message: "UNAUTHORIZED", data: { code: "UNAUTHORIZED" } };
+    rerender(conversation());
+
+    expect(screen.getByRole("alert")).toHaveTextContent("Your session expired");
+    expect(screen.queryByRole("button", { name: "Retry reply" })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Sign in to reply" }));
+    expect(m.promptAuth).toHaveBeenCalledWith("Sign in to reply");
     expect(input).toHaveValue("Still editing.");
   });
 
@@ -299,6 +382,31 @@ describe("ThreadConversation", () => {
     expect(m.unlock).toHaveBeenCalledWith({
       threadId: locked.id,
       isLocked: false,
+    });
+  });
+
+  it("prefills the thread editor with the original formatting syntax", () => {
+    const body =
+      "Read [the docs](https://example.com/docs).\n\n- Run `pnpm lint`\n- Check the output";
+    m.thread = { ...thread, content: forumBodyToLexical(body) };
+    render(
+      <NextIntlClientProvider locale="en" messages={en} timeZone="UTC">
+        <ThreadDetail slug={thread.slug} />
+      </NextIntlClientProvider>,
+    );
+    fireEvent.keyDown(
+      screen.getByRole("button", { name: "Actions for Build a jig" }),
+      { key: "Enter" },
+    );
+    fireEvent.click(screen.getByRole("menuitem", { name: en.forum.edit }));
+    expect(
+      screen.getByRole("textbox", { name: en.forum.contentLabel }),
+    ).toHaveValue(body);
+    fireEvent.click(screen.getByRole("button", { name: en.forum.save }));
+    expect(m.editThread).toHaveBeenCalledWith({
+      threadId: thread.id,
+      title: thread.title,
+      content: body,
     });
   });
 });

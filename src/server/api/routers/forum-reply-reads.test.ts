@@ -1,7 +1,12 @@
 // @vitest-environment node
 
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { PgDialect } from "drizzle-orm/pg-core";
 import type * as ContentVisibilityQueries from "@/server/communities/content-visibility-queries";
+import {
+  forumBodyToLexical,
+  lexicalToForumBody,
+} from "@/server/communities/forum-body";
 
 const state = vi.hoisted(() => ({
   redesigned: false,
@@ -53,6 +58,8 @@ const payload = vi.hoisted(() => ({
   find: vi.fn(),
   findByID: vi.fn(),
   count: vi.fn(),
+  update: vi.fn(),
+  db: { drizzle: { execute: vi.fn() } },
 }));
 
 vi.mock("@/server/db", () => ({
@@ -117,12 +124,19 @@ beforeEach(() => {
   payload.find.mockReset();
   payload.findByID.mockReset();
   payload.count.mockReset();
+  payload.update.mockReset();
+  payload.db.drizzle.execute.mockReset().mockResolvedValue({
+    rows: [{ threadId: 64, replyCount: 1 }],
+  });
   payload.find.mockImplementation(
     async (args: { collection: string; where?: unknown }) => {
       if (args.collection === "forum-threads") {
+        const docs = whereText(args).includes('"isPinned":{"equals":true}')
+          ? []
+          : [state.thread];
         return {
-          docs: [state.thread],
-          totalDocs: 1,
+          docs,
+          totalDocs: docs.length,
           totalPages: 1,
           page: 1,
           hasNextPage: false,
@@ -175,6 +189,7 @@ describe("soft-deleted forum replies", () => {
   it("lowers the stored replyCount on the thread list without writing it", async () => {
     const listed = await caller().forum.getThreads({ limit: 20 });
     expect(listed.threads[0]?.replyCount).toBe(1);
+    expect(listed.threads[0]).not.toHaveProperty("lastReply");
     const browsed = await caller().agent.browseThreads({ limit: 20 });
     expect(browsed[0]?.replyCount).toBe(1);
     expect(state.thread.replyCount).toBe(2);
@@ -182,16 +197,16 @@ describe("soft-deleted forum replies", () => {
   });
 });
 
-describe("redesigned forum reads", () => {
+describe.each([false, true])("forum sorting with redesign %s", (redesigned) => {
   it.each([
-    ["newest", [7, 6, 5, 4, 3]],
-    ["mostReplied", [4, 6, 3, 7, 5]],
-    ["trending", [5, 3, 7, 6, 4]],
-    ["lastActive", [6, 7, 4, 5, 3]],
+    ["newest", [10, 8, 7, 6, 5, 9, 4, 3]],
+    ["mostReplied", [10, 9, 4, 6, 3, 7, 5, 8]],
+    ["trending", [8, 5, 3, 7, 10, 6, 4, 9]],
+    ["lastActive", [6, 7, 9, 4, 5, 3, 10, 8]],
   ] as const)(
-    "keeps the same pins above the %s sort across pages",
+    "keeps pins first, nulls last and ties stable for %s across pages",
     async (sort, order) => {
-      state.redesigned = true;
+      state.redesigned = redesigned;
       const threads = [
         { id: 1, isPinned: true, replyCount: 0, viewCount: 0, activityDay: 11 },
         { id: 2, isPinned: true, replyCount: 9, viewCount: 9, activityDay: 12 },
@@ -224,12 +239,69 @@ describe("redesigned forum reads", () => {
           activityDay: 17,
         },
         { id: 7, isPinned: null, replyCount: 2, viewCount: 3, activityDay: 16 },
+        {
+          id: 8,
+          isPinned: false,
+          replyCount: null,
+          viewCount: 5,
+          activityDay: null,
+        },
+        {
+          id: 9,
+          isPinned: false,
+          replyCount: 5,
+          viewCount: null,
+          activityDay: 15,
+        },
+        {
+          id: 10,
+          isPinned: false,
+          replyCount: 5,
+          viewCount: 2,
+          activityDay: null,
+        },
       ].map((thread) => ({
         ...state.thread,
         ...thread,
-        createdAt: `2026-05-0${thread.id}T00:00:00Z`,
-        lastActivityAt: `2026-05-${thread.activityDay}T00:00:00Z`,
+        createdAt: `2026-05-0${thread.id === 9 ? 4 : thread.id === 10 ? 9 : thread.id}T00:00:00Z`,
+        lastActivityAt: thread.activityDay
+          ? `2026-05-${thread.activityDay}T00:00:00Z`
+          : null,
       }));
+
+      function matchingThreads(args: { where?: unknown }) {
+        const where = whereText(args);
+        return threads.filter((thread) => {
+          if (
+            where.includes('"isPinned":{"equals":true}') &&
+            thread.isPinned !== true
+          )
+            return false;
+          if (
+            where.includes('"isPinned":{"not_equals":true}') &&
+            thread.isPinned === true
+          )
+            return false;
+          for (const field of [
+            "replyCount",
+            "lastActivityAt",
+            "viewCount",
+          ] as const) {
+            if (
+              where.includes(`"${field}":{"exists":true}`) &&
+              thread[field] === null
+            )
+              return false;
+            if (
+              where.includes(`"${field}":{"exists":false}`) &&
+              thread[field] !== null
+            )
+              return false;
+          }
+          return true;
+        });
+      }
+
       payload.find.mockImplementation(
         async (args: {
           collection: string;
@@ -240,14 +312,7 @@ describe("redesigned forum reads", () => {
         }) => {
           if (args.collection === "forum-replies")
             return { docs: [], totalDocs: 0 };
-          const where = whereText(args);
-          const candidates = threads.filter((thread) => {
-            if (where.includes('"isPinned":{"equals":true}'))
-              return thread.isPinned === true;
-            if (where.includes('"isPinned":{"not_equals":true}'))
-              return thread.isPinned !== true;
-            return true;
-          });
+          const candidates = matchingThreads(args);
           // The Local API ignores the comma-separated field and falls back to createdAt.
           const keys = Array.isArray(args.sort) ? args.sort : ["-createdAt"];
           const sorted = candidates.sort((left, right) => {
@@ -258,10 +323,17 @@ describe("redesigned forum reads", () => {
               ) as keyof typeof left;
               const a = left[field];
               const b = right[field];
+              // PostgreSQL puts nulls first for descending sorts by default.
               const cmp =
-                typeof a === "number" && typeof b === "number"
-                  ? a - b
-                  : String(a).localeCompare(String(b));
+                a === b
+                  ? 0
+                  : a === null
+                    ? 1
+                    : b === null
+                      ? -1
+                      : typeof a === "number" && typeof b === "number"
+                        ? a - b
+                        : String(a).localeCompare(String(b));
               if (cmp) return descending ? -cmp : cmp;
             }
             return 0;
@@ -277,23 +349,106 @@ describe("redesigned forum reads", () => {
           };
         },
       );
-      payload.count.mockResolvedValue({ totalDocs: 5 });
+      payload.count.mockImplementation(async (args: { where?: unknown }) => ({
+        totalDocs: matchingThreads(args).length,
+      }));
+      payload.db.drizzle.execute.mockResolvedValue({ rows: [] });
 
       const api = caller().forum;
       const first = await api.getThreads({ sort, page: 1, limit: 3 });
       const second = await api.getThreads({ sort, page: 2, limit: 3 });
       const third = await api.getThreads({ sort, page: 3, limit: 3 });
+      const fourth = await api.getThreads({ sort, page: 4, limit: 3 });
       expect(first.threads.map(({ id }) => id)).toEqual([1, 2, order[0]]);
       expect(second.threads.map(({ id }) => id)).toEqual(order.slice(1, 4));
-      expect(third.threads.map(({ id }) => id)).toEqual(order.slice(4));
-      expect(first.totalDocs).toBe(7);
-      expect(second.hasNextPage).toBe(true);
-      expect(third.hasNextPage).toBe(false);
+      expect(third.threads.map(({ id }) => id)).toEqual(order.slice(4, 7));
+      expect(fourth.threads.map(({ id }) => id)).toEqual(order.slice(7));
+      expect(first.totalDocs).toBe(10);
+      expect(third.hasNextPage).toBe(true);
+      expect(fourth.hasNextPage).toBe(false);
     },
   );
+});
 
-  it("reports the newest visible reply and omits a deleted reply from activity", async () => {
+describe("redesigned forum reads", () => {
+  it("loads live reply counts and newest visible replies for the page in one query", async () => {
     state.redesigned = true;
+    const execute = payload.db.drizzle.execute;
+    execute.mockResolvedValue({
+      rows: [
+        {
+          threadId: 64,
+          replyCount: 1,
+          authorName: "Soren (AI)",
+          createdAt: new Date("2026-05-06T11:47:06.580Z"),
+        },
+        {
+          threadId: 65,
+          replyCount: 3,
+          authorName: "Emmy",
+          createdAt: new Date("2026-05-07T12:00:00.000Z"),
+        },
+      ],
+    });
+    payload.find.mockResolvedValueOnce({ docs: [], totalDocs: 0 });
+    payload.find.mockResolvedValueOnce({
+      docs: [
+        state.thread,
+        { ...state.thread, id: 65 },
+        { ...state.thread, id: 66 },
+      ],
+      totalDocs: 3,
+    });
+
+    const result = await caller().forum.getThreads({});
+    expect(
+      result.threads.map(({ id, replyCount, lastReply }) => ({
+        id,
+        replyCount,
+        lastReply,
+      })),
+    ).toEqual([
+      {
+        id: 64,
+        replyCount: 1,
+        lastReply: {
+          authorName: "Soren (AI)",
+          createdAt: "2026-05-06T11:47:06.580Z",
+        },
+      },
+      {
+        id: 65,
+        replyCount: 3,
+        lastReply: {
+          authorName: "Emmy",
+          createdAt: "2026-05-07T12:00:00.000Z",
+        },
+      },
+      { id: 66, replyCount: 0, lastReply: null },
+    ]);
+    expect(execute).toHaveBeenCalledTimes(1);
+    expect(payload.find).toHaveBeenCalledTimes(2);
+    expect(payload.count).not.toHaveBeenCalled();
+    const query = new PgDialect().sqlToQuery(execute.mock.calls[0]![0]);
+    expect(query.params).toEqual([64, 65, 66]);
+    expect(query.sql).toContain('"is_deleted" IS NOT TRUE');
+    expect(query.sql).toContain(
+      'ORDER BY "thread_id", "created_at" DESC, "id" DESC',
+    );
+  });
+
+  it("returns the same latest visible reply and live count on the detail", async () => {
+    state.redesigned = true;
+    payload.db.drizzle.execute.mockResolvedValue({
+      rows: [
+        {
+          threadId: 64,
+          replyCount: 1,
+          authorName: "Soren (AI)",
+          createdAt: new Date("2026-05-06T11:47:06.580Z"),
+        },
+      ],
+    });
     const api = caller().forum;
     const expected = {
       authorName: "Soren (AI)",
@@ -302,13 +457,28 @@ describe("redesigned forum reads", () => {
     const detail = await api.getThread({ slug: "evals" });
     expect(detail.lastReply).toEqual(expected);
     expect(detail.replyCount).toBe(1);
-    expect(payload.find).toHaveBeenCalledWith(
-      expect.objectContaining({
-        collection: "forum-replies",
-        limit: 1,
-        sort: ["-createdAt", "-id"],
-        select: { createdAt: true, authorName: true },
-      }),
-    );
+    expect(payload.db.drizzle.execute).toHaveBeenCalledTimes(1);
   });
+});
+
+it("saves an unchanged thread edit with identical Lexical content", async () => {
+  const content = forumBodyToLexical(
+    "[Read the docs](https://example.com)\n\n- Run `pnpm lint`\n- Check the output",
+  );
+  payload.findByID.mockResolvedValue({ ...state.thread, content });
+  const api = createCaller({
+    db: mockedDb as never,
+    session: { user: { id: state.thread.authorId } } as never,
+    headers: new Headers(),
+  });
+  await api.forum.editThread({
+    threadId: state.thread.id,
+    title: state.thread.title,
+    content: lexicalToForumBody(content),
+  });
+  expect(payload.update).toHaveBeenCalledWith(
+    expect.objectContaining({
+      data: expect.objectContaining({ content }),
+    }),
+  );
 });

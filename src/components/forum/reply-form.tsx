@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { AlertCircle, ArrowUpRight } from "lucide-react";
 import { useRulesModal } from "@/components/community/rules-provider";
 import { postDraftKey, readPostDraft, writePostDraft } from "@/lib/post-drafts";
@@ -13,6 +13,7 @@ import { authClient } from "@/server/better-auth/client";
 import { useRequireAuth } from "@/components/auth/auth-required-dialog";
 import { toast } from "sonner";
 import { MarkdownToolbar } from "./markdown-toolbar";
+import type { AppLocale } from "@/i18n/messages";
 
 // ---------------------------------------------------------------------------
 // Component
@@ -35,6 +36,7 @@ export function ReplyForm({
 }: ReplyFormProps) {
   const t = useTranslations("forum");
   const td = useTranslations("redesign.discussions");
+  const locale = useLocale() as AppLocale;
   const { openRulesModal } = useRulesModal();
   const tRules = useTranslations("community.rules");
   const textareaRef = useRef<HTMLTextAreaElement>(null);
@@ -76,11 +78,37 @@ export function ReplyForm({
     },
   });
 
+  // The rules dialog invalidates getRules after acceptance.
+  const rulesRejected = replyMutation.error?.message === "RULES_NOT_ACCEPTED";
+  const rulesStatus = api.forum.getRules.useQuery(
+    { communitySlug: communitySlug ?? "ait", locale },
+    { enabled: !!(redesigned && user && rulesRejected), staleTime: 0 },
+  );
+
   if (redesigned) {
     const pending = replyMutation.isPending;
-    const needsRules = replyMutation.error?.message === "RULES_NOT_ACCEPTED";
-    const collapsed =
-      !focused && !content && !pending && !replyMutation.isError;
+    const error = replyMutation.error;
+    const needsRules =
+      rulesRejected &&
+      (!rulesStatus.isSuccess ||
+        rulesStatus.isFetching ||
+        !rulesStatus.data?.hasAccepted);
+    const closed = error?.message === "This thread is locked";
+    const needsMembership =
+      error?.message === "Must be an active community member";
+    const unavailable = error?.data?.code === "NOT_FOUND";
+    const needsSignIn = error?.data?.code === "UNAUTHORIZED";
+    const blocked =
+      needsRules || closed || needsMembership || unavailable || needsSignIn;
+    const canSubmit = !pending && !blocked && !!content.trim();
+    const showError = replyMutation.isError && (!rulesRejected || needsRules);
+    let failureMessage = t("replyFailed");
+    if (needsRules) failureMessage = tRules("mustAccept");
+    else if (closed) failureMessage = td("discussionClosed");
+    else if (needsMembership) failureMessage = td("replyNeedsMembership");
+    else if (unavailable) failureMessage = td("threadMissing");
+    else if (needsSignIn) failureMessage = td("replySessionExpired");
+    const collapsed = !focused && !content && !pending && !showError;
     if (!user) {
       return (
         <Button
@@ -105,7 +133,7 @@ export function ReplyForm({
         }}
         onSubmit={(event) => {
           event.preventDefault();
-          if (!pending && content.trim())
+          if (canSubmit)
             replyMutation.mutate({ threadId, content: content.trim() });
         }}
         className="flex min-w-0 gap-3"
@@ -130,28 +158,30 @@ export function ReplyForm({
                 writePostDraft(draftKey, text ? { text, base: "" } : null);
             }}
             actions={
-              <Button
-                type="submit"
-                variant="ink"
-                className="min-h-11 motion-reduce:transition-none sm:min-h-9"
-                disabled={pending || !content.trim()}
-              >
-                {pending
-                  ? t("replying")
-                  : replyMutation.isError && !needsRules
-                    ? td("retryReply")
-                    : t("reply")}
-              </Button>
+              blocked ? undefined : (
+                <Button
+                  type="submit"
+                  variant="ink"
+                  className="min-h-11 motion-reduce:transition-none sm:min-h-9"
+                  disabled={!canSubmit}
+                >
+                  {pending
+                    ? t("replying")
+                    : showError
+                      ? td("retryReply")
+                      : t("reply")}
+                </Button>
+              )
             }
           />
-          {replyMutation.isError && (
+          {showError && (
             <div className="mt-2">
               <p
                 role="alert"
                 className="text-destructive flex items-center gap-2 text-sm"
               >
                 <AlertCircle aria-hidden="true" className="size-4 shrink-0" />
-                {needsRules ? tRules("mustAccept") : t("replyFailed")}
+                {failureMessage}
               </p>
               {needsRules && (
                 <Button
@@ -161,6 +191,16 @@ export function ReplyForm({
                   onClick={() => openRulesModal(communitySlug)}
                 >
                   {td("rules")}
+                </Button>
+              )}
+              {needsSignIn && (
+                <Button
+                  type="button"
+                  variant="ghost"
+                  className="-ms-3 min-h-11"
+                  onClick={() => promptAuth(t("loginToReply"))}
+                >
+                  {t("loginToReply")}
                 </Button>
               )}
             </div>

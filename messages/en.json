@@ -6839,6 +6839,8 @@
       "noReplies": "No replies yet.",
       "writeReply": "Write a reply",
       "retryReply": "Retry reply",
+      "replyNeedsMembership": "Only active community members can reply. Check your community membership before replying.",
+      "replySessionExpired": "Your session expired. Sign in to post your draft.",
       "saving": "Saving…",
       "formatting": "Text formatting",
       "formatExample": "text",

@@ -18,7 +18,7 @@ import {
   usePageDocumentAuthUser,
 } from "@/components/auth/session-provider";
 import { documentAuthUser } from "@/server/better-auth/hub-session";
-import { lexicalToPlainText } from "@/server/challenge-engine/lexical";
+import { lexicalToForumBody } from "@/server/communities/forum-body";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ForumBackLink } from "./discussion-ui";
 import { ThreadActions } from "./thread-actions";
@@ -203,7 +203,7 @@ export function ThreadDetail({
                     <DropdownMenuItem
                       onSelect={() => {
                         setEditTitle(thread.title);
-                        setEditContent(lexicalToPlainText(thread.content));
+                        setEditContent(lexicalToForumBody(thread.content));
                         setIsEditing(true);
                       }}
                     >

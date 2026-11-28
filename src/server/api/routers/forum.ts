@@ -25,11 +25,12 @@ import {
 } from "@/server/payload-numeric";
 import { IDEA_CATEGORIES } from "@/lib/idea-categories";
 import { forumThreadCommunityWhere } from "@/server/communities/forum-scope";
+import { forumBodyToLexical } from "@/server/communities/forum-body";
 import { DELETED_REPLY_CONTENT } from "@/server/communities/forum-replies";
 import { syncForumThreadCounters } from "@/server/communities/forum-thread-counters";
 import {
   liveForumRepliesWhere,
-  withLiveForumReplySummary,
+  withLiveForumReplySummaries,
 } from "@/server/communities/live-forum-replies";
 import { communityContentReadableWhere } from "@/server/communities/content-visibility";
 import {
@@ -413,32 +414,27 @@ export const forumRouter = createTRPCRouter({
 
       const where = { and: conditions };
 
-      const sortMap: Record<string, string> = {
-        newest: "-createdAt",
-        mostReplied: "-replyCount",
-        trending: "-viewCount",
-        lastActive: "-lastActivityAt",
-      };
+      const sortFields = {
+        newest: "createdAt",
+        mostReplied: "replyCount",
+        trending: "viewCount",
+        lastActive: "lastActivityAt",
+      } as const;
 
-      const sort = sortMap[input.sort] ?? "-createdAt";
       const redesigned = isOpenCommunitiesEnabled();
       const { limit, page } = input;
-      const result = redesigned
-        ? await listForumThreadPage(payload, { where, limit, page, sort })
-        : await payload.find({
-            collection: "forum-threads",
-            where,
-            sort: `-isPinned,${sort}`,
-            limit,
-            page,
-            depth: 0,
-          });
+      const result = await listForumThreadPage(payload, {
+        where,
+        limit,
+        page,
+        sortField: sortFields[input.sort],
+      });
 
       return {
-        threads: await Promise.all(
-          result.docs.map((thread) =>
-            withLiveForumReplySummary(payload, thread, redesigned),
-          ),
+        threads: await withLiveForumReplySummaries(
+          payload,
+          result.docs,
+          redesigned,
         ),
         totalPages: result.totalPages,
         totalDocs: result.totalDocs,
@@ -470,11 +466,12 @@ export const forumRouter = createTRPCRouter({
       ) {
         throw new TRPCError({ code: "NOT_FOUND", message: "Thread not found" });
       }
-      return withLiveForumReplySummary(
+      const [summary] = await withLiveForumReplySummaries(
         payload,
-        thread,
+        [thread],
         isOpenCommunitiesEnabled(),
       );
+      return summary!;
     }),
 
   incrementViewCount: publicProcedure
@@ -771,7 +768,7 @@ export const forumRouter = createTRPCRouter({
         id: input.threadId,
         data: {
           title: input.title,
-          content: plainTextToLexical(input.content),
+          content: forumBodyToLexical(input.content),
           isEdited: true,
           editedAt: new Date().toISOString(),
         },

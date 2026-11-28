@@ -6839,6 +6839,8 @@
       "noReplies": "Nog geen antwoorden.",
       "writeReply": "Schrijf een antwoord",
       "retryReply": "Opnieuw antwoorden",
+      "replyNeedsMembership": "Alleen actieve leden kunnen reageren. Controleer je lidmaatschap voordat je reageert.",
+      "replySessionExpired": "Je sessie is verlopen. Log in om je concept te plaatsen.",
       "saving": "Bezig met opslaan…",
       "formatting": "Tekstopmaak",
       "formatExample": "tekst",

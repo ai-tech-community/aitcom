@@ -135,6 +135,7 @@ export function FeedPostCard({
   if (home && showComments && !openedComments) {
     setOpenedComments(true);
   }
+  const renderComments = showComments || (home && openedComments);
   const [isEditing, setIsEditing] = useState(false);
   const menuButton = useRef<HTMLButtonElement>(null);
   const cardRef = useRef<HTMLDivElement>(null);
@@ -523,9 +524,7 @@ export function FeedPostCard({
             size="sm"
             className="min-h-11 px-2 sm:min-h-9"
             aria-expanded={showComments}
-            aria-controls={
-              showComments || openedComments ? commentsId : undefined
-            }
+            aria-controls={renderComments ? commentsId : undefined}
             onClick={() => onToggleComments(post.id)}
           >
             <MessageSquare aria-hidden="true" />
@@ -593,7 +592,7 @@ export function FeedPostCard({
       ) : null}
 
       {/* Comments — part of the same card/thread as the post */}
-      {showComments || (home && openedComments) ? (
+      {renderComments ? (
         <div
           hidden={home ? !showComments : undefined}
           id={home ? commentsId : undefined}

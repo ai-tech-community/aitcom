@@ -1,3 +1,4 @@
+import { sql } from "@payloadcms/db-postgres";
 import type { ForumReply, ForumThread } from "@/payload-types";
 import type { Where } from "payload";
 
@@ -44,33 +45,57 @@ export async function liveReplyCounts(
 
 export type ForumReplyActivity = Pick<ForumReply, "authorName" | "createdAt">;
 
-export async function withLiveForumReplySummary(
+type ReplySummaryRow = {
+  threadId: number;
+  replyCount: number;
+  authorName?: ForumReply["authorName"];
+  createdAt?: Date | string;
+};
+
+/** These threads have already passed the same read permissions as getReplies. */
+export async function withLiveForumReplySummaries(
   payload: Payload,
-  thread: ForumThread,
+  threads: readonly ForumThread[],
   includeLastReply: boolean,
-): Promise<ForumThread & { lastReply?: ForumReplyActivity | null }> {
-  if (!includeLastReply) {
+): Promise<(ForumThread & { lastReply?: ForumReplyActivity | null })[]> {
+  if (threads.length === 0) return [];
+  const ids = sql.join(
+    threads.map(({ id }) => sql`${id}`),
+    sql`, `,
+  );
+  // The same null-inclusive soft-delete filter as liveForumRepliesWhere.
+  const liveReplies = sql`
+    FROM "forum_replies"
+    WHERE "thread_id" IN (${ids}) AND "is_deleted" IS NOT TRUE
+  `;
+  const { rows } = await payload.db.drizzle.execute<ReplySummaryRow>(
+    includeLastReply
+      ? sql`
+          SELECT DISTINCT ON ("thread_id") "thread_id" AS "threadId",
+            count(*) OVER (PARTITION BY "thread_id")::int AS "replyCount",
+            "author_name" AS "authorName", "created_at" AS "createdAt"
+          ${liveReplies}
+          ORDER BY "thread_id", "created_at" DESC, "id" DESC
+        `
+      : sql`
+          SELECT "thread_id" AS "threadId", count(*)::int AS "replyCount"
+          ${liveReplies}
+          GROUP BY "thread_id"
+        `,
+  );
+  const summaries = new Map(rows.map((row) => [row.threadId, row]));
+  return threads.map((thread) => {
+    const summary = summaries.get(thread.id);
+    const counted = { ...thread, replyCount: summary?.replyCount ?? 0 };
+    if (!includeLastReply) return counted;
     return {
-      ...thread,
-      replyCount: await countLiveReplies(payload, thread.id),
+      ...counted,
+      lastReply: summary?.createdAt
+        ? {
+            authorName: summary.authorName,
+            createdAt: new Date(summary.createdAt).toISOString(),
+          }
+        : null,
     };
-  }
-  const {
-    docs: [latest],
-    totalDocs,
-  } = await payload.find({
-    collection: "forum-replies",
-    where: liveForumRepliesWhere(thread.id),
-    sort: ["-createdAt", "-id"],
-    limit: 1,
-    depth: 0,
-    select: { authorName: true, createdAt: true },
   });
-  return {
-    ...thread,
-    replyCount: totalDocs,
-    lastReply: latest
-      ? { authorName: latest.authorName, createdAt: latest.createdAt }
-      : null,
-  };
 }

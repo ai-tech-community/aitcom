@@ -1,7 +1,9 @@
+import type { ForumThread } from "@/payload-types";
 import type { Where } from "payload";
 import type { getPayloadClient } from "@/server/payload";
 
 type Payload = Awaited<ReturnType<typeof getPayloadClient>>;
+type SortField = "createdAt" | "replyCount" | "viewCount" | "lastActivityAt";
 
 /** Page the combined sequence so pins stay ahead of every sort and page. */
 export async function listForumThreadPage(
@@ -10,43 +12,61 @@ export async function listForumThreadPage(
     where,
     page,
     limit,
-    sort,
-  }: { where: Where; page: number; limit: number; sort: string },
+    sortField,
+  }: { where: Where; page: number; limit: number; sortField: SortField },
 ) {
   const query = { collection: "forum-threads", depth: 0, limit } as const;
-  // There is no stored pin timestamp or rank. Give this group a stable order.
-  const pinned = await payload.find({
-    ...query,
-    page,
-    sort: ["createdAt", "id"],
-    where: { and: [where, { isPinned: { equals: true } }] },
-  });
+  const unpinned: Where = { isPinned: { not_equals: true } };
+  const newest = ["-createdAt", "-id"];
+  // Keep pins in their established order. Payload's descending sort puts
+  // nulls first in Postgres, so put missing sort values in their own group.
+  const groups: { where: Where; sort: string[] }[] = [
+    { where: { isPinned: { equals: true } }, sort: ["createdAt", "id"] },
+    ...(sortField === "createdAt"
+      ? [{ where: unpinned, sort: newest }]
+      : [
+          {
+            where: { and: [unpinned, { [sortField]: { exists: true } }] },
+            sort: [`-${sortField}`, ...newest],
+          },
+          {
+            where: { and: [unpinned, { [sortField]: { exists: false } }] },
+            sort: newest,
+          },
+        ]),
+  ];
 
-  const ordinaryQuery = {
-    ...query,
-    sort: [...new Set([sort, "-createdAt", "-id"])],
-    where: { and: [where, { isPinned: { not_equals: true } }] },
-  };
-  const start = Math.max(0, (page - 1) * limit - pinned.totalDocs);
-  const ordinaryPage = Math.floor(start / limit) + 1;
-  const first = await payload.find({ ...ordinaryQuery, page: ordinaryPage });
-  const skip = start % limit;
-  const remaining = limit - pinned.docs.length;
-  const ordinary = first.docs.slice(skip, skip + remaining);
+  const docs: ForumThread[] = [];
+  let offset = (page - 1) * limit;
+  let totalDocs = 0;
+  for (const group of groups) {
+    const groupWhere = { and: [where, group.where] };
+    if (docs.length === limit) {
+      totalDocs += (
+        await payload.count({ collection: query.collection, where: groupWhere })
+      ).totalDocs;
+      continue;
+    }
+    const groupQuery = { ...query, sort: group.sort, where: groupWhere };
+    const groupPage = Math.floor(offset / limit) + 1;
+    const skip = offset % limit;
+    const first = await payload.find({ ...groupQuery, page: groupPage });
+    const remaining = limit - docs.length;
+    const fromGroup = first.docs.slice(skip, skip + remaining);
+    docs.push(...fromGroup);
 
-  // The pin group can shift the combined page across two ordinary pages.
-  if (ordinary.length < remaining && first.hasNextPage) {
-    const next = await payload.find({
-      ...ordinaryQuery,
-      page: ordinaryPage + 1,
-    });
-    ordinary.push(...next.docs.slice(0, remaining - ordinary.length));
+    // Earlier groups can shift the requested range across two pages here.
+    if (docs.length < limit && first.hasNextPage) {
+      const next = await payload.find({ ...groupQuery, page: groupPage + 1 });
+      docs.push(...next.docs.slice(0, limit - docs.length));
+    }
+    totalDocs += first.totalDocs;
+    offset = Math.max(0, offset - first.totalDocs);
   }
 
-  const totalDocs = pinned.totalDocs + first.totalDocs;
   const totalPages = Math.max(1, Math.ceil(totalDocs / limit));
   return {
-    docs: [...pinned.docs, ...ordinary],
+    docs,
     totalDocs,
     totalPages,
     page,

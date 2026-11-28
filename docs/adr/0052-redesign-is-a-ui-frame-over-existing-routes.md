@@ -24,6 +24,9 @@ The product owner approved these exceptions. Each keeps the existing permissions
 
 - **Item 12 (#609).** Community creation accepts an optional `slug`, and `isSlugAvailable` checks availability. The availability check is read-only. Creation remains a write under the existing create permissions.
 - **Item 7.** The public roster query accepts an optional `view`. The directory sorts by recent activity or search relevance, and the leaderboard ranks by XP. The redesigned roster filters skills in SQL and offers skill suggestions. Community People adds a role filter and search over readable profiles. Profiles show recent posts and activity recency. These paths are read-only.
+- **Item 3.** `getThreads` and `getThread` return `lastReply`, the latest visible reply, for redesigned thread rows and conversations.
+
+The forum sort correction ships in both variants as a bug fix. Pins come first, followed by the selected sort with stable tie-breaks and missing sort values last.
 
 ## Consequences
 

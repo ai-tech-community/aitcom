@@ -6839,6 +6839,8 @@
       "noReplies": "Aucune réponse pour le moment.",
       "writeReply": "Écrire une réponse",
       "retryReply": "Réessayer",
+      "replyNeedsMembership": "Seuls les membres actifs peuvent répondre. Vérifiez votre adhésion à la communauté avant de répondre.",
+      "replySessionExpired": "Votre session a expiré. Connectez-vous pour publier votre brouillon.",
       "saving": "Enregistrement…",
       "formatting": "Mise en forme",
       "formatExample": "texte",
