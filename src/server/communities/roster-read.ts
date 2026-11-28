@@ -1,5 +1,7 @@
 import { and, desc, eq, ilike, or, sql } from "drizzle-orm";
 import type { db } from "@/server/db";
+import { getAvatarUrl } from "@/lib/avatar";
+import { isOpenCommunitiesEnabled } from "@/lib/communities/redesign-flag";
 import { escapeLike } from "@/server/db/escape-like";
 import { communityMemberships, memberProfiles, user } from "@/server/db/schema";
 import {
@@ -78,6 +80,7 @@ export async function loadCommunityRoster(
       displayName: memberProfiles.displayName,
       bio: memberProfiles.bio,
       image: user.image,
+      email: user.email,
       ...directoryProfileColumns(),
     })
     .from(communityMemberships)
@@ -102,8 +105,16 @@ export async function loadCommunityRoster(
   }
 
   return {
-    items: rows.map((row) => {
-      const member = toDirectoryMember(row, viewerId);
+    items: rows.map(({ email, ...row }) => {
+      const member = {
+        ...toDirectoryMember(row, viewerId),
+        // Chat resolves message authors from the roster; keep its avatar the
+        // same as every other surface (shared resolver). Email never leaves
+        // the server.
+        ...(isOpenCommunitiesEnabled()
+          ? { avatarUrl: getAvatarUrl(email, row.image) }
+          : {}),
+      };
       return people && !member.canOpenProfile
         ? { ...member, bio: null }
         : member;
