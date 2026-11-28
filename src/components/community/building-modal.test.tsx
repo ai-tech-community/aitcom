@@ -90,3 +90,40 @@ it("resizes a room window with the keyboard", () => {
   fireEvent.keyDown(title, { key: "ArrowRight", shiftKey: true });
   expect(dialog).toHaveStyle({ width: "664px" });
 });
+
+it("keeps the room window open while editing or composing with an IME", () => {
+  const onClose = vi.fn();
+  renderModal(
+    <BuildingModal
+      isOpen
+      onClose={onClose}
+      title="Design"
+      roomWindow={{ community: "Community" }}
+    >
+      <textarea aria-label="Message" defaultValue="An unsent draft" />
+      <div
+        contentEditable
+        suppressContentEditableWarning
+        tabIndex={0}
+        aria-label="Rich text"
+      >
+        <span>Editable child</span>
+      </div>
+    </BuildingModal>,
+  );
+  const message = screen.getByRole("textbox", { name: "Message" });
+  message.focus();
+  fireEvent.keyDown(message, { key: "Escape" });
+  expect(message).toHaveValue("An unsent draft");
+  screen.getByLabelText("Rich text").focus();
+  fireEvent.keyDown(screen.getByText("Editable child"), { key: "Escape" });
+
+  const button = screen.getByRole("button", { name: "Close" });
+  button.focus();
+  fireEvent.keyDown(button, { key: "Escape", isComposing: true });
+  fireEvent.keyDown(button, { key: "Escape", keyCode: 229 });
+  expect(onClose).not.toHaveBeenCalled();
+
+  fireEvent.keyDown(button, { key: "Escape" });
+  expect(onClose).toHaveBeenCalledOnce();
+});

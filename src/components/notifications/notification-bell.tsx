@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { BellIcon } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { api } from "@/trpc/react";
+import { ShellUnreadBadge } from "@/components/shells/unread-badge";
 import { authClient } from "@/server/better-auth/client";
 import { usePathname } from "@/i18n/navigation";
 import {
@@ -82,8 +83,8 @@ function CompactNotificationBell({
           <span className="relative" aria-hidden>
             <BellIcon className="text-muted-foreground size-5" />
             {count > 0 ? (
-              <span className="bg-secondary text-foreground ring-background absolute -top-1.5 -right-2.5 grid h-4 min-w-4 place-items-center rounded-full px-0.5 font-mono text-[10px] leading-none ring-2">
-                {count > 99 ? "99+" : count}
+              <span className="bg-background absolute -top-1.5 -right-2.5 flex rounded-sm">
+                <ShellUnreadBadge count={count} label={unreadLabel} countOnly />
               </span>
             ) : null}
           </span>

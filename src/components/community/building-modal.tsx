@@ -9,6 +9,7 @@ import {
   type KeyboardEvent as ReactKeyboardEvent,
 } from "react";
 import { cn } from "@/lib/utils";
+import { isEditingElement } from "@/lib/dom-editing";
 import { useTranslations } from "next-intl";
 import {
   LazyMotion,
@@ -228,6 +229,21 @@ export function BuildingModal({
     );
   }
 
+  function closeOnEscape(event: ReactKeyboardEvent<HTMLDivElement>) {
+    if (
+      event.key !== "Escape" ||
+      event.defaultPrevented ||
+      event.nativeEvent.isComposing ||
+      event.nativeEvent.keyCode === 229 ||
+      isEditingElement(document.activeElement) ||
+      (event.target instanceof Element && isEditingElement(event.target))
+    ) {
+      return;
+    }
+    event.preventDefault();
+    onClose();
+  }
+
   // Cascade offset for multiple windows
   const offset = windowIndex * STACK_OFFSET;
 
@@ -292,14 +308,7 @@ export function BuildingModal({
             dragListener={false}
             onPointerDown={bringToFront}
             onFocus={roomWindow ? bringToFront : undefined}
-            onKeyDown={
-              roomWindow
-                ? (event) => {
-                    if (event.key === "Escape" && !event.defaultPrevented)
-                      onClose();
-                  }
-                : undefined
-            }
+            onKeyDown={roomWindow ? closeOnEscape : undefined}
           >
             {/* Title bar - drag handle on desktop, static on mobile */}
             <div

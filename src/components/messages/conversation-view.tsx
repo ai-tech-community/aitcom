@@ -451,7 +451,9 @@ export function ConversationView({
         )}
       >
         <MessageComposer
+          key={redesigned ? viewer?.id : undefined}
           conversationId={conversationId}
+          draftUserId={viewer?.id}
           placeholder={t("placeholder")}
           kind={composerKind}
           redesigned={redesigned}

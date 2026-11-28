@@ -30,7 +30,10 @@ it("uses the existing notifications count in both the bell label and badge", () 
       name: "Notifications, 4 unread notifications",
     }),
   );
-  expect(trigger.getByText("4")).toBeVisible();
+  expect(trigger.getByText("4").closest("[data-shell-unread]")).toHaveAttribute(
+    "title",
+    "4 unread notifications",
+  );
   expect(trigger.getByText("Notifications")).toBeVisible();
 
   fixture.count = 0;

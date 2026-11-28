@@ -4,6 +4,7 @@
  * shows up for another; signing out clears them all.
  */
 import { readMentions, type PostMention } from "./post-mentions";
+import { readDraftRecord, writeDraftRecord } from "./draft-storage";
 
 const PREFIX = "aitcom:post-draft:";
 
@@ -20,31 +21,20 @@ export function postDraftKey(userId: string, target: string): string {
 }
 
 export function readPostDraft(key: string): StoredDraft | null {
-  try {
-    const raw = window.localStorage.getItem(key);
-    if (!raw) return null;
-    const draft = JSON.parse(raw) as Partial<
-      Record<keyof StoredDraft, unknown>
-    >;
-    return typeof draft.text === "string" && typeof draft.base === "string"
-      ? {
-          text: draft.text,
-          base: draft.base,
-          mentions: readMentions(draft.mentions),
-        }
-      : null;
-  } catch {
-    return null;
-  }
+  const record = readDraftRecord(key);
+  if (!record || typeof record !== "object") return null;
+  const draft = record as Partial<Record<keyof StoredDraft, unknown>>;
+  return typeof draft.text === "string" && typeof draft.base === "string"
+    ? {
+        text: draft.text,
+        base: draft.base,
+        mentions: readMentions(draft.mentions),
+      }
+    : null;
 }
 
 export function writePostDraft(key: string, draft: StoredDraft | null) {
-  try {
-    if (draft) window.localStorage.setItem(key, JSON.stringify(draft));
-    else window.localStorage.removeItem(key);
-  } catch {
-    // Storage blocked or full: drafts are a convenience, never required.
-  }
+  writeDraftRecord(key, draft);
 }
 
 /** Removes every post draft in this browser (on sign-out). */

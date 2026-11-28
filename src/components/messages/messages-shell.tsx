@@ -86,15 +86,20 @@ function MessagesContent({
   const [overlayProfile, setOverlayProfile] = useState(false);
   const [composing, setComposing] = useState(false);
   // Mobile: which pane is foregrounded when a conversation is active.
-  const [mobileView, setMobileView] = useState<"list" | "conversation">(
-    requestedConversationId ? "conversation" : "list",
-  );
+  const initialMobileView = requestedConversationId
+    ? "conversation"
+    : redesigned
+      ? null
+      : "list";
+  const [mobileView, setMobileView] = useState(initialMobileView);
 
   useEffect(() => {
-    setMobileView(requestedConversationId ? "conversation" : "list");
-    setComposing(false);
-    setOverlayProfile(false);
-  }, [requestedConversationId]);
+    setMobileView(initialMobileView);
+    if (redesigned) {
+      setComposing(false);
+      setOverlayProfile(false);
+    }
+  }, [initialMobileView, requestedConversationId, redesigned]);
 
   // The header toggle flips the docked pane (xl+) and the overlay (< xl) together;
   // CSS visibility classes ensure only the size-appropriate one is rendered.
@@ -130,7 +135,9 @@ function MessagesContent({
     conversationsQuery.data?.conversations,
     readThrough,
   );
-  const activeConversationId = requestedConversationId ?? automaticId;
+  const activeConversationId =
+    requestedConversationId ?? (redesigned ? automaticId : undefined);
+  const conversationForeground = activeConversationId && mobileView !== "list";
 
   const listed = useMemo(
     () =>
@@ -241,9 +248,7 @@ function MessagesContent({
             "border-border bg-background flex w-full flex-col border-r lg:w-80 lg:shrink-0",
             redesigned && "bg-muted/20 max-lg:border-r-0",
             // On <lg, the list takes the full width unless a conversation is foregrounded.
-            activeConversationId && mobileView === "conversation"
-              ? "hidden lg:flex"
-              : "flex",
+            conversationForeground ? "hidden lg:flex" : "flex",
           )}
         >
           {composing ? (
@@ -285,9 +290,7 @@ function MessagesContent({
           className={cn(
             "min-w-0 flex-1 flex-col",
             !activeConversationId && "hidden lg:flex",
-            activeConversationId && mobileView === "conversation"
-              ? "flex"
-              : "hidden lg:flex",
+            conversationForeground ? "flex" : "hidden lg:flex",
           )}
         >
           {activeConversationId ? (
@@ -435,21 +438,23 @@ function mostRecentConversation(conversations: readonly ConversationSummary[]) {
 }
 
 function useDefaultConversation(
-  enabled: boolean,
+  canAutoOpen: boolean,
   conversations: readonly ConversationSummary[] | undefined,
   readThrough: ReadonlyMap<string, number>,
 ) {
   const [defaultId, setDefaultId] = useState<string>();
-  const selection =
-    defaultId && conversations?.some(({ id }) => id === defaultId)
-      ? defaultId
-      : mostRecentConversation(
+  // Breakpoints and filters govern the initial preview only. Keep its identity
+  // once opened, including when a refresh drops it from the first page.
+  const candidate =
+    canAutoOpen && !defaultId
+      ? mostRecentConversation(
           conversations?.filter(
             (row) => conversationUnreadCount(row, readThrough) === 0,
           ) ?? [],
-        )?.id;
+        )?.id
+      : undefined;
   useEffect(() => {
-    if (enabled) setDefaultId(selection);
-  }, [enabled, selection]);
-  return enabled ? selection : undefined;
+    if (candidate) setDefaultId(candidate);
+  }, [candidate]);
+  return defaultId ?? candidate;
 }

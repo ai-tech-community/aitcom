@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useRef, useState } from "react";
+import { useCallback, useLayoutEffect, useRef, useState } from "react";
 import { ArrowUpIcon } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { TRPCClientError } from "@trpc/client";
@@ -26,6 +26,11 @@ import { MESSAGE_MAX_LENGTH } from "@/lib/message-rules";
 import type { AppRouter } from "@/server/api/root";
 
 import { useInboxConnectionStatus } from "./use-inbox-stream";
+import {
+  messageDraftKey,
+  readMessageDraft,
+  updateMessageDraft,
+} from "./message-drafts";
 import { useSendMessage } from "./use-send-message";
 
 /** The member-facing words for a failed send. */
@@ -53,11 +58,13 @@ function sendFailure(
  */
 export function MessageComposer({
   conversationId,
+  draftUserId,
   placeholder,
   kind,
   redesigned = false,
 }: {
   conversationId: string;
+  draftUserId?: string;
   placeholder: string;
   /** An agent conversation takes words only. */
   kind: "agent" | "person";
@@ -71,33 +78,85 @@ export function MessageComposer({
   const gifButtonRef = useRef<HTMLButtonElement>(null);
   const [gif, setGif] = useState<PickedGif | null>(null);
   const [hasText, setHasText] = useState(false);
+  const draftKey =
+    redesigned && draftUserId
+      ? messageDraftKey(draftUserId, conversationId)
+      : null;
+  useLayoutEffect(() => {
+    if (!draftKey) return;
+    const draft = readMessageDraft(draftKey);
+    if (!textareaRef.current) return;
+    textareaRef.current.value = draft?.content ?? "";
+    setHasText(Boolean(draft?.content.trim()));
+    setGif(draft?.gif ?? null);
+  }, [draftKey]);
+
+  // The peer may still be loading. An agent conversation can only send text.
+  const pickedGif = redesigned && kind === "agent" ? null : gif;
   const offline = useInboxConnectionStatus() === "offline";
   const sendDisabled =
-    isPending || (redesigned && (offline || (!hasText && !gif)));
+    isPending || (redesigned && (offline || (!hasText && !pickedGif)));
+
+  const saveText = useCallback(
+    (content: string) => {
+      if (redesigned) setHasText(Boolean(content.trim()));
+      if (draftKey) updateMessageDraft(draftKey, { content });
+    },
+    [draftKey, redesigned],
+  );
+
+  const pickGif = useCallback(
+    (next: PickedGif | null) => {
+      setGif(next);
+      if (draftKey) updateMessageDraft(draftKey, { gif: next });
+    },
+    [draftKey],
+  );
 
   const restoreText = useCallback(
     (text: string) => {
       const field = textareaRef.current;
-      if (!field || !text.trim()) return;
-      const typed = field.value;
+      if (!text.trim()) return;
+      const saved = draftKey ? readMessageDraft(draftKey) : null;
+      const typed = saved?.content ?? field?.value;
       const value = typed ? `${text}\n${typed}` : text;
-      applyEdit(
-        field,
-        { value, start: value.length, end: value.length },
-        (next) => {
-          field.value = next;
-        },
-      );
-      if (redesigned) setHasText(true);
+      if (field) {
+        applyEdit(
+          field,
+          { value, start: value.length, end: value.length },
+          (next) => {
+            field.value = next;
+          },
+        );
+      }
+      saveText(value);
     },
-    [redesigned],
+    [draftKey, saveText],
   );
 
   const handleSubmit = useCallback(
     async ({ text }: { text: string }) => {
-      const sent = gif;
-      if (redesigned && !navigator.onLine) {
+      const sent = pickedGif;
+      if (draftKey) {
+        // Transfer just what was submitted out of the store. Edits made after
+        // the form reset, including edits in a reopened window, must survive.
+        updateMessageDraft(draftKey, (current) => ({
+          content: current.content === text ? "" : current.content,
+          gif: current.gif?.giphyId === sent?.giphyId ? null : current.gif,
+        }));
+      }
+      const restoreDraft = () => {
         restoreText(text);
+        if (draftKey && sent) {
+          updateMessageDraft(draftKey, (current) => ({
+            ...current,
+            gif: current.gif ?? sent,
+          }));
+        }
+        setGif((current) => current ?? sent);
+      };
+      if (redesigned && !navigator.onLine) {
+        restoreDraft();
         throw new Error("Offline");
       }
       if (redesigned) setHasText(Boolean(textareaRef.current?.value.trim()));
@@ -109,16 +168,14 @@ export function MessageComposer({
         // PromptInput emptied the field before sending. Give the text back,
         // in front of anything the member has typed since, as one undoable
         // edit with the caret at the end. A GIF-only message had none.
-        restoreText(text);
-        // The GIF stays, unless the member has picked another since.
-        setGif((current) => current ?? sent);
+        restoreDraft();
         const failure = sendFailure(error, sent !== null);
         toast.error(failure === "sendFailed" ? t(failure) : tComposer(failure));
         // PromptInput keeps everything else as it was on a failed send.
         throw error;
       }
     },
-    [gif, redesigned, restoreText, send, t, tComposer],
+    [draftKey, pickedGif, redesigned, restoreText, send, t, tComposer],
   );
 
   const insertEmoji = useCallback(
@@ -127,16 +184,16 @@ export function MessageComposer({
       insertAtCaret(field, emoji, (value) => {
         if (field) field.value = value;
       });
-      if (redesigned) setHasText(Boolean(field?.value.trim()));
+      if (field) saveText(field.value);
     },
-    [redesigned],
+    [saveText],
   );
 
   const removeGif = useCallback(() => {
-    setGif(null);
+    pickGif(null);
     // The preview and its button go: keep keyboard focus in the toolbar.
     gifButtonRef.current?.focus();
-  }, []);
+  }, [pickGif]);
 
   return (
     <TooltipProvider delayDuration={300}>
@@ -156,11 +213,11 @@ export function MessageComposer({
             : undefined
         }
       >
-        {gif ? (
+        {pickedGif ? (
           <PromptInputHeader>
             <MediaPreview
-              src={gif.preview.stillUrl}
-              alt={gif.title}
+              src={pickedGif.preview.stillUrl}
+              alt={pickedGif.title}
               badge={tMedia("gifBadge")}
               removeLabel={tComposer("removeGif")}
               onRemove={removeGif}
@@ -175,7 +232,7 @@ export function MessageComposer({
           placeholder={placeholder}
           onChange={
             redesigned
-              ? (event) => setHasText(Boolean(event.currentTarget.value.trim()))
+              ? (event) => saveText(event.currentTarget.value)
               : undefined
           }
           dir={redesigned ? "auto" : undefined}
@@ -189,7 +246,7 @@ export function MessageComposer({
             {kind === "person" ? (
               <GifPickerButton
                 ref={gifButtonRef}
-                onPick={setGif}
+                onPick={pickGif}
                 labelClassName={redesigned ? "font-sans text-xs" : undefined}
               />
             ) : null}

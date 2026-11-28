@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 
 const media = vi.hoisted(() => ({ desktop: false }));
 vi.mock("@/hooks/use-media-query", () => ({
@@ -32,11 +32,15 @@ vi.mock("@/components/inbox/conversation-messages", () => ({
 // Records the kind the view hands the composer.
 vi.mock("@/components/inbox/message-composer", () => ({
   MessageComposer: ({ kind }: { kind: string }) => (
-    <div data-testid="composer" data-kind={kind} />
+    <textarea aria-label="Message" data-testid="composer" data-kind={kind} />
   ),
 }));
-vi.mock("./conversation-list", () => ({ ConversationList: () => null }));
-vi.mock("./new-message", () => ({ NewMessage: () => null }));
+vi.mock("./conversation-list", () => ({
+  ConversationList: ({ onNewMessage }: { onNewMessage: () => void }) => (
+    <button onClick={onNewMessage}>Write</button>
+  ),
+}));
+vi.mock("./new-message", () => ({ NewMessage: () => <p>New message form</p> }));
 // Records whose profile the docked pane shows.
 vi.mock("./profile-pane", () => ({
   ProfilePane: ({ peerUserId }: { peerUserId: string | null }) => (
@@ -212,6 +216,51 @@ describe("MessagesShell active conversation", () => {
     render(<MessagesShell redesigned unreadOnly />);
     expect(screen.queryByTestId("composer")).not.toBeInTheDocument();
   });
+
+  it("keeps the same composer when filtering and narrowing an open desktop inbox", () => {
+    media.desktop = true;
+    queries.list.mockReturnValue({
+      data: { conversations: [dmWithBob("bob")] },
+    });
+    const { rerender } = render(<MessagesShell redesigned />);
+    const composer = screen.getByRole("textbox", { name: "Message" });
+    fireEvent.change(composer, { target: { value: "Keep this draft" } });
+
+    rerender(<MessagesShell redesigned unreadOnly />);
+    expect(screen.getByTestId("composer")).toBe(composer);
+    media.desktop = false;
+    rerender(<MessagesShell redesigned unreadOnly />);
+    expect(screen.getByTestId("composer")).toBe(composer);
+    expect(composer).toHaveValue("Keep this draft");
+    expect(composer.closest("section")).not.toHaveClass("hidden");
+  });
+
+  it.each([false, true])(
+    "resets the compose form and profile on conversation navigation only with the redesign (%s)",
+    (redesigned) => {
+      queries.list.mockReturnValue({
+        data: { conversations: [dmWithBob("first"), dmWithBob("second")] },
+      });
+      const { rerender } = render(
+        <MessagesShell redesigned={redesigned} activeConversationId="first" />,
+      );
+      fireEvent.click(screen.getByRole("button", { name: "Write" }));
+      fireEvent.click(screen.getByRole("button", { name: /Profile$/ }));
+      expect(screen.getByText("New message form")).toBeInTheDocument();
+      expect(screen.getByRole("dialog")).toBeInTheDocument();
+
+      rerender(
+        <MessagesShell redesigned={redesigned} activeConversationId="second" />,
+      );
+
+      expect(Boolean(screen.queryByText("New message form"))).toBe(!redesigned);
+      if (redesigned) {
+        expect(screen.queryByRole("dialog")).toBeNull();
+      } else {
+        expect(screen.getByRole("dialog")).toBeInTheDocument();
+      }
+    },
+  );
 
   it("previews a read conversation instead of opening the newest unread DM", () => {
     media.desktop = true;

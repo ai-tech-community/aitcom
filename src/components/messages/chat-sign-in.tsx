@@ -39,13 +39,14 @@ export function ChatSignIn({
 }) {
   const t = useTranslations("redesign.chat");
   const locale = useLocale();
+  const Heading = room ? "h1" : "h2";
 
   return (
     <div className="mx-auto flex w-full max-w-lg flex-col items-start gap-4 px-6 py-14 sm:py-20">
       <MessageSquareIcon aria-hidden className="text-muted-foreground size-6" />
-      <h1 className="text-2xl font-semibold tracking-tight">
+      <Heading className="text-2xl font-semibold tracking-tight">
         {t(room ? "signInRoom" : "signInMessages")}
-      </h1>
+      </Heading>
       <p className="text-muted-foreground text-sm leading-relaxed">
         {t(room ? "signInRoomHint" : "signInMessagesHint")}
       </p>

@@ -3,6 +3,7 @@ import { NextIntlClientProvider } from "next-intl";
 import { describe, expect, it, vi } from "vitest";
 import en from "../../../messages/en.json";
 import { Link } from "@/i18n/navigation";
+import { ChatSignIn } from "@/components/messages/chat-sign-in";
 import { HubShellHeader } from "./hub-shell-header";
 
 const data = vi.hoisted(() => ({
@@ -91,6 +92,28 @@ vi.mock("./shell-navigation", async (importOriginal) => {
 });
 
 describe("Hub shell header", () => {
+  it("has a single top-level heading on the signed-out Messages page", () => {
+    const previousPath = data.path;
+    data.path = "/messages";
+    try {
+      render(
+        <NextIntlClientProvider locale="en" messages={en}>
+          <HubShellHeader initialUser={null} initialMemberships={[]} />
+          <ChatSignIn redirect="/messages" />
+        </NextIntlClientProvider>,
+      );
+      expect(screen.getAllByRole("heading", { level: 1 })).toHaveLength(1);
+      expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent(
+        "Messages",
+      );
+      expect(screen.getByRole("heading", { level: 2 })).toHaveTextContent(
+        "Sign in to see your messages",
+      );
+    } finally {
+      data.path = previousPath;
+    }
+  });
+
   it("keeps Hub Events active and links to a permitted local Events space", () => {
     render(
       <NextIntlClientProvider locale="en" messages={en}>
