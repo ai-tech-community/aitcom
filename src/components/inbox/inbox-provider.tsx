@@ -20,6 +20,7 @@ type InboxState = {
   openChats: string[];
   minimizedChats: string[];
   activeChat: string | null;
+  activeChatFromList: boolean;
 };
 
 type InboxActions = {
@@ -96,6 +97,7 @@ const INITIAL_STATE: InboxState = {
   openChats: [],
   minimizedChats: [],
   activeChat: null,
+  activeChatFromList: false,
 };
 
 export function InboxProvider({ children }: { children: ReactNode }) {
@@ -143,6 +145,7 @@ export function InboxProvider({ children }: { children: ReactNode }) {
           return {
             ...prev,
             activeChat: conversationId,
+            activeChatFromList: prev.isListOpen,
             isListOpen: false,
             // Remove from minimized if it was there
             minimizedChats: prev.minimizedChats.filter(
@@ -216,6 +219,7 @@ export function InboxProvider({ children }: { children: ReactNode }) {
     setState((prev) => ({
       ...prev,
       activeChat: conversationId,
+      activeChatFromList: false,
     }));
   }, []);
 

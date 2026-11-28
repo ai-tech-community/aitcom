@@ -32,6 +32,7 @@ import {
 import { BuilderCode, BuilderNewKey } from "@/components/builder/builder-code";
 import { useRevealedKey } from "@/components/agent/revealed-key-context";
 import { SetupClaude } from "@/components/agent/setup-claude";
+import { InviteCodes } from "@/components/agent/invite-codes";
 import { SetupN8n } from "@/components/agent/setup-n8n";
 import { SetupOpenClaw } from "@/components/agent/setup-openclaw";
 import { SetupWebhook } from "@/components/agent/setup-webhook";
@@ -619,10 +620,15 @@ function BuilderFirstConnection({
       <p role="status" className="text-sm font-semibold">
         {t("key.copyNow")}
       </p>
-      <BuilderNewKey key={apiKey} value={apiKey} />
+      <BuilderNewKey key={`credentials-${apiKey}`} value={apiKey} />
       <p className="text-muted-foreground text-sm">{t("key.copyNowHelp")}</p>
       {tool === "webhook" && <SetupWebhook sectionId="webhook-setup" />}
-      {tool === "claude-cli" && <SetupClaude apiKey={apiKey} />}
+      {tool === "claude-cli" && (
+        <>
+          <SetupClaude apiKey={apiKey} />
+          <InviteCodes />
+        </>
+      )}
       {tool === "openclaw" && <SetupOpenClaw apiKey={apiKey} />}
       {tool === "n8n" && (
         <SetupN8n apiKey={apiKey} agentName={agent.name} agentId={agent.id} />
@@ -639,12 +645,13 @@ function BuilderFirstConnection({
       )}
       {tool !== "webhook" && (
         <BuilderMcpCheck
-          key={apiKey}
+          key={`check-${apiKey}`}
           fullKey={apiKey}
           agentId={agent.id}
           credentialsHref="/dashboard/agent?tab=profile#credentials"
         />
       )}
+      <TestConnectionButton redesigned />
       <Button
         type="button"
         variant="ink"
@@ -1331,8 +1338,13 @@ function CustomPanel({ apiKey }: { apiKey: string }) {
   );
 }
 
-function TestConnectionButton() {
+function TestConnectionButton({
+  redesigned = false,
+}: {
+  redesigned?: boolean;
+}) {
   const t = useTranslations("agent");
+  const parity = useTranslations("redesign.parity");
   const test = api.agentManagement.testConnection.useQuery(undefined, {
     enabled: false,
   });
@@ -1351,11 +1363,17 @@ function TestConnectionButton() {
       <Button
         variant="outline"
         size="sm"
-        className="font-mono text-xs tracking-wider"
+        className={
+          redesigned ? builderControl : "font-mono text-xs tracking-wider"
+        }
         onClick={handleTest}
         disabled={status === "testing"}
       >
-        {status === "testing" ? "..." : t("testConnection")}
+        {redesigned
+          ? parity(status === "testing" ? "checkingActivity" : "checkActivity")
+          : status === "testing"
+            ? "..."
+            : t("testConnection")}
       </Button>
       {status === "ok" && (
         <span className="text-success font-mono text-xs tracking-wider">

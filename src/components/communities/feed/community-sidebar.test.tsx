@@ -9,6 +9,7 @@ import nl from "../../../../messages/nl.json";
 const m = vi.hoisted(() => ({
   events: [] as unknown[],
   eventsLoading: false,
+  hasRealFeeds: true,
   stories: [] as unknown[],
 }));
 
@@ -35,7 +36,11 @@ vi.mock("@/trpc/react", () => ({
     news: {
       communityStories: {
         useQuery: () => ({
-          data: { sector: "ai", hasRealFeeds: true, stories: m.stories },
+          data: {
+            sector: "ai",
+            hasRealFeeds: m.hasRealFeeds,
+            stories: m.stories,
+          },
           isLoading: false,
         }),
       },
@@ -140,19 +145,32 @@ beforeEach(() => {
   ];
 });
 
-it.each([{ hideEmptyNews: true }, { home: true }])(
+it.each([{ hideEmptyNews: true }, { home: true, hideEmptyNews: true }])(
   "omits empty news with %o and keeps real stories",
   (options) => {
+    m.hasRealFeeds = false;
     const empty = renderSidebar("en", options);
     expect(
       empty.container.querySelector('[data-sidebar-section="news"]'),
     ).toBeNull();
     empty.unmount();
+    m.hasRealFeeds = true;
     m.stories = [
       { id: "story", url: "https://example.com/news", title: "Actual news" },
     ];
     renderSidebar("en", options);
     expect(screen.getByRole("link", { name: "Actual news" })).toBeVisible();
+  },
+);
+
+it.each([false, true])(
+  "keeps the sector directory reachable from empty Home news (first week: %s)",
+  (hideEmptyNews) => {
+    renderSidebar("en", { home: true, hideEmptyNews });
+    expect(screen.getByRole("link", { name: /all .*news/i })).toHaveAttribute(
+      "href",
+      "/news?sector=ai",
+    );
   },
 );
 

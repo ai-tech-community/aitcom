@@ -86,7 +86,7 @@ export function EventRegisterButton({
 
   const registrationStatus = api.events.registrationStatus.useQuery(
     { eventId },
-    { enabled: isLoggedIn && !(redesign && ended) },
+    { enabled: isLoggedIn },
   );
 
   const utils = api.useUtils();
@@ -228,22 +228,13 @@ export function EventRegisterButton({
     },
   });
 
-  const cancelledNotice = (
-    <p className="text-muted-foreground text-sm">
-      {tr("cancelledRegistration")}
-    </p>
-  );
-
-  if (redesign && ended) {
-    return cancelled ? (
-      cancelledNotice
-    ) : (
-      <p className="text-muted-foreground flex min-h-11 items-center gap-2 text-sm font-medium">
+  const eventNotice =
+    redesign && (cancelled || ended) ? (
+      <p className="text-muted-foreground flex items-center gap-2 text-sm font-medium">
         <Clock3 aria-hidden="true" className="size-4 shrink-0" />
-        {tr("eventEnded")}
+        {tr(cancelled ? "cancelledRegistration" : "eventEnded")}
       </p>
-    );
-  }
+    ) : null;
 
   if (
     redesign &&
@@ -279,7 +270,6 @@ export function EventRegisterButton({
   }
 
   if (!isLoggedIn) {
-    if (redesign && cancelled) return cancelledNotice;
     const signInLabel = redesign
       ? tr(isExternal ? "signInIntent" : "signInRsvp")
       : isExternal
@@ -287,6 +277,7 @@ export function EventRegisterButton({
         : "Sign in to register";
     return (
       <div className="space-y-3">
+        {eventNotice}
         <Button
           variant={redesign && !isExternal ? "default" : "outline"}
           className={actionClass}
@@ -315,6 +306,7 @@ export function EventRegisterButton({
     if (isExternal && status === "intent") {
       return (
         <div className="space-y-3">
+          {eventNotice}
           {redesign ? (
             <RegistrationStatus confirmed>
               {tr("status.intent")}
@@ -327,9 +319,7 @@ export function EventRegisterButton({
               </span>
             </div>
           )}
-          {redesign && cancelled
-            ? cancelledNotice
-            : sourceUrl && <ExternalSiteLink url={sourceUrl} primary />}
+          {sourceUrl && <ExternalSiteLink url={sourceUrl} primary />}
           <Button
             variant="outline"
             className={actionClass}
@@ -397,6 +387,7 @@ export function EventRegisterButton({
 
     return (
       <div className="space-y-3">
+        {eventNotice}
         {redesign ? (
           <RegistrationStatus
             confirmed={status === "registered" || status === "attended"}
@@ -406,7 +397,9 @@ export function EventRegisterButton({
                 : undefined
             }
           >
-            {tr(`status.${status}`)}
+            {ended && status === "registered"
+              ? t("attendeeList.status.registered")
+              : tr(`status.${status}`)}
           </RegistrationStatus>
         ) : (
           <div className="border-border flex items-center gap-2 rounded border px-4 py-2.5">
@@ -453,11 +446,10 @@ export function EventRegisterButton({
     );
   }
 
-  if (redesign && cancelled) return cancelledNotice;
-
   if (isExternal) {
     return (
       <div className="space-y-3">
+        {eventNotice}
         {sourceUrl && <ExternalSiteLink url={sourceUrl} primary />}
         <Button
           variant="outline"
@@ -489,6 +481,7 @@ export function EventRegisterButton({
 
   return (
     <div className="space-y-2">
+      {eventNotice}
       <Button
         className={actionClass}
         onClick={() => register()}

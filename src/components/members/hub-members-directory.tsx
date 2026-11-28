@@ -249,7 +249,7 @@ async function HubRoster({ filters }: { filters: RosterFilters }) {
       )}
       {remaining.length > 0 && (
         <RosterList
-          ranked={leaderboard && !filtered}
+          ranked={leaderboard}
           start={offset + podium.length + 1}
           className="border-border divide-border divide-y border-b"
         >
@@ -260,9 +260,7 @@ async function HubRoster({ filters }: { filters: RosterFilters }) {
               caption={captions.get(member.profile.userId)}
               subtitle={subtitles.get(member.profile.userId)}
               rank={
-                leaderboard && !filtered
-                  ? offset + podium.length + index + 1
-                  : undefined
+                leaderboard ? offset + podium.length + index + 1 : undefined
               }
               filters={filters}
               viewerId={session?.user.id}

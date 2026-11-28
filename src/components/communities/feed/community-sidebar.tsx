@@ -177,7 +177,9 @@ export function CommunitySidebar({
         </section>
       ) : null}
 
-      {home ? <CommunitySectorNews slug={slug} home /> : null}
+      {home ? (
+        <CommunitySectorNews slug={slug} home hideEmpty={hideEmptyNews} />
+      ) : null}
     </div>
   );
 }

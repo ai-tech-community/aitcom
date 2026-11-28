@@ -96,8 +96,6 @@ async function RecentWorkSection({
           return [];
         })
       : [];
-  if (redesigned && recent.length === 0 && posts.length === 0) return null;
-
   return (
     <DashboardSection
       title={t("recentWork")}
@@ -115,7 +113,11 @@ async function RecentWorkSection({
       }
       status={{
         kind:
-          redesigned || recent.length > 0 ? "ready" : work ? "empty" : "error",
+          recent.length > 0 || posts.length > 0
+            ? "ready"
+            : work
+              ? "empty"
+              : "error",
       }}
       empty={
         <ProfileEmpty
@@ -177,8 +179,8 @@ export default async function MemberOverviewPage({
   const headingStyle = redesigned ? "title" : "label";
   const bioText = profile.bio?.trim();
   const headline = memberHeadline(profile.company, profile.bio);
-  const showBio = !redesigned || (bioText && bioText !== headline);
-  const showSkills = !redesigned || profile.skills.length > 0;
+  const showBio = !redesigned || (bioText ? bioText !== headline : !isOwner);
+  const showSkills = !redesigned || profile.skills.length > 0 || !isOwner;
   const showCompletion =
     redesigned && isOwner && (!bioText || profile.skills.length === 0);
   const bio = (
@@ -311,7 +313,12 @@ export default async function MemberOverviewPage({
         <>
           {work}
           {showSkills && skills}
-          {showCompletion && <ProfileCompletion />}
+          {showCompletion && (
+            <ProfileCompletion
+              needsBio={!bioText}
+              needsSkills={profile.skills.length === 0}
+            />
+          )}
           {showcaseSection}
         </>
       ) : (
@@ -325,8 +332,17 @@ export default async function MemberOverviewPage({
   );
 }
 
-async function ProfileCompletion() {
-  const t = await getTranslations("redesign.members");
+async function ProfileCompletion({
+  needsBio,
+  needsSkills,
+}: {
+  needsBio: boolean;
+  needsSkills: boolean;
+}) {
+  const [t, overview] = await Promise.all([
+    getTranslations("redesign.members"),
+    getTranslations("memberProfile.overview"),
+  ]);
   return (
     <section
       aria-labelledby="profile-completion"
@@ -336,9 +352,16 @@ async function ProfileCompletion() {
         <h2 id="profile-completion" className="font-semibold">
           {t("completeProfile")}
         </h2>
-        <p className="text-muted-foreground text-sm">
-          {t("completeProfileDescription")}
-        </p>
+        {needsBio && (
+          <p className="text-muted-foreground text-sm">
+            {overview("bioEmptyOwnerDescription")}
+          </p>
+        )}
+        {needsSkills && (
+          <p className="text-muted-foreground text-sm">
+            {overview("skillsEmptyOwnerDescription")}
+          </p>
+        )}
       </div>
       <SettingsAction>{t("completeProfileAction")}</SettingsAction>
     </section>

@@ -1,4 +1,4 @@
-import { render, screen, within } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import en from "../../../messages/en.json";
@@ -87,17 +87,20 @@ vi.mock("@/components/shells/shell-header", () => ({
     locationControl,
     section,
     destinations,
+    trailing,
   }: {
     location: string;
     locationControl?: React.ReactNode;
     section: string;
     destinations: { href: string }[];
+    trailing?: React.ReactNode;
   }) => (
     <header>
       {locationControl ?? location} / {section}
       <span data-testid="search-destinations">
         {destinations.map(({ href }) => href).join(" ")}
       </span>
+      {trailing}
     </header>
   ),
 }));
@@ -178,6 +181,38 @@ function renderShell(canRead: boolean, role: "owner" | "member" | null) {
 }
 
 describe("CommunityShell", () => {
+  it.each(["member", null] as const)(
+    "keeps the legacy site destinations in desktop community navigation for %s",
+    (role) => {
+      renderShell(true, role);
+      fireEvent.click(
+        within(screen.getByRole("banner")).getByRole("button", {
+          name: "Hub navigation",
+        }),
+      );
+      const panel = within(screen.getByRole("dialog"));
+      expect(
+        panel.getByRole("link", { name: "View source on GitHub" }),
+      ).toHaveAttribute("href", "https://github.com/ai-tech-community/aitcom");
+      const forum = panel.getByRole("link", { name: "Forum" });
+      expect(forum).toHaveAttribute("href", "/forum");
+      expect(forum).toHaveAccessibleDescription("The public conversations.");
+      forum.focus();
+      fireEvent.keyDown(forum, { key: "Home" });
+      const first = panel.getByRole("link", { name: en.nav.explore });
+      expect(first).toHaveFocus();
+      fireEvent.keyDown(first, { key: "End" });
+      expect(panel.getByRole("link", { name: "Ideas" })).toHaveFocus();
+      if (role) {
+        expect(panel.getByRole("link", { name: "Dashboard" })).toHaveAttribute(
+          "href",
+          "/dashboard",
+        );
+      } else {
+        expect(panel.queryByRole("link", { name: "Dashboard" })).toBeNull();
+      }
+    },
+  );
   it("puts the header, rail and bottom navigation alongside the page landmark", () => {
     renderShell(true, "member");
     const [main] = screen.getAllByRole("main");

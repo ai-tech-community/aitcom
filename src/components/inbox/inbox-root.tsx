@@ -89,7 +89,7 @@ export function InboxRoot({
         <InboxMobileView
           key={activeChatInfo.conversationId}
           chatInfo={activeChatInfo}
-          restoreListOnClose={showLauncher}
+          restoreListOnClose={showLauncher || inbox.activeChatFromList}
         />
       )}
 

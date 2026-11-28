@@ -43,14 +43,15 @@ export function CommunitySectorNews({
   }
   if (!data) return null;
   const hasStories = data.hasRealFeeds && data.stories.length > 0;
-  if ((home || hideEmpty) && !hasStories) return null;
+  const hasSectorLink = data.hasRealFeeds && !data.selectedSources;
+  if (hideEmpty && !hasStories && !(home && hasSectorLink)) return null;
 
   const sectorName = sectors(data.sector);
   return (
     <section data-sidebar-section="news">
       <div className="border-border flex flex-wrap items-center justify-between gap-x-3 border-b pb-2">
         <SectionLabel bordered={false}>{t("news")}</SectionLabel>
-        {data.hasRealFeeds && !data.selectedSources ? (
+        {hasSectorLink ? (
           <Link
             href={`/news?sector=${data.sector}`}
             className={cn(

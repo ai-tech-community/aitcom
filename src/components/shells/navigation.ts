@@ -3,6 +3,7 @@ import type { LucideIcon } from "lucide-react";
 export type ShellDestination = {
   href: string;
   label: string;
+  description?: string;
   icon?: LucideIcon;
   exact?: boolean;
   locked?: boolean;

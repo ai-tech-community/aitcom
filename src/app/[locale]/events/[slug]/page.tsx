@@ -556,8 +556,6 @@ export default async function EventDetailPage({
   const reservationRail = tr ? (
     <EventReservationRail
       slug={slug}
-      ended={ended}
-      cancelled={cancelled}
       day={eventDay}
       date={event.date}
       startTime={event.startTime ?? null}
@@ -584,7 +582,7 @@ export default async function EventDetailPage({
               }).format(price / 100)
             : null
       }
-      deadline={ended ? null : registrationCloses}
+      deadline={registrationCloses}
       sourceUrl={sourceUrl}
       registration={
         <EventRegisterButton

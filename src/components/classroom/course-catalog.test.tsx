@@ -118,6 +118,17 @@ describe("CourseCatalog", () => {
     }
   });
 
+  it("shows zero progress and the course destination for a fresh course", () => {
+    renderCatalog([course(1, "A fresh course", 0)]);
+    const row = screen.getByRole("link", { name: /A fresh course/ });
+    expect(row).toHaveAttribute("href", "/communities/hub/classroom/course-1");
+    expect(within(row).getByRole("progressbar")).toHaveAttribute(
+      "aria-valuenow",
+      "0",
+    );
+    expect(within(row).getByText("0%")).toBeVisible();
+  });
+
   it.each([0, 3])(
     "uses one Continue learning heading with two active courses and %i new courses",
     (newCourseCount) => {

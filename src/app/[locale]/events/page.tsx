@@ -494,7 +494,7 @@ export default async function EventsPage({
                           alt=""
                           width={96}
                           height={72}
-                          className="hidden aspect-[4/3] w-24 rounded-md object-cover sm:block"
+                          className="aspect-[4/3] w-12 rounded-md object-cover sm:w-24"
                         />
                       ) : null
                     }

@@ -44,7 +44,6 @@ interface CourseLearningViewProps {
   accent: boolean;
   previewing: boolean;
   enrolled: boolean;
-  member: boolean;
   memberId?: string;
   editHref?: string;
   onPreview?: () => void;
@@ -69,7 +68,6 @@ export function CourseLearningView({
   accent,
   previewing,
   enrolled,
-  member,
   memberId,
   editHref,
   onPreview,
@@ -224,7 +222,7 @@ export function CourseLearningView({
       groups={groups}
       completed={completed}
       compact
-      tracking={tracking}
+      tracking={canLearn}
       selectedId={active?.id}
       renderLink={renderCurriculumLink}
     />
@@ -484,7 +482,6 @@ export function CourseLearningView({
           allDone={allDone}
           tracking={tracking}
           canLearn={canLearn}
-          member={member}
           accent={accent}
           embedded={embedded}
           certificate={certificateStatus}

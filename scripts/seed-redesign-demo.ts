@@ -2,6 +2,7 @@
  * Seed the Workbench Notes redesign preview. Run through test-env.sh.
  * Use --forum-only, --feed-timestamps-only, --feed-topics-only or --module-titles-only for
  * targeted updates of the local aitcom_test preview.
+ * Pass --parity-fixtures to create isolated accounts and route fixtures.
  */
 import { createHash } from "node:crypto";
 import { isDeepStrictEqual } from "node:util";
@@ -303,6 +304,13 @@ async function seedForumOnly() {
 }
 
 async function main() {
+  if (process.argv.includes("--parity-fixtures")) {
+    const { seedRedesignParity } =
+      await import("./fixtures/seed-redesign-parity");
+    await seedRedesignParity();
+    return;
+  }
+
   if (process.argv.includes("--forum-only")) {
     await seedForumOnly();
     return;

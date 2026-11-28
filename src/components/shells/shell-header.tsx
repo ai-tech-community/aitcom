@@ -11,6 +11,7 @@ import {
 } from "lucide-react";
 import { LanguageSwitcher } from "@/components/language-switcher";
 import { MessagesNavLink } from "@/components/inbox/messages-nav-link";
+import { useInbox } from "@/components/inbox/inbox-provider";
 import { NotificationBell } from "@/components/notifications/notification-bell";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import {
@@ -29,6 +30,29 @@ import { JOIN_HREF, keyboardNavItems } from "@/components/site-nav";
 import type { ShellDestination } from "./navigation";
 import { shellIconButton, ShellNavLink } from "./shell-navigation";
 import { PageFinder } from "./page-finder";
+
+const accountAction =
+  "hover:bg-secondary focus-visible:ring-ring flex min-h-11 w-full items-center gap-2.5 rounded-md px-3 text-left text-sm outline-none focus-visible:ring-2 focus-visible:ring-inset";
+
+function AccountInboxAction({ onOpen }: { onOpen: () => void }) {
+  const t = useTranslations("inbox");
+  const { isListOpen, toggleList } = useInbox();
+
+  return (
+    <button
+      type="button"
+      className={accountAction}
+      aria-expanded={isListOpen}
+      onClick={() => {
+        if (!isListOpen) toggleList();
+        onOpen();
+      }}
+    >
+      <MessageSquare className="size-4 shrink-0" aria-hidden />
+      {t("title")}
+    </button>
+  );
+}
 
 function AccountMenu({
   user,
@@ -86,6 +110,7 @@ function AccountMenu({
             onNavigate={() => setOpen(false)}
           />
         ))}
+        {user ? <AccountInboxAction onOpen={() => setOpen(false)} /> : null}
         <div className="border-border mt-2 flex min-h-11 items-center gap-2 border-t px-3 pt-2">
           <Globe className="text-muted-foreground size-4" aria-hidden />
           <LanguageSwitcher compact />
@@ -93,7 +118,7 @@ function AccountMenu({
         {user ? (
           <button
             type="button"
-            className="hover:bg-secondary focus-visible:ring-ring flex min-h-11 w-full items-center gap-2.5 rounded-md px-3 text-left text-sm outline-none focus-visible:ring-2 focus-visible:ring-inset"
+            className={accountAction}
             onClick={() =>
               void authClient.signOut().then(() => {
                 clearAllPostDrafts();
