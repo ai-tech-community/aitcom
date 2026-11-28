@@ -19,6 +19,10 @@ const DECISIONS: Record<string, { creates: number; organizer: string }> = {
     creates: 1,
     organizer: "createHackathon: the admin",
   },
+  "scripts/fixtures/seed-redesign-parity.ts": {
+    creates: 1,
+    organizer: "local parity fixture: the fixture community's owner",
+  },
   "src/server/events/discovery/ingest.ts": {
     creates: 1,
     organizer: "none: discovered events are external",
