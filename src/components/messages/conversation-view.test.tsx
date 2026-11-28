@@ -348,6 +348,45 @@ it("attributes a DM to its sender and gives each text message a copy action", ()
   );
 });
 
+it("shows changed timestamps within a group of messages from the same author", () => {
+  const earlier = new Date(2026, 10, 26, 13, 49);
+  const later = new Date(2026, 10, 26, 13, 51);
+  data.messages = [
+    {
+      id: "first",
+      senderId: "bob",
+      senderType: "human",
+      content: "First message",
+      createdAt: earlier,
+    },
+    {
+      id: "second",
+      senderId: "bob",
+      senderType: "human",
+      content: "Second message",
+      createdAt: later,
+    },
+  ];
+
+  render(
+    <ConversationView
+      conversationId="chat"
+      peer={{ name: "Bob", image: null, isAgent: false }}
+      redesigned
+    />,
+  );
+
+  const group = screen
+    .getByText("First message")
+    .closest<HTMLElement>("[data-room-message]")!;
+  expect(within(group).getByText("Second message")).toBeVisible();
+  expect(within(group).getByText("1:49 PM")).toBeVisible();
+  expect(within(group).getByText("1:51 PM")).toHaveAttribute(
+    "datetime",
+    later.toISOString(),
+  );
+});
+
 it.each([false, true])(
   "places the unread divider before the first unread in room mode %s",
   (room) => {

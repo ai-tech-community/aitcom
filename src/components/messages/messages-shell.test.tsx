@@ -236,7 +236,7 @@ describe("MessagesShell active conversation", () => {
   });
 
   it.each([false, true])(
-    "resets the compose form and profile on conversation navigation only with the redesign (%s)",
+    "closes the new-message form and profile when the conversation changes (redesigned: %s)",
     (redesigned) => {
       queries.list.mockReturnValue({
         data: { conversations: [dmWithBob("first"), dmWithBob("second")] },
@@ -253,12 +253,8 @@ describe("MessagesShell active conversation", () => {
         <MessagesShell redesigned={redesigned} activeConversationId="second" />,
       );
 
-      expect(Boolean(screen.queryByText("New message form"))).toBe(!redesigned);
-      if (redesigned) {
-        expect(screen.queryByRole("dialog")).toBeNull();
-      } else {
-        expect(screen.getByRole("dialog")).toBeInTheDocument();
-      }
+      expect(screen.queryByText("New message form")).not.toBeInTheDocument();
+      expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
     },
   );
 

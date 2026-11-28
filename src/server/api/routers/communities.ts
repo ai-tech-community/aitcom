@@ -1,5 +1,3 @@
-import { isOpenCommunitiesEnabled } from "@/lib/communities/redesign-flag";
-import { getAvatarUrl } from "@/lib/avatar";
 import { routing } from "@/i18n/routing";
 import { loadCommunityRoster } from "@/server/communities/roster-read";
 import { recordReferralEmailJoin } from "@/server/communities/referral-email/service";

@@ -95,11 +95,9 @@ function MessagesContent({
 
   useEffect(() => {
     setMobileView(initialMobileView);
-    if (redesigned) {
-      setComposing(false);
-      setOverlayProfile(false);
-    }
-  }, [initialMobileView, requestedConversationId, redesigned]);
+    setComposing(false);
+    setOverlayProfile(false);
+  }, [initialMobileView, requestedConversationId]);
 
   // The header toggle flips the docked pane (xl+) and the overlay (< xl) together;
   // CSS visibility classes ensure only the size-appropriate one is rendered.

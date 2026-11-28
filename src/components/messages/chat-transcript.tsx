@@ -217,6 +217,9 @@ export function ChatTranscript({
   function renderGroup(group: ChatMessage[]) {
     const first = group[0]!;
     const date = first.createdAt;
+    const timestamps = group.map(({ createdAt }) =>
+      timeFormat.format(createdAt),
+    );
     const startsUnread = first.id === firstUnreadId;
     const isAgent = first.senderType === "agent";
     const author = resolveAuthor(first);
@@ -255,10 +258,10 @@ export function ChatTranscript({
                 dateTime={date.toISOString()}
                 className="text-muted-foreground font-mono text-xs"
               >
-                {timeFormat.format(date)}
+                {timestamps[0]}
               </time>
             </div>
-            {group.map((message) => (
+            {group.map((message, index) => (
               <div
                 key={message.id}
                 className="group/chat-message relative min-w-0"
@@ -287,6 +290,14 @@ export function ChatTranscript({
                     }
                     conversationId={conversationId}
                   />
+                  {index > 0 && timestamps[index] !== timestamps[index - 1] ? (
+                    <time
+                      dateTime={message.createdAt.toISOString()}
+                      className="text-muted-foreground block font-mono text-xs"
+                    >
+                      {timestamps[index]}
+                    </time>
+                  ) : null}
                 </div>
                 {message.content.trim() ? (
                   <div
