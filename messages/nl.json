@@ -7252,6 +7252,7 @@
       "hackathonManageNav": "Onderdelen voor hackathonbeheer",
       "organizerAttendees": "Deelnemers",
       "activeAttendees": "Actief",
+      "notCheckedIn": "Nog niet ingecheckt",
       "activeAttendeeCount": "{count, plural, one {# actieve aanmelding} other {# actieve aanmeldingen}}",
       "eventDetails": "Evenementpagina",
       "status": {

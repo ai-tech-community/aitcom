@@ -116,21 +116,24 @@ export function OrganizerAttendeeList({ eventId }: { eventId: number }) {
       (sum, status) => sum + counts[status],
       0,
     );
-  const views: { value: View; label: string }[] = (
-    [
-      "active",
-      "registered",
-      "waitlisted",
-      ...(event.isPaid || counts.pending_payment > 0
-        ? ["pending" as const]
-        : []),
-      "attended",
-      "cancelled",
-    ] as View[]
-  ).map((v) => ({
-    value: v,
-    label: `${redesign && v === "active" ? tr("activeAttendees") : t(`view.${v}`)} ${count(v)}`,
-  }));
+  const viewKeys: View[] = [
+    "active",
+    "registered",
+    ...(redesign ? ["notCheckedIn" as const] : []),
+    "waitlisted",
+    ...(event.isPaid || counts.pending_payment > 0 ? ["pending" as const] : []),
+    "attended",
+    "cancelled",
+  ];
+  const views = viewKeys.map((value) => {
+    const label =
+      value === "notCheckedIn"
+        ? tr("notCheckedIn")
+        : redesign && value === "active"
+          ? tr("activeAttendees")
+          : t(`view.${value}`);
+    return { value, label: `${label} ${count(value)}` };
+  });
 
   const seats =
     event.maxAttendees !== null

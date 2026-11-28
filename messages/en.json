@@ -7252,6 +7252,7 @@
       "hackathonManageNav": "Hackathon management sections",
       "organizerAttendees": "Attendees",
       "activeAttendees": "Active",
+      "notCheckedIn": "Not checked in yet",
       "activeAttendeeCount": "{count, plural, one {# active sign-up} other {# active sign-ups}}",
       "eventDetails": "Event page",
       "status": {

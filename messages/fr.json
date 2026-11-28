@@ -7252,6 +7252,7 @@
       "hackathonManageNav": "Rubriques de gestion du hackathon",
       "organizerAttendees": "Participants",
       "activeAttendees": "Actives",
+      "notCheckedIn": "Présence à confirmer",
       "activeAttendeeCount": "{count, plural, one {# inscription active} other {# inscriptions actives}}",
       "eventDetails": "Page de l’événement",
       "status": {

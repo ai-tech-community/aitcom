@@ -17,6 +17,7 @@ export type AttendeeStatus = (typeof ATTENDEE_STATUSES)[number];
 export const ATTENDEE_VIEWS = [
   "active",
   "registered",
+  "notCheckedIn",
   "waitlisted",
   "pending",
   "attended",
@@ -24,10 +25,13 @@ export const ATTENDEE_VIEWS = [
 ] as const;
 export type AttendeeView = (typeof ATTENDEE_VIEWS)[number];
 
+const REGISTERED_NOT_CHECKED_IN_STATUSES = ["registered"] as const;
+
 /** "active" is everyone still coming or waiting. */
 export const VIEW_STATUSES: Record<AttendeeView, readonly AttendeeStatus[]> = {
   active: ["registered", "waitlisted", "pending_payment", "attended"],
-  registered: ["registered"],
+  registered: REGISTERED_NOT_CHECKED_IN_STATUSES,
+  notCheckedIn: REGISTERED_NOT_CHECKED_IN_STATUSES,
   waitlisted: ["waitlisted"],
   pending: ["pending_payment"],
   attended: ["attended"],
