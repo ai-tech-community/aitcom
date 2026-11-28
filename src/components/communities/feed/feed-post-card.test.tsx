@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { fireEvent, render, screen } from "@testing-library/react";
+import { useState } from "react";
 import { NextIntlClientProvider } from "next-intl";
 
 import en from "../../../../messages/en.json";
@@ -36,7 +37,10 @@ vi.mock("@/components/confirm-dialog", () => ({ useConfirm: () => vi.fn() }));
 vi.mock("@/components/auth/auth-required-dialog", () => ({
   useRequireAuth: () => ({ requireAuth: (fn: () => void) => fn() }),
 }));
-vi.mock("./feed-comments", () => ({ FeedComments: () => null }));
+vi.mock("./feed-comments", () => ({
+  FeedComments: ({ signInToComment }: { signInToComment?: () => void }) =>
+    signInToComment ? <textarea aria-label="Draft comment" /> : null,
+}));
 
 const playerProps = vi.fn();
 vi.mock("./feed-video-player", () => ({
@@ -119,6 +123,40 @@ function renderCard(
   );
   return { onRefresh };
 }
+
+it("keeps an inline comment draft when the Home disclosure closes and reopens", () => {
+  function PostWithComments() {
+    const [open, setOpen] = useState(false);
+    return (
+      <FeedPostCard
+        post={basePost}
+        currentUserId="viewer-1"
+        memberRole="member"
+        communitySlug="town"
+        onRefresh={() => Promise.resolve()}
+        onToggleComments={() => setOpen(!open)}
+        showComments={open}
+        home={{}}
+      />
+    );
+  }
+  render(
+    <NextIntlClientProvider locale="en" messages={en} timeZone="UTC">
+      <PostWithComments />
+    </NextIntlClientProvider>,
+  );
+  const toggle = screen.getByRole("button", { name: "Comment" });
+  fireEvent.click(toggle);
+  const draft = screen.getByRole("textbox", { name: "Draft comment" });
+  fireEvent.change(draft, { target: { value: "I have tried that too." } });
+  fireEvent.click(toggle);
+  expect(toggle).toHaveAttribute("aria-expanded", "false");
+  expect(draft).not.toBeVisible();
+  fireEvent.click(toggle);
+  expect(screen.getByRole("textbox", { name: "Draft comment" })).toHaveValue(
+    "I have tried that too.",
+  );
+});
 
 describe("FeedPostCard video and moderation", () => {
   beforeEach(() => {

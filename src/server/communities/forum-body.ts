@@ -19,6 +19,88 @@ export function forumBodyToLexical(body: string) {
   return lexical(...children);
 }
 
+type BodyNode = {
+  type?: string;
+  children?: BodyNode[];
+  listType?: string;
+  text?: string;
+  format?: number;
+  url?: string;
+};
+
+/** Leave the editor blank when the create syntax cannot preserve the stored body. */
+export function lexicalToForumBody(value: unknown): string {
+  const blocks = (value as { root?: BodyNode } | null)?.root?.children;
+  if (!Array.isArray(blocks)) return "";
+
+  // JSONB can return object properties in a different order than the parser.
+  const serialize = (document: unknown) =>
+    JSON.stringify(document, (_key, entry: unknown) =>
+      entry && typeof entry === "object" && !Array.isArray(entry)
+        ? Object.fromEntries(
+            Object.keys(entry)
+              .sort()
+              .map((key) => [key, (entry as Record<string, unknown>)[key]]),
+          )
+        : entry,
+    );
+  const original = serialize(value);
+
+  const body = blocks
+    .map((block) => {
+      if (block?.type !== "list") return inlineSource(block);
+      if (!Array.isArray(block.children)) return "";
+      return block.children
+        .map((item, index) => {
+          const marker = block.listType === "number" ? `${index + 1}. ` : "- ";
+          return marker + inlineSource(item);
+        })
+        .join("\n");
+    })
+    .join("\n\n");
+  return body.length <= 10000 &&
+    serialize(forumBodyToLexical(body)) === original
+    ? body
+    : "";
+}
+
+function inlineSource(block: BodyNode | undefined): string {
+  if (!Array.isArray(block?.children)) return "";
+  return block.children
+    .map((node, index, siblings) => {
+      if (node?.type === "link" && typeof node.url === "string") {
+        const label = inlineSource(node);
+        const next = siblings[index + 1];
+        const after = siblings[index + 2];
+        const nextText =
+          next?.type === "text" && next.format === 0 ? (next.text ?? "") : "";
+        // Bare URLs can contain delimiters and split off trailing punctuation.
+        const hasSeparatePunctuation =
+          /^[.,);:]+$/.test(nextText) &&
+          after?.type === "text" &&
+          after.format === 0;
+        const hasBareBoundary =
+          !next || /^[\s<]/.test(nextText) || hasSeparatePunctuation;
+        const canUseBareUrl =
+          hasBareBoundary &&
+          !node.url.includes("<") &&
+          !/[.,);:]$/.test(node.url);
+        return label === node.url && (canUseBareUrl || /[)\]]/.test(node.url))
+          ? node.url
+          : `[${label}](${node.url})`;
+      }
+      if (node?.type !== "text" || typeof node.text !== "string") return "";
+      if (node.format === BOLD) return `**${node.text}**`;
+      if (node.format === ITALIC) {
+        const marker = node.text.includes("_") ? "*" : "_";
+        return `${marker}${node.text}${marker}`;
+      }
+      if (node.format === CODE) return `\`${node.text}\``;
+      return node.text;
+    })
+    .join("");
+}
+
 function blocksOf(body: string): LexicalNode[] {
   const lines = body.replace(/\r\n/g, "\n").split("\n");
   const blocks: LexicalNode[] = [];

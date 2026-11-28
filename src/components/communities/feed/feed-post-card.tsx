@@ -125,11 +125,17 @@ export function FeedPostCard({
 }: FeedPostCardProps) {
   const t = useTranslations("communities.feed");
   const th = useTranslations("redesign.homeFeed");
+  const td = useTranslations("redesign.discussions");
   const tReport = useTranslations("communities.report");
   const tVideo = useTranslations("communities.video");
   const tCard = useTranslations("memberCard");
   const confirm = useConfirm();
   const { requireAuth } = useRequireAuth();
+  const [openedComments, setOpenedComments] = useState(showComments);
+  if (home && showComments && !openedComments) {
+    setOpenedComments(true);
+  }
+  const renderComments = showComments || (home && openedComments);
   const [isEditing, setIsEditing] = useState(false);
   const menuButton = useRef<HTMLButtonElement>(null);
   const cardRef = useRef<HTMLDivElement>(null);
@@ -518,7 +524,7 @@ export function FeedPostCard({
             size="sm"
             className="min-h-11 px-2 sm:min-h-9"
             aria-expanded={showComments}
-            aria-controls={showComments ? commentsId : undefined}
+            aria-controls={renderComments ? commentsId : undefined}
             onClick={() => onToggleComments(post.id)}
           >
             <MessageSquare aria-hidden="true" />
@@ -586,8 +592,9 @@ export function FeedPostCard({
       ) : null}
 
       {/* Comments — part of the same card/thread as the post */}
-      {showComments ? (
+      {renderComments ? (
         <div
+          hidden={home ? !showComments : undefined}
           id={home ? commentsId : undefined}
           className={cn(
             "border-border -mx-4 mt-1 border-t px-4 pt-3",
@@ -597,6 +604,11 @@ export function FeedPostCard({
           <FeedComments
             postId={post.id}
             communitySlug={communitySlug}
+            signInToComment={
+              home
+                ? () => requireAuth(() => undefined, td("signInToComment"))
+                : undefined
+            }
             currentUserId={currentUserId ?? undefined}
             memberRole={
               memberRole as

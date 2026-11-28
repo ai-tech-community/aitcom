@@ -25,11 +25,12 @@ import {
 } from "@/server/payload-numeric";
 import { IDEA_CATEGORIES } from "@/lib/idea-categories";
 import { forumThreadCommunityWhere } from "@/server/communities/forum-scope";
+import { forumBodyToLexical } from "@/server/communities/forum-body";
 import { DELETED_REPLY_CONTENT } from "@/server/communities/forum-replies";
 import { syncForumThreadCounters } from "@/server/communities/forum-thread-counters";
 import {
   liveForumRepliesWhere,
-  liveReplyCounts,
+  withLiveForumReplySummaries,
 } from "@/server/communities/live-forum-replies";
 import { communityContentReadableWhere } from "@/server/communities/content-visibility";
 import {
@@ -48,6 +49,8 @@ import { createForumThread } from "@/server/communities/create-forum-thread";
 import { requireReplyAuthor } from "@/server/communities/forum-write-access";
 import { pinForumThread } from "@/server/communities/pin-forum-thread";
 import { requireRulesAcceptance } from "@/server/communities/rules-acceptance";
+import { isOpenCommunitiesEnabled } from "@/lib/communities/redesign-flag";
+import { listForumThreadPage } from "@/server/communities/forum-thread-list";
 import { roleCanModerateThreads } from "@/lib/communities/thread-moderation";
 
 export const forumRouter = createTRPCRouter({
@@ -409,33 +412,30 @@ export const forumRouter = createTRPCRouter({
         });
       }
 
-      const where = conditions.length > 0 ? { and: conditions } : undefined;
+      const where = { and: conditions };
 
-      const sortMap: Record<string, string> = {
-        newest: "-createdAt",
-        mostReplied: "-replyCount",
-        trending: "-viewCount",
-        lastActive: "-lastActivityAt",
-      };
+      const sortFields = {
+        newest: "createdAt",
+        mostReplied: "replyCount",
+        trending: "viewCount",
+        lastActive: "lastActivityAt",
+      } as const;
 
-      const result = await payload.find({
-        collection: "forum-threads",
+      const redesigned = isOpenCommunitiesEnabled();
+      const { limit, page } = input;
+      const result = await listForumThreadPage(payload, {
         where,
-        sort: `-isPinned,${sortMap[input.sort] ?? "-createdAt"}`,
-        limit: input.limit,
-        page: input.page,
-        depth: 0,
+        limit,
+        page,
+        sortField: sortFields[input.sort],
       });
-      const replyCounts = await liveReplyCounts(
-        payload,
-        result.docs.map((thread) => thread.id),
-      );
 
       return {
-        threads: result.docs.map((thread) => ({
-          ...thread,
-          replyCount: replyCounts.get(thread.id) ?? 0,
-        })),
+        threads: await withLiveForumReplySummaries(
+          payload,
+          result.docs,
+          redesigned,
+        ),
         totalPages: result.totalPages,
         totalDocs: result.totalDocs,
         page: result.page,
@@ -466,8 +466,12 @@ export const forumRouter = createTRPCRouter({
       ) {
         throw new TRPCError({ code: "NOT_FOUND", message: "Thread not found" });
       }
-      const replyCounts = await liveReplyCounts(payload, [thread.id]);
-      return { ...thread, replyCount: replyCounts.get(thread.id) ?? 0 };
+      const [summary] = await withLiveForumReplySummaries(
+        payload,
+        [thread],
+        isOpenCommunitiesEnabled(),
+      );
+      return summary!;
     }),
 
   incrementViewCount: publicProcedure
@@ -764,7 +768,7 @@ export const forumRouter = createTRPCRouter({
         id: input.threadId,
         data: {
           title: input.title,
-          content: plainTextToLexical(input.content),
+          content: forumBodyToLexical(input.content),
           isEdited: true,
           editedAt: new Date().toISOString(),
         },

@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { cn } from "@/lib/utils";
 import { useTranslations } from "next-intl";
 import { ArrowLeft, MoreHorizontal, Pencil, Trash2 } from "lucide-react";
 import { toast } from "sonner";
@@ -11,6 +12,18 @@ import { LexicalRenderer } from "@/lib/lexical";
 import { RoleBadge } from "@/components/forum/role-badge";
 import { ReplyList } from "@/components/forum/reply-list";
 import { ReplyForm } from "@/components/forum/reply-form";
+import { useSiteShell } from "@/components/site-chrome-gate";
+import {
+  useInitialAuthUser,
+  usePageDocumentAuthUser,
+} from "@/components/auth/session-provider";
+import { documentAuthUser } from "@/server/better-auth/hub-session";
+import { lexicalToForumBody } from "@/server/communities/forum-body";
+import { Skeleton } from "@/components/ui/skeleton";
+import { ForumBackLink } from "./discussion-ui";
+import { ThreadActions } from "./thread-actions";
+import { ThreadConversation, conversationFrame } from "./thread-conversation";
+import { DiscussionEditForm } from "./discussion-edit-form";
 import { authClient } from "@/server/better-auth/client";
 import { Badge } from "@/components/ui/badge";
 import { RelativeTime } from "@/components/ui/relative-time";
@@ -43,12 +56,22 @@ export function ThreadDetail({
     communitySlug ? `/communities/${communitySlug}/forum` : "/forum"
   ) as never;
   const t = useTranslations("forum");
+  const td = useTranslations("redesign.discussions");
+  const shell = useSiteShell();
+  const redesigned = shell === "community" || shell === "hub";
   const confirm = useConfirm();
   const viewCountedRef = useRef(false);
+  const actionsRef = useRef<HTMLButtonElement>(null);
   const utils = api.useUtils();
   const canModerate = roleCanModerateThreads(memberRole);
 
   const { data: session } = authClient.useSession();
+  const documentUser = documentAuthUser(
+    useInitialAuthUser(),
+    usePageDocumentAuthUser(),
+    session?.user,
+  );
+  const user = redesigned ? documentUser : session?.user;
 
   const [isEditing, setIsEditing] = useState(false);
   const [editTitle, setEditTitle] = useState("");
@@ -65,10 +88,23 @@ export function ThreadDetail({
     data: replies = [],
     isLoading: repliesLoading,
     isError: repliesError,
+    refetch: refetchReplies,
   } = api.forum.getReplies.useQuery(
     { threadId: thread?.id ?? 0 },
     { enabled: !!thread },
   );
+
+  const { data: memberships } = api.communities.getMyCommunities.useQuery(
+    undefined,
+    {
+      enabled: redesigned && !communitySlug && !!thread?.communityId && !!user,
+    },
+  );
+  const rulesCommunitySlug =
+    communitySlug ??
+    memberships?.find(
+      (membership) => membership.communityId === thread?.communityId,
+    )?.slug;
 
   const incrementView = api.forum.incrementViewCount.useMutation();
 
@@ -84,7 +120,12 @@ export function ThreadDetail({
     onSuccess: () => {
       toast.success(t("threadEdited"));
       setIsEditing(false);
+      if (redesigned) actionsRef.current?.focus();
       void utils.forum.getThread.invalidate({ slug });
+      if (redesigned) void utils.forum.getThreads.invalidate();
+    },
+    onError: () => {
+      if (redesigned) toast.error(td("actionFailed"));
     },
   });
 
@@ -92,13 +133,17 @@ export function ThreadDetail({
     onSuccess: () => {
       toast.success(t("threadDeleted"));
       void utils.forum.getThread.invalidate({ slug });
+      if (redesigned) void utils.forum.getThreads.invalidate();
+    },
+    onError: () => {
+      if (redesigned) toast.error(td("actionFailed"));
     },
   });
 
   const isAuthor = !!(
-    session?.user?.id &&
+    user?.id &&
     thread?.authorId &&
-    session.user.id === thread.authorId
+    user.id === thread.authorId
   );
 
   // Increment view count once on mount when thread loads
@@ -109,6 +154,139 @@ export function ThreadDetail({
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [thread?.id]);
+
+  if (redesigned) {
+    return (
+      <div
+        className={cn(
+          conversationFrame,
+          "pt-1",
+          !communitySlug && "px-4 pt-5 sm:px-6 lg:pt-8",
+        )}
+      >
+        <ForumBackLink href={backHref} />
+        {threadLoading ? (
+          <div aria-busy="true" className="mt-5 space-y-4">
+            <Skeleton className="h-5 w-20" />
+            <Skeleton className="h-10 w-3/4" />
+            <div className="flex items-center gap-3">
+              <Skeleton className="size-10 rounded-full" />
+              <Skeleton className="h-4 w-40" />
+            </div>
+            <Skeleton className="h-20 w-full" />
+          </div>
+        ) : threadError ? (
+          <ErrorState
+            onRetry={() => void refetchThread()}
+            className="[&_button]:min-h-11"
+          />
+        ) : !thread ? (
+          <p className="text-muted-foreground mt-8 text-sm">
+            {td("threadMissing")}
+          </p>
+        ) : (
+          <ThreadConversation
+            thread={thread}
+            communitySlug={rulesCommunitySlug}
+            user={user}
+            actions={
+              (canModerate || isAuthor) && !thread.isDeleted ? (
+                <ThreadActions
+                  thread={thread}
+                  canModerate={canModerate}
+                  triggerRef={actionsRef}
+                  onCloseAutoFocus={(event) => {
+                    if (isEditing) event.preventDefault();
+                  }}
+                >
+                  {isAuthor && (
+                    <DropdownMenuItem
+                      onSelect={() => {
+                        setEditTitle(thread.title);
+                        setEditContent(lexicalToForumBody(thread.content));
+                        setIsEditing(true);
+                      }}
+                    >
+                      <Pencil aria-hidden="true" />
+                      {t("edit")}
+                    </DropdownMenuItem>
+                  )}
+                  <DropdownMenuItem
+                    variant="destructive"
+                    disabled={deleteMutation.isPending}
+                    onSelect={async () => {
+                      if (
+                        await confirm({
+                          description: t("deleteThreadConfirm"),
+                          destructive: true,
+                        })
+                      ) {
+                        deleteMutation.mutate({ threadId: thread.id });
+                      }
+                    }}
+                  >
+                    <Trash2 aria-hidden="true" />
+                    {t("delete")}
+                  </DropdownMenuItem>
+                </ThreadActions>
+              ) : undefined
+            }
+            editor={
+              isEditing ? (
+                <DiscussionEditForm
+                  title={editTitle}
+                  content={editContent}
+                  onTitleChange={setEditTitle}
+                  onContentChange={setEditContent}
+                  onSave={() =>
+                    editMutation.mutate({
+                      threadId: thread.id,
+                      title: editTitle,
+                      content: editContent,
+                    })
+                  }
+                  onCancel={() => {
+                    setIsEditing(false);
+                    actionsRef.current?.focus();
+                  }}
+                  pending={editMutation.isPending}
+                />
+              ) : undefined
+            }
+            replies={
+              repliesLoading ? (
+                <div aria-busy="true" className="divide-border divide-y">
+                  {Array.from({ length: 2 }, (_, i) => (
+                    <div key={i} className="flex gap-3 py-4">
+                      <Skeleton className="size-8 shrink-0 rounded-full" />
+                      <div className="w-2/3 space-y-2">
+                        <Skeleton className="h-4 w-32" />
+                        <Skeleton className="h-5 w-full" />
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              ) : repliesError ? (
+                <ErrorState
+                  onRetry={() => void refetchReplies()}
+                  className="py-6 [&_button]:min-h-11"
+                />
+              ) : (
+                <ReplyList
+                  replies={replies}
+                  currentUserId={user?.id}
+                  memberRole={memberRole}
+                  threadSlug={slug}
+                  threadAuthorId={thread.authorId}
+                  redesigned
+                />
+              )
+            }
+          />
+        )}
+      </div>
+    );
+  }
 
   // Loading state
   if (threadLoading) {
