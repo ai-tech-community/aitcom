@@ -7677,6 +7677,7 @@
         "openProject": "Open project",
         "updates": "{count, plural, one {# update} other {# updates}}",
         "moreUpdates": "{count, plural, one {nog # update} other {nog # updates}}",
+        "partialFailure": "{failed} van {total} konden niet worden bijgewerkt.",
         "keepLooking": "Verder zoeken",
         "noMatchesYet": "Geen treffers in de bekeken meldingen",
         "moreNotices": "Er zijn nog oudere meldingen om te doorzoeken."

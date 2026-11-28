@@ -1,6 +1,13 @@
 "use client";
 
-import { Fragment, useEffect, useId, useRef, useState } from "react";
+import {
+  Fragment,
+  useEffect,
+  useId,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from "react";
 import {
   ArrowRight,
   Award,
@@ -20,7 +27,6 @@ import {
 import { useTranslations } from "next-intl";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
-import { toast } from "sonner";
 
 import { useConfirm } from "@/components/confirm-dialog";
 import {
@@ -54,8 +60,12 @@ import {
   noticePreview,
   type Notice,
 } from "./notification-groups";
-import { useWholeNotificationRows } from "./use-whole-notification-rows";
+import {
+  notificationRows,
+  useWholeNotificationRows,
+} from "./use-whole-notification-rows";
 import { NOTIFICATIONS_PAGE_SIZE } from "./notifications-query";
+import { useNotificationActions } from "./use-notification-actions";
 
 const noticeIcons = new Map([
   ["badge_earned", Award],
@@ -119,7 +129,7 @@ function InboxRow({
   compact: boolean;
   onToggle: () => void;
   onOpen: () => void;
-  onDelete?: () => void;
+  onDelete?: (row: HTMLLIElement) => void;
   detailRow?: boolean;
   focused?: boolean;
   summary?: {
@@ -128,6 +138,7 @@ function InboxRow({
     updates: number;
     unread: boolean;
     expanded: boolean;
+    controls: string;
     toggle: () => void;
   };
   pending: boolean;
@@ -135,6 +146,7 @@ function InboxRow({
   const t = useTranslations("dashboard.notifications");
   const copy = useTranslations("redesign.notificationsSearch.inbox");
   const titleId = useId();
+  const rowRef = useRef<HTMLLIElement>(null);
   const unread = summary?.unread ?? !notice.readAt;
   const destination = noticeDestination(notice);
   const label =
@@ -153,18 +165,15 @@ function InboxRow({
   return (
     <li
       data-slot="notification-row"
-      id={
-        !compact && !summary
-          ? `notice-${encodeURIComponent(notice.id)}`
-          : undefined
-      }
+      ref={rowRef}
       data-notice-id={notice.id}
       data-unread={unread || undefined}
       className={cn(
         "group border-border grid grid-cols-[auto_minmax(0,1fr)_auto] items-start gap-2.5 border-b last:border-0",
         compact
           ? "min-h-16 px-3 py-1.5 sm:px-4 sm:py-2"
-          : "scroll-mt-24 px-2 py-3 sm:gap-4 sm:px-3",
+          : "px-2 py-3 sm:gap-4 sm:px-3",
+        summary && "has-[+li[hidden]:last-child]:border-0",
         detailRow && "ps-5 sm:ps-7",
         unread && "bg-secondary/55",
       )}
@@ -188,7 +197,9 @@ function InboxRow({
                 type="button"
                 variant="ghost"
                 id={titleId}
+                data-notice-primary=""
                 aria-expanded={summary.expanded}
+                aria-controls={summary.controls}
                 onClick={summary.toggle}
                 className={cn(
                   "hover:bg-background/70 -ms-1 flex h-auto min-h-11 max-w-full items-center justify-start gap-1 px-1 py-0.5 text-start whitespace-normal has-[>svg]:px-1 sm:min-h-0",
@@ -213,7 +224,11 @@ function InboxRow({
             ) : (
               <Link
                 id={titleId}
+                data-notice-primary=""
                 href={destination.href}
+                aria-describedby={
+                  destination.stored ? `${titleId}-destination` : undefined
+                }
                 onClick={onOpen}
                 className={cn(
                   "focus-visible:ring-ring flex min-h-11 items-center rounded-sm text-sm underline-offset-4 hover:underline focus-visible:ring-2 focus-visible:outline-none sm:min-h-0",
@@ -245,7 +260,7 @@ function InboxRow({
               {preview}
             </p>
             <div className="text-muted-foreground flex flex-wrap items-center gap-x-2 text-xs">
-              {(destination.stored || summary) && (
+              {summary ? (
                 <Link
                   href={destination.href}
                   onClick={onOpen}
@@ -253,7 +268,11 @@ function InboxRow({
                 >
                   {label}
                 </Link>
-              )}
+              ) : destination.stored ? (
+                <span id={`${titleId}-destination`} className="font-medium">
+                  {label}
+                </span>
+              ) : null}
               <span className="shrink-0 font-mono">
                 <RelativeTime date={notice.createdAt} />
               </span>
@@ -315,7 +334,11 @@ function InboxRow({
                   size="sm"
                   className="-ms-1.5 min-h-11 max-w-full justify-start px-1.5 text-start whitespace-normal"
                 >
-                  <Link href={destination.href} onClick={onOpen}>
+                  <Link
+                    data-notice-primary={summary ? undefined : ""}
+                    href={destination.href}
+                    onClick={onOpen}
+                  >
                     {label}
                     <ArrowRight aria-hidden />
                   </Link>
@@ -326,7 +349,9 @@ function InboxRow({
                   type="button"
                   variant="ghost"
                   size="sm"
+                  data-notice-primary=""
                   aria-expanded={summary.expanded}
+                  aria-controls={summary.controls}
                   onClick={summary.toggle}
                   className="text-muted-foreground min-h-11 px-1.5 text-xs"
                 >
@@ -355,6 +380,7 @@ function InboxRow({
           aria-describedby={titleId}
           title={stateLabel}
           aria-disabled={pending}
+          data-notice-primary={focused && !destination.stored ? "" : undefined}
           onClick={() => {
             if (!pending) onToggle();
           }}
@@ -384,7 +410,9 @@ function InboxRow({
             >
               <DropdownMenuItem
                 disabled={pending}
-                onSelect={onDelete}
+                onSelect={() => {
+                  if (rowRef.current) onDelete(rowRef.current);
+                }}
                 className="min-h-11 sm:min-h-8"
               >
                 <Trash2 aria-hidden />
@@ -429,14 +457,17 @@ export function NotificationInbox({
   const compact = onClose !== undefined;
   const [view, setView] = useState<NotificationView>("all");
   const [expanded, setExpanded] = useState<string | null>(null);
-  const [updatingGroup, setUpdatingGroup] = useState(false);
   const [scanLimit, setScanLimit] = useState(AUTOMATIC_SCAN_PAGES);
   const confirm = useConfirm();
-  const utils = api.useUtils();
+  const { pending, setRead, deleteNotices, markAllRead, clear } =
+    useNotificationActions();
   const unread = api.notifications.unreadCount.useQuery();
+  const knownCount = unread.isError ? undefined : unread.data?.count;
+  const emptyUnread = !noticeId && view === "unread" && knownCount === 0;
   const query = api.notifications.list.useInfiniteQuery(
     { limit: NOTIFICATIONS_PAGE_SIZE },
     {
+      enabled: !emptyUnread,
       getNextPageParam: (last) => last.nextCursor ?? undefined,
       initialCursor: null,
     },
@@ -452,120 +483,89 @@ export function NotificationInbox({
   const { fetchNextPage, hasNextPage, isFetching, isFetchNextPageError } =
     query;
   const loadedPages = query.data?.pages.length ?? 0;
-  const unmatched =
-    items.length === 0 && hasNextPage && (!!noticeId || view !== "all");
-  const scanning =
-    unmatched && loadedPages < scanLimit && !isFetchNextPageError;
-  const canKeepLooking = unmatched && !scanning && !isFetchNextPageError;
+  const moreAvailable =
+    !emptyUnread && items.length === 0 && hasNextPage && !isFetchNextPageError;
+  const searchOlder =
+    !!noticeId || view !== "all" || scanLimit > AUTOMATIC_SCAN_PAGES;
+  const scanning = moreAvailable && searchOlder && loadedPages < scanLimit;
+  const canKeepLooking = moreAvailable && !scanning;
   useEffect(() => {
     if (scanning && !isFetching) void fetchNextPage({ cancelRefetch: false });
   }, [fetchNextPage, isFetching, loadedPages, scanning]);
-  const knownCount = unread.isError ? undefined : unread.data?.count;
-  const mutationOptions = {
-    onSuccess: async () => {
-      await Promise.all([
-        utils.notifications.list.invalidate(),
-        utils.notifications.unreadCount.invalidate(),
-      ]);
-    },
-    onError: () => {
-      toast.error(t("actionFailed"));
-    },
-  };
-  const markRead = api.notifications.markRead.useMutation({
-    onError: mutationOptions.onError,
-  });
-  const markUnread = api.notifications.markUnread.useMutation({
-    onError: mutationOptions.onError,
-  });
+
   const listRef = useRef<HTMLUListElement>(null);
+  const headingRef = useRef<HTMLHeadingElement>(null);
+  const [focusAfterDelete, setFocusAfterDelete] = useState<{
+    removedRow: HTMLLIElement;
+    candidates: { id: string | undefined; primary: HTMLElement | null }[];
+  } | null>(null);
   const controlsId = useId();
   const resultsId = useId();
   const { viewport, more } = useWholeNotificationRows(compact, listRef, view);
   const groups = groupNotices(items);
-  const remove = api.notifications.delete.useMutation({
-    onError: mutationOptions.onError,
-  });
-  const clearRead =
-    api.notifications.deleteAllRead.useMutation(mutationOptions);
-  const clearAll = api.notifications.deleteAll.useMutation(mutationOptions);
-  const pending =
-    updatingGroup ||
-    markRead.isPending ||
-    markUnread.isPending ||
-    remove.isPending ||
-    clearRead.isPending ||
-    clearAll.isPending;
 
-  function applyReadState(notices: Notice[], read: boolean) {
-    const targets = notices.filter((notice) =>
-      read ? !notice.readAt : !!notice.readAt,
-    );
-    const mutation = read ? markRead : markUnread;
-    if (targets.length === 1) {
-      void mutation
-        .mutateAsync({ id: targets[0]!.id })
-        .then(mutationOptions.onSuccess, () => undefined);
-    } else if (targets.length > 1) {
-      setUpdatingGroup(true);
-      void Promise.allSettled(
-        targets.map(({ id }) => mutation.mutateAsync({ id })),
-      )
-        .then(mutationOptions.onSuccess)
-        .finally(() => setUpdatingGroup(false));
+  useLayoutEffect(() => {
+    if (!focusAfterDelete || focusAfterDelete.removedRow.isConnected) return;
+    setFocusAfterDelete(null);
+
+    const visibleRows = notificationRows(listRef.current);
+    for (const candidate of focusAfterDelete.candidates) {
+      // An expanded group can become a standalone row after a delete.
+      const primary = candidate.primary?.isConnected
+        ? candidate.primary
+        : visibleRows
+            .find((row) => row.dataset.noticeId === candidate.id)
+            ?.querySelector<HTMLElement>("[data-notice-primary]");
+      if (primary) {
+        primary.focus();
+        return;
+      }
     }
-  }
+    headingRef.current?.focus();
+  }, [focusAfterDelete, query.data]);
 
   function setFilter(next: NotificationView) {
     if (viewport.current) viewport.current.scrollTop = 0;
+    setFocusAfterDelete(null);
     setExpanded(null);
     setScanLimit(AUTOMATIC_SCAN_PAGES);
     setView(next);
   }
 
-  async function deleteNotices(notices: Notice[]) {
-    const rows = Array.from(listRef.current?.children ?? []);
-    const row = rows.find(
-      (element) => element.getAttribute("data-notice-id") === notices[0]?.id,
-    );
-    const trigger = row?.querySelector<HTMLElement>('[aria-haspopup="menu"]');
+  async function deleteFromRow(row: HTMLLIElement, notices: Notice[]) {
+    const rows = notificationRows(listRef.current);
+    const index = rows.indexOf(row);
     const removedIds = new Set(notices.map(({ id }) => id));
-    const rowIndex = row ? rows.indexOf(row) : -1;
-    const nextRow = [
-      ...rows.slice(rowIndex + 1),
-      ...rows.slice(0, Math.max(0, rowIndex)).reverse(),
-    ].find(
-      (element) =>
-        !removedIds.has(element.getAttribute("data-notice-id") ?? ""),
-    );
-    const focusAfterDelete = () =>
-      nextRow?.querySelector<HTMLElement>("button, a") ??
-      document.getElementById(controlsId);
+    const candidates = [
+      ...rows.slice(index + 1),
+      ...rows.slice(0, index).reverse(),
+    ]
+      .filter((item) => !removedIds.has(item.dataset.noticeId ?? ""))
+      .map((item) => ({
+        id: item.dataset.noticeId,
+        primary: item.querySelector<HTMLElement>("[data-notice-primary]"),
+      }));
 
     if (notices.length > 1) {
+      const trigger = row.querySelector<HTMLElement>('[aria-haspopup="menu"]');
       let confirmed = false;
       confirmed = await confirm({
         title: copy("deleteGroupTitle"),
         description: copy("deleteGroupDescription", { count: notices.length }),
         confirmLabel: t("delete"),
         destructive: true,
-        returnFocus: () => (confirmed ? focusAfterDelete() : (trigger ?? null)),
+        returnFocus: () =>
+          confirmed
+            ? (candidates.find(({ primary }) => primary?.isConnected)
+                ?.primary ?? headingRef.current)
+            : (trigger ?? null),
       });
-      if (!confirmed) return;
-    } else if (
-      row?.contains(document.activeElement) ||
-      document.activeElement === document.body
-    ) {
-      focusAfterDelete()?.focus();
+      if (confirmed) void deleteNotices(notices);
+      return;
     }
-    setUpdatingGroup(true);
-    try {
-      await Promise.allSettled(
-        notices.map(({ id }) => remove.mutateAsync({ id })),
-      );
-      await mutationOptions.onSuccess();
-    } finally {
-      setUpdatingGroup(false);
+
+    if (await deleteNotices(notices)) {
+      setFocusAfterDelete({ removedRow: row, candidates });
     }
   }
 
@@ -578,17 +578,17 @@ export function NotificationInbox({
         pending={pending}
         detailRow={detailRow}
         focused={!!noticeId}
-        onToggle={() => applyReadState([notice], !notice.readAt)}
-        onDelete={() => void deleteNotices([notice])}
+        onToggle={() => void setRead([notice], !notice.readAt)}
+        onDelete={(row) => void deleteFromRow(row, [notice])}
         onOpen={() => {
-          applyReadState([notice], true);
+          void setRead([notice], true);
           onClose?.();
         }}
       />
     );
   }
 
-  async function clear(
+  async function confirmClear(
     which: "read" | "all",
     returnFocus?: () => HTMLElement | null,
   ) {
@@ -602,7 +602,7 @@ export function NotificationInbox({
       destructive: true,
       returnFocus,
     });
-    if (ok) (read ? clearRead : clearAll).mutate();
+    if (ok) void clear(which);
   }
 
   const preferences = (
@@ -617,11 +617,13 @@ export function NotificationInbox({
   const content = (
     <SectionBody
       status={
-        scanning
-          ? { kind: "loading" }
-          : statusFromQueries(query, {
-              isEmpty: items.length === 0 && !isFetchNextPageError,
-            })
+        emptyUnread
+          ? { kind: "empty" }
+          : scanning
+            ? { kind: "loading" }
+            : statusFromQueries(query, {
+                isEmpty: items.length === 0 && !isFetchNextPageError,
+              })
       }
       skeleton={<InboxSkeleton compact={compact} />}
       empty={
@@ -684,6 +686,7 @@ export function NotificationInbox({
           if (notices.length === 1) return showRow(newest);
           const unreadGroup = notices.some((notice) => !notice.readAt);
           const isExpanded = expanded === key;
+          const groupId = `${resultsId}-group-${encodeURIComponent(key)}`;
           const groupLabel = copy(`${kind ?? "event"}Updates`, {
             count: notices.length,
           });
@@ -693,10 +696,10 @@ export function NotificationInbox({
                 notice={newest}
                 compact={compact}
                 pending={pending}
-                onToggle={() => applyReadState(notices, unreadGroup)}
-                onDelete={() => void deleteNotices(notices)}
+                onToggle={() => void setRead(notices, unreadGroup)}
+                onDelete={(row) => void deleteFromRow(row, notices)}
                 onOpen={() => {
-                  applyReadState(notices, true);
+                  void setRead(notices, true);
                   onClose?.();
                 }}
                 summary={{
@@ -705,10 +708,19 @@ export function NotificationInbox({
                   updates: notices.length,
                   unread: unreadGroup,
                   expanded: isExpanded,
+                  controls: groupId,
                   toggle: () => setExpanded(isExpanded ? null : key),
                 }}
               />
-              {isExpanded && notices.map((notice) => showRow(notice, true))}
+              <li
+                role="presentation"
+                hidden={!isExpanded}
+                className="border-border border-b last:border-0"
+              >
+                <ul id={groupId}>
+                  {isExpanded && notices.map((notice) => showRow(notice, true))}
+                </ul>
+              </li>
             </Fragment>
           );
         })}
@@ -746,8 +758,10 @@ export function NotificationInbox({
         <div className="min-w-0 py-1">
           <h2
             id={headingId}
+            ref={headingRef}
+            tabIndex={-1}
             className={cn(
-              "font-semibold tracking-tight",
+              "focus-visible:ring-ring rounded-sm font-semibold tracking-tight focus-visible:ring-2 focus-visible:outline-none",
               compact ? "text-lg" : "text-2xl sm:text-3xl",
             )}
           >
@@ -768,10 +782,7 @@ export function NotificationInbox({
               className="aria-disabled:text-muted-foreground min-h-11"
               aria-disabled={pending || knownCount === 0}
               onClick={() => {
-                if (!pending && knownCount !== 0)
-                  void markRead
-                    .mutateAsync({})
-                    .then(mutationOptions.onSuccess, () => undefined);
+                if (!pending && knownCount !== 0) void markAllRead();
               }}
             >
               <CheckCheck aria-hidden />
@@ -803,7 +814,7 @@ export function NotificationInbox({
                     disabled={pending}
                     className="min-h-11 sm:min-h-8"
                     onSelect={() =>
-                      void clear(which, () =>
+                      void confirmClear(which, () =>
                         document.getElementById(controlsId),
                       )
                     }
@@ -885,7 +896,7 @@ export function NotificationInbox({
           </Button>
         </div>
       )}
-      {query.isPending && (
+      {!emptyUnread && query.isPending && (
         <span role="status" className="sr-only">
           {common("loading")}
         </span>

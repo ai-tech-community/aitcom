@@ -1,6 +1,5 @@
 "use client";
 
-import { INTRODUCTION_NOTICE_ANCHOR } from "@/lib/notification-view";
 import { useTranslations } from "next-intl";
 import { toast } from "sonner";
 
@@ -13,9 +12,8 @@ import {
 
 /**
  * Introductions an organizer suggested, waiting for the member's yes or no.
- * Supplementary and usually absent: nothing renders (no heading, no
- * skeleton) until there is one to answer, and a failed load leaves it out
- * instead of taking space from the notifications.
+ * The section stays hidden while loading or empty. The redesigned inbox
+ * shows a retryable error on failure. The legacy inbox hides the section.
  */
 export function IntroductionConsent({
   redesigned = false,
@@ -39,7 +37,6 @@ export function IntroductionConsent({
 
   return (
     <DashboardSection
-      id={redesigned ? INTRODUCTION_NOTICE_ANCHOR : undefined}
       title={tSection("introductionsTitle")}
       status={statusFromQueries(pending, { isEmpty: items.length === 0 })}
       optional={!redesigned}

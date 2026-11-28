@@ -120,7 +120,6 @@ export function HubShellHeader({
   const pathname = usePathname();
   const search = useSearchParams();
   const messagesPage = isMessagesPath(pathname);
-  const notificationsPage = pathname === "/dashboard/notifications";
   const fromCommunity = messagesPage
     ? messageCommunitySlug(search?.get("fromCommunity") ?? undefined)
     : undefined;
@@ -208,7 +207,6 @@ export function HubShellHeader({
         messagesCommunitySlug={fromCommunity}
         showNotificationLabel={messagesPage}
         communityNames={searchCommunityNames(usable)}
-        wrapLocation={notificationsPage}
         sectionInNavigation={primaryActive}
         user={user}
         destinations={[...pages, ...membershipHomes]}
@@ -241,12 +239,7 @@ export function HubShellHeader({
         navigation={
           messagesPage ? undefined : (
             <nav
-              className={cn(
-                "hidden min-w-0 items-center gap-0.5 lg:flex xl:gap-1",
-                notificationsPage
-                  ? "flex-wrap justify-center"
-                  : "overflow-x-auto [scrollbar-width:none]",
-              )}
+              className="hub-header-wrap:flex-wrap hub-header-wrap:justify-center hub-header-wrap:overflow-visible hidden min-w-0 items-center gap-0.5 overflow-x-auto [scrollbar-width:none] lg:flex xl:gap-1"
               aria-label={t("hubNavigation")}
             >
               {main.map((item) => (
@@ -255,8 +248,7 @@ export function HubShellHeader({
                   href={item.href}
                   aria-current={active === item ? "page" : undefined}
                   className={cn(
-                    "focus-visible:ring-ring inline-flex min-h-9 shrink-0 items-center rounded-md px-1.5 text-sm font-medium whitespace-nowrap outline-none focus-visible:ring-2",
-                    !notificationsPage && "xl:px-3",
+                    "focus-visible:ring-ring xl:hub-header-wrap:px-1.5 inline-flex min-h-9 shrink-0 items-center rounded-md px-1.5 text-sm font-medium whitespace-nowrap outline-none focus-visible:ring-2 xl:px-3",
                     active === item
                       ? shellActiveTab
                       : "text-muted-foreground hover:bg-secondary hover:text-foreground",

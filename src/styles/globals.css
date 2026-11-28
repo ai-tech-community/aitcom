@@ -3,6 +3,7 @@
 @import "shadcn/tailwind.css";
 
 @custom-variant dark (&:is(.dark *));
+@custom-variant hub-header-wrap ([data-site-frame="hub"]:has([data-hub-header-layout="wrap"]) &);
 
 @theme {
   --font-sans:

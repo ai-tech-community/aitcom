@@ -7677,6 +7677,7 @@
         "openProject": "Open project",
         "updates": "{count, plural, one {# update} other {# updates}}",
         "moreUpdates": "{count, plural, one {# more update} other {# more updates}}",
+        "partialFailure": "{failed} of {total} could not be updated.",
         "keepLooking": "Keep looking",
         "noMatchesYet": "No matches in the notifications checked",
         "moreNotices": "There are older notifications to check."

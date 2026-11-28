@@ -77,17 +77,18 @@ function keepButtonKeys(event: KeyboardEvent) {
 function SearchState({
   icon,
   title,
+  description,
   children,
 }: {
   icon: ReactNode;
   title: string;
+  description: string;
   children: ReactNode;
 }) {
   return (
     <div
       className="mx-auto flex min-h-44 max-w-sm flex-col items-center justify-center gap-2 px-4 py-8 text-center"
       onKeyDown={keepButtonKeys}
-      role="status"
     >
       <span
         className="border-border text-muted-foreground flex size-10 items-center justify-center rounded-lg border"
@@ -95,7 +96,10 @@ function SearchState({
       >
         {icon}
       </span>
-      <p className="font-semibold">{title}</p>
+      <div role="status" className="space-y-2">
+        <p className="font-semibold">{title}</p>
+        <p className="text-muted-foreground text-sm">{description}</p>
+      </div>
       {children}
     </div>
   );
@@ -144,15 +148,17 @@ export function PageFinder({
   const communityRoot = communitySlug ? `/communities/${communitySlug}` : "";
   const communityPages = groups.flatMap(({ items }) => items);
   const localForum = `${communityRoot}/forum`;
-  const localEvents = `${communityRoot}/events`;
+  const scopeRoot = scope === "community" ? communityRoot : "";
+  const membersHref = `${scopeRoot}/members`;
+  const eventsHref = `${scopeRoot}/events`;
+  const canOpen = (href: string) =>
+    scope === "all" ||
+    communityPages.some((item) => item.href === href && !item.locked);
   const forumHref =
     scope === "community" &&
     communityPages.some(({ href }) => href === localForum)
       ? localForum
       : "/forum";
-  const eventsHref = communityPages.some(({ href }) => href === localEvents)
-    ? localEvents
-    : "/events";
   const searchParams = new URLSearchParams({ q: query });
   const destinations = [
     ...(searchable
@@ -162,11 +168,15 @@ export function PageFinder({
             label: t("searchForum", { query }),
             icon: MessageSquareText,
           },
-          {
-            href: `/members?${searchParams}`,
-            label: t("filterMembers", { query }),
-            icon: UsersRound,
-          },
+          ...(canOpen(membersHref)
+            ? [
+                {
+                  href: `${membersHref}?${searchParams}`,
+                  label: t("filterMembers", { query }),
+                  icon: UsersRound,
+                },
+              ]
+            : []),
           {
             href: `/communities?${searchParams}#all-communities-title`,
             label: t("filterCommunities", { query }),
@@ -174,7 +184,9 @@ export function PageFinder({
           },
         ]
       : []),
-    { href: eventsHref, label: t("seeEvents"), icon: CalendarDays },
+    ...(canOpen(eventsHref)
+      ? [{ href: eventsHref, label: t("seeEvents"), icon: CalendarDays }]
+      : []),
   ];
   const hub = useHubNavigation(signedIn);
   const navigation: readonly ShellNavGroup[] =
@@ -660,14 +672,14 @@ export function PageFinder({
                     <SearchState
                       icon={<SearchX className="size-4" />}
                       title={t("emptyTitle")}
-                    >
-                      <p className="text-muted-foreground text-sm">
-                        {expanded && (view.author || view.tab !== "all")
+                      description={
+                        expanded && (view.author || view.tab !== "all")
                           ? t("emptyFiltered")
                           : searchable
                             ? t("emptyBody", { query })
-                            : t("minQuery")}
-                      </p>
+                            : t("minQuery")
+                      }
+                    >
                       {searchable && (
                         <div className="mt-2 flex flex-wrap justify-center gap-2">
                           {expanded && (view.author || view.tab !== "all") && (

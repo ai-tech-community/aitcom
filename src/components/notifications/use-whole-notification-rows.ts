@@ -2,6 +2,10 @@
 
 import { useLayoutEffect, useRef, useState, type RefObject } from "react";
 
+export function notificationRows(list: HTMLUListElement | null) {
+  return [...(list?.querySelectorAll<HTMLLIElement>("[data-notice-id]") ?? [])];
+}
+
 /** Fit the initial viewport to row dividers without snapping during scrolling. */
 export function useWholeNotificationRows(
   enabled: boolean,
@@ -22,7 +26,7 @@ export function useWholeNotificationRows(
     }
 
     function measure() {
-      const rows = [...(list.current?.children ?? [])];
+      const rows = notificationRows(list.current);
       fitted = rows.length > 0;
       const chrome = [...(element.parentElement?.parentElement?.children ?? [])]
         .filter((node) => node.hasAttribute("data-inbox-chrome"))

@@ -41,7 +41,7 @@ const community = "/communities/workbench-notes";
 const locked = `${community}/spaces/hidden-room`;
 const scrollIntoView = vi.fn();
 
-function open() {
+function open({ showLocalDirectories = true } = {}) {
   render(
     <QueryClientProvider client={new QueryClient()}>
       <NextIntlClientProvider
@@ -60,7 +60,12 @@ function open() {
               items: [
                 { href: `${community}/forum`, label: "Forum" },
                 { href: locked, label: "Hidden room", locked: true },
-                { href: community + "/events", label: "Events" },
+                ...(showLocalDirectories
+                  ? [
+                      { href: `${community}/events`, label: "Events" },
+                      { href: `${community}/members`, label: "People" },
+                    ]
+                  : []),
               ],
             },
             {
@@ -163,7 +168,7 @@ it("queries only the existing sources, ranks and highlights matches, and restore
     `courses:${community}/classroom/clinic`,
     `pages:${locked}`,
     "destination:/communities/workbench-notes/forum?q=repair",
-    "destination:/members?q=repair",
+    `destination:${community}/members?q=repair`,
     "destination:/communities?q=repair#all-communities-title",
     "destination:/communities/workbench-notes/events",
   ]);
@@ -279,16 +284,18 @@ it("keeps expanded tabs, newest sorting, author filtering and continuation", asy
 it("offers a next action when a search is empty", async () => {
   const input = open();
   search(input, "zzzzzzz");
-  fireEvent.click(
-    await screen.findByRole("button", { name: "Search all communities" }),
-  );
+  const broaden = await screen.findByRole("button", {
+    name: "Search all communities",
+  });
+  expect(broaden.closest('[role="status"]')).toBeNull();
+  fireEvent.click(broaden);
   fireEvent.click(await screen.findByRole("button", { name: "Clear" }));
   expect(input).toHaveValue("");
 });
 
 it.each([
   ["Search the forum for", "/communities/workbench-notes/forum?q=A%26B"],
-  ["Filter members by", "/members?q=A%26B"],
+  ["Filter members by", `${community}/members?q=A%26B`],
   ["Filter communities by", "/communities?q=A%26B#all-communities-title"],
   ["See events", "/communities/workbench-notes/events"],
 ])("opens the existing destination for %s", (label, href) => {
@@ -296,6 +303,31 @@ it.each([
   search(input, "A&B");
   fireEvent.click(screen.getByRole("option", { name: new RegExp(label) }));
   expect(state.push).toHaveBeenCalledWith(href);
+});
+
+it.each([
+  ["Filter members by", "/members?q=A%26B"],
+  ["See events", "/events"],
+])("opens the Hub destination for %s in All communities", (label, href) => {
+  const input = open();
+  fireEvent.click(screen.getByRole("radio", { name: "All communities" }));
+  search(input, "A&B");
+  fireEvent.click(screen.getByRole("option", { name: new RegExp(label) }));
+  expect(state.push).toHaveBeenCalledWith(href);
+});
+
+it("offers Hub actions in All communities when local directories are unavailable", () => {
+  const input = open({ showLocalDirectories: false });
+  search(input, "A&B");
+  expect(
+    screen.queryByRole("option", { name: /Filter members by/ }),
+  ).toBeNull();
+  expect(screen.queryByRole("option", { name: "See events" })).toBeNull();
+  fireEvent.click(screen.getByRole("radio", { name: "All communities" }));
+  expect(
+    screen.getByRole("option", { name: /Filter members by/ }),
+  ).toBeVisible();
+  expect(screen.getByRole("option", { name: "See events" })).toBeVisible();
 });
 
 it("shows the community name from shell data in All communities results", async () => {

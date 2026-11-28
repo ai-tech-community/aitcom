@@ -68,7 +68,11 @@ vi.mock("@/trpc/react", () => {
     api: {
       useUtils: () => ({
         notifications: {
-          list: { invalidate: vi.fn() },
+          list: {
+            invalidate: vi.fn(),
+            cancel: vi.fn(),
+            setInfiniteData: vi.fn(),
+          },
           unreadCount: { invalidate: vi.fn() },
         },
       }),
@@ -379,6 +383,11 @@ describe("redesigned notifications", () => {
     renderList("en", true);
     fireEvent.click(screen.getByRole("button", { name: "Mark all read" }));
     expect(state.mutate.markRead).toHaveBeenCalledWith({});
+    await waitFor(() =>
+      expect(
+        screen.getByRole("button", { name: "Mark all read" }),
+      ).toHaveAttribute("aria-disabled", "false"),
+    );
     fireEvent.keyDown(screen.getByRole("button", { name: "Inbox actions" }), {
       key: "Enter",
     });
@@ -562,8 +571,9 @@ it("shows the stored action, long preview and type icon in the compact bell", ()
   const row = rowFor(UNREAD.title);
   expect(row.querySelector("[data-notice-icon] svg")).toBeVisible();
   expect(within(row).getByText(content)).toHaveClass("line-clamp-2");
-  const action = within(row).getByRole("link", { name: "Review suggestion" });
+  const action = within(row).getByRole("link", { name: UNREAD.title });
   expect(action).toBeVisible();
+  expect(action).toHaveAccessibleDescription("Review suggestion");
   expect(action).toHaveAttribute("href", link);
   fireEvent.click(action);
   expect(state.mutate.markRead).toHaveBeenCalledWith({ id: UNREAD.id });
