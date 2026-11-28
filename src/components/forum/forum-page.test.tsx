@@ -53,14 +53,17 @@ vi.mock("next-intl", () => ({
         values?.count === undefined ? key : `${key} ${values.count}`,
       {
         rich: (
-          _key: string,
+          key: string,
           values: { count: number; number: (value: number) => ReactNode },
-        ) => (
-          <>
-            {values.number(values.count)}{" "}
-            {values.count === 1 ? "reply" : "replies"}
-          </>
-        ),
+        ) => {
+          const labels =
+            key === "threadViews" ? ["view", "views"] : ["reply", "replies"];
+          return (
+            <>
+              {values.number(values.count)} {labels[values.count === 1 ? 0 : 1]}
+            </>
+          );
+        },
       },
     ),
   useFormatter: () => ({
@@ -236,7 +239,12 @@ describe("ForumPage", () => {
       "/communities/workbench/forum/drawer",
       "/communities/workbench/forum/bag",
     ]);
-    expect(ordinary).not.toHaveTextContent(/views/);
+    expect(
+      within(ordinary!).getByRole("link", { name: /Fix a drawer/ }),
+    ).toHaveTextContent(/6\s*views/);
+    expect(
+      within(ordinary!).getByRole("link", { name: /Mend a bag/ }),
+    ).not.toHaveTextContent(/\bviews?\b/);
   });
 
   it("does not retry a NOT_FOUND answer but retries other errors", () => {

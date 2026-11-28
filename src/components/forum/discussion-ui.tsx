@@ -118,6 +118,22 @@ export function ThreadActivity({
   );
 }
 
+export function ThreadViewCount({ count }: { count?: number | null }) {
+  const t = useTranslations("redesign.discussions");
+  if (count == null || count <= 0) return null;
+
+  return (
+    <span className="text-muted-foreground text-xs whitespace-nowrap">
+      {t.rich("threadViews", {
+        count,
+        number: (value) => (
+          <span className="font-mono tabular-nums">{value}</span>
+        ),
+      })}
+    </span>
+  );
+}
+
 export function ThreadLabels({
   thread,
   showPinned = true,

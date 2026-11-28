@@ -16,25 +16,27 @@ export async function listForumThreadPage(
   }: { where: Where; page: number; limit: number; sortField: SortField },
 ) {
   const query = { collection: "forum-threads", depth: 0, limit } as const;
-  const unpinned: Where = { isPinned: { not_equals: true } };
   const newest = ["-createdAt", "-id"];
-  // Keep pins in their established order. Payload's descending sort puts
-  // nulls first in Postgres, so put missing sort values in their own group.
-  const groups: { where: Where; sort: string[] }[] = [
-    { where: { isPinned: { equals: true } }, sort: ["createdAt", "id"] },
-    ...(sortField === "createdAt"
-      ? [{ where: unpinned, sort: newest }]
+  const pinGroups: Where[] = [
+    { isPinned: { equals: true } },
+    { isPinned: { not_equals: true } },
+  ];
+  // Payload's descending sort puts nulls first in Postgres. Place missing
+  // sort values after populated ones within each pin group.
+  const groups = pinGroups.flatMap((pinWhere) =>
+    sortField === "createdAt"
+      ? [{ where: pinWhere, sort: newest }]
       : [
           {
-            where: { and: [unpinned, { [sortField]: { exists: true } }] },
+            where: { and: [pinWhere, { [sortField]: { exists: true } }] },
             sort: [`-${sortField}`, ...newest],
           },
           {
-            where: { and: [unpinned, { [sortField]: { exists: false } }] },
+            where: { and: [pinWhere, { [sortField]: { exists: false } }] },
             sort: newest,
           },
-        ]),
-  ];
+        ],
+  );
 
   const docs: ForumThread[] = [];
   let offset = (page - 1) * limit;

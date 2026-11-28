@@ -11,6 +11,7 @@ import {
   DiscussionByline,
   ThreadActivity,
   ThreadLabels,
+  ThreadViewCount,
 } from "./discussion-ui";
 import { ReplyForm } from "./reply-form";
 
@@ -54,7 +55,10 @@ export function ThreadConversation({
           </div>
           <div className="mt-4 flex min-w-0 items-center gap-3">
             <DiscussionAvatar name={thread.authorName} large />
-            <DiscussionByline entry={thread} showDate />
+            <div className="flex min-w-0 flex-wrap items-baseline gap-x-2 gap-y-1">
+              <DiscussionByline entry={thread} showDate />
+              <ThreadViewCount count={thread.viewCount} />
+            </div>
           </div>
         </header>
         {thread.isDeleted ? (

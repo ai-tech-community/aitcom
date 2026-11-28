@@ -1,12 +1,13 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
-import { describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import en from "../../../messages/en.json";
 
 const m = vi.hoisted(() => ({
   mutate: vi.fn(),
   push: vi.fn(),
   shell: "hub" as "hub" | null,
+  error: null as Error | null,
 }));
 
 vi.mock("next/navigation", () => ({
@@ -20,7 +21,12 @@ vi.mock("@/trpc/react", () => ({
   api: {
     forum: {
       createThread: {
-        useMutation: () => ({ mutate: m.mutate, isPending: false }),
+        useMutation: () => ({
+          mutate: m.mutate,
+          isPending: false,
+          isError: !!m.error,
+          error: m.error,
+        }),
       },
     },
   },
@@ -52,6 +58,12 @@ function editor() {
 }
 
 describe("CreateThreadForm", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    m.shell = "hub";
+    m.error = null;
+  });
+
   it("uses the existing community destination and submits the labelled fields", () => {
     render(editor());
     expect(screen.getByRole("link", { name: "Back to forum" })).toHaveAttribute(
@@ -77,6 +89,40 @@ describe("CreateThreadForm", () => {
     });
   });
 
+  it.each([
+    [
+      "A thread with this title already exists.",
+      "A thread with this title already exists.",
+    ],
+    ["", en.redesign.discussions.publishFailed],
+    ["RULES_NOT_ACCEPTED", en.community.rules.mustAccept],
+  ])(
+    "explains a failed submission and retains the draft (%s)",
+    (message, reason) => {
+      const { rerender } = render(editor());
+      const title = screen.getByLabelText(en.forum.titleLabel);
+      const content = screen.getByLabelText(en.forum.contentLabel);
+      const post = screen.getByRole("button", { name: en.forum.post });
+      fireEvent.change(title, { target: { value: "A better guide" } });
+      fireEvent.change(content, { target: { value: "Here is how I did it." } });
+      fireEvent.click(post);
+
+      m.error = new Error(message);
+      rerender(editor());
+      expect(screen.getByRole("alert")).toHaveTextContent(reason);
+      expect(title).toHaveValue("A better guide");
+      expect(content).toHaveValue("Here is how I did it.");
+      fireEvent.click(post);
+      expect(m.mutate).toHaveBeenCalledTimes(2);
+      expect(m.mutate).toHaveBeenLastCalledWith({
+        communitySlug: "workbench-notes",
+        title: "A better guide",
+        content: "Here is how I did it.",
+        category: "general",
+      });
+    },
+  );
+
   it("renders the existing form when the Hub shell is off", () => {
     m.shell = null;
     const { container } = render(editor());
@@ -84,6 +130,5 @@ describe("CreateThreadForm", () => {
     expect(
       screen.getByRole("heading", { name: en.forum.createThread }),
     ).toBeVisible();
-    m.shell = "hub";
   });
 });

@@ -199,17 +199,23 @@ describe("soft-deleted forum replies", () => {
 
 describe.each([false, true])("forum sorting with redesign %s", (redesigned) => {
   it.each([
-    ["newest", [10, 8, 7, 6, 5, 9, 4, 3]],
-    ["mostReplied", [10, 9, 4, 6, 3, 7, 5, 8]],
-    ["trending", [8, 5, 3, 7, 10, 6, 4, 9]],
-    ["lastActive", [6, 7, 9, 4, 5, 3, 10, 8]],
+    ["newest", [2, 1], [10, 8, 7, 6, 5, 9, 4, 3]],
+    ["mostReplied", [2, 1], [10, 9, 4, 6, 3, 7, 5, 8]],
+    ["trending", [1, 2], [8, 5, 3, 7, 10, 6, 4, 9]],
+    ["lastActive", [2, 1], [6, 7, 9, 4, 5, 3, 10, 8]],
   ] as const)(
     "keeps pins first, nulls last and ties stable for %s across pages",
-    async (sort, order) => {
+    async (sort, pinOrder, order) => {
       state.redesigned = redesigned;
       const threads = [
-        { id: 1, isPinned: true, replyCount: 0, viewCount: 0, activityDay: 11 },
-        { id: 2, isPinned: true, replyCount: 9, viewCount: 9, activityDay: 12 },
+        {
+          id: 1,
+          isPinned: true,
+          replyCount: null,
+          viewCount: 2,
+          activityDay: 12,
+        },
+        { id: 2, isPinned: true, replyCount: 0, viewCount: 1, activityDay: 12 },
         {
           id: 3,
           isPinned: false,
@@ -263,7 +269,7 @@ describe.each([false, true])("forum sorting with redesign %s", (redesigned) => {
       ].map((thread) => ({
         ...state.thread,
         ...thread,
-        createdAt: `2026-05-0${thread.id === 9 ? 4 : thread.id === 10 ? 9 : thread.id}T00:00:00Z`,
+        createdAt: `2026-05-0${thread.isPinned ? 2 : thread.id === 9 ? 4 : thread.id === 10 ? 9 : thread.id}T00:00:00Z`,
         lastActivityAt: thread.activityDay
           ? `2026-05-${thread.activityDay}T00:00:00Z`
           : null,
@@ -359,7 +365,10 @@ describe.each([false, true])("forum sorting with redesign %s", (redesigned) => {
       const second = await api.getThreads({ sort, page: 2, limit: 3 });
       const third = await api.getThreads({ sort, page: 3, limit: 3 });
       const fourth = await api.getThreads({ sort, page: 4, limit: 3 });
-      expect(first.threads.map(({ id }) => id)).toEqual([1, 2, order[0]]);
+      expect(first.threads.map(({ id }) => id)).toEqual([
+        ...pinOrder,
+        order[0],
+      ]);
       expect(second.threads.map(({ id }) => id)).toEqual(order.slice(1, 4));
       expect(third.threads.map(({ id }) => id)).toEqual(order.slice(4, 7));
       expect(fourth.threads.map(({ id }) => id)).toEqual(order.slice(7));

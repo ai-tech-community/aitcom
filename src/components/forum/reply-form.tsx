@@ -102,7 +102,9 @@ export function ReplyForm({
       needsRules || closed || needsMembership || unavailable || needsSignIn;
     const canSubmit = !pending && !blocked && !!content.trim();
     const showError = replyMutation.isError && (!rulesRejected || needsRules);
-    let failureMessage = t("replyFailed");
+    let failureMessage = error?.message.trim()
+      ? error.message
+      : t("replyFailed");
     if (needsRules) failureMessage = tRules("mustAccept");
     else if (closed) failureMessage = td("discussionClosed");
     else if (needsMembership) failureMessage = td("replyNeedsMembership");
@@ -178,7 +180,7 @@ export function ReplyForm({
             <div className="mt-2">
               <p
                 role="alert"
-                className="text-destructive flex items-center gap-2 text-sm"
+                className="text-destructive flex items-center gap-2 text-sm wrap-anywhere"
               >
                 <AlertCircle aria-hidden="true" className="size-4 shrink-0" />
                 {failureMessage}

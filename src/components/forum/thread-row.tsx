@@ -8,6 +8,7 @@ import {
   DiscussionAvatar,
   DiscussionByline,
   ThreadLabels,
+  ThreadViewCount,
 } from "./discussion-ui";
 import { ThreadActions } from "./thread-actions";
 
@@ -20,9 +21,11 @@ const ageUnits = [
 
 function ThreadRowDetails({
   replyCount,
+  viewCount,
   activityAt,
 }: {
   replyCount: number;
+  viewCount: ForumThread["viewCount"];
   activityAt: string;
 }) {
   const t = useTranslations("redesign.discussions");
@@ -40,8 +43,8 @@ function ThreadRowDetails({
   const fullAge = format.relativeTime(date, now);
 
   return (
-    <div className="text-muted-foreground col-start-2 flex items-baseline gap-1.5 font-sans text-xs whitespace-nowrap lg:col-start-3 lg:justify-end">
-      <span className="text-foreground">
+    <div className="text-muted-foreground col-start-2 flex flex-wrap items-baseline gap-x-2 gap-y-1 font-sans text-xs lg:col-start-3 lg:justify-end">
+      <span className="text-foreground whitespace-nowrap">
         {t.rich("rowReplies", {
           count: replyCount,
           number: (value) => (
@@ -49,17 +52,20 @@ function ThreadRowDetails({
           ),
         })}
       </span>
-      <span aria-hidden="true">·</span>
-      <time dateTime={date.toISOString()} title={fullAge}>
-        <span aria-hidden="true" className="font-mono tabular-nums">
-          {format.number(Math.floor(minutes / size), {
-            style: "unit",
-            unit,
-            unitDisplay: "narrow",
-          })}
-        </span>
-        <span className="sr-only">{fullAge}</span>
-      </time>
+      <ThreadViewCount count={viewCount} />
+      <span className="inline-flex items-baseline gap-1.5 whitespace-nowrap">
+        <span aria-hidden="true">·</span>
+        <time dateTime={date.toISOString()} title={fullAge}>
+          <span aria-hidden="true" className="font-mono tabular-nums">
+            {format.number(Math.floor(minutes / size), {
+              style: "unit",
+              unit,
+              unitDisplay: "narrow",
+            })}
+          </span>
+          <span className="sr-only">{fullAge}</span>
+        </time>
+      </span>
     </div>
   );
 }
@@ -110,6 +116,7 @@ export function ThreadRow({
         </div>
         <ThreadRowDetails
           replyCount={thread.replyCount ?? 0}
+          viewCount={thread.viewCount}
           activityAt={thread.lastReply?.createdAt ?? thread.createdAt}
         />
       </Link>

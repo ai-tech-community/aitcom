@@ -82,7 +82,11 @@ export function CreateThreadForm() {
 
   if (redesigned) {
     const pending = createMutation.isPending;
-    const needsRules = createMutation.error?.message === "RULES_NOT_ACCEPTED";
+    const errorMessage = createMutation.error?.message;
+    const needsRules = errorMessage === "RULES_NOT_ACCEPTED";
+    const failureMessage = errorMessage?.trim()
+      ? errorMessage
+      : td("publishFailed");
     const canSubmit =
       !pending &&
       form.title.trim().length >= 3 &&
@@ -180,10 +184,10 @@ export function CreateThreadForm() {
               <div>
                 <p
                   role="alert"
-                  className="text-destructive flex items-center gap-2 text-sm"
+                  className="text-destructive flex items-center gap-2 text-sm wrap-anywhere"
                 >
                   <AlertCircle aria-hidden="true" className="size-4 shrink-0" />
-                  {needsRules ? tRules("mustAccept") : td("publishFailed")}
+                  {needsRules ? tRules("mustAccept") : failureMessage}
                 </p>
                 {needsRules && (
                   <Button

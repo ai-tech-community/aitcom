@@ -18,15 +18,17 @@ Extend the path-based chrome policy in `src/components/site-chrome-gate.tsx` as 
 
 Focus is a no-shell mode of the owning shell. The existing full-screen event editor, course builder and issue builder use the `workspace` layout variant and keep their page controls, access checks and shared document providers.
 
-### Read-path exceptions
+### Approved exceptions
 
-The product owner approved these exceptions. Each keeps the existing permissions and runs only with the redesign flag enabled or when the caller passes the relevant optional parameter.
+These exceptions keep the existing permissions. Read-path changes run with the redesign flag enabled or when the caller passes the relevant optional parameter.
 
 - **Item 12 (#609).** Community creation accepts an optional `slug`, and `isSlugAvailable` checks availability. The availability check is read-only. Creation remains a write under the existing create permissions.
 - **Item 7.** The public roster query accepts an optional `view`. The directory sorts by recent activity or search relevance, and the leaderboard ranks by XP. The redesigned roster filters skills in SQL and offers skill suggestions. Community People adds a role filter and search over readable profiles. Profiles show recent posts and activity recency. These paths are read-only.
 - **Item 3.** `getThreads` and `getThread` return `lastReply`, the latest visible reply, for redesigned thread rows and conversations.
 
-The forum sort correction ships in both variants as a bug fix. Pins come first, followed by the selected sort with stable tie-breaks and missing sort values last.
+  In both variants, pinned threads come first. Each group follows the selected sort with stable tie-breaks and missing sort values last.
+
+  `editThread` saves through `forumBodyToLexical` in both variants. Flag-off edits now render Markdown lists and bold text as formatting, and a single line break within a paragraph merges into the paragraph. This is intentional and matches thread creation.
 
 ## Consequences
 

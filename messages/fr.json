@@ -6807,6 +6807,7 @@
   "redesign": {
     "discussions": {
       "rowReplies": "{count, plural, one {<number>#</number> réponse} other {<number>#</number> réponses}}",
+      "threadViews": "{count, plural, one {<number>#</number> vue} other {<number>#</number> vues}}",
       "pinnedGroup": "Épinglées",
       "discussionClosed": "Cette discussion est fermée aux nouvelles réponses",
       "author": "Auteur",

@@ -6807,6 +6807,7 @@
   "redesign": {
     "discussions": {
       "rowReplies": "{count, plural, one {<number>#</number> reactie} other {<number>#</number> reacties}}",
+      "threadViews": "{count, plural, one {<number>#</number> weergave} other {<number>#</number> weergaven}}",
       "pinnedGroup": "Vastgezet",
       "discussionClosed": "Deze discussie is gesloten voor nieuwe reacties",
       "author": "Auteur",

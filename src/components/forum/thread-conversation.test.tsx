@@ -151,9 +151,10 @@ describe("ThreadConversation", () => {
     expect(screen.queryByRole("group", { name: "Text formatting" })).toBeNull();
   });
 
-  it("compacts row details while showing the latest reply and author in the thread", () => {
+  it("shows the stored view count in the row and thread alongside reply activity", () => {
     const withReply = {
       ...thread,
+      viewCount: 12,
       lastReply: {
         createdAt: "2026-11-26T00:00:00Z",
         authorName: "Alex Smith",
@@ -181,7 +182,11 @@ describe("ThreadConversation", () => {
     expect(count).toHaveClass("font-mono");
     expect(count.parentElement).not.toHaveClass("font-mono");
     expect(row).toHaveTextContent(/1\s*reply/);
-    expect(row).not.toHaveTextContent(/views|Alex Smith/);
+    expect(row).not.toHaveTextContent("Alex Smith");
+    expect(row).toHaveTextContent(/1\s*reply\s*12\s*views/);
+    expect(within(row).getByText("12")).toHaveClass("font-mono");
+    const original = screen.getByRole("article", { name: "Build a jig" });
+    expect(original.querySelector("header")).toHaveTextContent(/12\s*views/);
     expect(screen.getByRole("region", { name: "1 reply" })).toHaveTextContent(
       activity,
     );
@@ -190,7 +195,7 @@ describe("ThreadConversation", () => {
   it("shows when an unreplied thread started and places the actions beside the title", () => {
     render(
       conversation({
-        thread: { ...thread, replyCount: 0, lastReply: null },
+        thread: { ...thread, replyCount: 0, viewCount: 0, lastReply: null },
         actions: <button type="button">Moderate</button>,
       }),
     );
@@ -198,38 +203,47 @@ describe("ThreadConversation", () => {
     expect(title.parentElement).toContainElement(
       screen.getByRole("button", { name: "Moderate" }),
     );
+    expect(title.closest("header")).not.toHaveTextContent(/\bviews?\b/);
     expect(screen.getByRole("region", { name: "0 replies" })).toHaveTextContent(
       "Started 4 days ago",
     );
   });
 
-  it("holds text on a failed reply and retries the same draft", () => {
-    const { rerender } = render(conversation());
-    const input = screen.getByRole("textbox", { name: "Write a reply" });
-    const composer = screen.getByRole("form", { name: "Write a reply" });
-    fireEvent.change(input, { target: { value: "Try it on scrap wood." } });
-    fireEvent.submit(composer);
-    expect(m.mutate).toHaveBeenCalledWith({
-      threadId: 7,
-      content: "Try it on scrap wood.",
-    });
+  it.each([
+    ["Connection lost", "Connection lost"],
+    ["", en.forum.replyFailed],
+  ])(
+    "holds text on a failed reply and retries the same draft (%s)",
+    (message, reason) => {
+      const { rerender } = render(conversation());
+      const input = screen.getByRole("textbox", { name: "Write a reply" });
+      const composer = screen.getByRole("form", { name: "Write a reply" });
+      fireEvent.change(input, { target: { value: "Try it on scrap wood." } });
+      fireEvent.submit(composer);
+      expect(m.mutate).toHaveBeenCalledWith({
+        threadId: 7,
+        content: "Try it on scrap wood.",
+      });
 
-    m.pending = true;
-    rerender(conversation());
-    expect(input).toHaveAttribute("readonly");
-    fireEvent.submit(composer);
-    expect(m.mutate).toHaveBeenCalledTimes(1);
+      m.pending = true;
+      rerender(conversation());
+      expect(input).toHaveAttribute("readonly");
+      fireEvent.submit(composer);
+      expect(m.mutate).toHaveBeenCalledTimes(1);
 
-    m.pending = false;
-    m.error = new Error("Connection lost");
-    rerender(conversation());
-    expect(input).toHaveValue("Try it on scrap wood.");
-    expect(screen.getByRole("alert")).toHaveTextContent(
-      "Couldn't post your reply.",
-    );
-    fireEvent.click(screen.getByRole("button", { name: "Retry reply" }));
-    expect(m.mutate).toHaveBeenCalledTimes(2);
-  });
+      m.pending = false;
+      m.error = new Error(message);
+      rerender(conversation());
+      expect(input).toHaveValue("Try it on scrap wood.");
+      expect(screen.getByRole("alert")).toHaveTextContent(reason);
+      fireEvent.click(screen.getByRole("button", { name: "Retry reply" }));
+      expect(m.mutate).toHaveBeenCalledTimes(2);
+      expect(m.mutate).toHaveBeenLastCalledWith({
+        threadId: 7,
+        content: "Try it on scrap wood.",
+      });
+    },
+  );
 
   it("offers the existing rules dialog for the thread’s community without discarding the draft", () => {
     m.error = new Error("RULES_NOT_ACCEPTED");
