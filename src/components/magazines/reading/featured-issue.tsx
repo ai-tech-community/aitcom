@@ -3,6 +3,7 @@ import { useTranslations } from "next-intl";
 
 import { Button } from "@/components/ui/button";
 import { SectionLabel } from "@/components/ui/section-label";
+import { isOpenCommunitiesEnabled } from "@/lib/communities/redesign-flag";
 import { Link } from "@/i18n/navigation";
 import { issuePath } from "@/lib/magazines/paths";
 import type { IssueCard } from "@/server/magazines/reading";
@@ -47,7 +48,10 @@ export function FeaturedIssue({
               : "block w-full max-w-60 @xl:max-w-none"
           }
         >
-          <IssueCoverArt issue={issue} />
+          <IssueCoverArt
+            issue={issue}
+            artworkFallback={isOpenCommunitiesEnabled()}
+          />
         </Link>
         <div className="flex min-w-0 flex-col gap-4">
           <SectionLabel as="p" id={labelId} bordered={!community}>

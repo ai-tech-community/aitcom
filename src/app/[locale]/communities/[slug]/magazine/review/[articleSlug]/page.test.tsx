@@ -5,14 +5,29 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { renderWithIntl } from "@/components/magazines/test-intl";
 import type { ReviewPageData } from "@/server/magazines/article-review";
 
+vi.mock("@/components/magazines/magazine-fonts", () => ({
+  MagazineFonts: ({ children }: { children: React.ReactNode }) => children,
+}));
+vi.mock("@/components/magazines/reading/magazine-font-scope", () => ({
+  MagazineFontScope: ({ children }: { children: React.ReactNode }) => children,
+}));
+
 import en from "../../../../../../../../messages/en.json";
 
 const state = vi.hoisted(() => ({
   session: null as { user: { id: string } } | null,
   data: null as ReviewPageData | null,
   gateCalls: [] as unknown[],
+  redesign: false,
+  listIssues: vi.fn(),
 }));
 
+vi.mock("@/lib/communities/redesign-flag", () => ({
+  isOpenCommunitiesEnabled: () => state.redesign,
+}));
+vi.mock("@/server/magazines/issue-editing", () => ({
+  listMagazineIssues: state.listIssues,
+}));
 vi.mock("server-only", () => ({}));
 vi.mock("next/navigation", () => ({
   notFound: () => {
@@ -58,6 +73,8 @@ const params = () =>
   Promise.resolve({ locale: "en", slug: "night-owls", articleSlug: "evals" });
 
 beforeEach(() => {
+  state.redesign = false;
+  state.listIssues.mockReset();
   state.session = { user: { id: "editor-1" } };
   state.gateCalls = [];
   state.data = {
@@ -136,6 +153,40 @@ describe("magazine review page", () => {
       screen.getByRole("link", { name: "Back to the Magazine tab" }),
     ).toHaveAttribute("href", "/communities/night-owls/magazine");
     expect(screen.getByRole("region", { name: "Your decision" })).toBeVisible();
+  });
+
+  it.each([null, 89])(
+    "links an approved article to the desk issue list (assigned issue: %s)",
+    async (issueId) => {
+      state.redesign = true;
+      state.data!.article.reviewStatus = "approved";
+      state.data!.article.magazineIssueId = issueId;
+      renderWithIntl(await MagazineReviewPage({ params: params() }));
+      expect(state.listIssues).not.toHaveBeenCalled();
+      expect(
+        screen.getByRole("link", { name: "View issues on the desk" }),
+      ).toHaveAttribute("href", "/communities/night-owls/magazine#desk-issues");
+      expect(
+        screen.getByText(
+          issueId
+            ? "This article is already in an issue."
+            : /add this article with the article picker/,
+        ),
+      ).toBeVisible();
+    },
+  );
+
+  it("keeps the decision above the article in its sticky bar", async () => {
+    state.redesign = true;
+    renderWithIntl(await MagazineReviewPage({ params: params() }));
+    const bar = screen.getByRole("region", {
+      name: "Your decision",
+    }).parentElement;
+    expect(bar).toHaveClass("sticky", "top-(--shell-top-offset)");
+    expect(
+      bar!.compareDocumentPosition(screen.getByText("Start with a question.")) &
+        Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
   });
 
   it.each([

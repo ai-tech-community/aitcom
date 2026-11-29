@@ -8223,6 +8223,59 @@
       "hub": {
         "signIn": "Already have an account? Sign in"
       }
+    },
+    "magazine": {
+      "readerShelf": "Jump to issues",
+      "emptyEditor": "Use New issue in the editorial desk to create the first issue.",
+      "reviewLead": "An editor needs to review each submission.",
+      "browseMagazines": "Browse magazines",
+      "next": {
+        "draft": "The author is writing",
+        "pending_review": "An editor reviews next",
+        "changes_requested": "The author revises next",
+        "rejected": "Review closed",
+        "approved": "Ready for an editor to place in an issue"
+      },
+      "sendBack": "Send back to the writer",
+      "desk": {
+        "current": "Desk",
+        "continueEditing": "Continue editing",
+        "draftName": "— {title}",
+        "rowActions": "Actions for {title}",
+        "stats": "Reader stats",
+        "statsLink": "Reader stats <sr>for issue {number}</sr>",
+        "scheduledCount": "{count, plural, =0 {Nothing scheduled yet} one {# issue scheduled} other {# issues scheduled}}",
+        "reviewCount": "{count, plural, one {# article in review} other {# articles in review}}"
+      },
+      "article": {
+        "actions": "Share or subscribe"
+      },
+      "review": {
+        "approvedStatus": "Approved",
+        "approvedNext": "Open an issue from the desk and add this article with the article picker.",
+        "approvedPlaced": "This article is already in an issue.",
+        "openIssues": "View issues on the desk",
+        "sendBackWithNote": "Send back with a note"
+      },
+      "writer": {
+        "titleLabel": "Article title",
+        "bodyLabel": "Article body",
+        "emptyBody": "Start writing…",
+        "removeTag": "Remove {tag}"
+      },
+      "builder": {
+        "issueStatus": "Issue {number} · {status}",
+        "preview": "Preview issue",
+        "backToEditing": "Back to editing",
+        "reviewPublication": "Review publication",
+        "leaveUnsaved": "Some changes haven’t been saved. Leave the issue builder and discard those changes?",
+        "leaveConfirm": "Leave issue builder"
+      },
+      "agent": {
+        "review": "Approve and publish…",
+        "confirmBody": "This publishes the issue and queues the announcement for subscribers.",
+        "cancel": "Keep reviewing"
+      }
     }
   }
 }

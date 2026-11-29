@@ -4,6 +4,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { REVIEW_NOTE_MAX } from "@/lib/magazines/review";
 
 import en from "../../../../../messages/en.json";
+import { lexicalWithHeadings } from "../../test-fixtures";
 import { renderWithIntl } from "../../test-intl";
 
 type MutationOptions = {
@@ -23,9 +24,21 @@ const trpc = vi.hoisted(() => ({
   push: vi.fn(),
   refresh: vi.fn(),
   toast: vi.fn(),
+  editorial: false,
 }));
 
+vi.mock("@/lib/communities/redesign-flag", () => ({
+  isOpenCommunitiesEnabled: () => trpc.editorial,
+}));
+vi.mock("../../reading/magazine-font-scope", () => ({
+  MagazineFontScope: ({ children }: { children: React.ReactNode }) => children,
+}));
 vi.mock("@/i18n/navigation", () => ({
+  Link: ({ href, children, ...props }: React.ComponentProps<"a">) => (
+    <a href={href} {...props}>
+      {children}
+    </a>
+  ),
   useRouter: () => ({ push: trpc.push, refresh: trpc.refresh }),
 }));
 vi.mock("sonner", () => ({ toast: { success: trpc.toast } }));
@@ -55,12 +68,14 @@ vi.mock("@/trpc/react", () => ({
 }));
 
 import { ReviewActions } from "./review-actions";
+import { ArticleReviewView } from "./article-review-view";
 
-const view = () => (
+const view = (editorial = false) => (
   <ReviewActions
     communitySlug="night-owls"
     articleId={7}
     articleTitle="Why evals matter"
+    statusLabel={editorial ? "Waiting for review" : undefined}
   />
 );
 
@@ -71,6 +86,7 @@ beforeEach(() => {
   trpc.push.mockReset();
   trpc.refresh.mockReset();
   trpc.toast.mockReset();
+  trpc.editorial = false;
 });
 
 function expectSuccess(message: string) {
@@ -85,14 +101,94 @@ function expectSuccess(message: string) {
 }
 
 describe("ReviewActions", () => {
-  it("approves with one click", () => {
-    renderWithIntl(view());
-    fireEvent.click(screen.getByRole("button", { name: "Approve" }));
-    expect(trpc.calls).toEqual([
-      { slug: "night-owls", articleId: 7, decision: "approve" },
-    ]);
-    expectSuccess("Approved. It is ready for an issue.");
+  it("places the decision before the reader's prose only with the redesign", () => {
+    const data = {
+      magazine: { id: 1, name: "Gazette" },
+      article: {
+        id: 7,
+        slug: "why-evals-matter",
+        title: "Why evals matter",
+        type: null,
+        authorName: "Ada",
+        content: lexicalWithHeadings("A good review starts with evidence.", [
+          "What to measure",
+        ]),
+        reviewStatus: "pending_review",
+        reviewNote: null,
+        updatedAt: "2026-10-21T00:00:00.000Z",
+      },
+    };
+    const view = <ArticleReviewView data={data} communitySlug="night-owls" />;
+    const { rerender } = renderWithIntl(view);
+    const isAfter = (first: Element, second: Element) =>
+      Boolean(
+        first.compareDocumentPosition(second) &
+        Node.DOCUMENT_POSITION_FOLLOWING,
+      );
+    const actions = () => screen.getByRole("region", { name: "Your decision" });
+    const heading = () =>
+      screen.getByRole("heading", { name: /^What to measure/ });
+    expect(isAfter(heading(), actions())).toBe(true);
+    trpc.editorial = true;
+    rerender(<ArticleReviewView data={data} communitySlug="night-owls" />);
+    expect(isAfter(actions(), heading())).toBe(true);
+    expect(
+      isAfter(
+        screen.getByRole("heading", { name: data.article.title }),
+        actions(),
+      ),
+    ).toBe(true);
+    expect(actions().parentElement).toHaveClass("sticky");
+    expect(
+      within(actions()).getByText(
+        en.magazineEditor.contributorDesk.status.pending_review,
+      ),
+    ).toBeVisible();
+    expect(
+      heading().closest(
+        ".magazine-article-copy .magazine-article-body .editorial-body",
+      ),
+    ).not.toBeNull();
   });
+  it("opens and focuses the editorial send-back note and uses the existing decision", () => {
+    trpc.outcome = { reviewStatus: "changes_requested" };
+    renderWithIntl(view(true));
+    expect(screen.getByRole("button", { name: "Approve" })).toBeVisible();
+    const trigger = screen.getByRole("button", {
+      name: "Send back with a note",
+    });
+    expect(trigger).toHaveAttribute("aria-expanded", "false");
+    fireEvent.click(trigger);
+    expect(trigger).toHaveAttribute("aria-expanded", "true");
+    const note = screen.getByRole("textbox", { name: "What should change?" });
+    const send = screen.getByRole("button", {
+      name: "Send back to the writer",
+    });
+    expect(note).toBeVisible();
+    expect(note).toHaveFocus();
+    expect(send).toBeDisabled();
+    fireEvent.change(note, { target: { value: "  Add a date.  " } });
+    fireEvent.click(send);
+    expect(trpc.calls).toEqual([
+      {
+        slug: "night-owls",
+        articleId: 7,
+        decision: "request_changes",
+        note: "Add a date.",
+      },
+    ]);
+  });
+  it.each([false, true])(
+    "approves with one click (redesign %s)",
+    (editorial) => {
+      renderWithIntl(view(editorial));
+      fireEvent.click(screen.getByRole("button", { name: "Approve" }));
+      expect(trpc.calls).toEqual([
+        { slug: "night-owls", articleId: 7, decision: "approve" },
+      ]);
+      expectSuccess("Approved. It is ready for an issue.");
+    },
+  );
 
   it("asking for changes needs a note", () => {
     trpc.outcome = { reviewStatus: "changes_requested" };
@@ -130,38 +226,43 @@ describe("ReviewActions", () => {
     expectSuccess("Sent to the writer.");
   });
 
-  it("declines only after confirming, with the optional note", () => {
-    trpc.outcome = { reviewStatus: "rejected" };
-    renderWithIntl(view());
-    fireEvent.click(screen.getByRole("button", { name: "Decline" }));
-    expect(trpc.calls).toEqual([]);
-    const dialog = screen.getByRole("alertdialog", {
-      name: "Decline this article?",
-    });
-    expect(dialog).toHaveTextContent(
-      "The writer gets your note. They cannot send this article again.",
-    );
-    const note = within(dialog).getByRole("textbox", {
-      name: "Note for the writer (optional)",
-    });
-    expect(note).not.toBeRequired();
-    expect(note).toHaveAttribute("maxlength", String(REVIEW_NOTE_MAX));
-    fireEvent.change(note, {
-      target: { value: "  Outside this issue's topic  " },
-    });
-    fireEvent.click(
-      within(dialog).getByRole("button", { name: "Decline article" }),
-    );
-    expect(trpc.calls).toEqual([
-      {
-        slug: "night-owls",
-        articleId: 7,
-        decision: "reject",
-        note: "Outside this issue's topic",
-      },
-    ]);
-    expectSuccess("Article declined.");
-  });
+  it.each([false, true])(
+    "declines only after confirming, with the optional note (redesign %s)",
+    (editorial) => {
+      trpc.outcome = { reviewStatus: "rejected" };
+      renderWithIntl(view(editorial));
+      const decline = screen.getByRole("button", { name: "Decline" });
+      expect(decline).toHaveClass("text-destructive");
+      fireEvent.click(decline);
+      expect(trpc.calls).toEqual([]);
+      const dialog = screen.getByRole("alertdialog", {
+        name: "Decline this article?",
+      });
+      expect(dialog).toHaveTextContent(
+        "The writer gets your note. They cannot send this article again.",
+      );
+      const note = within(dialog).getByRole("textbox", {
+        name: "Note for the writer (optional)",
+      });
+      expect(note).not.toBeRequired();
+      expect(note).toHaveAttribute("maxlength", String(REVIEW_NOTE_MAX));
+      fireEvent.change(note, {
+        target: { value: "  Outside this issue's topic  " },
+      });
+      fireEvent.click(
+        within(dialog).getByRole("button", { name: "Decline article" }),
+      );
+      expect(trpc.calls).toEqual([
+        {
+          slug: "night-owls",
+          articleId: 7,
+          decision: "reject",
+          note: "Outside this issue's topic",
+        },
+      ]);
+      expectSuccess("Article declined.");
+    },
+  );
 
   it("can decline without a note and can cancel without deciding", () => {
     trpc.outcome = { reviewStatus: "rejected" };

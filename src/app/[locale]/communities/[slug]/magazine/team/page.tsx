@@ -3,6 +3,12 @@ import { notFound, redirect } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 
 import { MagazineTeam } from "@/components/magazines/editor/team/magazine-team";
+import {
+  EDITORIAL_CONTROLS,
+  EditorialHeader,
+} from "@/components/magazines/editor/editorial-page";
+import { isOpenCommunitiesEnabled } from "@/lib/communities/redesign-flag";
+import { cn } from "@/lib/utils";
 import { Link } from "@/i18n/navigation";
 import { resolveLocale } from "@/i18n/messages";
 import { communityMagazinePath, magazineTeamPath } from "@/lib/magazines/paths";
@@ -47,22 +53,43 @@ export default async function MagazineTeamPage({ params }: { params: Params }) {
     locale: resolveLocale(locale),
     namespace: "magazineEditor.team",
   });
+  const redesign = isOpenCommunitiesEnabled();
   return (
-    <div className="flex min-w-0 flex-col gap-6">
-      <Link
-        href={communityMagazinePath(slug)}
-        className="text-muted-foreground w-fit text-sm underline underline-offset-4"
-      >
-        {t("back")}
-      </Link>
-      <header className="space-y-2">
-        <h1 className="font-community-heading text-2xl font-semibold tracking-tight">
-          {t("title")}
-        </h1>
-        <p className="text-muted-foreground max-w-prose text-sm">
-          {t("intro", { magazine: desk.magazine.name })}
-        </p>
-      </header>
+    <div
+      className={cn(
+        "flex min-w-0 flex-col gap-6",
+        redesign && "mx-auto w-full max-w-4xl gap-8",
+        redesign && EDITORIAL_CONTROLS,
+      )}
+    >
+      {redesign ? (
+        <EditorialHeader
+          backHref={communityMagazinePath(slug)}
+          backLabel={t("back")}
+          title={t("title")}
+        >
+          <p className="text-muted-foreground max-w-prose text-sm leading-relaxed">
+            {t("intro", { magazine: desk.magazine.name })}
+          </p>
+        </EditorialHeader>
+      ) : (
+        <>
+          <Link
+            href={communityMagazinePath(slug)}
+            className="text-muted-foreground w-fit text-sm underline underline-offset-4"
+          >
+            {t("back")}
+          </Link>
+          <header className="space-y-2">
+            <h1 className="font-community-heading text-2xl font-semibold tracking-tight">
+              {t("title")}
+            </h1>
+            <p className="text-muted-foreground max-w-prose text-sm">
+              {t("intro", { magazine: desk.magazine.name })}
+            </p>
+          </header>
+        </>
+      )}
       <MagazineTeam slug={slug} />
     </div>
   );

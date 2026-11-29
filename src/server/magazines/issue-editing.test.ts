@@ -3,6 +3,8 @@ import { describe, expect, it, vi } from "vitest";
 import type { MagazineIssue } from "@/payload-types";
 
 import type { Deps } from "./deps";
+// These units pass their own database through Deps.
+vi.mock("@/server/db", () => ({ db: {} }));
 vi.mock("./auto-draft/picks", () => ({
   loadAutoDraftForIssue: vi.fn(async () => null),
 }));

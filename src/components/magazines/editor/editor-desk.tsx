@@ -1,12 +1,17 @@
 "use client";
 
+import { ArrowUpRight, Plus } from "lucide-react";
 import { useFormatter, useTranslations } from "next-intl";
 import { useId, useState } from "react";
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { isOpenCommunitiesEnabled } from "@/lib/communities/redesign-flag";
+import { cn } from "@/lib/utils";
 import { Link, useRouter } from "@/i18n/navigation";
 import {
+  MAGAZINE_DESK_ISSUES_ID,
+  communityMagazinePath,
   issueBuilderPath,
   issueStatsPath,
   magazineAutoDraftPath,
@@ -23,6 +28,8 @@ import { api } from "@/trpc/react";
 
 import { useIssueDateline } from "../reading/issue-dateline";
 import { ConfirmDeleteButton } from "./confirm-delete-button";
+import { DeskDraftRow } from "./desk-draft-row";
+import { DeskStatus } from "./desk-status";
 import { DeskList, UpdatedAt } from "./desk-list";
 import { readEditorError } from "./editor-errors";
 import { SubscriberCountLine } from "./subscriber-count-line";
@@ -50,59 +57,96 @@ function IssueRow({
 }) {
   const t = useTranslations("magazineEditor.desk");
   const tStats = useTranslations("magazineEditor.stats");
+  const tDesk = useTranslations("redesign.magazine.desk");
+  const redesign = isOpenCommunitiesEnabled();
   const displayTime = useScheduleTime();
   const dateline = useIssueDateline({
     number: issue.number,
     publishedAt: issue.publishedAt ?? null,
   });
+  const editHref = issueBuilderPath(slug, issue.id);
+  const details = (
+    <span className="flex flex-wrap items-center gap-2">
+      <span className="text-muted-foreground font-mono text-xs">
+        {dateline}
+      </span>
+      <Badge variant={STATUS_VARIANT[issue.status]} className="font-normal">
+        {t(`status.${issue.status}`)}
+      </Badge>
+    </span>
+  );
+  const schedule = issue.status === "scheduled" && issue.scheduledFor && (
+    <time
+      dateTime={issue.scheduledFor}
+      className="text-muted-foreground text-xs"
+    >
+      {t.rich("goesOut", {
+        time: displayTime(issue.scheduledFor),
+        timestamp: (chunks) => <span className="font-mono">{chunks}</span>,
+      })}
+    </time>
+  );
+  const remove = onDelete && (
+    <ConfirmDeleteButton
+      label={t("delete")}
+      title={t("deleteIssueTitle", { title: issue.title })}
+      description={t("deleteIssueBody")}
+      confirmLabel={t("deleteConfirm")}
+      cancelLabel={t("cancel")}
+      menuLabel={
+        redesign ? tDesk("rowActions", { title: issue.title }) : undefined
+      }
+      onConfirm={() => onDelete(issue)}
+    />
+  );
+  if (redesign && issue.status !== "published") {
+    return (
+      <DeskDraftRow title={issue.title} editHref={editHref} actions={remove}>
+        {details}
+        {schedule}
+      </DeskDraftRow>
+    );
+  }
+  const statsParts = {
+    number: issue.number,
+    sr: (chunks: React.ReactNode) => <span className="sr-only">{chunks}</span>,
+  };
+  if (redesign) {
+    return (
+      <li className="flex min-w-0 flex-wrap items-center gap-x-3 px-2 py-2">
+        <Link
+          href={editHref}
+          className="hover:bg-secondary/50 flex min-w-0 flex-1 basis-48 flex-col gap-1 py-1.5 underline-offset-4 hover:underline focus-visible:underline"
+        >
+          {details}
+          <span className="text-sm font-medium [overflow-wrap:anywhere]">
+            {issue.title}
+          </span>
+        </Link>
+        <Button variant="outline" size="sm" asChild>
+          <Link href={issueStatsPath(slug, issue.id)}>
+            {tDesk.rich("statsLink", statsParts)}
+          </Link>
+        </Button>
+      </li>
+    );
+  }
+
   return (
     <li>
       <Link
-        href={issueBuilderPath(slug, issue.id)}
+        href={editHref}
         className="hover:bg-secondary/50 flex min-w-0 flex-col gap-1 px-3 py-2.5 transition-colors"
       >
-        <span className="flex flex-wrap items-center gap-2">
-          <span className="text-muted-foreground font-mono text-xs">
-            {dateline}
-          </span>
-          <Badge variant={STATUS_VARIANT[issue.status]} className="font-normal">
-            {t(`status.${issue.status}`)}
-          </Badge>
-        </span>
+        {details}
         <span className="text-sm font-medium break-words">{issue.title}</span>
-        {issue.status === "scheduled" && issue.scheduledFor && (
-          <time
-            dateTime={issue.scheduledFor}
-            className="text-muted-foreground text-xs"
-          >
-            {t.rich("goesOut", {
-              time: displayTime(issue.scheduledFor),
-              timestamp: (chunks) => (
-                <span className="font-mono">{chunks}</span>
-              ),
-            })}
-          </time>
-        )}
+        {schedule}
       </Link>
-      {onDelete && (
-        <div className="px-3 pb-2">
-          <ConfirmDeleteButton
-            label={t("delete")}
-            title={t("deleteIssueTitle", { title: issue.title })}
-            description={t("deleteIssueBody")}
-            confirmLabel={t("deleteConfirm")}
-            cancelLabel={t("cancel")}
-            onConfirm={() => onDelete(issue)}
-          />
-        </div>
-      )}
+      {remove && <div className="px-3 pb-2">{remove}</div>}
       {issue.status === "published" && (
         <Button variant="ghost" size="sm" className="mb-2 ml-3" asChild>
           <Link href={issueStatsPath(slug, issue.id)}>
-            {tStats.rich("linkFor", {
-              number: issue.number,
-              sr: (chunks) => <span className="sr-only">{chunks}</span>,
-            })}
+            {tStats.rich("linkFor", statsParts)}
           </Link>
         </Button>
       )}
@@ -125,11 +169,16 @@ export function EditorDesk({
   canManage: boolean;
 }) {
   const t = useTranslations("magazineEditor.desk");
+  const redesign = isOpenCommunitiesEnabled();
+  const tRedesign = useTranslations("redesign.magazine");
+  const tDesk = useTranslations("redesign.magazine.desk");
   const tAutoDraft = useTranslations("magazineEditor.autoDraft");
+  const tWriter = useTranslations("magazineEditor.contributorDesk");
   const format = useFormatter();
   const tErrors = useTranslations("magazineEditor.errors");
   const router = useRouter();
   const labelId = useId();
+  const DeskNavigation = redesign ? "nav" : "div";
   const [createError, setCreateError] = useState<string | null>(null);
 
   const waiting = api.magazines.reviewQueue.useQuery({ slug });
@@ -170,15 +219,43 @@ export function EditorDesk({
   const issueRows = issues.data ?? [];
   const readyRows = ready.data ?? [];
   const draftRows = drafts.data ?? [];
+  const scheduledCount = issues.data?.filter(
+    (issue) => issue.status === "scheduled",
+  ).length;
+  const removeArticle = (article: { id: number; title: string }) => (
+    <ConfirmDeleteButton
+      label={t("delete")}
+      title={t("deleteArticleTitle", { title: article.title })}
+      description={t("deleteArticleBody")}
+      confirmLabel={t("deleteConfirm")}
+      cancelLabel={t("cancel")}
+      pending={deleteArticle.isPending}
+      menuLabel={
+        redesign ? tDesk("rowActions", { title: article.title }) : undefined
+      }
+      onConfirm={() => deleteArticle.mutate({ id: article.id })}
+    />
+  );
 
   return (
     <section
       aria-labelledby={labelId}
-      className="bg-card text-card-foreground flex min-w-0 flex-col gap-6 rounded-xl border p-4 @xl:p-6"
+      className={cn(
+        "flex min-w-0 flex-col gap-6",
+        redesign
+          ? "[&_[data-slot=button]]:min-h-11 sm:[&_[data-slot=button]]:min-h-8"
+          : "bg-card text-card-foreground rounded-xl border p-4 @xl:p-6",
+      )}
     >
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div className="grid min-w-0 gap-1">
-          <h2 id={labelId} className="text-xl font-semibold tracking-tight">
+          <h2
+            id={labelId}
+            className={cn(
+              "text-xl font-semibold tracking-tight",
+              redesign && "font-community-heading @xl:text-2xl",
+            )}
+          >
             {t("label")}
           </h2>
           <SubscriberCountLine slug={slug} />
@@ -190,6 +267,7 @@ export function EditorDesk({
             onClick={startIssue}
             disabled={!issues.data || createIssue.isPending}
           >
+            {redesign && <Plus aria-hidden="true" />}
             {t("newIssue")}
           </Button>
           <Button variant="outline" size="sm" asChild>
@@ -197,7 +275,21 @@ export function EditorDesk({
           </Button>
         </div>
       </div>
-      <div className="flex flex-wrap items-center gap-1 border-y py-2">
+      <DeskNavigation
+        aria-label={redesign ? t("label") : undefined}
+        className="flex flex-wrap items-center gap-1 border-y py-2"
+      >
+        {redesign && (
+          <Button variant="secondary" size="sm" asChild>
+            <Link
+              href={communityMagazinePath(slug)}
+              aria-current="page"
+              className="text-foreground font-semibold underline decoration-2 underline-offset-4"
+            >
+              {tDesk("current")}
+            </Link>
+          </Button>
+        )}
         <Button variant="ghost" size="sm" asChild>
           <Link href={magazineAutoDraftPath(slug)}>{tAutoDraft("title")}</Link>
         </Button>
@@ -211,16 +303,28 @@ export function EditorDesk({
             </Button>
           </>
         )}
-      </div>
+      </DeskNavigation>
       {createError && (
         <p role="alert" className="text-destructive text-sm">
           {createError}
         </p>
       )}
 
-      <div className="grid gap-8 @3xl:grid-cols-2">
+      <div
+        className={cn(
+          "grid gap-8 @3xl:grid-cols-2",
+          redesign &&
+            "@3xl:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)] @3xl:grid-rows-[auto_auto_1fr]",
+        )}
+      >
         <DeskList
           label={t("waiting")}
+          lead={
+            redesign && waitingRows.length > 0
+              ? tRedesign("reviewLead")
+              : undefined
+          }
+          count={redesign ? waiting.data?.length : undefined}
           query={waiting}
           empty={waitingRows.length === 0 ? t("waitingEmpty") : null}
         >
@@ -228,10 +332,25 @@ export function EditorDesk({
             <li key={article.id}>
               <Link
                 href={magazineReviewPath(slug, article.slug)}
-                className="hover:bg-secondary/50 flex min-w-0 flex-col gap-1 px-3 py-2.5 transition-colors"
+                className={cn(
+                  "hover:bg-secondary/50 flex min-w-0 flex-col gap-1 px-3 py-2.5 transition-colors",
+                  redesign && "px-2 py-3 motion-reduce:transition-none",
+                )}
               >
-                <span className="text-sm font-medium break-words">
+                <span
+                  className={cn(
+                    "text-sm font-medium break-words",
+                    redesign &&
+                      "flex items-start justify-between gap-2 text-base",
+                  )}
+                >
                   {article.title}
+                  {redesign && (
+                    <ArrowUpRight
+                      aria-hidden="true"
+                      className="size-4 shrink-0"
+                    />
+                  )}
                 </span>
                 {article.authorName && (
                   <span className="text-muted-foreground text-xs">
@@ -254,7 +373,18 @@ export function EditorDesk({
           ))}
         </DeskList>
         <DeskList
+          id={redesign ? MAGAZINE_DESK_ISSUES_ID : undefined}
           label={t("issues")}
+          className={
+            redesign
+              ? "@3xl:col-start-2 @3xl:row-span-3 @3xl:row-start-1"
+              : undefined
+          }
+          lead={
+            redesign && scheduledCount !== undefined
+              ? tDesk("scheduledCount", { count: scheduledCount })
+              : undefined
+          }
           query={issues}
           empty={issueRows.length === 0 ? t("issuesEmpty") : null}
         >
@@ -274,6 +404,11 @@ export function EditorDesk({
 
         <DeskList
           label={t("ready")}
+          lead={
+            redesign && readyRows.length > 0
+              ? tRedesign("next.approved")
+              : undefined
+          }
           query={ready}
           empty={readyRows.length === 0 ? t("readyEmpty") : null}
         >
@@ -295,6 +430,27 @@ export function EditorDesk({
             );
             // The writer can still reopen a ready article to fix it; other
             // editors see it listed (the edit page only opens for its author).
+            if (redesign) {
+              return (
+                <DeskDraftRow
+                  key={article.id}
+                  title={article.title}
+                  editHref={
+                    article.editableByViewer
+                      ? magazineArticleEditPath(slug, article.slug)
+                      : undefined
+                  }
+                  actions={removeArticle(article)}
+                >
+                  {article.authorName && (
+                    <span className="text-muted-foreground text-xs">
+                      {t("byAuthor", { name: article.authorName })}
+                    </span>
+                  )}
+                  <UpdatedAt value={article.updatedAt} />
+                </DeskDraftRow>
+              );
+            }
             return (
               <li key={article.id}>
                 {article.editableByViewer ? (
@@ -309,17 +465,7 @@ export function EditorDesk({
                     {content}
                   </div>
                 )}
-                <div className="px-3 pb-2">
-                  <ConfirmDeleteButton
-                    label={t("delete")}
-                    title={t("deleteArticleTitle", { title: article.title })}
-                    description={t("deleteArticleBody")}
-                    confirmLabel={t("deleteConfirm")}
-                    cancelLabel={t("cancel")}
-                    pending={deleteArticle.isPending}
-                    onConfirm={() => deleteArticle.mutate({ id: article.id })}
-                  />
-                </div>
+                <div className="px-3 pb-2">{removeArticle(article)}</div>
               </li>
             );
           })}
@@ -330,35 +476,53 @@ export function EditorDesk({
           query={drafts}
           empty={draftRows.length === 0 ? t("draftsEmpty") : null}
         >
-          {draftRows.map((article) => (
-            <li key={article.id}>
-              <Link
-                href={magazineArticleEditPath(slug, article.slug)}
-                className="hover:bg-secondary/50 flex items-start justify-between gap-3 px-3 py-2.5 transition-colors"
-              >
-                <span className="flex min-w-0 flex-col gap-0.5">
-                  <span className="text-sm font-medium break-words">
-                    {article.title}
+          {draftRows.map((article) => {
+            const status = writerStatusOf(article.reviewStatus);
+            const statusLabel = t(`reviewStatus.${status}`);
+            const editHref = magazineArticleEditPath(slug, article.slug);
+            if (redesign) {
+              return (
+                <DeskDraftRow
+                  key={article.id}
+                  title={article.title}
+                  editHref={editHref}
+                  actions={removeArticle(article)}
+                  note={
+                    article.reviewNote && (
+                      <p className="text-muted-foreground break-words whitespace-pre-wrap">
+                        <span className="text-foreground font-medium">
+                          {tWriter("editorNote")}
+                        </span>{" "}
+                        {article.reviewNote}
+                      </p>
+                    )
+                  }
+                >
+                  <DeskStatus status={status} label={statusLabel} />
+                  <UpdatedAt value={article.updatedAt} />
+                </DeskDraftRow>
+              );
+            }
+            return (
+              <li key={article.id}>
+                <Link
+                  href={editHref}
+                  className="hover:bg-secondary/50 flex items-start justify-between gap-3 px-3 py-2.5 transition-colors"
+                >
+                  <span className="flex min-w-0 flex-col gap-0.5">
+                    <span className="text-sm font-medium break-words">
+                      {article.title}
+                    </span>
+                    <span className="text-muted-foreground text-xs">
+                      {statusLabel}
+                    </span>
                   </span>
-                  <span className="text-muted-foreground text-xs">
-                    {t(`reviewStatus.${writerStatusOf(article.reviewStatus)}`)}
-                  </span>
-                </span>
-                <UpdatedAt value={article.updatedAt} />
-              </Link>
-              <div className="px-3 pb-2">
-                <ConfirmDeleteButton
-                  label={t("delete")}
-                  title={t("deleteArticleTitle", { title: article.title })}
-                  description={t("deleteArticleBody")}
-                  confirmLabel={t("deleteConfirm")}
-                  cancelLabel={t("cancel")}
-                  pending={deleteArticle.isPending}
-                  onConfirm={() => deleteArticle.mutate({ id: article.id })}
-                />
-              </div>
-            </li>
-          ))}
+                  <UpdatedAt value={article.updatedAt} />
+                </Link>
+                <div className="px-3 pb-2">{removeArticle(article)}</div>
+              </li>
+            );
+          })}
         </DeskList>
       </div>
     </section>

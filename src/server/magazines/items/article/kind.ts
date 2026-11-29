@@ -1,7 +1,8 @@
 import { z } from "zod";
 
 import { estimateReadingTime } from "@/lib/lexical";
-import { openingOf } from "@/lib/magazines/teaser";
+import { isOpenCommunitiesEnabled } from "@/lib/communities/redesign-flag";
+import { articleExcerpt, openingOf } from "@/lib/magazines/teaser";
 import type { IssueReaderAccess } from "@/lib/magazines/access";
 import type { ItemProblem, UnavailableItem } from "@/lib/magazines/item-views";
 import { magazineArticleEditPath } from "@/lib/magazines/paths";
@@ -168,6 +169,7 @@ export const articleItemKind: IssueItemKind<
 
   async load(items, ctx) {
     const reading = articleReadingFor(ctx.access);
+    const redesign = isOpenCommunitiesEnabled();
     const articles = await findArticles(items, ctx, reading.draft);
     const names = await memberNamesByUserId(
       ctx.db,
@@ -209,7 +211,9 @@ export const articleItemKind: IssueItemKind<
               article.authorName,
               article.authorId ? (names.get(article.authorId) ?? null) : null,
             ),
-            excerpt: openingOf(article.content, 40),
+            excerpt: redesign
+              ? articleExcerpt(article.content, ctx.locale)
+              : openingOf(article.content, 40),
             opening: reading.showsOpening ? openingOf(article.content) : "",
             readingMinutes: estimateReadingTime(article.content),
             imageUrl: article.mediaUrl ?? null,

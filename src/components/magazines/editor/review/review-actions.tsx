@@ -15,11 +15,13 @@ import {
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { useRouter } from "@/i18n/navigation";
 import { communityMagazinePath } from "@/lib/magazines/paths";
 import { REVIEW_NOTE_MAX, type ReviewDecision } from "@/lib/magazines/review";
+import { cn } from "@/lib/utils";
 import { api } from "@/trpc/react";
 
 import { readEditorError, type EditorErrorKey } from "../editor-errors";
@@ -28,15 +30,19 @@ export function ReviewActions({
   communitySlug,
   articleId,
   articleTitle,
+  statusLabel,
 }: {
   communitySlug: string;
   articleId: number;
   articleTitle: string;
+  statusLabel?: string;
 }) {
   const t = useTranslations("magazineEditor.review");
   const tErrors = useTranslations("magazineEditor.errors");
+  const tEditorial = useTranslations("redesign.magazine");
   const router = useRouter();
   const id = useId();
+  const editorial = statusLabel !== undefined;
   const [changesOpen, setChangesOpen] = useState(false);
   const [changesNote, setChangesNote] = useState("");
   const [declineOpen, setDeclineOpen] = useState(false);
@@ -121,16 +127,34 @@ export function ReviewActions({
     <section
       aria-labelledby={`${id}-heading`}
       aria-busy={review.isPending}
-      className="flex min-w-0 flex-col gap-4 rounded-xl border p-4 sm:p-6"
+      className={cn(
+        "flex min-w-0 flex-col gap-4 rounded-xl border p-4 sm:p-6",
+        editorial && "gap-2 rounded-none border-x-0 px-0 py-3 sm:p-0 sm:py-3",
+      )}
     >
-      <h2 id={`${id}-heading`} className="text-lg font-semibold tracking-tight">
+      <h2
+        id={`${id}-heading`}
+        className={
+          editorial ? "sr-only" : "text-lg font-semibold tracking-tight"
+        }
+      >
         {t("decision")}
       </h2>
       <p role="status" className="sr-only">
         {success}
       </p>
       {!declineOpen && refusal}
-      <div className="flex flex-wrap gap-2">
+      <div
+        className={cn(
+          "flex flex-wrap gap-2",
+          editorial && "items-center gap-x-3",
+        )}
+      >
+        {editorial && (
+          <Badge variant="outline" className="mr-auto font-medium">
+            {statusLabel}
+          </Badge>
+        )}
         <Button
           type="button"
           aria-disabled={busy}
@@ -148,7 +172,7 @@ export function ReviewActions({
             if (!busy && !inFlight.current) setChangesOpen((open) => !open);
           }}
         >
-          {t("askChanges")}
+          {editorial ? tEditorial("review.sendBackWithNote") : t("askChanges")}
         </Button>
         <AlertDialog
           open={declineOpen}
@@ -202,6 +226,7 @@ export function ReviewActions({
             {declineOpen && refusal}
             <AlertDialogFooter>
               <AlertDialogCancel
+                className={cn(editorial && "min-h-11 sm:min-h-0")}
                 aria-disabled={busy}
                 onClick={(event) => {
                   if (busy || inFlight.current) event.preventDefault();
@@ -212,6 +237,7 @@ export function ReviewActions({
               <Button
                 type="button"
                 variant="destructive"
+                className={cn(editorial && "min-h-11 sm:min-h-0")}
                 aria-disabled={busy}
                 onClick={() => decide("reject", declineNote)}
               >
@@ -243,6 +269,7 @@ export function ReviewActions({
               maxLength={REVIEW_NOTE_MAX}
               aria-disabled={busy}
               readOnly={busy}
+              rows={editorial ? 2 : undefined}
             />
             <p
               id={`${id}-changes-count`}
@@ -252,12 +279,12 @@ export function ReviewActions({
             </p>
             <Button
               type="submit"
-              variant="ink"
+              variant={editorial ? "outline" : "ink"}
               className="h-auto min-h-9 max-w-full whitespace-normal"
               disabled={!changesNote.trim()}
               aria-disabled={busy || !changesNote.trim()}
             >
-              {t("sendChanges")}
+              {editorial ? tEditorial("sendBack") : t("sendChanges")}
             </Button>
           </form>
         )}

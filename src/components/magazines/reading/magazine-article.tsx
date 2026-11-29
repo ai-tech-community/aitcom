@@ -6,12 +6,10 @@ import { BlogToc } from "@/components/blog/blog-toc";
 import { ShareActions } from "@/components/share/share-actions";
 import { JsonLd } from "@/components/json-ld";
 import { SectionLabel } from "@/components/ui/section-label";
+import { isOpenCommunitiesEnabled } from "@/lib/communities/redesign-flag";
+import { cn } from "@/lib/utils";
 import { Link } from "@/i18n/navigation";
-import {
-  estimateReadingTime,
-  extractHeadings,
-  LexicalRenderer,
-} from "@/lib/lexical";
+import { estimateReadingTime, extractHeadings } from "@/lib/lexical";
 import { seesEditorLayer } from "@/lib/magazines/access";
 import {
   isMagazineArticleIndexable,
@@ -26,7 +24,10 @@ import { absoluteLocaleUrl } from "@/lib/metadata";
 import type { MagazineArticlePageData } from "@/server/magazines/reading";
 
 import { IssueItem } from "../items/registry";
-import { EditorialImage } from "./editorial-image";
+import {
+  MagazineArticleBody,
+  MagazineArticleFigure,
+} from "./magazine-article-body";
 import { MagazineShell } from "./magazine-shell";
 import { MagazineJoinPrompt } from "./magazine-join-prompt";
 import { ReadTracker } from "./read-tracker";
@@ -175,15 +176,30 @@ function Byline({
 }
 
 /** The next article in the issue, or the way back to the issue after the last. */
-function NextInIssue({ data }: { data: MagazineArticlePageData }) {
+function NextInIssue({
+  data,
+  editorial,
+}: {
+  data: MagazineArticlePageData;
+  editorial: boolean;
+}) {
   const t = useTranslations("magazines.article");
   const { magazine, issue, nextInIssue } = data;
   return (
     <section
       aria-labelledby={NEXT_IN_ISSUE_LABEL}
-      className="@container flex flex-col gap-4"
+      className={cn(
+        "@container flex flex-col gap-4",
+        editorial && "magazine-next-in-issue",
+      )}
     >
-      <SectionLabel id={NEXT_IN_ISSUE_LABEL}>{t("nextInIssue")}</SectionLabel>
+      {editorial ? (
+        <h2 id={NEXT_IN_ISSUE_LABEL} className="magazine-next-heading">
+          {t("nextInIssue")}
+        </h2>
+      ) : (
+        <SectionLabel id={NEXT_IN_ISSUE_LABEL}>{t("nextInIssue")}</SectionLabel>
+      )}
       {nextInIssue ? (
         <IssueItem
           view={nextInIssue}
@@ -226,7 +242,16 @@ export function MagazineArticle({
 }) {
   const t = useTranslations("magazines.article");
   const locale = useLocale();
-  const { access, issue, article } = data;
+  const redesign = isOpenCommunitiesEnabled();
+  const articleActionsLabel = useTranslations("redesign.magazine.article");
+  const { access, issue, article, magazine } = data;
+  const subscription = (
+    <SubscribeButton
+      magazineSlug={magazine.slug}
+      magazineName={magazine.name}
+      issueId={issue.id}
+    />
+  );
   const titleId = useId();
   const readersSeeIt = isMagazineArticleOut(issue, article);
   let headings: ReturnType<typeof extractHeadings>;
@@ -237,40 +262,44 @@ export function MagazineArticle({
     case "full":
       headings = extractHeadings(data.article.content);
       readingMinutes = estimateReadingTime(data.article.content);
-      body = <LexicalRenderer content={data.article.content} editorial />;
+      body = <MagazineArticleBody content={data.article.content} />;
       showComments = readersSeeIt;
       break;
     case "teaser":
       headings = [];
       readingMinutes = data.article.readingMinutes;
       body = (
-        <div className="flex flex-col gap-6">
-          {data.article.opening && (
-            <p className="leading-relaxed">{data.article.opening}</p>
-          )}
-          <p className="text-muted-foreground text-sm">{t("teaserNote")}</p>
-          <MagazineJoinPrompt
-            variant="panel"
-            community={data.community}
-            source={{
-              via: "magazine",
-              magazineId: data.magazine.id,
-              issueId: issue.id,
-            }}
-            focusTargetId={titleId}
-          />
-          <Link
-            href={issuePath(data.magazine, issue)}
-            className="self-start text-sm font-medium underline-offset-4 hover:underline"
-          >
-            {t("backToIssue")}
-          </Link>
+        <div className="magazine-article-body">
+          <div className="flex flex-col gap-6">
+            {data.article.opening && (
+              <p className="leading-relaxed">{data.article.opening}</p>
+            )}
+            <p className="text-muted-foreground text-sm">{t("teaserNote")}</p>
+            <MagazineJoinPrompt
+              variant="panel"
+              community={data.community}
+              source={{
+                via: "magazine",
+                magazineId: data.magazine.id,
+                issueId: issue.id,
+              }}
+              focusTargetId={titleId}
+            />
+            <Link
+              href={issuePath(data.magazine, issue)}
+              className="self-start text-sm font-medium underline-offset-4 hover:underline"
+            >
+              {t("backToIssue")}
+            </Link>
+          </div>
         </div>
       );
       showComments = false;
       break;
   }
-  const showToc = headings.length >= MIN_TOC_HEADINGS;
+  const toc = headings.length >= MIN_TOC_HEADINGS && (
+    <BlogToc headings={headings} label={t("contents")} />
+  );
 
   return (
     <MagazineShell
@@ -278,7 +307,12 @@ export function MagazineArticle({
       community={data.community}
       issue={issue}
     >
-      <div className="magazine-page magazine-longread">
+      <div
+        className={cn(
+          "magazine-page magazine-longread",
+          redesign && "magazine-editorial-v2",
+        )}
+      >
         {isMagazineArticleIndexable(issue, article, data.magazine) && (
           <ArticleJsonLd data={data} locale={locale} />
         )}
@@ -300,20 +334,20 @@ export function MagazineArticle({
             <Byline data={data} readingMinutes={readingMinutes} />
           </header>
           {article.mediaUrl && (
-            <div className="bg-secondary relative aspect-[3/2] w-full overflow-hidden sm:aspect-[2/1]">
-              <EditorialImage
-                src={article.mediaUrl}
-                alt=""
-                fill
-                priority
-                sizes="100vw"
-                className="magazine-article-media object-cover"
-              />
-            </div>
+            <MagazineArticleFigure
+              src={article.mediaUrl}
+              editorial={redesign}
+            />
           )}
-          <div className="magazine-article-columns">
+          <div
+            className={cn(
+              "magazine-article-columns",
+              redesign && toc && "magazine-article-with-contents",
+            )}
+          >
+            {redesign && toc}
             <div className="magazine-article-copy">
-              <div className="magazine-article-body">{body}</div>
+              {body}
               <ReadTracker
                 key={article.id}
                 issueId={issue.id}
@@ -321,26 +355,32 @@ export function MagazineArticle({
                 enabled={!seesEditorLayer(access)}
                 trackEnd={data.mode === "full"}
               />
+              {redesign && <NextInIssue data={data} editorial />}
               <ShareActions
                 url={url}
                 title={article.title}
                 social={issue.outsiderReach !== "none"}
+                editorial={
+                  redesign
+                    ? {
+                        label: articleActionsLabel("actions"),
+                        subscription,
+                      }
+                    : undefined
+                }
               />
-              <SubscribeButton
-                magazineSlug={data.magazine.slug}
-                magazineName={data.magazine.name}
-                issueId={issue.id}
-              />
-              <NextInIssue data={data} />
+              {!redesign && subscription}
+              {!redesign && <NextInIssue data={data} editorial={false} />}
               {showComments && (
                 <ArticleComments
                   articleId={article.id}
                   initialComments={comments}
                   currentUserId={currentUserId}
+                  editorial={redesign}
                 />
               )}
             </div>
-            {showToc && <BlogToc headings={headings} label={t("contents")} />}
+            {!redesign && toc}
           </div>
         </article>
       </div>

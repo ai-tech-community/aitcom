@@ -5,7 +5,8 @@ import { buttonVariants } from "@/components/ui/button";
 import { SectionLabel } from "@/components/ui/section-label";
 import type { AppLocale } from "@/i18n/messages";
 import { Link } from "@/i18n/navigation";
-import { magazinePath } from "@/lib/magazines/paths";
+import { isOpenCommunitiesEnabled } from "@/lib/communities/redesign-flag";
+import { MAGAZINES_HOME_PATH, magazinePath } from "@/lib/magazines/paths";
 import { cn } from "@/lib/utils";
 import type { ConfirmLink } from "@/server/magazines/subscriptions/service";
 
@@ -27,16 +28,28 @@ export function SubscriptionConfirm({
   locale,
 }: ConfirmLink & { token: string; locale: AppLocale }) {
   const t = useTranslations("magazineSubscription");
+  const tRedesign = useTranslations("redesign.magazine");
+  const redesign = isOpenCommunitiesEnabled();
   const copy = stateCopy[status];
   const values = { magazine: magazine?.name ?? "" };
 
   return (
     <PageMain className="mx-auto w-full max-w-lg px-4 py-16">
       <SectionLabel as="p">{t("kicker")}</SectionLabel>
-      <h1 className="mt-3 text-2xl font-semibold tracking-tight text-balance [overflow-wrap:anywhere]">
+      <h1
+        className={cn(
+          "mt-3 text-2xl font-semibold tracking-tight text-balance [overflow-wrap:anywhere]",
+          redesign && "text-3xl sm:text-4xl",
+        )}
+      >
         {t(copy.title, values)}
       </h1>
-      <div className="border-border mt-6 rounded-lg border p-6">
+      <div
+        className={cn(
+          "border-border mt-6",
+          redesign ? "border-y py-6" : "rounded-lg border p-6",
+        )}
+      >
         <p
           className="text-sm text-pretty [overflow-wrap:anywhere]"
           role={status === "subscribed" ? "status" : undefined}
@@ -51,7 +64,12 @@ export function SubscriptionConfirm({
           >
             <input type="hidden" name="t" value={token} />
             <input type="hidden" name="locale" value={locale} />
-            <button type="submit" className={buttonVariants()}>
+            <button
+              type="submit"
+              className={buttonVariants({
+                className: redesign ? "min-h-11" : undefined,
+              })}
+            >
               {t("action")}
             </button>
           </form>
@@ -62,11 +80,23 @@ export function SubscriptionConfirm({
             className={cn(
               buttonVariants({ variant: "ink" }),
               "mt-6 h-auto min-h-9 max-w-full text-center whitespace-normal",
+              redesign && "min-h-11",
             )}
           >
             <span className="min-w-0 [overflow-wrap:anywhere]">
               {t("openMagazine", values)}
             </span>
+          </Link>
+        ) : redesign ? (
+          <Link
+            href={MAGAZINES_HOME_PATH}
+            locale={locale}
+            className={buttonVariants({
+              variant: "outline",
+              className: "mt-6 min-h-11",
+            })}
+          >
+            {tRedesign("browseMagazines")}
           </Link>
         ) : null}
       </div>

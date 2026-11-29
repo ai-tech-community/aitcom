@@ -17,6 +17,10 @@ import { shouldWithdrawVisibilityConfirmation } from "@/lib/magazines/visibility
 
 import { ImageUploadField } from "../image-upload-field";
 import { PublicOptIn } from "../public-opt-in";
+import {
+  IssueCoverArt,
+  type CoverArtIssue,
+} from "../../reading/issue-cover-art";
 import type { IssueDetailsDraft } from "./use-issue-save";
 
 export const ISSUE_TITLE_MAX = 200;
@@ -52,6 +56,7 @@ export function IssueDetails({
   optInRequired,
   confirmed,
   onConfirmedChange,
+  coverIdentity,
 }: {
   details: IssueDetailsDraft;
   onChange: (patch: Partial<IssueDetailsDraft>) => void;
@@ -65,6 +70,7 @@ export function IssueDetails({
   optInRequired: boolean;
   confirmed: boolean;
   onConfirmedChange: (confirmed: boolean) => void;
+  coverIdentity?: Pick<CoverArtIssue, "number" | "magazine">;
 }) {
   const t = useTranslations("magazineEditor.builder.details");
 
@@ -79,6 +85,20 @@ export function IssueDetails({
   const layoutHintId = useId();
   const visibilityHintId = useId();
 
+  const coverThumbnail =
+    "bg-secondary aspect-[3/4] w-16 rounded-md border object-cover";
+  const coverPreview = coverIdentity && (
+    <IssueCoverArt
+      issue={{
+        ...coverIdentity,
+        title: details.title,
+        coverImageUrl: details.coverImageUrl,
+      }}
+      size="thumb"
+      className="w-16 rounded-md"
+      artworkFallback
+    />
+  );
   const showSlugError = !published && !slugValid;
 
   const handleVisibility = (next: IssueVisibility) => {
@@ -154,15 +174,14 @@ export function IssueDetails({
           uploading: t("coverUploading"),
           failed: t("coverFailed"),
         }}
-        renderPreview={(url) => (
-          // Any host an editor links to: next/image only serves listed hosts.
-          // eslint-disable-next-line @next/next/no-img-element
-          <img
-            src={url}
-            alt=""
-            className="bg-secondary aspect-[3/4] w-16 rounded-md border object-cover"
-          />
-        )}
+        emptyPreview={coverPreview}
+        renderPreview={(url) =>
+          coverPreview ?? (
+            // Any host an editor links to: next/image only serves listed hosts.
+            // eslint-disable-next-line @next/next/no-img-element
+            <img src={url} alt="" className={coverThumbnail} />
+          )
+        }
       />
 
       <div className="flex flex-col gap-2">

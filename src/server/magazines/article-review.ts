@@ -61,13 +61,18 @@ export type ArticleForReview = {
   type: string | null;
   authorName: string | null;
   content: unknown;
+  mediaUrl?: string | null;
+  magazineIssueId?: number | null;
   reviewStatus: string | null;
   reviewNote: string | null;
   updatedAt: string;
 };
 
 export type ReviewPageData = {
-  magazine: { id: number; name: string };
+  magazine: Pick<
+    Magazine,
+    "id" | "name" | "font" | "themeFontPair" | "themeAccent"
+  >;
   article: ArticleForReview;
 };
 
@@ -106,7 +111,13 @@ export async function loadArticleForReview(
     },
   ]);
   return {
-    magazine: { id: desk.magazine.id, name: desk.magazine.name },
+    magazine: {
+      id: desk.magazine.id,
+      name: desk.magazine.name,
+      font: desk.magazine.font,
+      themeFontPair: desk.magazine.themeFontPair,
+      themeAccent: desk.magazine.themeAccent,
+    },
     article: {
       id: article.id,
       slug: article.slug,
@@ -114,6 +125,8 @@ export async function loadArticleForReview(
       type: article.type ?? null,
       authorName: shown?.authorName ?? null,
       content: article.content,
+      mediaUrl: article.mediaUrl ?? null,
+      magazineIssueId: relationIdOrNull(article.magazineIssue),
       reviewStatus: article.reviewStatus ?? null,
       reviewNote: article.reviewNote ?? null,
       updatedAt: article.updatedAt,

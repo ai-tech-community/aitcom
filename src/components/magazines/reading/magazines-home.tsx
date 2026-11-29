@@ -4,6 +4,7 @@ import { useId } from "react";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
 import { SectionLabel } from "@/components/ui/section-label";
+import { isOpenCommunitiesEnabled } from "@/lib/communities/redesign-flag";
 import { Link } from "@/i18n/navigation";
 import {
   MAGAZINES_HOME_PATH,
@@ -29,6 +30,7 @@ function TopicChips({
   activeTopic: string | null;
 }) {
   const t = useTranslations("magazines.home");
+  const redesign = isOpenCommunitiesEnabled();
   // A topic reached by link (a shelf's topic) may not be among the most
   // common ones; it still shows, marked, so the reader sees the filter.
   const shown =
@@ -51,6 +53,8 @@ function TopicChips({
                 aria-current={active ? "page" : undefined}
                 className={cn(
                   "inline-flex h-8 items-center rounded-full border px-3 text-sm transition-colors",
+                  redesign &&
+                    "h-auto min-h-11 whitespace-normal motion-reduce:transition-none sm:min-h-8",
                   active
                     ? "bg-foreground text-background border-foreground"
                     : "text-muted-foreground hover:text-foreground hover:bg-accent",
@@ -74,7 +78,10 @@ function MagazineTile({ magazine }: { magazine: MagazineCard }) {
       href={magazinePath(magazine)}
       className="group flex min-w-0 flex-col gap-2"
     >
-      <IssueCoverArt issue={magazine.latest} />
+      <IssueCoverArt
+        issue={magazine.latest}
+        artworkFallback={isOpenCommunitiesEnabled()}
+      />
       <span className="flex min-w-0 flex-col gap-0.5">
         <span className="text-sm leading-snug font-semibold break-words underline-offset-4 group-hover:underline">
           {magazine.name}
@@ -146,6 +153,7 @@ export function MagazinesHome({
   activeTopic: string | null;
 }) {
   const t = useTranslations("magazines.home");
+  const redesign = isOpenCommunitiesEnabled();
   const featuredId = useId();
   const justPublishedId = useId();
 
@@ -162,15 +170,39 @@ export function MagazinesHome({
   const hasSideColumn = justPublished.length > 0;
 
   return (
-    <div className={cn(READING_FRAME, "flex flex-col gap-10")}>
-      <header className="flex max-w-3xl flex-col gap-3">
+    <div
+      className={cn(
+        READING_FRAME,
+        "flex flex-col gap-10",
+        redesign &&
+          "[&_[data-slot=button]]:min-h-11 sm:[&_[data-slot=button]]:min-h-9",
+      )}
+    >
+      <header
+        className={cn(
+          "flex flex-col gap-3",
+          redesign ? "border-b pb-6" : "max-w-3xl",
+        )}
+      >
         <SectionLabel as="p" bordered={false}>
           {t("label")}
         </SectionLabel>
-        <h1 className="text-3xl font-semibold tracking-tight text-balance sm:text-4xl">
+        <h1
+          className={cn(
+            "text-3xl font-semibold tracking-tight text-balance sm:text-4xl",
+            redesign && "sm:text-5xl",
+          )}
+        >
           {t("title")}
         </h1>
-        <p className="text-muted-foreground text-base">{t("intro")}</p>
+        <p
+          className={cn(
+            "text-muted-foreground text-base",
+            redesign && "max-w-prose",
+          )}
+        >
+          {t("intro")}
+        </p>
       </header>
 
       {isEmpty ? (
@@ -204,7 +236,12 @@ export function MagazinesHome({
                   <SectionLabel id={justPublishedId}>
                     {t("justPublished")}
                   </SectionLabel>
-                  <ul className="flex flex-col gap-5">
+                  <ul
+                    className={cn(
+                      "flex flex-col gap-5",
+                      redesign && "divide-y [&>li]:pb-4 [&>li:last-child]:pb-0",
+                    )}
+                  >
                     {justPublished.map((issue) => (
                       <li key={issue.id} className="min-w-0">
                         <IssueCoverCard

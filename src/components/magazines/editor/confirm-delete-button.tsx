@@ -1,6 +1,7 @@
 "use client";
 
-import { useState } from "react";
+import { Ellipsis } from "lucide-react";
+import { useRef, useState } from "react";
 
 import {
   AlertDialog,
@@ -12,6 +13,12 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 
 /**
  * A destructive action that asks first. The parent owns the mutation;
@@ -26,6 +33,7 @@ export function ConfirmDeleteButton({
   cancelLabel,
   pending,
   onConfirm,
+  menuLabel,
 }: {
   id?: string;
   label: string;
@@ -35,22 +43,71 @@ export function ConfirmDeleteButton({
   cancelLabel: string;
   pending?: boolean;
   onConfirm: () => void;
+  menuLabel?: string;
 }) {
   const [open, setOpen] = useState(false);
+  const menuTrigger = useRef<HTMLButtonElement>(null);
+  const openingDialog = useRef(false);
   return (
     <>
-      <Button
-        id={id}
-        type="button"
-        variant="ghost"
-        size="sm"
-        className="text-destructive hover:text-destructive"
-        onClick={() => setOpen(true)}
-      >
-        {label}
-      </Button>
+      {menuLabel ? (
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <Button
+              id={id}
+              ref={menuTrigger}
+              type="button"
+              variant="ghost"
+              size="icon-sm"
+              className="min-h-11 min-w-11 sm:min-h-8 sm:min-w-8"
+              aria-label={menuLabel}
+            >
+              <Ellipsis aria-hidden="true" />
+            </Button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent
+            align="end"
+            className="motion-reduce:animate-none"
+            onCloseAutoFocus={(event) => {
+              if (openingDialog.current) event.preventDefault();
+            }}
+          >
+            <DropdownMenuItem
+              variant="destructive"
+              className="min-h-11 sm:min-h-8"
+              onSelect={() => {
+                openingDialog.current = true;
+                setOpen(true);
+              }}
+            >
+              {label}
+            </DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
+      ) : (
+        <Button
+          id={id}
+          type="button"
+          variant="ghost"
+          size="sm"
+          className="text-destructive hover:text-destructive"
+          onClick={() => setOpen(true)}
+        >
+          {label}
+        </Button>
+      )}
       <AlertDialog open={open} onOpenChange={setOpen}>
-        <AlertDialogContent>
+        <AlertDialogContent
+          onCloseAutoFocus={
+            menuLabel
+              ? (event) => {
+                  event.preventDefault();
+                  openingDialog.current = false;
+                  menuTrigger.current?.focus();
+                }
+              : undefined
+          }
+        >
           <AlertDialogHeader>
             <AlertDialogTitle>{title}</AlertDialogTitle>
             <AlertDialogDescription>{description}</AlertDialogDescription>

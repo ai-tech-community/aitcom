@@ -2,20 +2,23 @@
 
 import { Check, Link2, Share2 } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 
 import { Button } from "@/components/ui/button";
 import { shareTargets } from "@/lib/share";
+import { cn } from "@/lib/utils";
 
 /** Page sharing, with a first render that matches the server's HTML. */
 export function ShareActions({
   title,
   url,
   social,
+  editorial,
 }: {
   title: string;
   url: string;
   social: boolean;
+  editorial?: { label: string; subscription: ReactNode };
 }) {
   const t = useTranslations("share");
   const [nativeShare, setNativeShare] = useState(false);
@@ -63,8 +66,12 @@ export function ShareActions({
   return (
     <div
       role="group"
-      aria-label={t("label")}
-      className="flex flex-wrap items-center gap-2"
+      aria-label={editorial?.label ?? t("label")}
+      className={cn(
+        "flex flex-wrap items-center gap-2",
+        editorial &&
+          "items-start [&_[data-slot=button]]:min-h-11 sm:[&_[data-slot=button]]:min-h-8",
+      )}
     >
       <Button type="button" variant="outline" size="sm" onClick={copy}>
         {copied ? <Check aria-hidden="true" /> : <Link2 aria-hidden="true" />}
@@ -79,7 +86,12 @@ export function ShareActions({
             </Button>
           )}
           {targets.map(({ name, href, opensInNewTab }) => (
-            <Button key={name} variant="ghost" size="sm" asChild>
+            <Button
+              key={name}
+              variant={editorial ? "outline" : "ghost"}
+              size="sm"
+              asChild
+            >
               <a
                 href={href}
                 target={opensInNewTab ? "_blank" : undefined}
@@ -97,6 +109,7 @@ export function ShareActions({
           ))}
         </>
       )}
+      {editorial?.subscription}
       <span role="status" className="sr-only">
         {status}
       </span>

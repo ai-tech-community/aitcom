@@ -1,10 +1,17 @@
 // The community's Magazine tab: the latest issue, the archive shelf, and the
 // editor desk for editors only.
 import { screen, within } from "@testing-library/react";
-import { describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { roleCan, type MagazineRole } from "@/lib/magazines/roles";
 import type { CommunityMagazineTabData } from "@/server/magazines/reading";
+
+const redesignEnabled = vi.hoisted(() => vi.fn(() => false));
+vi.mock("@/lib/communities/redesign-flag", () => ({
+  isOpenCommunitiesEnabled: redesignEnabled,
+}));
+
+beforeEach(() => redesignEnabled.mockReturnValue(false));
 
 vi.mock("../reading/subscribe-button", () => ({
   SubscribeButton: ({
@@ -199,12 +206,59 @@ describe("MagazineTab", () => {
     const archive = screen.getByRole("region", { name: /Past issues/ });
     const desk = screen.getByRole("region", { name: "Editor desk stub" });
     const shortcut = screen.getByRole("link", { name: "Editor's desk" });
+    expect(shortcut.querySelector(".lucide-arrow-down")).toBeInTheDocument();
     const targetId = shortcut.getAttribute("href")!.slice(1);
     expect(document.getElementById(targetId)).toContainElement(desk);
     expect(
       archive.compareDocumentPosition(desk) & Node.DOCUMENT_POSITION_FOLLOWING,
     ).toBeTruthy();
   });
+
+  it.each(["editor_in_chief", "editor", "contributor"] as const)(
+    "leads with the permitted desk and preserves published access for %s",
+    (viewerRole) => {
+      redesignEnabled.mockReturnValue(true);
+      renderWithIntl(
+        <MagazineTab
+          data={tabData({
+            viewerIsEditor: roleCan(viewerRole, "edit"),
+            viewerRole,
+          })}
+          communitySlug="amsterdam-ai"
+        />,
+      );
+      const deskName =
+        viewerRole === "contributor" ? "Writing desk stub" : "Editor desk stub";
+      const desk = screen.getByRole("region", { name: deskName });
+      const shelfId = screen
+        .getByRole("link", { name: "Jump to issues" })
+        .getAttribute("href")!
+        .slice(1);
+      const shelf = document.getElementById(shelfId)!;
+      expect(desk.compareDocumentPosition(shelf)).toBe(
+        Node.DOCUMENT_POSITION_FOLLOWING,
+      );
+      const deskShortcut = within(shelf).getByRole("link", {
+        name:
+          viewerRole === "contributor" ? "Your writing desk" : "Editor's desk",
+      });
+      expect(
+        deskShortcut.querySelector(".lucide-arrow-up"),
+      ).toBeInTheDocument();
+      const deskId = deskShortcut.getAttribute("href")!.slice(1);
+      expect(document.getElementById(deskId)).toContainElement(desk);
+      expect(
+        within(shelf).getByRole("link", { name: "Read the issue" }),
+      ).toHaveAttribute("href", "/magazines/agents-weekly/issue-4");
+      expect(
+        within(shelf).getByRole("link", { name: "Magazine page" }),
+      ).toHaveAttribute("href", "/magazines/agents-weekly");
+      expect(within(shelf).getByTestId("subscribe")).toHaveAttribute(
+        "data-slug",
+        "agents-weekly",
+      );
+    },
+  );
 
   it("spends no orange of its own: the community frame owns it", () => {
     const { container } = renderWithIntl(

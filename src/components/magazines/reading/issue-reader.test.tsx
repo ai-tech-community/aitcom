@@ -9,7 +9,12 @@ vi.mock("./read-tracker", () => ({
   }) => <div data-testid="read-tracker" data-props={JSON.stringify(props)} />,
 }));
 import { screen, within } from "@testing-library/react";
-import { describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+const redesignEnabled = vi.hoisted(() => vi.fn(() => false));
+vi.mock("@/lib/communities/redesign-flag", () => ({
+  isOpenCommunitiesEnabled: redesignEnabled,
+}));
 
 vi.mock("./subscribe-button", () => ({
   SubscribeButton: ({
@@ -74,6 +79,30 @@ import { renderWithIntl } from "../test-intl";
 import { IssueReader } from "./issue-reader";
 import { itemAnchorId } from "./anchors";
 
+beforeEach(() => redesignEnabled.mockReturnValue(false));
+
+it("moves contents ahead of the editorial note and keeps the shell link", () => {
+  redesignEnabled.mockReturnValue(true);
+  renderWithIntl(
+    <IssueReader
+      data={issuePage()}
+      locale="en"
+      url="https://example.test/issue"
+    />,
+  );
+  const contents = screen.getByRole("navigation", { name: "Contents" });
+  const masthead = document.querySelector(".magazine-masthead")!;
+  expect(
+    masthead.compareDocumentPosition(contents) &
+      Node.DOCUMENT_POSITION_FOLLOWING,
+  ).toBeTruthy();
+  expect(screen.getByRole("link", { name: "Contents" })).toHaveAttribute(
+    "href",
+    "/magazines/agents-weekly/issue-4#issue-contents",
+  );
+  expect(document.getElementById("issue-contents")).toContainElement(contents);
+});
+
 it("places the publication masthead inside the active issue cover", () => {
   renderWithIntl(
     <IssueReader
@@ -85,6 +114,59 @@ it("places the publication masthead inside the active issue cover", () => {
   const cover = document.querySelector(".magazine-cover");
   expect(cover).toBeInTheDocument();
   expect(cover?.querySelector(".magazine-masthead")).toBeInTheDocument();
+});
+
+it("keeps legacy contents link markup and excludes the note from the count", () => {
+  renderWithIntl(
+    <IssueReader
+      data={issuePage({ items: [articleView(1)] })}
+      locale="en"
+      url="https://example.test/issue"
+    />,
+  );
+  const contents = within(screen.getByRole("navigation", { name: "Contents" }));
+  const link = contents.getByRole("link", { name: "Article 1" });
+  expect(link.children).toHaveLength(2);
+  expect(link.lastElementChild?.children).toHaveLength(0);
+  expect(link).not.toHaveAttribute("aria-describedby");
+  expect(contents.getByText(/1 item/)).toBeVisible();
+});
+
+it("counts numbered contents rows and keeps excerpts out of link names", () => {
+  redesignEnabled.mockReturnValue(true);
+  for (const access of ["full", "editor"] as const) {
+    const items = [articleView(1), editorialView(2)];
+    const { unmount } = renderWithIntl(
+      <IssueReader
+        data={issuePage({
+          access,
+          items: access === "editor" ? [...items, unavailableView(9)] : items,
+        })}
+        locale="en"
+        url="https://example.test/issue"
+      />,
+    );
+    const contents = within(
+      screen.getByRole("navigation", { name: "Contents" }),
+    );
+    const rows = contents.getAllByRole("listitem");
+    expect(rows).toHaveLength(access === "editor" ? 4 : 3);
+    expect(contents.getByText(`${rows.length - 1} items`)).toBeVisible();
+    expect(rows[0]).toHaveTextContent(/^From the editor$/);
+    const editorNoteLink = contents.getByRole("link", {
+      name: "From the editor",
+    });
+    expect(editorNoteLink.firstElementChild).toHaveClass("col-start-2");
+    expect(rows[1]).toHaveTextContent(/01.*Article 1/);
+    const articleLink = contents.getByRole("link", {
+      name: "Article 1 By Author 1",
+    });
+    expect(articleLink).toHaveAccessibleDescription("Excerpt of article 1.");
+    expect(articleLink).not.toHaveTextContent("Excerpt of article 1.");
+    expect(rows[1]).toHaveTextContent("By Author 1");
+    expect(rows[1]).toHaveTextContent("Excerpt of article 1.");
+    unmount();
+  }
 });
 
 describe("IssueReader", () => {
@@ -540,19 +622,28 @@ describe("IssueReader", () => {
     expect(screen.queryByRole("link", { name: "Edit issue" })).toBeNull();
   });
 
-  it("editors of a published issue get the Edit link without the draft notice", () => {
-    renderWithIntl(
-      <IssueReader
-        url="https://example.test/en/magazines/agents-weekly/issue-4"
-        data={issuePage({ access: "editor" })}
-        locale="en"
-      />,
-    );
-    expect(
-      screen.getByRole("link", { name: "Edit issue" }),
-    ).toBeInTheDocument();
-    expect(screen.queryByText("Draft — only editors can see this")).toBeNull();
-  });
+  it.each([false, true])(
+    "editors of a published issue get the same Edit link (redesign %s)",
+    (redesign) => {
+      redesignEnabled.mockReturnValue(redesign);
+      renderWithIntl(
+        <IssueReader
+          url="https://example.test/en/magazines/agents-weekly/issue-4"
+          data={issuePage({ access: "editor" })}
+          locale="en"
+        />,
+      );
+      const edit = screen.getByRole("link", { name: "Edit issue" });
+      expect(edit).toHaveAttribute(
+        "href",
+        "/communities/amsterdam-ai/magazine/issues/7/edit",
+      );
+      expect(edit.parentElement?.querySelector("p") === null).toBe(redesign);
+      expect(
+        screen.queryByText("Draft — only editors can see this"),
+      ).toBeNull();
+    },
+  );
 
   describe("an issue with nothing this reader can open", () => {
     it.each(["full", "teaser", "editor"] as const)(

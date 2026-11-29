@@ -20,7 +20,7 @@ export type ArticleItemView = ItemImageMetadata & {
     slug: string;
     title: string;
     authorName: string | null;
-    /** `openingOf(content, 40)`: never code. */
+    /** Plain text for the article's card or contents entry. */
     excerpt: string;
     opening: string;
     readingMinutes: number;

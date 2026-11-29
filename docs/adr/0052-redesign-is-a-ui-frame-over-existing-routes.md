@@ -36,6 +36,15 @@ These exceptions keep the existing permissions. Read-path changes run with the r
 
 - **Item 10, community settings index.** With the flag on, `/settings` shows the settings directory. Flag off keeps the redirect to `/settings/general`. Existing links to the index land on a page that lists General first in the redesign.
 
+### Read-path exceptions
+
+- **Item 15b, magazine article review.** `loadArticleForReview` returns `font`, `themeFontPair` and `themeAccent` from the magazine and `mediaUrl` and `magazineIssueId` from the article. It already loads both records. The redesigned review uses these fields to preview the reader typography and artwork and indicate whether the article is already placed. The next step links to the editors' existing issue list.
+- **Item 15b, issue article excerpts.** With the redesign flag on, `articleItemKind.load` builds each article's excerpt from the article's opening sentences, up to 40 words (`articleExcerpt`). It reads only fields the item loader already loads; flag off keeps `openingOf`.
+
+### Approved presentation changes
+
+- **Item 15b, Magazine shell navigation.** With the redesign flag on, `magazine-nav-v2` restyles the existing Magazine shell navigation. The shell keeps its wordmark, links, footer and route scope.
+
 ## Consequences
 
 Each slice must preserve the route inventory and workflow parity. Rollback selects the existing UI on the same routes and records. Capabilities that require behavior or data changes belong in separate work.

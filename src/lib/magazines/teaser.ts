@@ -63,3 +63,26 @@ export function openingOf(
     .join(" ");
   return cutWords(text, words);
 }
+
+/** Reader cards use up to two opening sentences of prose and 40 words. */
+export function articleExcerpt(content: unknown, locale: string): string {
+  const children = nodeOf(nodeOf(content)?.root)?.children;
+  if (!Array.isArray(children)) return "";
+  const segmenter = new Intl.Segmenter(locale, { granularity: "sentence" });
+  const sentences: string[] = [];
+  for (const child of children) {
+    const type = nodeOf(child)?.type;
+    if (type === "heading") continue;
+    const text = textOf(child).trim();
+    if (!text) continue;
+    for (const { segment } of segmenter.segment(text)) {
+      const sentence = cutWords(segment, 40);
+      const combined = [...sentences, sentence].join(" ");
+      if (combined.split(" ").length > 40) return sentences.join(" ");
+      sentences.push(sentence);
+      if (sentences.length === 2 || sentence.endsWith("…"))
+        return sentences.join(" ");
+    }
+  }
+  return sentences.join(" ");
+}

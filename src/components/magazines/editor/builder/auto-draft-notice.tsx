@@ -18,6 +18,8 @@ export function AutoDraftNotice({
   scheduledFor,
   onStop,
   stopping,
+  onLeave,
+  editorial,
   ref,
 }: {
   slug: string;
@@ -26,11 +28,14 @@ export function AutoDraftNotice({
   scheduledFor: string | null;
   onStop: () => void;
   stopping: boolean;
+  editorial?: boolean;
+  onLeave?: (href: string) => Promise<void>;
   /** Stable focus destination after the Stop button disappears. */
   ref?: Ref<HTMLElement>;
 }) {
   const t = useTranslations("magazineEditor.builder.autoDraft");
   const displayTime = useScheduleTime();
+  const href = magazineAutoDraftPath(slug);
   const automatic =
     status === "scheduled" && scheduledVia === "auto" && scheduledFor;
 
@@ -55,8 +60,18 @@ export function AutoDraftNotice({
             : t("label")}
       </p>
       <Link
-        href={magazineAutoDraftPath(slug)}
-        className="underline underline-offset-4"
+        href={href}
+        className={
+          editorial
+            ? "inline-flex min-h-11 items-center underline underline-offset-4 sm:min-h-8"
+            : "underline underline-offset-4"
+        }
+        {...(onLeave && {
+          onNavigate: (event: { preventDefault: () => void }) => {
+            event.preventDefault();
+            void onLeave(href);
+          },
+        })}
       >
         {t("changePicks")}
       </Link>

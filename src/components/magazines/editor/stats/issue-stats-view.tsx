@@ -1,6 +1,9 @@
 import { ArrowLeft } from "lucide-react";
 import { useFormatter, useTranslations } from "next-intl";
 
+import { isOpenCommunitiesEnabled } from "@/lib/communities/redesign-flag";
+import { cn } from "@/lib/utils";
+import { EDITORIAL_CONTROLS } from "../editorial-page";
 import { Button } from "@/components/ui/button";
 import { SectionLabel } from "@/components/ui/section-label";
 import {
@@ -27,6 +30,8 @@ export function IssueStatsView({
   communitySlug: string;
 }) {
   const t = useTranslations("magazineEditor.stats");
+  const tDesk = useTranslations("redesign.magazine.desk");
+  const redesign = isOpenCommunitiesEnabled();
   const format = useFormatter();
   const tiles = [
     { label: t("views"), value: stats.views },
@@ -41,7 +46,13 @@ export function IssueStatsView({
     );
 
   return (
-    <div className="flex w-full max-w-5xl min-w-0 flex-col gap-8">
+    <div
+      className={cn(
+        "flex w-full max-w-5xl min-w-0 flex-col gap-8",
+        redesign && "mx-auto max-w-4xl",
+        redesign && EDITORIAL_CONTROLS,
+      )}
+    >
       <Button
         variant="ghost"
         size="sm"
@@ -54,15 +65,28 @@ export function IssueStatsView({
         </Link>
       </Button>
       <header className="flex flex-col gap-3">
-        <SectionLabel as="div">{t("label")}</SectionLabel>
-        <h1 className="text-3xl leading-tight font-semibold tracking-tight text-balance break-words sm:text-4xl">
+        <SectionLabel as="div">
+          {redesign ? tDesk("stats") : t("label")}
+        </SectionLabel>
+        <h1
+          className={cn(
+            "text-3xl leading-tight font-semibold tracking-tight text-balance break-words sm:text-4xl",
+            redesign && "font-community-heading",
+          )}
+        >
           {t("heading", { number: stats.issue.number })}
         </h1>
         <p className="text-muted-foreground text-sm break-words">
           {stats.issue.title}
         </p>
       </header>
-      <dl className="grid grid-cols-2 gap-x-6 gap-y-4 border-y py-5 sm:grid-cols-4">
+      <dl
+        className={cn(
+          "grid grid-cols-2 gap-x-6 gap-y-4 border-y py-5 sm:grid-cols-4",
+          redesign &&
+            "gap-0 py-0 [&>div]:border-b [&>div]:py-4 sm:[&>div]:border-b-0 [&>div:nth-last-child(-n+2)]:border-b-0",
+        )}
+      >
         {tiles.map(({ label, value }) => (
           <div key={label} className="flex min-w-0 flex-col gap-2">
             <dt className="text-muted-foreground font-sans text-sm break-words">

@@ -61,6 +61,13 @@ export function communityMagazinePath(communitySlug: string): string {
   return `/communities/${communitySlug}/magazine`;
 }
 
+export const MAGAZINE_DESK_ISSUES_ID = "desk-issues";
+
+/** The issue list within the existing editors' desk. */
+export function communityMagazineIssuesPath(communitySlug: string): string {
+  return `${communityMagazinePath(communitySlug)}#${MAGAZINE_DESK_ISSUES_ID}`;
+}
+
 /** Where the editors read and decide on an article sent to the magazine. */
 export function magazineReviewPath(
   communitySlug: string,
