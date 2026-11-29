@@ -70,39 +70,59 @@ beforeEach(() => {
 });
 
 describe("ClassroomSettings", () => {
-  it("saves only the changed policy immediately when the redesign is enabled", async () => {
-    m.redesigned = true;
-    renderSettings();
-    const policy = screen.getByRole("combobox", { name: settings.policyTitle });
-    const original = Object.getOwnPropertyDescriptor(
-      HTMLElement.prototype,
-      "scrollIntoView",
-    );
-    Object.defineProperty(HTMLElement.prototype, "scrollIntoView", {
-      configurable: true,
-      value: vi.fn(),
-    });
-    try {
-      fireEvent.keyDown(policy, { key: "Enter" });
-      fireEvent.click(
-        screen.getByRole("option", { name: settings.policyAdminsOnly }),
+  it.each([
+    {
+      label: settings.policyTitle,
+      originalValue: settings.policyAllMembers,
+      nextValue: settings.policyAdminsOnly,
+      input: { classroomCreatePolicy: "admins_only" },
+    },
+    {
+      label: settings.uploadPolicyTitle,
+      originalValue: settings.uploadPolicyAdminsOnly,
+      nextValue: settings.uploadPolicyAllMembers,
+      input: { classroomUploadPolicy: "all_members" },
+    },
+  ])(
+    "shows the chosen value, then rolls back and retries $label",
+    async ({ label, originalValue, nextValue, input }) => {
+      m.redesigned = true;
+      m.mutate.mockRejectedValueOnce(new Error("Offline"));
+      renderSettings();
+      const policy = screen.getByRole("combobox", { name: label });
+      const original = Object.getOwnPropertyDescriptor(
+        HTMLElement.prototype,
+        "scrollIntoView",
       );
-    } finally {
-      if (original)
-        Object.defineProperty(
-          HTMLElement.prototype,
-          "scrollIntoView",
-          original,
-        );
-      else Reflect.deleteProperty(HTMLElement.prototype, "scrollIntoView");
-    }
-    expect(m.mutate).toHaveBeenCalledExactlyOnceWith({
-      slug: "town",
-      classroomCreatePolicy: "admins_only",
-    });
-    await screen.findByText("Saved");
-    expect(screen.queryByRole("button", { name: "Save" })).toBeNull();
-  });
+      Object.defineProperty(HTMLElement.prototype, "scrollIntoView", {
+        configurable: true,
+        value: vi.fn(),
+      });
+      try {
+        fireEvent.keyDown(policy, { key: "Enter" });
+        fireEvent.click(screen.getByRole("option", { name: nextValue }));
+      } finally {
+        if (original)
+          Object.defineProperty(
+            HTMLElement.prototype,
+            "scrollIntoView",
+            original,
+          );
+        else Reflect.deleteProperty(HTMLElement.prototype, "scrollIntoView");
+      }
+      expect(policy).toHaveTextContent(nextValue);
+      const payload = { slug: "town", ...input };
+      expect(m.mutate).toHaveBeenCalledExactlyOnceWith(payload);
+      const retry = await screen.findByRole("button", { name: "Retry" });
+      expect(policy).toHaveTextContent(originalValue);
+      fireEvent.click(retry);
+      expect(policy).toHaveTextContent(nextValue);
+      await screen.findByText("Saved");
+      expect(m.mutate).toHaveBeenNthCalledWith(2, payload);
+      expect(policy).toHaveTextContent(nextValue);
+      expect(screen.queryByRole("button", { name: "Save" })).toBeNull();
+    },
+  );
 
   it("shows how much file storage the community uses", () => {
     renderSettings();

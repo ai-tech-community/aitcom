@@ -37,14 +37,18 @@ vi.mock("@/trpc/react", () => ({
 }));
 
 describe("Immediate settings", () => {
-  it("saves a change to Autonomy immediately using setAutonomyLevel", async () => {
+  it("shows the Autonomy change immediately and rolls back if the save fails", async () => {
+    m.setAutonomy.mockRejectedValueOnce(new Error("Offline"));
     renderWithIntl(<AutonomySettings slug="makers" />);
-    fireEvent.click(screen.getByRole("switch"));
+    const toggle = screen.getByRole("switch");
+    fireEvent.click(toggle);
+    expect(toggle).toBeChecked();
     expect(m.setAutonomy).toHaveBeenCalledExactlyOnceWith({
       slug: "makers",
       level: "suggest",
     });
-    await screen.findByText("Saved");
+    expect(await screen.findByRole("button", { name: "Retry" })).toBeEnabled();
+    expect(toggle).not.toBeChecked();
   });
 
   it("retries Acquire with the original settings payload", async () => {
@@ -52,6 +56,7 @@ describe("Immediate settings", () => {
     renderWithIntl(<AcquireSettings slug="makers" />);
     const switches = screen.getAllByRole("switch");
     fireEvent.click(switches[1]!);
+    expect(switches[1]).toBeChecked();
     const input = {
       slug: "makers",
       crossPromote: true,
@@ -61,6 +66,7 @@ describe("Immediate settings", () => {
     const retry = await screen.findByRole("button", { name: "Retry" });
     expect(switches[1]).toHaveAttribute("aria-checked", "false");
     fireEvent.click(retry);
+    expect(switches[1]).toBeChecked();
     await waitFor(() => expect(m.setAcquire).toHaveBeenNthCalledWith(2, input));
     await screen.findByText("Saved");
   });

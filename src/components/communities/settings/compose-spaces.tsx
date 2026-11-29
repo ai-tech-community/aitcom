@@ -23,7 +23,14 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
 import { ErrorState } from "@/components/ui/error-state";
-import { useCommunitySpaceLabel } from "@/components/communities/use-community-space-label";
+import {
+  resolveSpaceLabel,
+  type LabelableSpace,
+} from "@/server/communities/space-defaults";
+
+type SpaceChange =
+  | { kind: "order"; ids: string[] }
+  | { kind: "visibility"; spaceId: string; enabled: boolean };
 
 export function ComposeSpaces({ slug }: { slug: string }) {
   const copy = useTranslations("redesign.adminSettings.spaces");
@@ -31,9 +38,13 @@ export function ComposeSpaces({ slug }: { slug: string }) {
   const redesigned = isOpenCommunitiesEnabled();
   const confirm = useConfirm();
   const tRooms = useTranslations("communities.rooms");
-  const spaceLabel = useCommunitySpaceLabel(redesigned);
+  const tProfile = useTranslations("communities.profile");
   const t = useTranslations("communities.spaces");
   const utils = api.useUtils();
+  const spaceLabel = (space: LabelableSpace) =>
+    redesigned && space.kind === "room"
+      ? (space.name ?? tRooms("untitled"))
+      : resolveSpaceLabel(space, tProfile);
 
   const {
     data: spaces,
@@ -49,10 +60,9 @@ export function ComposeSpaces({ slug }: { slug: string }) {
     refetch: roomsRefetch,
   } = api.spaces.listRooms.useQuery({ slug });
 
-  const feedback = useSettingsImmediateSave();
+  const feedback = useSettingsImmediateSave<SpaceChange>();
   const [restoringRoom, setRestoringRoom] = useState<string | null>(null);
-  const ordered = spaces ?? [];
-  const archivedRooms = ordered.filter(
+  const archivedRooms = (spaces ?? []).filter(
     (space) => space.kind === "room" && !space.enabled,
   );
 
@@ -155,12 +165,25 @@ export function ComposeSpaces({ slug }: { slug: string }) {
 
   if (isError) return <ErrorState onRetry={refetch} />;
 
+  const pending = feedback.optimistic;
+  let ordered = spaces ?? [];
+  if (pending?.kind === "order") {
+    const rank = new Map(pending.ids.map((id, index) => [id, index]));
+    ordered = [...ordered].sort(
+      (a, b) => (rank.get(a.id) ?? rank.size) - (rank.get(b.id) ?? rank.size),
+    );
+  }
+
   const surfacesBusy =
     feedback.pending || archiveRoom.isPending || !!restoringRoom;
   const reorderSpaces = (orderedIds: string[]) => {
     if (reorder.isPending || (redesigned && surfacesBusy)) return;
     const input = { slug, orderedIds };
-    if (redesigned) void feedback.save(() => reorder.mutateAsync(input));
+    if (redesigned)
+      void feedback.save({
+        value: { kind: "order", ids: orderedIds },
+        run: () => reorder.mutateAsync(input),
+      });
     else reorder.mutate(input);
   };
 
@@ -255,18 +278,24 @@ export function ComposeSpaces({ slug }: { slug: string }) {
     </div>
   );
 
-  const askArchive = (name: string) =>
-    confirm({
+  const askArchive = (name: string) => {
+    const trigger = document.activeElement;
+    return confirm({
       title: copy("archiveTitle", { name }),
       description: copy("archiveDescription"),
       confirmLabel: tRooms("archive"),
       destructive: true,
       contentClassName: "settings-confirm",
+      returnFocus: () => (trigger instanceof HTMLElement ? trigger : null),
     });
+  };
 
   const spaceRows = ordered.map((space, index) => {
     const label = spaceLabel(space);
-    const enabled = space.enabled;
+    const enabled =
+      pending?.kind === "visibility" && pending.spaceId === space.id
+        ? pending.enabled
+        : space.enabled;
     const statusId = `space-status-${space.id}`;
     const archived = !enabled && space.kind === "room";
     const visibilitySwitch = (
@@ -279,11 +308,18 @@ export function ComposeSpaces({ slug }: { slug: string }) {
             : undefined
         }
         checked={enabled}
-        onCheckedChange={(checked) => {
+        onCheckedChange={async (checked) => {
           const input = { slug, spaceId: space.id, enabled: checked };
-          if (redesigned)
-            void feedback.save(() => setEnabled.mutateAsync(input));
-          else setEnabled.mutate(input);
+          if (!redesigned) {
+            setEnabled.mutate(input);
+            return;
+          }
+          if (space.kind === "room" && !checked && !(await askArchive(label)))
+            return;
+          void feedback.save({
+            value: { kind: "visibility", spaceId: space.id, enabled: checked },
+            run: () => setEnabled.mutateAsync(input),
+          });
         }}
         disabled={redesigned && surfacesBusy}
         aria-label={
@@ -442,27 +478,25 @@ export function ComposeSpaces({ slug }: { slug: string }) {
           </p>
         </div>
 
-        <div>
-          {redesigned ? (
-            <>
-              <SectionLabel id="spaces-order" tabIndex={-1}>
-                {copy("surfaces")}
-              </SectionLabel>
-              <SpaceOrder
-                ids={ordered.map((space) => space.id)}
-                onReorder={reorderSpaces}
-              >
-                {spaceRows}
-              </SpaceOrder>
-              <SettingsImmediateSaveStatus
-                feedback={feedback}
-                disabled={surfacesBusy}
-              />
-            </>
-          ) : (
-            <ul className="divide-y rounded-lg border">{spaceRows}</ul>
-          )}
-        </div>
+        {redesigned ? (
+          <div>
+            <SectionLabel id="spaces-order" tabIndex={-1}>
+              {copy("surfaces")}
+            </SectionLabel>
+            <SpaceOrder
+              ids={ordered.map((space) => space.id)}
+              onReorder={reorderSpaces}
+            >
+              {spaceRows}
+            </SpaceOrder>
+            <SettingsImmediateSaveStatus
+              feedback={feedback}
+              disabled={surfacesBusy}
+            />
+          </div>
+        ) : (
+          <ul className="divide-y rounded-lg border">{spaceRows}</ul>
+        )}
       </div>
 
       {/* ── Rooms section ── */}

@@ -62,7 +62,8 @@ export function PaymentsView({
   const t = useTranslations("payments");
   const locale = useLocale();
   const redesigned = isOpenCommunitiesEnabled();
-  const entry = useSettingsImmediateSave();
+  const entry = useSettingsImmediateSave<boolean>();
+  const paidEntry = entry.optimistic ?? data.paidEntry;
   const [actionBusy, setBusy] = useState<string | null>(null);
   const busy = actionBusy ?? (entry.pending ? "entry" : null);
   const [error, setError] = useState<string | null>(null);
@@ -436,12 +437,15 @@ export function PaymentsView({
             <input
               id={redesigned ? "paid-entry" : undefined}
               type="checkbox"
-              checked={data.paidEntry}
+              checked={paidEntry}
               disabled={!!busy || (!data.paidEntry && !canEnableEntry)}
               onChange={(event) => {
                 const checked = event.target.checked;
                 if (redesigned)
-                  void entry.save(() => actions.paidEntry(checked));
+                  void entry.save({
+                    value: checked,
+                    run: () => actions.paidEntry(checked),
+                  });
                 else void run("entry", () => actions.paidEntry(checked));
               }}
               className="accent-primary mt-1 size-4"

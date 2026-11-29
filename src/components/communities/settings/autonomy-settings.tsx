@@ -19,7 +19,7 @@ export function AutonomySettings({ slug }: { slug: string }) {
   const utils = api.useUtils();
   const communities = api.communities.getMyCommunities.useQuery();
   const community = communities.data?.find((c) => c.slug === slug);
-  const feedback = useSettingsImmediateSave();
+  const feedback = useSettingsImmediateSave<boolean>();
   const setLevel = api.communities.setAutonomyLevel.useMutation({
     onSuccess: () => utils.communities.getMyCommunities.invalidate(),
   });
@@ -28,7 +28,11 @@ export function AutonomySettings({ slug }: { slug: string }) {
       slug,
       level: checked ? ("suggest" as const) : ("off" as const),
     };
-    if (redesigned) void feedback.save(() => setLevel.mutateAsync(input));
+    if (redesigned)
+      void feedback.save({
+        value: checked,
+        run: () => setLevel.mutateAsync(input),
+      });
     else setLevel.mutate(input);
   };
   if (communities.isError) {
@@ -65,7 +69,7 @@ export function AutonomySettings({ slug }: { slug: string }) {
         <Switch
           id={redesigned ? "agent-permissions" : undefined}
           aria-label={redesigned ? copy("enabled") : t("enabled")}
-          checked={community.autonomyLevel === "suggest"}
+          checked={feedback.optimistic ?? community.autonomyLevel === "suggest"}
           disabled={setLevel.isPending || feedback.pending}
           onCheckedChange={updateLevel}
         />

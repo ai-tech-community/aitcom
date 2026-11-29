@@ -65,6 +65,28 @@ describe("owner Payments screen", () => {
       expect(screen.queryByRole("button", { name: "Save" })).toBeNull();
     },
   );
+  it("shows Paid entry immediately and allows retry after rolling back", async () => {
+    state.redesigned = true;
+    const paidEntry = vi
+      .fn()
+      .mockRejectedValueOnce(new Error("Offline"))
+      .mockResolvedValueOnce(undefined);
+    renderView({ paidEntry });
+    const toggle = screen.getByRole("checkbox", {
+      name: /Require a paid membership/,
+    });
+    expect(toggle).not.toBeChecked();
+    fireEvent.click(toggle);
+    expect(toggle).toBeChecked();
+    expect(paidEntry).toHaveBeenCalledExactlyOnceWith(true);
+    const retry = await screen.findByRole("button", { name: "Retry" });
+    expect(toggle).not.toBeChecked();
+    fireEvent.click(retry);
+    expect(toggle).toBeChecked();
+    await screen.findByText("Saved");
+    expect(paidEntry).toHaveBeenNthCalledWith(2, true);
+  });
+
   it("labels sample data and clearly distinguishes AIT and provider fees", () => {
     renderView();
     expect(

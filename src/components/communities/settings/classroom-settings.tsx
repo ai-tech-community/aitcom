@@ -101,7 +101,10 @@ export function ClassroomSettings({ slug }: ClassroomSettingsProps) {
   const [uploadPolicy, setUploadPolicy] =
     useState<ClassroomUploadPolicy>("admins_only");
   const [initialized, setInitialized] = useState(false);
-  const feedback = useSettingsImmediateSave();
+  const feedback = useSettingsImmediateSave<{
+    classroomCreatePolicy?: ClassroomCreatePolicy;
+    classroomUploadPolicy?: ClassroomUploadPolicy;
+  }>();
 
   useEffect(() => {
     if (community && !initialized) {
@@ -124,9 +127,12 @@ export function ClassroomSettings({ slug }: ClassroomSettingsProps) {
   const handleChange = (value: ClassroomCreatePolicy) => {
     const input = { slug, classroomCreatePolicy: value };
     if (redesigned) {
-      void feedback.save(async () => {
-        await updateMutation.mutateAsync(input);
-        setPolicy(value);
+      void feedback.save({
+        value: input,
+        run: async () => {
+          await updateMutation.mutateAsync(input);
+          setPolicy(value);
+        },
       });
     } else {
       setPolicy(value);
@@ -137,9 +143,12 @@ export function ClassroomSettings({ slug }: ClassroomSettingsProps) {
   const handleUploadPolicyChange = (value: ClassroomUploadPolicy) => {
     const input = { slug, classroomUploadPolicy: value };
     if (redesigned) {
-      void feedback.save(async () => {
-        await updateMutation.mutateAsync(input);
-        setUploadPolicy(value);
+      void feedback.save({
+        value: input,
+        run: async () => {
+          await updateMutation.mutateAsync(input);
+          setUploadPolicy(value);
+        },
       });
     } else {
       setUploadPolicy(value);
@@ -168,7 +177,7 @@ export function ClassroomSettings({ slug }: ClassroomSettingsProps) {
         <Label htmlFor="classroomCreatePolicy">{t("policyTitle")}</Label>
         <p className="text-muted-foreground text-sm">{t("policySubtitle")}</p>
         <Select
-          value={policy}
+          value={feedback.optimistic?.classroomCreatePolicy ?? policy}
           onValueChange={(v) => handleChange(v as ClassroomCreatePolicy)}
           disabled={updateMutation.isPending || feedback.pending}
         >
@@ -188,7 +197,7 @@ export function ClassroomSettings({ slug }: ClassroomSettingsProps) {
           {t("uploadPolicySubtitle")}
         </p>
         <Select
-          value={uploadPolicy}
+          value={feedback.optimistic?.classroomUploadPolicy ?? uploadPolicy}
           onValueChange={(v) =>
             handleUploadPolicyChange(v as ClassroomUploadPolicy)
           }

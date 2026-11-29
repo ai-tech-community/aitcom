@@ -27,7 +27,7 @@ export function AcquireSettings({ slug }: { slug: string }) {
   });
   const [draft, setDraft] = useState<Config | null>(null);
 
-  const feedback = useSettingsImmediateSave();
+  const feedback = useSettingsImmediateSave<Config>();
 
   const set = api.acquireConfig.set.useMutation({
     onSuccess: async () => {
@@ -51,14 +51,14 @@ export function AcquireSettings({ slug }: { slug: string }) {
   if (redesigned && error) return <ErrorState onRetry={refetch} />;
   if (redesigned && isLoading) return <SettingsLoading />;
 
-  const current = draft ?? data ?? null;
+  const current = feedback.optimistic ?? draft ?? data ?? null;
 
   const update = (patch: Partial<Config>) => {
     if (!current) return;
     const next = { ...current, ...patch };
     const input = { slug, ...next };
     if (redesigned) {
-      void feedback.save(() => set.mutateAsync(input));
+      void feedback.save({ value: next, run: () => set.mutateAsync(input) });
     } else {
       setDraft(next);
       set.mutate(input);
