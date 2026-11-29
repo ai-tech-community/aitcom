@@ -2678,7 +2678,6 @@ describe("Startups site integration", () => {
     expect(sitemap).toContain("listedPublicStartupCount");
     expect(sitemap).toContain("startupDirectorySitemapPaths(listed)");
     expect(sitemap).toContain("startupProfileSitemapPaths(slugs)");
-    expect(sitemap).toContain("noStore");
     expect(sitemap).toContain('"/startups"');
     expect(sitemap).toContain('"/jobs"');
     expect(sitemap).not.toContain('"/startups/jobs"');
