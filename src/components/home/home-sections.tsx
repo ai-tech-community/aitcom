@@ -66,7 +66,7 @@ export function HomeSections({
       <div
         className={cn(
           "grid gap-y-10 px-6 py-10 sm:px-12 lg:grid-cols-12 lg:gap-x-10 lg:gap-y-12",
-          redesigned && "py-8 sm:py-10",
+          redesigned && "px-0 py-8 sm:px-0 sm:py-10",
         )}
       >
         {communities.length > 0 && (
@@ -115,7 +115,10 @@ export function HomeSections({
       <section
         data-section="organizers"
         aria-labelledby="home-organizers-title"
-        className="border-border mx-6 my-10 flex flex-col items-start gap-5 border-t pt-8 sm:mx-12 md:flex-row md:items-center md:justify-between"
+        className={cn(
+          "border-border my-10 flex flex-col items-start gap-5 border-t pt-8 md:flex-row md:items-center md:justify-between",
+          !redesigned && "mx-6 sm:mx-12",
+        )}
       >
         <div>
           <h2

@@ -348,9 +348,9 @@ export function SquareHero({
         <div className="relative">
           <div
             className={cn(
-              BODY_FRAME,
+              !compact && BODY_FRAME,
               "pt-10 sm:pt-14 lg:pointer-events-none lg:absolute lg:inset-x-0 lg:top-0 lg:z-10",
-              compact && "pt-6 sm:pt-8",
+              compact && "pt-6 sm:pt-8 lg:pr-[var(--hub-content-gutter)]",
             )}
           >
             <div
@@ -428,7 +428,7 @@ export function SquareHero({
                 : undefined
             }
             className={cn(
-              BODY_FRAME,
+              !compact && BODY_FRAME,
               compact
                 ? "bg-muted/40 flex min-h-24 items-center py-3 sm:min-h-20"
                 : "mt-3 min-h-12",

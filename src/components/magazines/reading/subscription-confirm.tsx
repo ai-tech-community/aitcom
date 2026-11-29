@@ -34,7 +34,9 @@ export function SubscriptionConfirm({
   const values = { magazine: magazine?.name ?? "" };
 
   return (
-    <PageMain className="mx-auto w-full max-w-lg px-4 py-16">
+    <PageMain
+      className={cn("w-full max-w-lg", !redesign && "mx-auto px-4 py-16")}
+    >
       <SectionLabel as="p">{t("kicker")}</SectionLabel>
       <h1
         className={cn(

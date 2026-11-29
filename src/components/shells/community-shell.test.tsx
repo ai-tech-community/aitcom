@@ -394,10 +394,9 @@ describe("CommunityShell", () => {
       setDesktop(true);
       expect(rail()).toBeInTheDocument();
       expect(imageSrc).toHaveBeenCalledWith(logo);
-      expect(within(rail()!).getAllByRole("link")[0]).toHaveAttribute(
-        "tabindex",
-        "0",
-      );
+      expect(
+        within(rail()!).getByRole("link", { name: "AIT Hub" }),
+      ).toHaveAttribute("tabindex", "0");
 
       setDesktop(false);
       expect(rail()).not.toBeInTheDocument();
@@ -519,17 +518,20 @@ describe("CommunityShell", () => {
     try {
       renderShell(true, "member");
       const rail = screen.getByRole("navigation", { name: "Communities" });
-      const [neighbor, current, create, discover] =
+      const [hub, neighbor, current, create, discover] =
         within(rail).getAllByRole("link");
       const tabStops = () => rail.querySelectorAll('[tabindex="0"]');
-      expect(Array.from(tabStops())).toEqual([current]);
-      act(() => current!.focus());
+      expect(Array.from(tabStops())).toEqual([hub]);
+      act(() => hub!.focus());
       for (const [key, tile] of [
+        ["ArrowDown", neighbor],
+        ["ArrowDown", current],
         ["ArrowDown", create],
         ["ArrowDown", discover],
+        ["ArrowDown", hub],
         ["ArrowDown", neighbor],
-        ["ArrowUp", discover],
-        ["Home", neighbor],
+        ["ArrowUp", hub],
+        ["Home", hub],
         ["End", discover],
       ] as const) {
         expect(fireEvent.keyDown(document.activeElement!, { key })).toBe(false);
@@ -540,7 +542,7 @@ describe("CommunityShell", () => {
       expect(scrollBy).not.toHaveBeenCalled();
 
       act(() => screen.getByRole("link", { name: "Forum" }).focus());
-      expect(Array.from(tabStops())).toEqual([current]);
+      expect(Array.from(tabStops())).toEqual([hub]);
     } finally {
       scrollBy.mockRestore();
     }
@@ -555,8 +557,11 @@ describe("CommunityShell", () => {
     const create = within(rail).getByRole("link", {
       name: "Create a community",
     });
-    expect(retry).toHaveAttribute("tabindex", "0");
-    act(() => retry.focus());
+    const hub = within(rail).getByRole("link", { name: "AIT Hub" });
+    expect(hub).toHaveAttribute("tabindex", "0");
+    act(() => hub.focus());
+    fireEvent.keyDown(hub, { key: "ArrowDown" });
+    expect(retry).toHaveFocus();
     expect(await screen.findByRole("tooltip", { name: label })).toBeVisible();
     fireEvent.keyDown(retry, { key: "ArrowDown" });
     expect(create).toHaveFocus();
@@ -568,7 +573,7 @@ describe("CommunityShell", () => {
     membershipState.retry = undefined;
     update();
     expect(retry).not.toBeInTheDocument();
-    expect(create).toHaveFocus();
+    expect(hub).toHaveFocus();
   });
 
   it("keeps 30 memberships in the scrollport and reveals the current tile on navigation", () => {
@@ -719,14 +724,14 @@ describe("CommunityShell", () => {
     },
   );
 
-  it("shows only Create and Discover in the guest rail", () => {
+  it("shows Hub, Create and Discover in the community guest rail", () => {
     renderShell(true, null);
     const rail = screen.getByRole("navigation", { name: "Communities" });
     expect(
       within(rail)
         .getAllByRole("link")
         .map((link) => link.getAttribute("href")),
-    ).toEqual(["/communities?create=1", "/communities"]);
+    ).toEqual(["/", "/communities?create=1", "/communities"]);
   });
 
   it("groups community pages and rooms, shows active-room unread and keeps owner links", () => {

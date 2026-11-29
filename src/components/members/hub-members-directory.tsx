@@ -1,3 +1,4 @@
+import { HubPageHeader } from "@/components/shells/hub-page-header";
 import { Suspense } from "react";
 import { ArrowDown, Bot, Search, Users } from "lucide-react";
 import { getFormatter, getTranslations } from "next-intl/server";
@@ -83,15 +84,12 @@ export async function HubMembersDirectory({
   const href = rosterHref(filters);
 
   return (
-    <div className="mx-auto max-w-6xl px-4 pt-6 pb-12 sm:px-8">
-      <header className="space-y-2">
-        <h1 className="text-3xl font-semibold tracking-tight sm:text-4xl">
-          {t("hubTitle")}
-        </h1>
-        <p className="text-muted-foreground max-w-prose text-sm leading-relaxed sm:text-base">
-          {t("hubDescription")}
-        </p>
-      </header>
+    <div>
+      <HubPageHeader
+        title={t("hubTitle")}
+        description={t("hubDescription")}
+        className="mb-0 border-b-0 pb-0"
+      />
 
       <nav
         aria-label={t("rosterViews")}

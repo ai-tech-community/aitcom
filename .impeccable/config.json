@@ -127,6 +127,13 @@
         "files": ["src/styles/globals.css"],
         "createdAt": "2026-11-28T13:12:04.333Z",
         "reason": "The existing magazine article drop cap intentionally uses 4.6rem as editorial display typography. This size is scoped to the article first letter and predates the shell redesign."
+      },
+      {
+        "rule": "design-system-font-size",
+        "value": "2.5rem",
+        "files": ["src/styles/globals.css"],
+        "createdAt": "2026-11-29T10:50:13.164Z",
+        "reason": "Implementer: DESIGN.md Typography specifies the 2.5rem Hub page title from sm, preserving the reviewed Hub heading scale."
       }
     ]
   }

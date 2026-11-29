@@ -48,7 +48,7 @@ import type {
 import {
   CommunityFrame,
   communityContentPadding,
-  communityRailPosition,
+  communitySidebarClassName,
 } from "./community-frame";
 import { CommunityRail } from "./community-rail";
 import { CommunityRailScroll } from "./community-rail-scroll";
@@ -441,13 +441,7 @@ export function CommunityShell({
               activeSlug={community.slug}
               retryMemberships={user ? retryMemberships : undefined}
             />
-            <aside
-              data-community-rail=""
-              className={cn(
-                "border-border bg-muted/20 hidden min-w-0 flex-col border-e lg:flex",
-                communityRailPosition,
-              )}
-            >
+            <aside data-community-rail="" className={communitySidebarClassName}>
               {showsJoin && !frontDoor ? (
                 <div className="shrink-0 px-4 pt-3">
                   <JoinButton

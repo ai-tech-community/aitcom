@@ -5,6 +5,7 @@ import { Link } from "@/i18n/navigation";
 import { AitLogo } from "@/components/ait-logo";
 import { SITE_SOCIAL_LINKS, SITE_STUDIO_LINK } from "@/components/site-links";
 import { SectionLabel } from "@/components/ui/section-label";
+import { cn } from "@/lib/utils";
 
 /**
  * Site footer, always on the dark token set: the `dark` class scopes the
@@ -17,13 +18,25 @@ import { SectionLabel } from "@/components/ui/section-label";
  * it needs a `.dark` ancestor. Column labels are h2s (the level after the
  * page's h1), each naming its own `nav` landmark.
  */
-export function Footer() {
+export function Footer({ hub = false }: { hub?: boolean }) {
   const t = useTranslations("footer");
   const tNav = useTranslations("nav");
 
   return (
-    <footer className="dark bg-background text-foreground border-border dark:bg-card border-t">
-      <div className="mx-auto max-w-6xl px-6 py-12 sm:px-12">
+    <footer
+      className={cn(
+        "dark bg-background text-foreground border-border dark:bg-card border-t",
+        hub &&
+          "max-lg:[&_a]:inline-flex max-lg:[&_a]:min-h-11 max-lg:[&_a]:items-center",
+      )}
+    >
+      <div
+        className={
+          hub
+            ? "px-(--hub-content-gutter) py-12"
+            : "mx-auto max-w-6xl px-6 py-12 sm:px-12"
+        }
+      >
         <div className="flex flex-col justify-between gap-12 lg:flex-row">
           {/* Brand */}
           <div className="space-y-3">
@@ -155,7 +168,12 @@ export function Footer() {
           <p className="text-muted-foreground font-mono text-xs tracking-wider">
             {t("copyright", { year: new Date().getFullYear() })}
           </p>
-          <div className="text-muted-foreground flex font-mono text-xs tracking-wider">
+          <div
+            className={cn(
+              "text-muted-foreground flex font-mono text-xs tracking-wider",
+              hub && "items-center",
+            )}
+          >
             <p>BUILT WITH &#9829; BY &#29;</p>
             <p> </p>
             <a

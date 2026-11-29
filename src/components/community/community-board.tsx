@@ -89,7 +89,7 @@ export function CommunityBoard() {
   return (
     <LazyMotion features={domAnimation}>
       {redesigned && (
-        <header className="mx-auto max-w-5xl px-4 pt-5 pb-4 sm:px-6 sm:pt-8">
+        <header className="pb-4">
           <h1 className="text-foreground text-3xl font-semibold tracking-tight sm:text-4xl">
             {t("title")}
           </h1>

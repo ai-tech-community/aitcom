@@ -58,7 +58,10 @@ export function HomeCrawlDoors({
 }) {
   if (signedIn) return null;
   return (
-    <section aria-labelledby="start-here-title" className="px-6 py-12 sm:px-12">
+    <section
+      aria-labelledby="start-here-title"
+      className="hub-page-column px-6 py-12 sm:px-12"
+    >
       <SectionLabel id="start-here-title" className="pb-4">
         {t("kicker")}
       </SectionLabel>

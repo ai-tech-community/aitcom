@@ -6811,6 +6811,19 @@
     }
   },
   "redesign": {
+    "hubFrame": {
+      "explore": "Explorer",
+      "work": "Travail",
+      "read": "Lire",
+      "collectors": "Collecteurs",
+      "myCollectors": "Mes collecteurs",
+      "publication": "Publication",
+      "event": "Événement",
+      "profile": "Profil",
+      "discussion": "Discussion",
+      "navigationLegal": "Liens juridiques de la navigation Hub",
+      "navigationConnect": "Liens sociaux de la navigation Hub"
+    },
     "communityRail": {
       "navigation": "Communautés",
       "create": "Créer une communauté",

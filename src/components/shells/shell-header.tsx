@@ -159,10 +159,7 @@ export function ShellHeader({
   className,
   location,
   section,
-  compactHubIdentity,
-  currentSection,
   leading,
-  navigation,
   locationControl,
   messagesCommunitySlug,
   showNotificationLabel,
@@ -173,14 +170,12 @@ export function ShellHeader({
   communitySlug,
   communityNames,
   showGuestJoin = true,
+  hub = false,
 }: {
   className?: string;
   location: string;
   section?: string;
-  compactHubIdentity?: boolean;
-  currentSection?: boolean;
   leading?: ReactNode;
-  navigation?: ReactNode;
   locationControl?: ReactNode;
   messagesCommunitySlug?: string;
   showNotificationLabel?: boolean;
@@ -191,6 +186,7 @@ export function ShellHeader({
   communitySlug?: string;
   communityNames?: ReadonlyMap<string, string>;
   showGuestJoin?: boolean;
+  hub?: boolean;
 }) {
   const t = useTranslations("redesign.shell");
   const nav = useTranslations("nav");
@@ -261,14 +257,12 @@ export function ShellHeader({
         className={cn(
           "flex items-center justify-between gap-1 px-2 sm:px-4",
           community ? "min-h-12 sm:gap-3" : "h-12 sm:gap-2 2xl:gap-3",
-          compactHubIdentity &&
-            "lg:grid lg:grid-cols-[minmax(0,1fr)_min(41rem,calc(100%-28rem))_minmax(0,1fr)] lg:[&:has([data-hub-priority-nav]_[data-hub-visible][aria-current=page])_[data-hub-current-section]]:hidden",
         )}
       >
         <div
           className={cn(
             "flex min-w-0 items-center gap-1.5 sm:gap-3",
-            !community && !compactHubIdentity && "lg:max-w-[48%] lg:shrink-0",
+            !community && "lg:max-w-[55%]",
           )}
         >
           {leading}
@@ -278,17 +272,17 @@ export function ShellHeader({
               community &&
                 !locationControl &&
                 "max-lg:flex-col max-lg:items-start max-lg:gap-y-0.5",
+              hub &&
+                section &&
+                !locationControl &&
+                "max-sm:flex-col max-sm:items-start max-sm:gap-y-0.5",
             )}
           >
             {locationControl ?? (
               <span
                 className={cn(
                   "max-w-full truncate text-xs leading-tight font-semibold lg:text-sm",
-                  !community && "shrink-0",
-                  !community &&
-                    section &&
-                    section !== location &&
-                    (compactHubIdentity ? "hidden" : "max-lg:hidden"),
+                  !community && !hub && "shrink-0",
                 )}
                 title={location}
               >
@@ -297,7 +291,6 @@ export function ShellHeader({
             )}
             {section && (locationControl || section !== location) ? (
               <div
-                data-hub-current-section={compactHubIdentity ? "" : undefined}
                 className={cn(
                   "flex min-w-0 items-center gap-2",
                   locationControl && "max-lg:hidden",
@@ -312,28 +305,18 @@ export function ShellHeader({
                   </span>
                 ) : (
                   <ChevronRight
-                    className={cn(
-                      "text-muted-foreground hidden size-3.5 shrink-0",
-                      !compactHubIdentity && "lg:block",
-                    )}
+                    className="text-muted-foreground hidden size-3.5 shrink-0 sm:block"
                     aria-hidden
                   />
                 )}
                 <span
                   className={cn(
                     "block max-w-full truncate text-xs leading-tight lg:text-sm",
-                    compactHubIdentity &&
-                      currentSection &&
-                      "bg-secondary text-foreground rounded px-1.5 py-0.5 font-semibold",
                     community
                       ? "text-foreground font-semibold lg:text-base"
-                      : !(compactHubIdentity && currentSection) &&
-                          "text-muted-foreground font-medium",
+                      : "text-muted-foreground font-medium",
                   )}
                   aria-live="polite"
-                  aria-current={
-                    compactHubIdentity && currentSection ? "page" : undefined
-                  }
                   title={section}
                 >
                   {section}
@@ -342,13 +325,7 @@ export function ShellHeader({
             ) : null}
           </div>
         </div>
-        {navigation}
-        <div
-          className={cn(
-            "flex shrink-0 items-center gap-0.5",
-            compactHubIdentity && "lg:justify-self-end",
-          )}
-        >
+        <div className="flex shrink-0 items-center gap-0.5">
           <PageFinder
             groups={searchable}
             communitySlug={communitySlug}

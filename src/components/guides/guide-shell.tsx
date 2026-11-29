@@ -22,7 +22,7 @@ export function GuideShell({
   children: ReactNode;
 }) {
   return (
-    <div className="mx-auto max-w-6xl px-6 py-16 sm:px-12">
+    <div className="hub-page-column mx-auto max-w-6xl px-6 py-16 sm:px-12">
       <SectionLabel as="div">{kicker}</SectionLabel>
 
       <div className="mt-8 max-w-2xl space-y-4">

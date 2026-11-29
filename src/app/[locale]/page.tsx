@@ -1,6 +1,7 @@
 import type { AppLocale } from "@/i18n/messages";
 import { getLocale, getTranslations } from "next-intl/server";
 import { Link } from "@/i18n/navigation";
+import { HubPageHeader } from "@/components/shells/hub-page-header";
 import { HeroTitle } from "@/components/hero-title";
 import { ArrowRight } from "lucide-react";
 import { isOpenCommunitiesEnabled } from "@/lib/communities/redesign-flag";
@@ -256,6 +257,30 @@ export default async function Home() {
 
   const redesigned = isOpenCommunitiesEnabled();
 
+  const actions = (
+    <div className="mt-6 grid grid-cols-1 gap-3 sm:flex sm:flex-wrap">
+      <Button
+        asChild
+        variant="ink"
+        size="lg"
+        className={redesigned ? "min-h-11" : undefined}
+      >
+        <Link href="/communities">
+          {t("hero.cta")}
+          {redesigned ? <ArrowRight aria-hidden /> : null}
+        </Link>
+      </Button>
+      <Button
+        asChild
+        variant={redesigned ? "outline" : "ink"}
+        size="lg"
+        className={redesigned ? "min-h-11 shadow-none" : undefined}
+      >
+        <Link href={CREATE_COMMUNITY_HREF}>{t("hero.host")}</Link>
+      </Button>
+    </div>
+  );
+
   return (
     <>
       <JsonLd data={organizationJsonLd(locale)} />
@@ -265,35 +290,29 @@ export default async function Home() {
         boardLink={boardLink}
         redesigned={redesigned}
       >
-        <HeroTitle
-          title={t("hero.title")}
-          tagline={t("hero.subtitle")}
-          redesigned={redesigned}
-        />
-        <p className="text-muted-foreground mt-4 max-w-xl text-base leading-relaxed text-pretty sm:text-lg">
-          {t("hero.description")}
-        </p>
-        <div className="mt-6 grid grid-cols-1 gap-3 sm:flex sm:flex-wrap">
-          <Button
-            asChild
-            variant="ink"
-            size="lg"
-            className={redesigned ? "min-h-11" : undefined}
-          >
-            <Link href="/communities">
-              {t("hero.cta")}
-              {redesigned ? <ArrowRight aria-hidden /> : null}
-            </Link>
-          </Button>
-          <Button
-            asChild
-            variant={redesigned ? "outline" : "ink"}
-            size="lg"
-            className={redesigned ? "min-h-11 shadow-none" : undefined}
-          >
-            <Link href={CREATE_COMMUNITY_HREF}>{t("hero.host")}</Link>
-          </Button>
-        </div>
+        {redesigned ? (
+          <HubPageHeader
+            title={t("hero.title")}
+            description={
+              <>
+                <p className="text-foreground font-medium">
+                  {t("hero.subtitle")}
+                </p>
+                <p>{t("hero.description")}</p>
+              </>
+            }
+            actions={actions}
+            className="mb-0 max-w-xl flex-col items-start border-0 pb-0 [&>div:first-child]:basis-auto"
+          />
+        ) : (
+          <>
+            <HeroTitle title={t("hero.title")} tagline={t("hero.subtitle")} />
+            <p className="text-muted-foreground mt-4 max-w-xl text-base leading-relaxed text-pretty sm:text-lg">
+              {t("hero.description")}
+            </p>
+            {actions}
+          </>
+        )}
       </HomeHeroPlaza>
 
       <HomeStats

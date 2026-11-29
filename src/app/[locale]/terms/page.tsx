@@ -18,7 +18,10 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export default async function TermsPage() {
-  const t = await getTranslations("terms");
+  const [t, footer] = await Promise.all([
+    getTranslations("terms"),
+    getTranslations("footer"),
+  ]);
 
   const tocItems = [
     { id: "acceptance", label: t("tocAcceptance") },
@@ -34,7 +37,11 @@ export default async function TermsPage() {
   ];
 
   return (
-    <ManPageLayout pageName="TERMS" lastUpdated={t("lastUpdated")}>
+    <ManPageLayout
+      pageName="TERMS"
+      title={footer("terms")}
+      lastUpdated={t("lastUpdated")}
+    >
       {/* NAME */}
       <section>
         <h2 className="font-mono text-sm font-semibold tracking-wider">NAME</h2>

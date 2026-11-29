@@ -1,13 +1,13 @@
 import type { ReactNode } from "react";
 import { ArrowDown, ArrowRight, Compass } from "lucide-react";
 import { useTranslations } from "next-intl";
+import { HubPageHeader } from "@/components/shells/hub-page-header";
 import { Button } from "@/components/ui/button";
 import { ErrorState } from "@/components/ui/error-state";
 import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
 import { CreateCommunityButton } from "../create-community-dialog";
 import { ALL_COMMUNITIES_ID } from "./discover-communities";
-import { BODY_FRAME } from "./explore-layout";
 import { OrganizerInvite } from "./organizer-invite";
 import { SquareHero } from "./square-hero";
 import { RoomsPanel, RoomsStrip, useSquareRooms } from "./square-rooms";
@@ -52,40 +52,36 @@ export function DirectoryDiscoveryFrame({
   const discover = useTranslations("communities.discover");
   return (
     <>
-      <div className={BODY_FRAME}>
-        <header className="border-border flex flex-col items-start gap-3 border-b pt-6 pb-3 sm:flex-row sm:items-end sm:justify-between sm:gap-6 sm:pt-8 sm:pb-5">
-          <div>
-            <h1 className="text-[clamp(2rem,5vw,3.5rem)] leading-[1.05] font-semibold tracking-[-0.04em] text-balance">
-              {t("title")}
-            </h1>
-            <p className="text-muted-foreground mt-3 max-w-prose text-base text-pretty">
-              {t("intro")}
-            </p>
-          </div>
-          <div className="flex flex-wrap gap-x-1 sm:gap-x-2">
-            <Button
-              asChild
-              variant="ghost"
-              className={cn(
-                "min-h-11 has-[>svg]:px-2",
-                hasRooms && "xl:hidden",
-              )}
-            >
-              <a href={`#${SQUARE_ID}`}>
-                <Compass aria-hidden />
-                {t("explore")}
-              </a>
-            </Button>
-            <CreateCommunityButton
-              variant="outline"
-              className="min-h-11 shadow-none max-sm:has-[>svg]:px-2.5"
-            >
-              {t("create")}
-            </CreateCommunityButton>
-          </div>
-        </header>
+      <div>
+        <HubPageHeader
+          title={t("title")}
+          description={t("intro")}
+          actions={
+            <>
+              <Button
+                asChild
+                variant="ghost"
+                className={cn(
+                  "min-h-11 has-[>svg]:px-2",
+                  hasRooms && "xl:hidden",
+                )}
+              >
+                <a href={`#${SQUARE_ID}`}>
+                  <Compass aria-hidden />
+                  {t("explore")}
+                </a>
+              </Button>
+              <CreateCommunityButton
+                variant="outline"
+                className="min-h-11 shadow-none max-sm:has-[>svg]:px-2.5"
+              >
+                {t("create")}
+              </CreateCommunityButton>
+            </>
+          }
+        />
 
-        <div className="pt-5 pb-10 xl:pb-16">
+        <div className="pb-10 xl:pb-16">
           <RoomsStrip part="talking" className="mb-8 xl:hidden" />
           <div
             className={cn(
@@ -143,7 +139,7 @@ export function DirectoryDiscoveryFrame({
             </>
           }
         />
-        <div className={`${BODY_FRAME} pb-14 sm:pb-20`}>
+        <div className="pb-10 sm:pb-14">
           <BelowDirectoryRooms hasRooms={hasRooms} />
           <OrganizerInvite className="mt-8" redesigned />
         </div>

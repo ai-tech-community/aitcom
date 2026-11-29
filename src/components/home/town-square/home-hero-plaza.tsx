@@ -185,7 +185,7 @@ export function HomeHeroPlaza({
         ref={copyRef}
         className={cn(
           "relative z-10 px-6 pt-10 pb-6 sm:max-w-[44rem] sm:px-12 sm:pt-10 sm:pb-8",
-          redesigned && "pt-8 pb-4 sm:max-w-[39rem] sm:pt-14",
+          redesigned && "px-0 pt-0 pb-4 sm:max-w-xl sm:px-0 sm:pt-0",
         )}
       >
         {children}

@@ -157,13 +157,7 @@ export function ThreadDetail({
 
   if (redesigned) {
     return (
-      <div
-        className={cn(
-          conversationFrame,
-          "pt-1",
-          !communitySlug && "px-4 pt-5 sm:px-6 lg:pt-8",
-        )}
-      >
+      <div className={cn(conversationFrame, "hub:mx-0 pt-1")}>
         <ForumBackLink href={backHref} />
         {threadLoading ? (
           <div aria-busy="true" className="mt-5 space-y-4">

@@ -135,7 +135,7 @@ export function HomeSponsors({
   return (
     <section
       aria-labelledby="home-sponsors-title"
-      className="px-6 py-12 sm:px-12"
+      className="hub-page-column px-6 py-12 sm:px-12"
     >
       <SectionLabel id="home-sponsors-title" className="pb-4">
         {t("title")}

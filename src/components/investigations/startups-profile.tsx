@@ -120,25 +120,27 @@ export function StartupsProfilePage({
     >
       <JsonLd data={startupProfileJsonLd(card)} />
 
-      <SectionLabel
-        as="div"
-        marker={false}
-        className="flex items-center justify-between gap-4"
-      >
-        <span data-hub-kicker={isOpenCommunitiesEnabled() ? "" : undefined}>
-          <span aria-hidden="true">/ </span>
-          {t("kicker")}
-        </span>
-        <Link
-          href={STARTUPS_PATH}
-          className="hover:text-foreground inline-flex items-center gap-1.5 underline-offset-4 hover:underline"
+      {!isOpenCommunitiesEnabled() ? (
+        <SectionLabel
+          as="div"
+          marker={false}
+          className="flex items-center justify-between gap-4"
         >
-          <ArrowLeft aria-hidden="true" className="size-3.5" />
-          {t("profileBack")}
-        </Link>
-      </SectionLabel>
+          <span>
+            <span aria-hidden="true">/ </span>
+            {t("kicker")}
+          </span>
+          <Link
+            href={STARTUPS_PATH}
+            className="hover:text-foreground inline-flex items-center gap-1.5 underline-offset-4 hover:underline"
+          >
+            <ArrowLeft aria-hidden="true" className="size-3.5" />
+            {t("profileBack")}
+          </Link>
+        </SectionLabel>
+      ) : null}
 
-      <div className="mt-10">
+      <div className={isOpenCommunitiesEnabled() ? undefined : "mt-10"}>
         <StartupsProfileHeader
           card={card}
           locale={copyLocale}

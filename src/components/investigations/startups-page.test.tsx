@@ -1222,41 +1222,96 @@ describe("Startups Insights tab", () => {
     );
   });
 
-  it("swaps Directory and Insights Join to Open Hub for signed-in Hub members", () => {
-    const directory = render(
-      <StartupsPage
-        locale="en"
-        t={tFrom(en.investigationsStartups)}
-        companies={[FIXTURE_CARD]}
-        promoteJoin={false}
-      />,
-    );
-    expect(hrefsOf(directory.container)).not.toContain(STARTUPS_JOIN_HREF);
-    expect(directory.container.textContent).not.toContain(
-      en.investigationsStartups.joinCta,
-    );
-    expect(
-      screen.getByRole("link", { name: en.investigationsStartups.hubCta }),
-    ).toHaveAttribute("href", HUB_OPEN_HREF);
-    directory.unmount();
+  it("swaps Directory and Insights Join to Open Hub in the legacy frame", () => {
+    const flag = vi
+      .spyOn(redesignFlag, "isOpenCommunitiesEnabled")
+      .mockReturnValue(false);
+    try {
+      const directory = render(
+        <StartupsPage
+          locale="en"
+          t={tFrom(en.investigationsStartups)}
+          companies={[FIXTURE_CARD]}
+          promoteJoin={false}
+        />,
+      );
+      expect(hrefsOf(directory.container)).not.toContain(STARTUPS_JOIN_HREF);
+      expect(directory.container.textContent).not.toContain(
+        en.investigationsStartups.joinCta,
+      );
+      expect(
+        screen.getByRole("link", { name: en.investigationsStartups.hubCta }),
+      ).toHaveAttribute("href", HUB_OPEN_HREF);
+      directory.unmount();
 
-    const insights = render(
-      <StartupsPage
-        locale="en"
-        t={tFrom(en.investigationsStartups)}
-        tab="insights"
-        companies={[FIXTURE_CARD]}
-        promoteJoin={false}
-      />,
-    );
-    expect(hrefsOf(insights.container)).not.toContain(STARTUPS_JOIN_HREF);
-    expect(insights.container.textContent).not.toContain(
-      en.investigationsStartups.joinCta,
-    );
-    expect(
-      screen.getByRole("link", { name: en.investigationsStartups.hubCta }),
-    ).toHaveAttribute("href", HUB_OPEN_HREF);
+      const insights = render(
+        <StartupsPage
+          locale="en"
+          t={tFrom(en.investigationsStartups)}
+          tab="insights"
+          companies={[FIXTURE_CARD]}
+          promoteJoin={false}
+        />,
+      );
+      expect(hrefsOf(insights.container)).not.toContain(STARTUPS_JOIN_HREF);
+      expect(insights.container.textContent).not.toContain(
+        en.investigationsStartups.joinCta,
+      );
+      expect(
+        screen.getByRole("link", { name: en.investigationsStartups.hubCta }),
+      ).toHaveAttribute("href", HUB_OPEN_HREF);
+    } finally {
+      flag.mockRestore();
+    }
   });
+
+  it.each(["directory", "insights", "jobs"] as const)(
+    "keeps the guest join route and removes the duplicate member CTA on redesigned %s",
+    (tab) => {
+      const flag = vi
+        .spyOn(redesignFlag, "isOpenCommunitiesEnabled")
+        .mockReturnValue(true);
+      const page = (promoteJoin: boolean) =>
+        tab === "jobs" ? (
+          <StartupsJobsPage
+            locale="en"
+            t={tFrom(en.investigationsStartups)}
+            roles={[FIXTURE_ROLE]}
+            query={{
+              company: "",
+              q: "",
+              location: "",
+              workType: "",
+              sort: "company",
+              page: 1,
+            }}
+            promoteJoin={promoteJoin}
+          />
+        ) : (
+          <StartupsPage
+            locale="en"
+            t={tFrom(en.investigationsStartups)}
+            tab={tab}
+            companies={[FIXTURE_CARD]}
+            promoteJoin={promoteJoin}
+          />
+        );
+      try {
+        const { rerender } = render(page(true));
+        expect(
+          screen.getByRole("link", { name: en.investigationsStartups.joinCta }),
+        ).toHaveAttribute("href", STARTUPS_JOIN_HREF);
+        rerender(page(false));
+        expect(
+          screen.queryByRole("link", {
+            name: en.investigationsStartups.hubCta,
+          }),
+        ).toBeNull();
+      } finally {
+        flag.mockRestore();
+      }
+    },
+  );
 });
 
 describe("Hub startup investors field", () => {
@@ -1725,7 +1780,7 @@ describe("Startups profile page", () => {
       "href",
       "https://fixture.example",
     );
-    expect(hrefsOf(container)).toContain(STARTUPS_PATH);
+
     expect(hrefsOf(container)).toContain(STARTUPS_JOIN_HREF);
     expect(
       container.querySelector("[data-startup-profile-layout]"),

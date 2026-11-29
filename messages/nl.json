@@ -6811,6 +6811,19 @@
     }
   },
   "redesign": {
+    "hubFrame": {
+      "explore": "Ontdekken",
+      "work": "Werk",
+      "read": "Lezen",
+      "collectors": "Collectors",
+      "myCollectors": "Mijn collectors",
+      "publication": "Publicatie",
+      "event": "Evenement",
+      "profile": "Profiel",
+      "discussion": "Discussie",
+      "navigationLegal": "Juridische links in Hub-navigatie",
+      "navigationConnect": "Sociale links in Hub-navigatie"
+    },
     "communityRail": {
       "navigation": "Community’s",
       "create": "Een community maken",

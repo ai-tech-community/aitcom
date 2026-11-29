@@ -5,17 +5,24 @@ import { cn } from "@/lib/utils";
 
 export const communityContentPadding = "px-4 py-4 sm:px-6 lg:px-8 lg:py-6";
 export const communityRailPosition =
-  "print:hidden lg:sticky lg:top-(--community-header-offset) lg:h-[calc(100dvh-var(--community-header-offset))] lg:self-start";
+  "overflow-clip print:hidden lg:sticky lg:top-(--community-header-offset) lg:h-[calc(100dvh-var(--community-header-offset))] lg:self-start";
+export const communitySidebarClassName = cn(
+  "border-border bg-muted/20 hidden min-w-0 flex-col border-e lg:flex",
+  communityRailPosition,
+);
 
 export function CommunityFrame({
   compact = false,
+  hub = false,
   className,
   ...props
-}: ComponentPropsWithoutRef<"div"> & { compact?: boolean }) {
+}: ComponentPropsWithoutRef<"div"> & { compact?: boolean; hub?: boolean }) {
   return (
     <div
       {...props}
-      data-community-shell=""
+      data-app-frame=""
+      data-community-shell={hub ? undefined : ""}
+      data-hub-frame={hub ? "" : undefined}
       className={cn(
         "grid min-h-dvh grid-cols-1 grid-rows-[auto_1fr] pb-(--shell-bottom-offset) print:block print:min-h-0 print:pb-0",
         compact

@@ -3,7 +3,6 @@
 import { ChevronRight } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { Link } from "@/i18n/navigation";
-import styles from "./hub-extras-frame.module.css";
 
 const sections = {
   "/launchpad": "launchpad",
@@ -91,29 +90,19 @@ function belongsTo(pathname: string, root: string) {
   return pathname === root || pathname.startsWith(`${root}/`);
 }
 
-export function hubExtrasSection(pathname: string) {
+function hubExtrasSection(pathname: string) {
   return (Object.keys(sections) as SectionPath[]).find((path) =>
     belongsTo(pathname, path),
   );
 }
 
-export function useHubExtrasDestination(pathname: string) {
-  const t = useTranslations("redesign.hubExtras.breadcrumb");
-  const root = hubExtrasSection(pathname);
-  if (!root) return undefined;
-  return {
-    href:
-      sectionLinks[root] ??
-      (root === "/collectors" || root === "/guides" ? pathname : root),
-    label: t(sections[root]),
-  };
-}
+export type HubCrumb = { label: string; href?: string };
 
-export function HubExtrasBreadcrumb({ pathname }: { pathname: string }) {
+export function useHubExtrasTrail(pathname: string): HubCrumb[] {
   const t = useTranslations("redesign.hubExtras.breadcrumb");
   const path = pathname.replace(/\/$/, "");
   const root = hubExtrasSection(path);
-  if (!root) return null;
+  if (!root) return [];
 
   const sectionLink = sectionLinks[root];
   const trail: { label: BreadcrumbLabel; href?: string }[] = [
@@ -124,6 +113,9 @@ export function HubExtrasBreadcrumb({ pathname }: { pathname: string }) {
   ];
   const known = specific[path as keyof typeof specific];
   const isLeaf = path !== root;
+  if (path.startsWith("/investigations/startups/")) {
+    trail.push({ label: "startups", href: "/startups" });
+  }
   for (const [href, label] of Object.entries(parents)) {
     if (belongsTo(path, href)) trail.push({ label, href });
   }
@@ -149,36 +141,41 @@ export function HubExtrasBreadcrumb({ pathname }: { pathname: string }) {
     if (label) trail.push({ label });
   }
   // A parent route can itself be the current page.
-  const crumbs = trail.filter(
-    (crumb, index) => crumb.href !== path || index === trail.length - 1,
-  );
+  return trail
+    .filter((crumb, index) => crumb.href !== path || index === trail.length - 1)
+    .map(({ label, href }) => ({ label: t(label), href }));
+}
+
+export function HubBreadcrumb({ trail }: { trail: readonly HubCrumb[] }) {
+  const t = useTranslations("redesign.hubExtras.breadcrumb");
+  if (trail.length < 2) return null;
   const linkClass =
     "text-muted-foreground hover:text-foreground focus-visible:ring-ring inline-flex min-h-8 items-center rounded-sm underline-offset-4 hover:underline focus-visible:ring-2 focus-visible:outline-none max-sm:min-h-11";
 
   return (
-    <nav aria-label={t("label")} className={styles.breadcrumb}>
+    <nav aria-label={t("label")} className="mb-3">
       <ol className="flex flex-wrap items-center gap-x-2 text-sm">
         <li>
           <Link href="/" className={linkClass}>
             {t("hub")}
           </Link>
         </li>
-        {crumbs.map(({ label, href }, index) => (
+        {trail.map(({ label, href }, index) => (
           <li key={label} className="inline-flex min-w-0 items-center gap-2">
             <ChevronRight
               className="text-muted-foreground size-3.5 shrink-0"
               aria-hidden
             />
-            {index === crumbs.length - 1 ? (
+            {index === trail.length - 1 ? (
               <span aria-current="page" className="font-medium">
-                {t(label)}
+                {label}
               </span>
             ) : href ? (
               <Link href={href} className={linkClass}>
-                {t(label)}
+                {label}
               </Link>
             ) : (
-              <span className="text-muted-foreground">{t(label)}</span>
+              <span className="text-muted-foreground">{label}</span>
             )}
           </li>
         ))}

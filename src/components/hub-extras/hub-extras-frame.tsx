@@ -4,6 +4,7 @@ import type { ComponentPropsWithoutRef, ReactNode } from "react";
 import { useTranslations } from "next-intl";
 import { PageMain } from "@/components/page-main";
 import { useSiteShell } from "@/components/shells/site-shell-context";
+import { HubPageHeader } from "@/components/shells/hub-page-header";
 import { cn } from "@/lib/utils";
 import styles from "./hub-extras-frame.module.css";
 
@@ -52,15 +53,13 @@ export function HubExtrasHeading({
   const enabled = useHubExtras();
   if (!enabled) return legacy;
 
-  const Heading = level === 2 ? "h2" : "h1";
   return (
-    <header className={styles.heading} data-hub-extras-heading="">
-      <div className="min-w-0">
-        <Heading className={styles.title}>{title}</Heading>
-        {description ? <div className={styles.lead}>{description}</div> : null}
-      </div>
-      {actions ? <div className={styles.actions}>{actions}</div> : null}
-    </header>
+    <HubPageHeader
+      title={title}
+      description={description}
+      actions={actions}
+      level={level}
+    />
   );
 }
 
