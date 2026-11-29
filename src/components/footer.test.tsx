@@ -233,6 +233,24 @@ describe("Footer", () => {
     }
   });
 
+  it("links sourced jobs and startups by their nav names in every footer", () => {
+    for (const [hub, landing] of [
+      [false, false],
+      [true, false],
+      [true, true],
+    ] as const) {
+      const view = renderIn("en", hub, landing);
+      const footer = screen.getByRole("contentinfo");
+      expect(
+        within(footer).getByRole("link", { name: en.nav.jobs }),
+      ).toHaveAttribute("href", "/jobs");
+      expect(
+        within(footer).getByRole("link", { name: en.nav.startups }),
+      ).toHaveAttribute("href", "/startups");
+      view.unmount();
+    }
+  });
+
   it("links to sponsors from the footer", () => {
     const english = renderIn();
     expect(screen.getByRole("link", { name: en.nav.sponsors })).toHaveAttribute(
