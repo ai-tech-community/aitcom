@@ -20,6 +20,7 @@ export function OfferPurchaseView({
   courseSlug,
   purchased = false,
   busy = false,
+  appearance = "legacy",
   onCheckout,
 }: {
   offer: OfferInput & { id: string; published: boolean };
@@ -31,6 +32,7 @@ export function OfferPurchaseView({
   courseSlug?: string | null;
   purchased?: boolean;
   busy?: boolean;
+  appearance?: "legacy" | "primary" | "list";
   onCheckout: (input: {
     email: string;
     amount?: number;
@@ -40,11 +42,26 @@ export function OfferPurchaseView({
   const t = useTranslations("payments"),
     locale = useLocale();
   const [error, setError] = useState(false);
+  const redesign = appearance !== "legacy";
+  const purchaseVariant = appearance === "list" ? "outline" : "default";
   return (
-    <section className="border-border space-y-5 border-t pt-6">
+    <section
+      className={
+        redesign
+          ? "border-border bg-card space-y-5 rounded-xl border p-5 sm:p-7"
+          : "border-border space-y-5 border-t pt-6"
+      }
+    >
       <div className="space-y-2">
         <p className="text-muted-foreground text-sm">{t(offer.kind)}</p>
-        <h2 dir="auto" className="text-xl font-semibold">
+        <h2
+          dir="auto"
+          className={
+            redesign
+              ? "font-community-heading text-2xl font-semibold tracking-tight wrap-break-word"
+              : "text-xl font-semibold"
+          }
+        >
           {offer.title}
         </h2>
         <p
@@ -53,8 +70,20 @@ export function OfferPurchaseView({
         >
           {offer.description}
         </p>
-        <p className="text-2xl font-semibold tabular-nums">
-          {formatPaymentAmount(offer.amount, locale)}
+        <p
+          className={
+            redesign
+              ? "mt-3 flex flex-wrap items-baseline gap-2 text-2xl font-semibold tabular-nums"
+              : "text-2xl font-semibold tabular-nums"
+          }
+        >
+          {redesign ? (
+            <span className="font-mono">
+              {formatPaymentAmount(offer.amount, locale)}
+            </span>
+          ) : (
+            formatPaymentAmount(offer.amount, locale)
+          )}
           <span className="text-muted-foreground ml-1 text-sm font-normal">
             {offer.interval === "once" ? t("once") : `/ ${t(offer.interval)}`}
           </span>
@@ -69,7 +98,7 @@ export function OfferPurchaseView({
         <p className="text-muted-foreground text-sm">{t("supportHelp")}</p>
       )}
       {purchased && courseSlug ? (
-        <Button asChild>
+        <Button asChild variant={purchaseVariant}>
           <a
             href={`/${locale}/communities/${encodeURIComponent(slug)}/classroom/${encodeURIComponent(courseSlug)}`}
           >
@@ -77,20 +106,20 @@ export function OfferPurchaseView({
           </a>
         </Button>
       ) : offer.kind === "membership" && membershipExists ? (
-        <Button asChild>
+        <Button asChild variant={purchaseVariant}>
           <a href={`/${locale}/dashboard/payments`}>{t("myPayments")}</a>
         </Button>
       ) : !admitted && offer.kind !== "donation" ? (
         <p className="text-sm">{t("admissionRequired")}</p>
       ) : offer.kind === "event" && eventSlug ? (
-        <Button asChild>
+        <Button asChild variant={purchaseVariant}>
           <a href={`/${locale}/events/${encodeURIComponent(eventSlug)}`}>
             {t("event")}
           </a>
         </Button>
       ) : (offer.kind !== "donation" || offer.interval !== "once") &&
         !signedIn ? (
-        <Button asChild>
+        <Button asChild variant={purchaseVariant}>
           <a
             href={`/${locale}/auth/signin?callbackUrl=${encodeURIComponent(`/${locale}/communities/${slug}/offers/${offer.id}`)}`}
           >
@@ -99,7 +128,7 @@ export function OfferPurchaseView({
         </Button>
       ) : (
         <form
-          className="space-y-4"
+          className={redesign ? "max-w-lg space-y-4 pt-2" : "space-y-4"}
           onSubmit={(event) => {
             event.preventDefault();
             const form = new FormData(event.currentTarget);
@@ -131,6 +160,7 @@ export function OfferPurchaseView({
               type="email"
               autoComplete="email"
               required
+              className={redesign ? "min-h-11 sm:min-h-9" : undefined}
             />
           </div>
           {offer.kind === "donation" && offer.interval === "once" && (
@@ -141,17 +171,28 @@ export function OfferPurchaseView({
                 name="amount"
                 defaultValue={(offer.amount / 100).toFixed(2)}
                 inputMode="decimal"
+                className={redesign ? "min-h-11 sm:min-h-9" : undefined}
                 required
               />
             </div>
           )}
           {offer.interval !== "once" && (
-            <label className="flex items-start gap-3">
+            <label
+              className={
+                redesign
+                  ? "flex min-h-11 cursor-pointer items-center gap-3 py-1"
+                  : "flex items-start gap-3"
+              }
+            >
               <input
                 type="checkbox"
                 name="consent"
                 required
-                className="accent-primary mt-1 size-4"
+                className={
+                  redesign
+                    ? "accent-foreground mt-1 size-4"
+                    : "accent-primary mt-1 size-4"
+                }
               />
               <span className="text-sm">{t("recurringConsent")}</span>
             </label>
@@ -161,7 +202,9 @@ export function OfferPurchaseView({
               {t("actionFailed")}
             </p>
           )}
-          <Button disabled={busy || !offer.published}>{t("buy")}</Button>
+          <Button variant={purchaseVariant} disabled={busy || !offer.published}>
+            {t("buy")}
+          </Button>
           <p className="text-muted-foreground text-xs">{t("checkoutHelp")}</p>
         </form>
       )}

@@ -58,7 +58,11 @@ vi.mock("@/i18n/navigation", () => ({
   useRouter: () => ({ push: vi.fn() }),
 }));
 vi.mock("@/components/communities/join-button", () => ({
-  JoinButton: () => <button type="button">Join</button>,
+  JoinButton: ({ actionVariant }: { actionVariant?: string }) => (
+    <button type="button" data-variant={actionVariant ?? "default"}>
+      Join
+    </button>
+  ),
 }));
 vi.mock("@/components/onboarding/onboarding-reminder", () => ({
   OnboardingReminderProvider: ({ children }: { children: React.ReactNode }) =>
@@ -138,6 +142,7 @@ function renderShell(canRead: boolean, role: "owner" | "member" | null) {
     name: "Workbench Notes",
     viewerCanReadContent: canRead,
     themeId: "night",
+    joinPolicy: "open",
   } as React.ComponentProps<typeof CommunityShell>["community"];
   const tree = () => (
     <NextIntlClientProvider locale="en" messages={en}>
@@ -443,4 +448,47 @@ it("uses Courses for the redesigned course destination and its page breadcrumb",
     "/communities/workbench-notes/classroom",
   );
   expect(screen.getByRole("banner")).toHaveTextContent("/ Courses");
+});
+
+it("keeps the final Manage link in the scrollport and footer links outside it", () => {
+  const { container } = renderShell(true, "owner");
+  const rail = container.querySelector("[data-community-rail]");
+  const scrollport = rail?.querySelector("[data-community-rail-scroll]");
+  expect(scrollport).toHaveClass("overflow-y-auto");
+  expect(
+    scrollport?.querySelector(
+      'a[href="/communities/workbench-notes/settings"]',
+    ),
+  ).toBeInTheDocument();
+  expect(
+    scrollport?.querySelector(
+      'a[href="/communities/workbench-notes/referrals"]',
+    ),
+  ).toBeNull();
+  expect(
+    rail?.querySelector('a[href="/communities/workbench-notes/referrals"]'),
+  ).toBeInTheDocument();
+});
+
+it("names gallery and ideas direct links without adding hidden destinations", () => {
+  m.pathname = "/communities/workbench-notes/gallery";
+  const { unmount } = renderShell(true, "member");
+  expect(screen.getByRole("banner")).toHaveTextContent("/ Gallery");
+  expect(screen.getByTestId("search-destinations")).not.toHaveTextContent(
+    "/gallery",
+  );
+  unmount();
+
+  m.pathname = "/communities/workbench-notes/ideas";
+  renderShell(false, null);
+  expect(screen.getByRole("banner")).toHaveTextContent("/ Community page");
+});
+
+it("keeps join available with secondary styling while browsing offers", () => {
+  m.pathname = "/communities/workbench-notes/offers";
+  renderShell(false, null);
+  const joinButtons = screen.getAllByRole("button", { name: "Join" });
+  expect(joinButtons).toHaveLength(2);
+  for (const join of joinButtons)
+    expect(join).toHaveAttribute("data-variant", "outline");
 });

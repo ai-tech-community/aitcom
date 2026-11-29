@@ -7,6 +7,14 @@ import { ImagePlus } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { toast } from "sonner";
 
+import {
+  ExtraEmpty,
+  ExtraHeading,
+  extraControls,
+} from "@/components/communities/extras/extra-page";
+import { GalleryEmptyPreview } from "@/components/communities/extras/extra-empty-previews";
+import { useMovingActionFocus } from "@/components/communities/extras/use-moving-action-focus";
+import { isOpenCommunitiesEnabled } from "@/lib/communities/redesign-flag";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
 import { ErrorState } from "@/components/ui/error-state";
@@ -98,9 +106,12 @@ function useGalleryParams() {
  */
 export function GalleryPage({ slug }: { slug: string }) {
   const t = useTranslations("gallery");
+  const redesign = isOpenCommunitiesEnabled();
+  const Empty = redesign ? ExtraEmpty : EmptyState;
   const errorText = useGalleryErrorText();
   const refresh = useGalleryRefresh(slug);
   const headingRef = useRef<HTMLHeadingElement>(null);
+  const { actionRef, restore: restoreAddFocus } = useMovingActionFocus();
   const [params, setParams, uploadLink] = useGalleryParams();
   const viewer = useGalleryViewer(slug);
   const isMember = viewer.kind === "member";
@@ -167,11 +178,16 @@ export function GalleryPage({ slug }: { slug: string }) {
       communityName={community.data?.name}
       joinPolicy={community.data?.joinPolicy}
       viewer={viewer}
+      redesign={redesign}
+      buttonRef={redesign ? actionRef : undefined}
       onUpload={() => openUpload()}
     />
   );
 
   const filtered = hasGalleryFilters(params);
+  const addInEmpty =
+    redesign && !filtered && !list.isPending && !list.isError && !items.length;
+  const emptyPreview = redesign ? <GalleryEmptyPreview /> : undefined;
   let wall: React.ReactNode;
   if (list.isPending) {
     wall = <GalleryWallSkeleton />;
@@ -179,9 +195,11 @@ export function GalleryPage({ slug }: { slug: string }) {
     wall = <ErrorState onRetry={() => void list.refetch()} />;
   } else if (items.length === 0) {
     wall = filtered ? (
-      <EmptyState
+      <Empty
+        icon={redesign ? <ImagePlus /> : undefined}
         title={t("wall.filteredEmptyTitle")}
         description={t("wall.filteredEmptyBody")}
+        preview={emptyPreview}
         action={
           <Button
             type="button"
@@ -193,23 +211,33 @@ export function GalleryPage({ slug }: { slug: string }) {
         }
       />
     ) : isMember ? (
-      <EmptyState
+      <Empty
         icon={<ImagePlus />}
         title={t("wall.emptyTitle")}
         description={t("wall.emptyBody")}
+        preview={emptyPreview}
         action={
-          // The header keeps the orange; this copy of the action is quiet.
-          <Button type="button" variant="outline" onClick={() => openUpload()}>
-            <ImagePlus aria-hidden="true" />
-            {t("page.add")}
-          </Button>
+          redesign ? (
+            addAction
+          ) : (
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => openUpload()}
+            >
+              <ImagePlus aria-hidden="true" />
+              {t("page.add")}
+            </Button>
+          )
         }
       />
     ) : (
-      <EmptyState
+      <Empty
         icon={<ImagePlus />}
         title={t("wall.outsiderEmptyTitle")}
         description={t("wall.outsiderEmptyBody")}
+        action={addInEmpty ? addAction : undefined}
+        preview={emptyPreview}
       />
     );
   } else {
@@ -226,25 +254,42 @@ export function GalleryPage({ slug }: { slug: string }) {
   }
 
   return (
-    <div className="flex flex-col gap-6">
-      <header className="flex flex-wrap items-end justify-between gap-4">
-        <div className="grid min-w-0 gap-1.5">
-          <SectionLabel as="p" bordered={false}>
-            {t("page.kicker")}
-          </SectionLabel>
-          <h2
-            ref={headingRef}
-            tabIndex={-1}
-            className="font-community-heading text-2xl leading-tight font-semibold tracking-tight outline-none"
-          >
-            {t("page.title")}
-          </h2>
-          <p className="text-muted-foreground max-w-prose text-sm">
-            {isMember ? t("page.membersLine") : t("page.outsiderLine")}
-          </p>
-        </div>
-        {addAction}
-      </header>
+    <div
+      className={
+        redesign
+          ? `max-w-community mx-auto flex w-full min-w-0 flex-col gap-6 ${extraControls} sm:gap-8 max-sm:[&_[data-slot=segmented-control-item]]:min-h-11 max-sm:[&_[role=radiogroup]]:h-auto`
+          : "flex flex-col gap-6"
+      }
+    >
+      {redesign ? (
+        <ExtraHeading
+          title={t("page.title")}
+          description={
+            isMember ? t("page.membersLine") : t("page.outsiderLine")
+          }
+          action={addInEmpty ? undefined : addAction}
+          headingRef={headingRef}
+        />
+      ) : (
+        <header className="flex flex-wrap items-end justify-between gap-4">
+          <div className="grid min-w-0 gap-1.5">
+            <SectionLabel as="p" bordered={false}>
+              {t("page.kicker")}
+            </SectionLabel>
+            <h2
+              ref={headingRef}
+              tabIndex={-1}
+              className="font-community-heading text-2xl leading-tight font-semibold tracking-tight outline-none"
+            >
+              {t("page.title")}
+            </h2>
+            <p className="text-muted-foreground max-w-prose text-sm">
+              {isMember ? t("page.membersLine") : t("page.outsiderLine")}
+            </p>
+          </div>
+          {addAction}
+        </header>
+      )}
 
       <GalleryToolbar
         filters={params}
@@ -257,6 +302,7 @@ export function GalleryPage({ slug }: { slug: string }) {
 
       <GalleryLightbox
         slug={slug}
+        redesign={redesign}
         items={lightboxItems}
         openId={openId}
         onNavigate={(itemId) => setParams({ item: itemId })}
@@ -283,6 +329,14 @@ export function GalleryPage({ slug }: { slug: string }) {
             dropUploadLink();
           }}
           initialEventId={upload.eventId ?? undefined}
+          onCloseAutoFocus={
+            redesign
+              ? (event) => {
+                  event.preventDefault();
+                  if (!restoreAddFocus()) headingRef.current?.focus();
+                }
+              : undefined
+          }
         />
       ) : null}
       {editing ? (

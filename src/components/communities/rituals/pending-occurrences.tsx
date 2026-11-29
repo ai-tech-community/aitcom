@@ -1,12 +1,20 @@
 "use client";
 
-import { useFormatter } from "next-intl";
+import { useFormatter, useTranslations } from "next-intl";
 import { api } from "@/trpc/react";
 import { Button } from "@/components/ui/button";
+import { SectionLabel } from "@/components/ui/section-label";
 import { Skeleton } from "@/components/ui/skeleton";
 
-export function PendingOccurrences({ slug }: { slug: string }) {
+export function PendingOccurrences({
+  slug,
+  redesign = false,
+}: {
+  slug: string;
+  redesign?: boolean;
+}) {
   const format = useFormatter();
+  const t = useTranslations("redesign.communityExtras.rituals");
   const utils = api.useUtils();
   const { data, isLoading, isError } = api.rituals.pendingOccurrences.useQuery({
     slug,
@@ -42,7 +50,11 @@ export function PendingOccurrences({ slug }: { slug: string }) {
   return (
     <div className="rounded-lg border">
       <div className="border-b p-4">
-        <h3 className="text-sm font-semibold">Pending occurrences</h3>
+        {redesign ? (
+          <SectionLabel bordered={false}>{t("pending")}</SectionLabel>
+        ) : (
+          <h3 className="text-sm font-semibold">Pending occurrences</h3>
+        )}
         <p className="text-muted-foreground text-xs">
           Drafts waiting for your review before they post.
         </p>
@@ -51,7 +63,11 @@ export function PendingOccurrences({ slug }: { slug: string }) {
         {data.map((o) => (
           <div
             key={o.id}
-            className="flex items-start justify-between gap-3 p-4"
+            className={
+              redesign
+                ? "flex flex-col gap-3 p-4 sm:flex-row sm:items-start sm:justify-between"
+                : "flex items-start justify-between gap-3 p-4"
+            }
           >
             <div className="min-w-0 flex-1">
               <p className="text-sm font-medium">{o.title}</p>
@@ -64,9 +80,16 @@ export function PendingOccurrences({ slug }: { slug: string }) {
                 {o.body}
               </p>
             </div>
-            <div className="flex shrink-0 gap-2">
+            <div
+              className={
+                redesign
+                  ? "flex shrink-0 flex-wrap gap-2"
+                  : "flex shrink-0 gap-2"
+              }
+            >
               <Button
                 size="sm"
+                variant={redesign ? "outline" : "default"}
                 onClick={() => approve.mutate({ slug, occurrenceId: o.id })}
                 disabled={
                   approve.isPending && approve.variables?.occurrenceId === o.id

@@ -61,11 +61,12 @@ vi.mock("@/trpc/react", () => ({
 
 import { LaunchpadCard } from "./launchpad-card";
 
-function renderCard(communitySlug: string | null) {
+function renderCard(communitySlug: string | null, redesign = false) {
   render(
     <NextIntlClientProvider locale="en" messages={en}>
       <LaunchpadCard
         index={0}
+        redesign={redesign}
         project={{
           id: 7,
           title: "Robot arm",
@@ -88,17 +89,23 @@ beforeEach(() => {
 });
 
 describe("LaunchpadCard vote errors", () => {
-  it("opens the rules prompt for the project's own community", () => {
-    renderCard("makers");
-    expect(m.mutate).toHaveBeenCalledWith({ projectId: 7 });
-    m.vote.onError?.(
-      { message: "RULES_NOT_ACCEPTED", data: { code: "PRECONDITION_FAILED" } },
-      { projectId: 7 },
-      undefined,
-    );
-    expect(m.openRulesModal).toHaveBeenCalledWith("makers");
-    expect(m.toastError).not.toHaveBeenCalledWith("Sign in to vote");
-  });
+  it.each([false, true])(
+    "opens the project community’s rules with redesign %s",
+    (redesign) => {
+      renderCard("makers", redesign);
+      expect(m.mutate).toHaveBeenCalledWith({ projectId: 7 });
+      m.vote.onError?.(
+        {
+          message: "RULES_NOT_ACCEPTED",
+          data: { code: "PRECONDITION_FAILED" },
+        },
+        { projectId: 7 },
+        undefined,
+      );
+      expect(m.openRulesModal).toHaveBeenCalledWith("makers");
+      expect(m.toastError).not.toHaveBeenCalledWith("Sign in to vote");
+    },
+  );
 
   it("tells a signed-in non-member to join, not to sign in", () => {
     renderCard("makers");
@@ -112,5 +119,12 @@ describe("LaunchpadCard vote errors", () => {
     );
     expect(m.toastError).toHaveBeenCalledWith(en.launchpad.vote.membersOnly);
     expect(m.openRulesModal).not.toHaveBeenCalled();
+  });
+
+  it("provides the comment count as screen reader text", () => {
+    renderCard("makers", true);
+    const label = screen.getByText("0 comments");
+    expect(label).toHaveClass("sr-only");
+    expect(label.parentElement).not.toHaveAttribute("aria-label");
   });
 });

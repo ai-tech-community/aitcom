@@ -30,36 +30,43 @@ describe("member purchase screen", () => {
       }),
     );
   });
-  it("requires explicit recurring consent before checkout", async () => {
-    const checkout = vi.fn().mockResolvedValue(undefined);
-    renderWithIntl(
-      <OfferPurchaseView
-        offer={samplePayments.offers[0]!}
-        slug="example"
-        signedIn
-        admitted
-        onCheckout={checkout}
-      />,
-    );
-    fireEvent.change(screen.getByLabelText("Email for your receipt"), {
-      target: { value: "buyer@example.com" },
-    });
-    fireEvent.click(
-      screen.getByRole("button", { name: "Continue to secure checkout" }),
-    );
-    expect(checkout).not.toHaveBeenCalled();
-    fireEvent.click(screen.getByRole("checkbox"));
-    fireEvent.click(
-      screen.getByRole("button", { name: "Continue to secure checkout" }),
-    );
-    await waitFor(() =>
-      expect(checkout).toHaveBeenCalledWith({
-        email: "buyer@example.com",
-        consent: true,
-        amount: undefined,
-      }),
-    );
-  });
+  it.each(["legacy", "primary", "list"] as const)(
+    "requires recurring consent for the %s appearance",
+    async (appearance) => {
+      const checkout = vi.fn().mockResolvedValue(undefined);
+      renderWithIntl(
+        <OfferPurchaseView
+          offer={samplePayments.offers[0]!}
+          slug="example"
+          appearance={appearance}
+          signedIn
+          admitted
+          onCheckout={checkout}
+        />,
+      );
+      fireEvent.change(screen.getByLabelText("Email for your receipt"), {
+        target: { value: "buyer@example.com" },
+      });
+      const buy = screen.getByRole("button", {
+        name: "Continue to secure checkout",
+      });
+      expect(buy).toHaveAttribute(
+        "data-variant",
+        appearance === "list" ? "outline" : "default",
+      );
+      fireEvent.click(buy);
+      expect(checkout).not.toHaveBeenCalled();
+      fireEvent.click(screen.getByRole("checkbox"));
+      fireEvent.click(buy);
+      await waitFor(() =>
+        expect(checkout).toHaveBeenCalledWith({
+          email: "buyer@example.com",
+          consent: true,
+          amount: undefined,
+        }),
+      );
+    },
+  );
   it("keeps draft offers visible to review without enabling payment", () => {
     renderWithIntl(
       <OfferPurchaseView

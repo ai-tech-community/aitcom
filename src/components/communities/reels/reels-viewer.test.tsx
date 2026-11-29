@@ -10,9 +10,11 @@ import {
 import { useState } from "react";
 import { NextIntlClientProvider } from "next-intl";
 
+import { CommunityShellJoinContext } from "../extras/extra-action-context";
 import en from "../../../../messages/en.json";
 
 const m = vi.hoisted(() => ({
+  redesign: false,
   query: {} as Record<string, unknown>,
   likeMutate: vi.fn(),
   push: vi.fn(),
@@ -26,6 +28,9 @@ const m = vi.hoisted(() => ({
   },
 }));
 
+vi.mock("@/lib/communities/redesign-flag", () => ({
+  isOpenCommunitiesEnabled: () => m.redesign,
+}));
 vi.mock("@/trpc/react", () => ({
   api: {
     useUtils: () => ({ feed: { getReels: m.reelsUtils } }),
@@ -133,7 +138,7 @@ const MEMBER: Viewer = { currentUserId: "user-9", memberRole: "member" };
 const SIGNED_OUT: Viewer = { currentUserId: null, memberRole: null };
 const OUTSIDER: Viewer = { currentUserId: "user-9", memberRole: null };
 
-function setPages(pages: unknown[]) {
+function setPages(pages: unknown[], query: Record<string, unknown> = {}) {
   m.query = {
     data: { pages },
     isLoading: false,
@@ -141,21 +146,30 @@ function setPages(pages: unknown[]) {
     hasNextPage: false,
     fetchNextPage: vi.fn(),
     refetch: vi.fn(),
+    ...query,
   };
 }
 
-function renderViewer(pages: unknown[], viewer: Viewer = MEMBER) {
-  setPages(pages);
+function renderViewer(
+  pages: unknown[],
+  viewer: Viewer = MEMBER,
+  options: { showsJoin?: boolean; query?: Record<string, unknown> } = {},
+) {
+  setPages(pages, options.query);
   const ui = () => (
     <NextIntlClientProvider locale="en" messages={en}>
-      <ReelsViewer
-        slug="mlops"
-        startAtPostId={null}
-        currentUserId={viewer.currentUserId}
-        memberRole={viewer.memberRole}
-        membershipStatus={viewer.memberRole ? "active" : null}
-        joinPolicy="open"
-      />
+      <CommunityShellJoinContext.Provider
+        value={{ showsJoin: options.showsJoin ?? false, hasJoinAccent: false }}
+      >
+        <ReelsViewer
+          slug="mlops"
+          startAtPostId={null}
+          currentUserId={viewer.currentUserId}
+          memberRole={viewer.memberRole}
+          membershipStatus={viewer.memberRole ? "active" : null}
+          joinPolicy="open"
+        />
+      </CommunityShellJoinContext.Provider>
     </NextIntlClientProvider>
   );
   const view = render(ui());
@@ -179,6 +193,7 @@ afterEach(() => {
 });
 
 beforeEach(() => {
+  m.redesign = false;
   Object.values(m.reelsUtils).forEach((fn) => fn.mockReset());
   m.likeMutate.mockClear();
   m.push.mockClear();
@@ -186,6 +201,78 @@ beforeEach(() => {
 });
 
 describe("ReelsViewer", () => {
+  it("lets viewers return from the redesigned inline empty state by link or Escape", () => {
+    m.redesign = true;
+    renderViewer([page([])]);
+    expect(screen.getByRole("heading", { name: "Reels" })).toBeVisible();
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    const home = screen.getByRole("link", { name: "Back to community home" });
+    expect(home).toHaveAttribute("href", "/communities/mlops");
+    fireEvent.keyDown(home, { key: "Escape" });
+    expect(m.push).toHaveBeenCalledWith("/communities/mlops");
+  });
+
+  it("moves through the redesigned viewer with labelled controls and still likes the same post", () => {
+    m.redesign = true;
+    renderViewer([page([reel(1), reel(2)])]);
+    const viewer = screen.getByRole("dialog", { name: "Reels" });
+    const next = within(viewer).getByRole("button", { name: "Next reel" });
+    next.focus();
+    fireEvent.click(next);
+    expect(next).toBeDisabled();
+    expect(
+      within(viewer).getByRole("link", { name: en.communities.reels.close }),
+    ).toHaveFocus();
+    expect(within(viewer).getByText("Video 2 of 2")).toBeVisible();
+    const slide = within(viewer).getByRole("region", { name: "Video 2 of 2" });
+    fireEvent.click(within(slide).getByRole("button", { name: "Like" }));
+    expect(m.likeMutate).toHaveBeenCalledWith({ postId: 2 });
+  });
+
+  it("holds focus on Next at the last loaded reel while another page loads", () => {
+    m.redesign = true;
+    const first = page([reel(1), reel(2)]);
+    const fetchNextPage = vi.fn();
+    const view = renderViewer([first], MEMBER, {
+      query: { hasNextPage: true, isFetchingNextPage: true, fetchNextPage },
+    });
+    const next = screen.getByRole("button", { name: "Next reel" });
+    next.focus();
+    fireEvent.click(next);
+    expect(next).toHaveFocus();
+    expect(next).toBeEnabled();
+    expect(next).toHaveAttribute("aria-busy", "true");
+    expect(screen.getByRole("status")).toHaveTextContent("Loading more reels");
+    fireEvent.click(next);
+    expect(fetchNextPage).not.toHaveBeenCalled();
+    expect(next).toHaveFocus();
+
+    view.rerenderWith([first, page([reel(3)])]);
+    expect(next).toHaveFocus();
+    expect(next).toBeEnabled();
+    expect(next).not.toHaveAttribute("aria-busy");
+    fireEvent.click(next);
+    expect(screen.getByText("Video 3 of 3")).toBeVisible();
+    expect(next).toBeDisabled();
+    expect(screen.getByRole("link", { name: "Close reels" })).toHaveFocus();
+  });
+
+  it("uses Next to retry loading after a page failure", () => {
+    m.redesign = true;
+    const fetchNextPage = vi.fn();
+    renderViewer([page([reel(1)])], MEMBER, {
+      query: { hasNextPage: true, isFetchNextPageError: true, fetchNextPage },
+    });
+    expect(fetchNextPage).not.toHaveBeenCalled();
+    expect(screen.getByRole("status")).toHaveTextContent(
+      "Select Next to retry",
+    );
+    const next = screen.getByRole("button", { name: "Next reel" });
+    expect(next).toBeEnabled();
+    fireEvent.click(next);
+    expect(fetchNextPage).toHaveBeenCalledWith({ cancelRefetch: false });
+  });
+
   it("is a labelled full-screen dialog that takes focus", () => {
     renderViewer([page([reel(1)])]);
     const dialog = screen.getByRole("dialog", { name: "Reels" });
@@ -305,13 +392,29 @@ describe("ReelsViewer", () => {
     expect(caption).toHaveAttribute("aria-expanded", "true");
   });
 
-  it("tells a visitor a community-only link is for members and offers Join", () => {
-    renderViewer([page([], "members_only")], SIGNED_OUT);
-    expect(screen.getByText("This video is for members.")).toBeInTheDocument();
+  it.each([false, true])(
+    "offers a members-only Join control with redesign %s",
+    (redesign) => {
+      m.redesign = redesign;
+      renderViewer([page([], "members_only")], SIGNED_OUT);
+      expect(
+        screen.getByText("This video is for members."),
+      ).toBeInTheDocument();
+      expect(
+        screen.getByRole("button", { name: "Join Community" }),
+      ).toBeInTheDocument();
+      expect(screen.queryByTestId("player")).not.toBeInTheDocument();
+    },
+  );
+
+  it("keeps the members-only notice and leaves its join action to the shell", () => {
+    m.redesign = true;
+    renderViewer([page([], "members_only")], SIGNED_OUT, { showsJoin: true });
+    expect(screen.getByText("This video is for members.")).toBeVisible();
+    expect(screen.queryByRole("button", { name: "Join Community" })).toBeNull();
     expect(
-      screen.getByRole("button", { name: "Join Community" }),
-    ).toBeInTheDocument();
-    expect(screen.queryByTestId("player")).not.toBeInTheDocument();
+      screen.getByRole("link", { name: "Back to community home" }),
+    ).toHaveAttribute("href", "/communities/mlops");
   });
 
   it("uses the compact join control in the header (an invitation fits one line)", () => {

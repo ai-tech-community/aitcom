@@ -24,6 +24,8 @@ interface JoinButtonProps {
   memberRole?: "owner" | "admin" | "moderator" | "member" | null;
   /** `compact` fits a tight header (one line, small invitation buttons). */
   size?: "default" | "compact";
+  /** Style of the join, request, or accept action. */
+  actionVariant?: "default" | "outline";
   /**
    * Where focus goes once a join, a request to join or an invitation answer
    * goes through and this control is replaced, e.g. the community's heading.
@@ -46,6 +48,7 @@ export function JoinButton({
   membershipStatus,
   memberRole,
   size = "default",
+  actionVariant,
   focusAfterChange,
 }: JoinButtonProps) {
   const t = useTranslations("communities.profile");
@@ -93,6 +96,7 @@ export function JoinButton({
           slug={slug}
           name={name}
           variant={size === "compact" ? "compact" : "page"}
+          acceptVariant={actionVariant}
           onAnswered={onAnswered}
         />
       );
@@ -130,6 +134,7 @@ export function JoinButton({
       return (
         <Button
           ref={controlRef}
+          variant={actionVariant}
           onClick={() => {
             focusTargetOnChange.current = true;
             void run();

@@ -33,6 +33,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { useSiteShell } from "@/components/site-chrome-gate";
+import { isOpenCommunitiesEnabled } from "@/lib/communities/redesign-flag";
 import { cn } from "@/lib/utils";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ErrorState } from "@/components/ui/error-state";
@@ -195,7 +196,10 @@ function ForumPageContent({
       <div
         data-discussion-index=""
         className={cn(
-          "mx-auto max-w-4xl min-w-0",
+          "mx-auto min-w-0",
+          communitySlug && isOpenCommunitiesEnabled()
+            ? "max-w-community"
+            : "max-w-4xl",
           communitySlug ? "pb-8" : "px-4 py-5 sm:px-6 lg:py-8",
         )}
       >

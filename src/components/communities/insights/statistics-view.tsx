@@ -1,6 +1,8 @@
 "use client";
 
 import { useFormatter, useTranslations } from "next-intl";
+import { ExtraEmpty } from "@/components/communities/extras/extra-page";
+import { isOpenCommunitiesEnabled } from "@/lib/communities/redesign-flag";
 import { Link } from "@/i18n/navigation";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
@@ -11,17 +13,20 @@ import type {
 } from "@/server/communities/statistics";
 import { StatisticsChart } from "./statistics-charts";
 
-function Comparison({ value }: { value: CountComparison }) {
+function Comparison({ value, days }: { value: CountComparison; days: number }) {
   const t = useTranslations("communities.insights.statistics");
+  const extra = useTranslations("redesign.communityExtras.insights");
   const format = useFormatter();
+  const redesign = isOpenCommunitiesEnabled();
+  const change = format.number(value.change, { signDisplay: "exceptZero" });
   return (
     <p className="text-muted-foreground mt-1 text-xs leading-relaxed">
       {value.percentChange === null
-        ? t("noPriorActivity", {
-            change: format.number(value.change, { signDisplay: "exceptZero" }),
-          })
+        ? redesign
+          ? extra("previousPeriod", { change, days })
+          : t("noPriorActivity", { change })
         : t("change", {
-            change: format.number(value.change, { signDisplay: "exceptZero" }),
+            change,
             percent: format.number(value.percentChange / 100, {
               style: "percent",
               maximumFractionDigits: 0,
@@ -41,6 +46,8 @@ export function StatisticsView({
 }) {
   const t = useTranslations("communities.insights.statistics");
   const format = useFormatter();
+  const redesign = isOpenCommunitiesEnabled();
+  const Empty = redesign ? ExtraEmpty : EmptyState;
   const date = (iso: string) =>
     format.dateTime(new Date(iso), {
       year: "numeric",
@@ -115,11 +122,17 @@ export function StatisticsView({
               {item.label}
             </dt>
             <dd className="mt-2">
-              <span className="block text-3xl font-semibold tracking-tight tabular-nums">
+              <span
+                className={
+                  redesign
+                    ? "block font-mono text-2xl font-medium tabular-nums sm:text-3xl"
+                    : "block text-3xl font-semibold tracking-tight tabular-nums"
+                }
+              >
                 {format.number(item.value)}
               </span>
               {item.comparison ? (
-                <Comparison value={item.comparison} />
+                <Comparison value={item.comparison} days={data.period.days} />
               ) : (
                 <p className="text-muted-foreground mt-1 text-xs">
                   {t("liveSnapshot")}
@@ -130,14 +143,14 @@ export function StatisticsView({
         ))}
       </dl>
       {!hasActivity && (
-        <EmptyState
+        <Empty
           title={t("emptyTitle")}
           description={t("emptyDescription")}
-          className="bg-muted/30 rounded-lg py-6"
+          className={redesign ? "min-h-0 py-5" : "bg-muted/30 rounded-lg py-6"}
         />
       )}
       {data.members.active === 0 && (
-        <EmptyState
+        <Empty
           title={t("noMembersTitle")}
           description={t("noMembersDescription")}
           action={
@@ -230,14 +243,20 @@ export function StatisticsView({
               <dt>{t("agentContributions")}</dt>
               <dd className="text-right font-medium tabular-nums">
                 {format.number(data.metrics.agentContributions.current)}
-                <Comparison value={data.metrics.agentContributions} />
+                <Comparison
+                  value={data.metrics.agentContributions}
+                  days={data.period.days}
+                />
               </dd>
             </div>
             <div className="flex items-start justify-between gap-4 py-3">
               <dt>{t("recordedLeaves")}</dt>
               <dd className="text-right font-medium tabular-nums">
                 {format.number(data.metrics.leaves.current)}
-                <Comparison value={data.metrics.leaves} />
+                <Comparison
+                  value={data.metrics.leaves}
+                  days={data.period.days}
+                />
               </dd>
             </div>
           </dl>
@@ -275,7 +294,9 @@ export function StatisticsView({
         </section>
       </div>
       <details className="border-y py-4 text-sm">
-        <summary className="focus-visible:ring-ring/50 w-fit cursor-pointer rounded-sm font-medium outline-none focus-visible:ring-[3px]">
+        <summary
+          className={`focus-visible:ring-ring/50 w-fit cursor-pointer rounded-sm font-medium outline-none focus-visible:ring-[3px] ${redesign ? "max-sm:min-h-11 max-sm:py-3" : ""}`}
+        >
           {t("definitionsTitle")}
         </summary>
         <div className="text-muted-foreground mt-3 max-w-prose space-y-3 leading-relaxed">

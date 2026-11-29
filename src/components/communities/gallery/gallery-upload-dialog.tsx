@@ -64,11 +64,13 @@ export function GalleryUploadDialog({
   slug,
   open,
   onOpenChange,
+  onCloseAutoFocus,
   initialEventId,
 }: {
   slug: string;
   open: boolean;
   onOpenChange: (open: boolean) => void;
+  onCloseAutoFocus?: (event: Event) => void;
   /** An event to start with (an event page's "Add yours"). */
   initialEventId?: number;
 }) {
@@ -200,6 +202,7 @@ export function GalleryUploadDialog({
       <DialogContent
         showCloseButton={!running}
         onEscapeKeyDown={holdWhileRunning}
+        onCloseAutoFocus={onCloseAutoFocus}
         onInteractOutside={holdWhileRunning}
         className="max-h-[calc(100dvh-2rem)] overflow-y-auto sm:max-w-xl"
       >

@@ -13,6 +13,11 @@ import {
 import { AitLogo } from "@/components/ait-logo";
 import type { CommunityIdentity } from "@/components/communities/community-identity";
 import { ShellMain } from "@/components/page-main";
+import { CommunityShellJoinContext } from "@/components/communities/extras/extra-action-context";
+import {
+  offersMembership,
+  viewerJoinAction,
+} from "@/server/communities/invite-policy";
 import { CommunityActionsMenu } from "@/components/communities/community-actions-menu";
 import { JoinButton } from "@/components/communities/join-button";
 import {
@@ -132,6 +137,41 @@ function SpaceGroup({
   );
 }
 
+function CommunityRailNavigation({ children }: { children: ReactNode }) {
+  const scrollport = useRef<HTMLDivElement>(null);
+  const end = useRef<HTMLDivElement>(null);
+  const [hasMore, setHasMore] = useState(false);
+
+  useEffect(() => {
+    if (
+      !scrollport.current ||
+      !end.current ||
+      typeof IntersectionObserver === "undefined"
+    )
+      return;
+    const observer = new IntersectionObserver(
+      ([entry]) => setHasMore(!entry?.isIntersecting),
+      { root: scrollport.current },
+    );
+    observer.observe(end.current);
+    return () => observer.disconnect();
+  }, []);
+
+  return (
+    <div
+      ref={scrollport}
+      data-community-rail-scroll=""
+      className={cn(
+        "min-h-0 flex-1 scroll-pb-4 overflow-y-auto overscroll-contain [scrollbar-width:thin]",
+        hasMore && "mask-b-from-[calc(100%-0.75rem)] mask-b-to-100%",
+      )}
+    >
+      {children}
+      <div ref={end} aria-hidden="true" className="h-px" />
+    </div>
+  );
+}
+
 export function CommunityShell({
   community,
   membershipStatus,
@@ -146,6 +186,7 @@ export function CommunityShell({
   const profile = useTranslations("communities.profile");
   const courses = useTranslations("redesign.classroom");
   const roles = useTranslations("communities.roles");
+  const reels = useTranslations("communities.reels");
   const nav = useTranslations("nav");
   const pathname = usePathname();
   const { account, groups: hubGroups } = useHubNavigation(!!user);
@@ -190,7 +231,13 @@ export function CommunityShell({
   const homeActive = active === home;
   const firstSegment = pathname.slice(home.href.length).split("/")[1];
   const inSettings = firstSegment === "settings";
+  const offersPage = firstSegment === "offers";
   const sectionLabels = {
+    gallery: profile("gallery"),
+    ideas: profile("ideas"),
+    insights: profile("insights"),
+    reels: reels("title"),
+    rituals: profile("rituals"),
     match: profile("matching"),
     launchpad: profile("launchpad"),
     magazine: profile("magazine"),
@@ -201,7 +248,7 @@ export function CommunityShell({
   const section =
     active?.label ??
     (invite?.href === pathname ? invite.label : undefined) ??
-    (firstSegment === "offers" ? profile("offers") : undefined) ??
+    (offersPage ? profile("offers") : undefined) ??
     (canRead ? sectionLabels[firstSegment ?? ""] : undefined) ??
     t("communityPage");
   const identity = { name: community.name, logoUrl: community.logoUrl ?? null };
@@ -212,6 +259,15 @@ export function CommunityShell({
     membershipStatus,
     memberRole,
   };
+  const joinAction = viewerJoinAction({
+    joinPolicy: community.joinPolicy,
+    status: membershipStatus,
+    role: memberRole,
+  });
+  const hasJoinAction = offersMembership(joinAction);
+  const showsJoin = hasJoinAction || joinAction.kind === "pending";
+  const hasJoinAccent = hasJoinAction && !offersPage;
+  const joinVariant = offersPage ? "outline" : undefined;
   const focusIdentityAfterLeave = useRef(false);
   useEffect(() => {
     if (!member && focusIdentityAfterLeave.current) {
@@ -401,18 +457,19 @@ export function CommunityShell({
                   retryMemberships={retryMemberships}
                 />
               ) : null}
-              {!member ? (
+              {showsJoin ? (
                 <div className="shrink-0 px-4 pt-3">
                   <JoinButton
                     {...membership}
+                    actionVariant={joinVariant}
                     focusAfterChange={identityHeading}
                   />
                 </div>
               ) : null}
-              <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain [scrollbar-width:thin]">
+              <CommunityRailNavigation>
                 {renderRailNavigation()}
                 {inSettings && railUtilities}
-              </div>
+              </CommunityRailNavigation>
               {!inSettings && railUtilities}
             </aside>
             <ShellMain
@@ -421,10 +478,11 @@ export function CommunityShell({
               tabIndex={-1}
               className="min-h-[calc(100svh-var(--shell-top-offset)-var(--shell-header-border))] min-w-0 scroll-mt-14 px-4 py-4 focus:outline-none sm:px-6 lg:px-8 lg:py-6"
             >
-              {!member ? (
+              {showsJoin ? (
                 <div className="mb-4 lg:hidden [&_button]:min-h-11">
                   <JoinButton
                     {...membership}
+                    actionVariant={joinVariant}
                     focusAfterChange={identityHeading}
                   />
                 </div>
@@ -436,7 +494,11 @@ export function CommunityShell({
                   className="mb-5 lg:mb-6"
                 />
               ) : null}
-              {children}
+              <CommunityShellJoinContext.Provider
+                value={{ showsJoin, hasJoinAccent }}
+              >
+                {children}
+              </CommunityShellJoinContext.Provider>
             </ShellMain>
             <ShellMobileNav label={t("mobileNavigation")}>
               <Link

@@ -1,11 +1,21 @@
 "use client";
+import { ArrowLeft, ShoppingBag } from "lucide-react";
 import { useRef } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { api } from "@/trpc/react";
 import { useViewerSignedIn } from "@/components/communities/use-community-join";
+import {
+  ExtraEmpty,
+  ExtraHeading,
+  ExtraLoading,
+  extraControls,
+} from "@/components/communities/extras/extra-page";
+import { isOpenCommunitiesEnabled } from "@/lib/communities/redesign-flag";
 import { Button } from "@/components/ui/button";
 import { ErrorState } from "@/components/ui/error-state";
+import { SectionLabel } from "@/components/ui/section-label";
 import { Spinner } from "@/components/ui/spinner";
+import { cn } from "@/lib/utils";
 import { OfferPurchaseView } from "./offer-purchase-view";
 
 export function CommunityOffers({
@@ -19,6 +29,8 @@ export function CommunityOffers({
 }) {
   const t = useTranslations("payments"),
     locale = useLocale();
+  const extra = useTranslations("redesign.communityExtras");
+  const redesign = isOpenCommunitiesEnabled();
   const signedIn = useViewerSignedIn();
   const query = api.communityPayments.publicOffers.useQuery({ slug });
   const status = api.communityPayments.orderStatus.useQuery(
@@ -31,28 +43,72 @@ export function CommunityOffers({
   );
   const checkout = api.communityPayments.checkout.useMutation();
   const requestKeys = useRef(new Map<string, string>());
-  if (query.isPending) return <Spinner className="size-6" />;
-  if (query.isError) return <ErrorState onRetry={() => void query.refetch()} />;
-  const offers = query.data.offers.filter(
-    (offer) => !offerId || offer.id === offerId,
+
+  const data = query.isError ? undefined : query.data;
+  const offers =
+    data?.offers.filter((offer) => !offerId || offer.id === offerId) ?? [];
+  if (!redesign && query.isPending) return <Spinner className="size-6" />;
+  if (!redesign && query.isError)
+    return <ErrorState onRetry={() => void query.refetch()} />;
+
+  const communityHref = `/${locale}/communities/${encodeURIComponent(slug)}`;
+  const browse = (
+    <Button asChild variant="outline">
+      <a href={`${communityHref}/offers`}>
+        <ArrowLeft aria-hidden="true" />
+        {extra("offers.browse")}
+      </a>
+    </Button>
   );
   return (
-    <div className="mx-auto max-w-2xl space-y-8">
-      <header className="space-y-2">
-        <h1 className="font-community-heading text-2xl font-semibold">
-          {t("offersTitle")}
-        </h1>
-        <p className="text-muted-foreground text-sm">
-          {t("seller", { name: query.data.name })}
-        </p>
-      </header>
-      {orderId && (
+    <div
+      className={
+        redesign
+          ? `max-w-community mx-auto w-full min-w-0 space-y-6 sm:space-y-8 ${extraControls}`
+          : "mx-auto max-w-2xl space-y-8"
+      }
+    >
+      {redesign ? (
+        <ExtraHeading
+          title={t("offersTitle")}
+          description={
+            data
+              ? extra("offers.fromCommunity", { name: data.name })
+              : extra("offers.description")
+          }
+          action={
+            offerId && !query.isPending && offers.length > 0
+              ? browse
+              : undefined
+          }
+        />
+      ) : (
+        <header className="space-y-2">
+          <h1 className="font-community-heading text-2xl font-semibold">
+            {t("offersTitle")}
+          </h1>
+          <p className="text-muted-foreground text-sm">
+            {t("seller", { name: data?.name ?? "" })}
+          </p>
+        </header>
+      )}
+      {redesign && query.isPending && <ExtraLoading label={extra("loading")} />}
+      {redesign && query.isError && (
+        <ErrorState onRetry={() => void query.refetch()} />
+      )}
+      {data && orderId && (
         <section
           role="status"
           aria-live="polite"
           className="bg-muted space-y-2 rounded-xl p-5"
         >
-          <h2 className="font-semibold">{t("purchaseComplete")}</h2>
+          {redesign ? (
+            <SectionLabel bordered={false}>
+              {t("purchaseComplete")}
+            </SectionLabel>
+          ) : (
+            <h2 className="font-semibold">{t("purchaseComplete")}</h2>
+          )}
           <p className="text-sm">
             {status.isError
               ? t("loadFailed")
@@ -82,17 +138,26 @@ export function CommunityOffers({
           </Button>
         </section>
       )}
-      {!offers.length && (
-        <p className="text-muted-foreground">{t("offerUnavailable")}</p>
-      )}
+      {data &&
+        !offers.length &&
+        (redesign ? (
+          <ExtraEmpty
+            icon={<ShoppingBag />}
+            title={offerId ? t("offerUnavailable") : extra("offers.emptyTitle")}
+            description={extra(offerId ? "offers.detailEmpty" : "offers.empty")}
+            action={offerId ? browse : undefined}
+          />
+        ) : (
+          <p className="text-muted-foreground">{t("offerUnavailable")}</p>
+        ))}
       {offers.map((offer) => (
         <OfferPurchaseView
           key={offer.id}
           offer={{ ...offer, currency: "EUR" }}
           slug={slug}
           signedIn={signedIn}
-          admitted={query.data.admitted}
-          membershipExists={query.data.hasMembershipSubscription}
+          admitted={data?.admitted ?? false}
+          membershipExists={data?.hasMembershipSubscription}
           purchased={
             status.data?.status === "paid" &&
             status.data.fulfillment === "fulfilled"
@@ -100,6 +165,9 @@ export function CommunityOffers({
           eventSlug={offer.eventSlug}
           courseSlug={offer.courseSlug}
           busy={checkout.isPending}
+          appearance={
+            redesign ? (offers.length === 1 ? "primary" : "list") : "legacy"
+          }
           onCheckout={async (input) => {
             const quote = `${offer.id}:${input.amount ?? offer.amount}`;
             let requestKey = requestKeys.current.get(quote);
@@ -117,14 +185,34 @@ export function CommunityOffers({
           }}
         />
       ))}
-      <div className="flex flex-wrap gap-5 text-sm underline underline-offset-4">
-        <a href={`/${locale}/communities/${encodeURIComponent(slug)}`}>
-          {t("back")}
-        </a>
-        {signedIn && (
-          <a href={`/${locale}/dashboard/payments`}>{t("myPayments")}</a>
-        )}
-      </div>
+      {redesign && !query.isPending ? (
+        <nav
+          aria-label={extra("offers.navigation")}
+          className={cn(
+            "flex flex-wrap gap-2",
+            (!data || offers.length > 0) && "border-border border-t pt-3",
+          )}
+        >
+          <Button variant="ghost" asChild>
+            <a href={communityHref}>
+              <ArrowLeft aria-hidden="true" />
+              {t("back")}
+            </a>
+          </Button>
+          {signedIn && (
+            <Button variant="ghost" asChild>
+              <a href={`/${locale}/dashboard/payments`}>{t("myPayments")}</a>
+            </Button>
+          )}
+        </nav>
+      ) : !redesign ? (
+        <div className="flex flex-wrap gap-5 text-sm underline underline-offset-4">
+          <a href={communityHref}>{t("back")}</a>
+          {signedIn && (
+            <a href={`/${locale}/dashboard/payments`}>{t("myPayments")}</a>
+          )}
+        </div>
+      ) : null}
     </div>
   );
 }

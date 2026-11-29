@@ -3,9 +3,13 @@ import type { ComponentProps, ReactNode } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const state = vi.hoisted(() => ({
+  redesign: false,
   shell: null as "community" | null,
   member: false,
   search: "",
+}));
+vi.mock("@/lib/communities/redesign-flag", () => ({
+  isOpenCommunitiesEnabled: () => state.redesign,
 }));
 const { mockUseQuery, pin, lock } = vi.hoisted(() => ({
   mockUseQuery: vi.fn(),
@@ -94,6 +98,7 @@ describe("ForumPage", () => {
   beforeEach(() => {
     mockUseQuery.mockReset();
     state.shell = null;
+    state.redesign = false;
     state.member = false;
     state.search = "";
   });
@@ -114,8 +119,14 @@ describe("ForumPage", () => {
   it("uses Sans tabs and the shared primary button only in the redesigned frame", () => {
     state.member = true;
     state.shell = "community";
+    state.redesign = true;
     mockUseQuery.mockReturnValue({ data: { threads: [] }, isLoading: false });
     const { rerender } = render(<ForumPage communitySlug="workbench" />);
+    expect(
+      screen
+        .getByRole("heading", { level: 1 })
+        .closest("[data-discussion-index]"),
+    ).toHaveClass("max-w-community");
     const tab = screen.getByRole("button", { name: "all" });
     expect(tab).toHaveAttribute("aria-pressed", "true");
     expect(tab).not.toHaveClass("uppercase", "font-mono");
@@ -128,6 +139,13 @@ describe("ForumPage", () => {
       "data-variant",
       "default",
     );
+    state.redesign = false;
+    rerender(<ForumPage communitySlug="workbench" />);
+    expect(
+      screen
+        .getByRole("heading", { level: 1 })
+        .closest("[data-discussion-index]"),
+    ).toHaveClass("max-w-4xl");
     state.shell = null;
     rerender(<ForumPage communitySlug="workbench" />);
     const legacyTab = screen.getByRole("button", { name: "all" });

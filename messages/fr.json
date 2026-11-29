@@ -7937,6 +7937,124 @@
       "noMatches": "Aucune communauté ne correspond",
       "noMatchesHint": "Essayez une autre recherche ou effacez les filtres pour voir toutes les communautés.",
       "reset": "Effacer la recherche et les filtres"
+    },
+    "communityExtras": {
+      "loading": "Chargement",
+      "preview": "Aperçu",
+      "home": "Retour à l’accueil de la communauté",
+      "sort": "Trier par",
+      "cancel": "Annuler",
+      "previous": "Précédent",
+      "next": "Suivant",
+      "member": "Membre",
+      "staffOnly": "Cet espace est réservé aux propriétaires, aux administrateurs et aux modérateurs. Vous pouvez revenir à l’accueil de la communauté.",
+      "launchpad": {
+        "description": "Découvrez ce que les membres construisent, de l’idée au lancement. Ouvrez un projet pour en savoir plus ou partagez le vôtre.",
+        "search": "Rechercher des projets",
+        "searchPlaceholder": "Rechercher par titre",
+        "stage": "Étape",
+        "filteredTitle": "Aucun projet correspondant",
+        "emptyTitle": "Aucun projet partagé pour le moment",
+        "emptySignedIn": "Proposez un projet pour partager votre travail et recevoir des retours.",
+        "filtered": "Essayez une autre recherche ou effacez le filtre d’étape pour voir plus de projets.",
+        "empty": "Les projets apparaissent ici quand leurs auteurs les partagent. Connectez-vous pour proposer le vôtre.",
+        "clear": "Effacer les filtres",
+        "vote": "Voter pour {title} · {count, plural, one {# vote} other {# votes}}",
+        "comments": "{count, plural, one {# commentaire} other {# commentaires}}",
+        "signInToVote": "Connectez-vous pour voter pour des projets"
+      },
+      "ideas": {
+        "title": "Idées",
+        "description": "Proposez un changement pour cette communauté ou votez pour une idée que vous aimeriez voir se concrétiser.",
+        "empty": "Qu’est-ce qui aiderait cette communauté à mieux construire ensemble ? Partagez la première idée.",
+        "signInToSubmit": "Connectez-vous pour proposer une idée",
+        "signInToVote": "Connectez-vous pour voter pour des idées",
+        "vote": "Voter pour {title} · {count, plural, one {# vote} other {# votes}}",
+        "manage": "Gérer l’idée : {title}"
+      },
+      "match": {
+        "pending": "Vous pourrez configurer votre profil de mise en relation après l’approbation de votre adhésion.",
+        "howItWorks": "Que se passe-t-il après votre inscription ?",
+        "profileStep": "Indiquez vos sujets d’intérêt. Les organisateurs s’appuient sur vos réponses pour proposer des mises en relation.",
+        "optOut": "Vous pouvez vous désinscrire à tout moment.",
+        "startProfile": "Configurer mon profil de mise en relation",
+        "example": "Exemple de demande de mise en relation",
+        "description": "Rencontrez des membres aux intérêts communs ou aux compétences complémentaires."
+      },
+      "offers": {
+        "description": "Découvrez les abonnements, les billets et les cours, ou soutenez cette communauté.",
+        "browse": "Toutes les offres",
+        "emptyTitle": "Aucune offre publiée",
+        "detailEmpty": "Consultez les offres actuelles de la communauté.",
+        "empty": "Revenez lorsque la communauté publiera une offre, ou retournez à son accueil.",
+        "fromCommunity": "Les membres et les visiteurs peuvent découvrir les billets, les cours et les abonnements et soutenir {name}.",
+        "navigation": "Navigation des offres"
+      },
+      "reels": {
+        "description": "Regardez les courtes vidéos partagées dans cette communauté.",
+        "empty": "Les vidéos apparaîtront ici quand les membres les partageront dans le fil. Revenez à l’accueil pour voir les autres publications.",
+        "join": "Rejoignez cette communauté pour voir les vidéos réservées aux membres.",
+        "unavailable": "Revenez à l’accueil de la communauté pour voir les publications disponibles.",
+        "previous": "Vidéo précédente",
+        "next": "Vidéo suivante",
+        "loadingMore": "Chargement d’autres vidéos…",
+        "loadMoreError": "Impossible de charger d’autres vidéos. Sélectionnez Suivante pour réessayer."
+      },
+      "rituals": {
+        "title": "Rituels",
+        "description": "Rassemblez les membres autour de publications hebdomadaires. Publiez automatiquement ou relisez d’abord chaque brouillon.",
+        "denied": "Vous ne gérez pas cette communauté",
+        "add": "Ajouter un rituel",
+        "emptyTitle": "Aucun rituel programmé",
+        "empty": "Choisissez un jour et rédigez votre première publication hebdomadaire.",
+        "scheduled": "Rituels programmés",
+        "suggested": "Suggestions de votre agent",
+        "pending": "Publications à valider",
+        "followUp": "Suivi des membres",
+        "pause": "Mettre en pause",
+        "resume": "Reprendre",
+        "mode": {
+          "auto": "Automatique",
+          "review": "À valider"
+        },
+        "status": {
+          "active": "Actif",
+          "paused": "En pause"
+        },
+        "form": {
+          "title": "Titre",
+          "body": "Texte de la publication",
+          "titlePlaceholder": "Présentation hebdomadaire",
+          "bodyPlaceholder": "Que souhaitez-vous publier chaque semaine ?",
+          "category": "Catégorie",
+          "weekday": "Jour de la semaine",
+          "mode": "Publication",
+          "review": "Relire avant publication",
+          "auto": "Publier automatiquement",
+          "create": "Créer le rituel",
+          "creating": "Création en cours…",
+          "categories": {
+            "general": "Général",
+            "question": "Question",
+            "showcase": "Présentation",
+            "job": "Emploi"
+          }
+        }
+      },
+      "referrals": {
+        "shareLead": "Copiez votre lien d’invitation personnel pour le partager directement.",
+        "empty": "Le classement est actualisé lorsque quelqu’un rejoint la communauté par un lien d’invitation.",
+        "title": "Inviter des amis",
+        "description": "Invitez vos proches dans cette communauté et voyez qui la rejoint grâce à votre lien personnel.",
+        "emailInvites": "Invitations par e-mail",
+        "invite": "Inviter"
+      },
+      "insights": {
+        "title": "Statistiques",
+        "previousPeriod": "{change} par rapport aux {days} jours précédents",
+        "contributionsUnit": "Contributions par jour",
+        "growthUnit": "Évolutions des adhésions par jour"
+      }
     }
   }
 }

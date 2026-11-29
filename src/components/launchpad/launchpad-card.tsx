@@ -28,6 +28,7 @@ type LaunchpadCardProps = {
     communitySlug?: string | null;
   };
   index: number;
+  redesign?: boolean;
 };
 
 // Stage is a categorical attribute, not a status — the stage Badge below
@@ -43,7 +44,12 @@ function getCoverUrl(
   return null;
 }
 
-export function LaunchpadCard({ project, index }: LaunchpadCardProps) {
+export function LaunchpadCard({
+  project,
+  index,
+  redesign = false,
+}: LaunchpadCardProps) {
+  const extra = useTranslations("redesign.communityExtras.launchpad");
   const t = useTranslations("launchpad");
   const { requireAuth } = useRequireAuth();
   const handleWriteError = useLaunchpadWriteError();
@@ -89,14 +95,24 @@ export function LaunchpadCard({ project, index }: LaunchpadCardProps) {
   return (
     <LazyMotion features={domAnimation}>
       <m.div
-        className="border-border bg-card hover:border-border flex flex-col overflow-hidden rounded-lg border transition-colors hover:shadow-sm"
-        initial={{ opacity: 0, y: 4 }}
+        className={
+          redesign
+            ? "border-border bg-card flex flex-col rounded-xl border"
+            : "border-border bg-card hover:border-border flex flex-col overflow-hidden rounded-lg border transition-colors hover:shadow-sm"
+        }
+        initial={redesign ? false : { opacity: 0, y: 4 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ delay: index * 0.03 }}
       >
         {/* Cover image or colored stripe */}
         {coverUrl ? (
-          <div className="bg-muted relative h-36 w-full overflow-hidden">
+          <div
+            className={
+              redesign
+                ? "bg-muted relative aspect-video w-full overflow-hidden rounded-t-xl"
+                : "bg-muted relative h-36 w-full overflow-hidden"
+            }
+          >
             <Image
               src={coverUrl}
               alt={project.title}
@@ -105,14 +121,18 @@ export function LaunchpadCard({ project, index }: LaunchpadCardProps) {
               sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
             />
           </div>
-        ) : (
+        ) : !redesign ? (
           <div className={`h-2 w-full ${STAGE_STRIPE}`} />
-        )}
+        ) : null}
 
         {/* Card body — wrapped in Link */}
         <Link
           href={`/launchpad/${project.slug}`}
-          className="flex flex-1 flex-col gap-2 p-4"
+          className={
+            redesign
+              ? "hover:bg-secondary/45 focus-visible:ring-ring/50 flex flex-1 flex-col gap-3 rounded-t-xl p-4 outline-none focus-visible:ring-[3px] focus-visible:ring-inset sm:p-5"
+              : "flex flex-1 flex-col gap-2 p-4"
+          }
         >
           {/* Stage badge + author */}
           <div className="flex items-center justify-between gap-2">
@@ -126,14 +146,26 @@ export function LaunchpadCard({ project, index }: LaunchpadCardProps) {
               )}
             </Badge>
             {project.authorName && (
-              <span className="text-muted-foreground truncate font-mono text-xs">
+              <span
+                className={
+                  redesign
+                    ? "text-muted-foreground truncate text-xs"
+                    : "text-muted-foreground truncate font-mono text-xs"
+                }
+              >
                 {project.authorName}
               </span>
             )}
           </div>
 
           {/* Title */}
-          <p className="text-foreground line-clamp-2 text-sm leading-snug font-semibold">
+          <p
+            className={
+              redesign
+                ? "text-foreground line-clamp-2 text-base leading-snug font-semibold"
+                : "text-foreground line-clamp-2 text-sm leading-snug font-semibold"
+            }
+          >
             {project.title}
           </p>
 
@@ -143,9 +175,13 @@ export function LaunchpadCard({ project, index }: LaunchpadCardProps) {
               {project.tags.slice(0, 4).map((t, i) => (
                 <span
                   key={t.id ?? i}
-                  className="border-border bg-muted text-muted-foreground rounded-full border px-2 py-0.5 font-mono text-xs"
+                  className={
+                    redesign
+                      ? "text-muted-foreground text-xs"
+                      : "border-border bg-muted text-muted-foreground rounded-full border px-2 py-0.5 font-mono text-xs"
+                  }
                 >
-                  {t.tag}
+                  {redesign ? `#${t.tag}` : t.tag}
                 </span>
               ))}
             </div>
@@ -156,14 +192,23 @@ export function LaunchpadCard({ project, index }: LaunchpadCardProps) {
         <div className="border-border flex items-center gap-3 border-t px-4 py-2">
           {/* Vote button — outside the Link to prevent nested anchors */}
           <button
+            aria-label={
+              redesign
+                ? extra("vote", {
+                    title: project.title,
+                    count: project.voteCount ?? 0,
+                  })
+                : undefined
+            }
+            aria-pressed={redesign ? project.hasVoted : undefined}
             onClick={(e) => {
               e.preventDefault();
               requireAuth(
                 () => voteMutation.mutate({ projectId: project.id }),
-                "Sign in to upvote projects",
+                redesign ? extra("signInToVote") : "Sign in to upvote projects",
               );
             }}
-            className={`flex items-center gap-1 rounded px-2 py-1 font-mono text-xs font-semibold transition-colors ${
+            className={`flex items-center gap-1 rounded px-2 py-1 font-mono text-xs font-semibold transition-colors ${redesign ? "focus-visible:ring-ring/50 min-h-11 min-w-11 justify-center outline-none focus-visible:ring-[3px] motion-reduce:transition-none sm:min-h-8" : ""} ${
               project.hasVoted
                 ? "bg-secondary text-foreground"
                 : "text-muted-foreground hover:text-foreground"
@@ -174,8 +219,20 @@ export function LaunchpadCard({ project, index }: LaunchpadCardProps) {
           </button>
 
           <span className="text-muted-foreground flex items-center gap-1 font-mono text-xs">
-            <MessageSquare className="h-2.5 w-2.5" />
-            {project.commentCount ?? 0}
+            <MessageSquare
+              className="h-2.5 w-2.5"
+              aria-hidden={redesign || undefined}
+            />
+            {redesign ? (
+              <>
+                <span aria-hidden="true">{project.commentCount ?? 0}</span>
+                <span className="sr-only">
+                  {extra("comments", { count: project.commentCount ?? 0 })}
+                </span>
+              </>
+            ) : (
+              (project.commentCount ?? 0)
+            )}
           </span>
 
           <span className="text-muted-foreground ml-auto flex items-center gap-1 font-mono text-xs">

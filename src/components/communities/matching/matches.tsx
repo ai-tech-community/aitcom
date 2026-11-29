@@ -15,6 +15,8 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { ExtraEmpty } from "@/components/communities/extras/extra-page";
+import { isOpenCommunitiesEnabled } from "@/lib/communities/redesign-flag";
 import { EmptyState } from "@/components/ui/empty-state";
 import { ErrorState } from "@/components/ui/error-state";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -34,6 +36,8 @@ export function CommunityMatches({
   types: ConnectionType[];
 }) {
   const t = useTranslations("communityMatching");
+  const redesign = isOpenCommunitiesEnabled();
+  const Empty = redesign ? ExtraEmpty : EmptyState;
   const utils = api.useUtils();
   const [typeId, setTypeId] = useState("all");
   const [memberId, setMemberId] = useState("all");
@@ -86,7 +90,10 @@ export function CommunityMatches({
             </Button>
           )}
           {!draft && (
-            <Button variant="outline" onClick={() => setDraft("manual")}>
+            <Button
+              variant={redesign && active.length > 0 ? "default" : "outline"}
+              onClick={() => setDraft("manual")}
+            >
               {t("manualIntroduction")}
             </Button>
           )}
@@ -106,12 +113,12 @@ export function CommunityMatches({
         />
       )}
       {active.length === 0 ? (
-        <EmptyState
+        <Empty
           icon={<UsersRound />}
           title={t("setupTitle")}
           description={t("setupDescription")}
           action={
-            <Button asChild>
+            <Button asChild variant={redesign && draft ? "outline" : "default"}>
               <Link href={`/communities/${slug}/settings/matching`}>
                 {t("setupMatching")}
               </Link>
@@ -160,7 +167,7 @@ export function CommunityMatches({
               ` ${t("matchingLimit", { total: query.data.total })}`}
           </p>
           {query.data.matches.length === 0 ? (
-            <EmptyState
+            <Empty
               title={t("noMatches")}
               description={t("noMatchesDescription")}
             />

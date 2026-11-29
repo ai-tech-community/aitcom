@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ComponentProps } from "react";
 import { api } from "@/trpc/react";
 import { Switch } from "@/components/ui/switch";
 
@@ -10,7 +10,15 @@ type Toggles = {
   atRiskLine: boolean;
 };
 
-export function DigestRecallSettings({ slug }: { slug: string }) {
+type SwitchTone = ComponentProps<typeof Switch>["tone"];
+
+export function DigestRecallSettings({
+  slug,
+  switchTone,
+}: {
+  slug: string;
+  switchTone?: SwitchTone;
+}) {
   const utils = api.useUtils();
   const { data, isLoading, error } = api.engageConfig.get.useQuery({ slug });
   const [draft, setDraft] = useState<Toggles | null>(null);
@@ -59,6 +67,7 @@ export function DigestRecallSettings({ slug }: { slug: string }) {
         ) : (
           <div className="divide-y">
             <Row
+              tone={switchTone}
               label="Ritual recap"
               description="Summarize this week's ritual threads and their replies."
               checked={current.ritualRecap}
@@ -66,6 +75,7 @@ export function DigestRecallSettings({ slug }: { slug: string }) {
               onCheckedChange={(v) => update({ ritualRecap: v })}
             />
             <Row
+              tone={switchTone}
               label="Ritual reminder"
               description="Tease the next upcoming ritual prompt."
               checked={current.ritualReminder}
@@ -73,6 +83,7 @@ export function DigestRecallSettings({ slug }: { slug: string }) {
               onCheckedChange={(v) => update({ ritualReminder: v })}
             />
             <Row
+              tone={switchTone}
               label="At-risk line"
               description="Shows a personal 'we miss you' line to members who've gone quiet."
               checked={current.atRiskLine}
@@ -87,12 +98,14 @@ export function DigestRecallSettings({ slug }: { slug: string }) {
 }
 
 function Row({
+  tone,
   label,
   description,
   checked,
   disabled,
   onCheckedChange,
 }: {
+  tone?: SwitchTone;
   label: string;
   description: string;
   checked: boolean;
@@ -106,6 +119,7 @@ function Row({
         <p className="text-muted-foreground mt-1 text-xs">{description}</p>
       </div>
       <Switch
+        tone={tone}
         checked={checked}
         disabled={disabled}
         onCheckedChange={onCheckedChange}

@@ -31,6 +31,7 @@ const overlayButton =
 export function ReelSlide({
   ref,
   reel,
+  redesign = false,
   position,
   loadVideo,
   isCurrent,
@@ -44,6 +45,7 @@ export function ReelSlide({
 }: {
   ref?: Ref<HTMLElement>;
   reel: Reel;
+  redesign?: boolean;
   /** 1-based position and total, for the slide's accessible name. */
   position: { current: number; total: number };
   /** Mount a real video element (the current reel and the next one). */
@@ -127,7 +129,10 @@ export function ReelSlide({
             type="button"
             aria-expanded={captionOpen}
             onClick={() => setCaptionOpen((open) => !open)}
-            className="focus-visible:ring-ring pointer-events-auto mt-2 block max-w-prose rounded-sm text-start text-sm leading-relaxed outline-none focus-visible:ring-[3px]"
+            className={cn(
+              "focus-visible:ring-ring pointer-events-auto mt-2 block max-w-prose rounded-sm text-start text-sm leading-relaxed outline-none focus-visible:ring-[3px]",
+              redesign && "min-h-11",
+            )}
           >
             <span
               dir="auto"

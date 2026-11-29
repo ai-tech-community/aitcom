@@ -23,6 +23,7 @@ import {
 import { useTranslations } from "next-intl";
 import { toast } from "sonner";
 
+import { extraControls } from "@/components/communities/extras/extra-page";
 import { useConfirm } from "@/components/confirm-dialog";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
@@ -114,6 +115,7 @@ export function GalleryLightbox({
   onChanged,
   canModerate = false,
   signedIn = false,
+  redesign = false,
   fallbackFocus,
   focusScope,
   more,
@@ -136,6 +138,7 @@ export function GalleryLightbox({
   canModerate?: boolean;
   /** Whether the viewer is signed in, and so may report. */
   signedIn?: boolean;
+  redesign?: boolean;
   /** Where focus goes when no tile is left to return to. */
   fallbackFocus?: RefObject<HTMLElement | null>;
   /** Where the tiles to return focus to are; the whole page without it. */
@@ -314,7 +317,10 @@ export function GalleryLightbox({
             event.preventDefault();
             target.focus();
           }}
-          className="top-0 left-0 grid h-dvh w-full max-w-none translate-x-0 translate-y-0 grid-rows-[minmax(0,1fr)_auto] gap-0 rounded-none border-0 bg-black/90 p-0 shadow-none sm:max-w-none lg:grid-cols-[minmax(0,1fr)_22.5rem] lg:grid-rows-1"
+          className={cn(
+            "top-0 left-0 grid h-dvh w-full max-w-none translate-x-0 translate-y-0 grid-rows-[minmax(0,1fr)_auto] gap-0 rounded-none border-0 bg-black/90 p-0 shadow-none sm:max-w-none lg:grid-cols-[minmax(0,1fr)_22.5rem] lg:grid-rows-1",
+            redesign && extraControls,
+          )}
         >
           <DialogTitle className="sr-only">{label}</DialogTitle>
 
@@ -379,6 +385,7 @@ export function GalleryLightbox({
           >
             {showReview ? (
               <GalleryReviewBanner
+                redesign={redesign}
                 key={item.id}
                 slug={slug}
                 item={item}
