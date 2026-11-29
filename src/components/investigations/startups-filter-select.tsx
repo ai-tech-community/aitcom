@@ -1,3 +1,5 @@
+import { HubFilterSelect } from "@/components/hub-extras/hub-filter-select";
+import { useHubExtras } from "@/components/hub-extras/hub-extras-frame";
 import { Label } from "@/components/ui/label";
 import {
   Select,
@@ -24,6 +26,19 @@ export function FilterSelect({
   options: ReadonlyArray<{ value: string; label: string }>;
   onChange: (value: string) => void;
 }) {
+  const redesigned = useHubExtras();
+  if (redesigned) {
+    return (
+      <HubFilterSelect
+        id={id}
+        label={label}
+        value={value}
+        options={[{ value: "all", label: allLabel }, ...options]}
+        onChange={onChange}
+        className="w-full"
+      />
+    );
+  }
   return (
     <div className="flex min-w-0 flex-col">
       <Label htmlFor={id} className="sr-only">

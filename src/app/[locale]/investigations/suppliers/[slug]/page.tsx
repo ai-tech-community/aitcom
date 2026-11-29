@@ -1,4 +1,5 @@
-import { PageMain } from "@/components/page-main";
+import { isOpenCommunitiesEnabled } from "@/lib/communities/redesign-flag";
+import { HubExtrasFrame } from "@/components/hub-extras/hub-extras-frame";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { TRPCError } from "@trpc/server";
@@ -73,7 +74,11 @@ export default async function SupplierDetailPage({ params }: PageProps) {
   } = data;
 
   return (
-    <PageMain className="container mx-auto flex flex-col gap-6 p-6">
+    <HubExtrasFrame
+      as="page"
+      width="data"
+      className="container mx-auto flex flex-col gap-6 p-6"
+    >
       <nav className="text-muted-foreground text-xs">
         <Link href="/investigations/datacenters" className="hover:underline">
           ← Datacenter dashboard
@@ -82,7 +87,10 @@ export default async function SupplierDetailPage({ params }: PageProps) {
 
       <header className="flex flex-col gap-2">
         <div className="flex flex-wrap items-center gap-2">
-          <h1 className="text-3xl font-semibold tracking-tight">
+          <h1
+            data-hub-page-title={isOpenCommunitiesEnabled() ? "" : undefined}
+            className="text-3xl font-semibold tracking-tight"
+          >
             {brand.canonicalName}
           </h1>
           {brand.verified && (
@@ -347,7 +355,7 @@ export default async function SupplierDetailPage({ params }: PageProps) {
           )}
         </section>
       )}
-    </PageMain>
+    </HubExtrasFrame>
   );
 }
 

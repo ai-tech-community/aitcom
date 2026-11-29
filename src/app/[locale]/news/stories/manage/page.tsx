@@ -1,4 +1,8 @@
-import { PageMain } from "@/components/page-main";
+import { Button } from "@/components/ui/button";
+import {
+  HubExtrasFrame,
+  HubExtrasHeading,
+} from "@/components/hub-extras/hub-extras-frame";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
@@ -16,30 +20,49 @@ export default async function ManageStoriesPage() {
   if (!(await isNewsStaff(session?.user?.email))) notFound();
   const t = await getTranslations("newsStories");
   return (
-    <PageMain className="mx-auto max-w-6xl px-6 py-12 sm:px-12">
+    <HubExtrasFrame
+      as="page"
+      width="standard"
+      className="mx-auto max-w-6xl px-6 py-12 sm:px-12"
+    >
       <Link
         href="/news/stories"
         className="text-muted-foreground text-sm underline underline-offset-4"
       >
         {t("back")}
       </Link>
-      <h1 className="mt-8 text-3xl font-semibold">{t("editorTitle")}</h1>
-      <p className="text-muted-foreground mt-3 max-w-prose">
-        {t("editorHelp")}
-      </p>
-      <p className="mt-4">
-        <Link
-          href={STORYLINE_DRAFT_QUEUE_PATH}
-          className="text-sm font-medium underline underline-offset-4"
-        >
-          {t("draftReview.queueLink")}
-        </Link>
-      </p>
+      <HubExtrasHeading
+        title={t("editorTitle")}
+        description={t("editorHelp")}
+        actions={
+          <Button asChild>
+            <Link href={STORYLINE_DRAFT_QUEUE_PATH}>
+              {t("draftReview.queueLink")}
+            </Link>
+          </Button>
+        }
+        legacy={
+          <>
+            <h1 className="mt-8 text-3xl font-semibold">{t("editorTitle")}</h1>
+            <p className="text-muted-foreground mt-3 max-w-prose">
+              {t("editorHelp")}
+            </p>
+            <p className="mt-4">
+              <Link
+                href={STORYLINE_DRAFT_QUEUE_PATH}
+                className="text-sm font-medium underline underline-offset-4"
+              >
+                {t("draftReview.queueLink")}
+              </Link>
+            </p>
+          </>
+        }
+      />
       <div className="mt-10">
         <StorylineDraftQueue />
       </div>
       <StorySuggestionInbox />
       <StorylineEditor />
-    </PageMain>
+    </HubExtrasFrame>
   );
 }

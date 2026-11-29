@@ -1,3 +1,10 @@
+import { Award } from "lucide-react";
+import { EmptyState } from "@/components/ui/empty-state";
+import { isOpenCommunitiesEnabled } from "@/lib/communities/redesign-flag";
+import {
+  HubExtrasFrame,
+  HubExtrasHeading,
+} from "@/components/hub-extras/hub-extras-frame";
 import type { Metadata } from "next";
 import { localeAlternates, buildOgMeta } from "@/lib/metadata";
 import { getTranslations } from "next-intl/server";
@@ -19,6 +26,12 @@ export async function generateMetadata(): Promise<Metadata> {
   };
 }
 
+const tiers = ["bronze", "silver", "gold"] as const;
+const tierLabel = {
+  bronze: "tierBronze",
+  silver: "tierSilver",
+  gold: "tierGold",
+} as const;
 const tierOrder = { gold: 0, silver: 1, bronze: 2 } as const;
 
 const benefits = [
@@ -48,6 +61,8 @@ const benefits = [
 
 export default async function SponsorsPage() {
   const t = await getTranslations("sponsors");
+  const copy = await getTranslations("redesign.hubExtras.sponsors");
+  const redesigned = isOpenCommunitiesEnabled();
 
   const payload = await getPayloadClient();
   const { docs: sponsors } = await payload.find({
@@ -62,48 +77,84 @@ export default async function SponsorsPage() {
   );
 
   return (
-    <div className="mx-auto max-w-6xl px-6 py-16 sm:px-12">
-      {/* Hero */}
-      <div className="border-border border-b pb-4">
-        <span className="text-muted-foreground font-mono text-xs font-medium tracking-wider">
-          / {t("title").toUpperCase()}
-        </span>
-      </div>
-      <div className="mt-8 max-w-2xl space-y-4">
-        <h1 className="text-4xl font-semibold tracking-tight sm:text-5xl">
-          {t("heroTitle")}
-        </h1>
-        <p className="text-muted-foreground text-lg leading-relaxed">
-          {t("heroDescription")}
-        </p>
-      </div>
+    <HubExtrasFrame
+      width="standard"
+      className="mx-auto max-w-6xl px-6 py-16 sm:px-12"
+    >
+      <HubExtrasHeading
+        title={t("heroTitle")}
+        description={t("heroDescription")}
+        actions={<SponsorApplicationModal primary />}
+        legacy={
+          <>
+            <div className="border-border border-b pb-4">
+              <span className="text-muted-foreground font-mono text-xs font-medium tracking-wider">
+                / {t("title").toUpperCase()}
+              </span>
+            </div>
+            <div className="mt-8 max-w-2xl space-y-4">
+              <h1 className="text-4xl font-semibold tracking-tight sm:text-5xl">
+                {t("heroTitle")}
+              </h1>
+              <p className="text-muted-foreground text-lg leading-relaxed">
+                {t("heroDescription")}
+              </p>
+            </div>
+          </>
+        }
+      />
 
       {/* Tier Comparison Table */}
-      <section className="mt-16">
+      <section
+        aria-labelledby={redesigned ? "sponsorship-tiers-heading" : undefined}
+        id={redesigned ? "sponsorship-tiers" : undefined}
+        className="mt-16"
+        data-hub-comparison={redesigned ? "" : undefined}
+        data-hub-sans={redesigned ? "" : undefined}
+      >
         <div className="border-border border-b pb-4">
-          <h2 className="text-muted-foreground font-mono text-xs font-medium tracking-wider">
+          <h2
+            id={redesigned ? "sponsorship-tiers-heading" : undefined}
+            className="text-muted-foreground font-mono text-xs font-medium tracking-wider"
+          >
             / {t("tiersTitle").toUpperCase()}
           </h2>
         </div>
-        {/* Desktop table */}
-        <div className="mt-6 hidden overflow-x-auto sm:block">
-          <table className="w-full text-sm">
+        <div
+          className={
+            redesigned ? "mt-2" : "mt-6 hidden overflow-x-auto sm:block"
+          }
+        >
+          <table
+            className={
+              redesigned ? "w-full table-fixed text-sm" : "w-full text-sm"
+            }
+          >
             <thead>
               <tr className="border-border border-b">
-                <th className="text-muted-foreground py-3 pr-4 text-left font-mono text-xs font-medium tracking-wider">
-                  BENEFIT
+                <th
+                  scope={redesigned ? "col" : undefined}
+                  className={
+                    redesigned
+                      ? "w-[37%] py-3 pr-2 text-left text-sm font-semibold sm:w-2/5"
+                      : "text-muted-foreground py-3 pr-4 text-left font-mono text-xs font-medium tracking-wider"
+                  }
+                >
+                  {redesigned ? copy("benefit") : "BENEFIT"}
                 </th>
-                {(["bronze", "silver", "gold"] as const).map((tier) => (
+                {tiers.map((tier) => (
                   <th
                     key={tier}
-                    className="text-muted-foreground px-4 py-3 text-center font-mono text-xs font-medium tracking-wider"
+                    scope={redesigned ? "col" : undefined}
+                    className={
+                      redesigned
+                        ? "text-foreground px-1 py-3 text-center text-sm font-semibold sm:px-4 sm:text-base"
+                        : "text-muted-foreground px-4 py-3 text-center font-mono text-xs font-medium tracking-wider"
+                    }
                   >
-                    {t(
-                      `tier${tier.charAt(0).toUpperCase() + tier.slice(1)}` as
-                        | "tierGold"
-                        | "tierSilver"
-                        | "tierBronze",
-                    ).toUpperCase()}
+                    {redesigned
+                      ? t(tierLabel[tier])
+                      : t(tierLabel[tier]).toUpperCase()}
                   </th>
                 ))}
               </tr>
@@ -111,8 +162,19 @@ export default async function SponsorsPage() {
             <tbody>
               {benefits.map((row) => (
                 <tr key={row.key} className="border-border border-b">
-                  <td className="py-3 pr-4 font-mono text-xs">{t(row.key)}</td>
-                  {(["bronze", "silver", "gold"] as const).map((tier) => {
+                  {redesigned ? (
+                    <th
+                      scope="row"
+                      className="py-3 pr-2 text-left text-xs font-medium wrap-break-word sm:text-sm"
+                    >
+                      {t(row.key)}
+                    </th>
+                  ) : (
+                    <td className="py-3 pr-4 font-mono text-xs">
+                      {t(row.key)}
+                    </td>
+                  )}
+                  {tiers.map((tier) => {
                     const val = row[tier];
                     const display = /^\d+$/.test(val)
                       ? val
@@ -120,9 +182,13 @@ export default async function SponsorsPage() {
                     return (
                       <td
                         key={tier}
-                        className="px-4 py-3 text-center font-mono text-xs"
+                        className={
+                          redesigned
+                            ? "px-1 py-3 text-center text-xs wrap-break-word sm:px-4 sm:text-sm"
+                            : "px-4 py-3 text-center font-mono text-xs"
+                        }
                       >
-                        {display}
+                        {redesigned && display === "-" ? "—" : display}
                       </td>
                     );
                   })}
@@ -132,39 +198,38 @@ export default async function SponsorsPage() {
           </table>
         </div>
 
-        {/* Mobile stacked cards */}
-        <div className="mt-6 space-y-3 sm:hidden">
-          {benefits.map((row) => (
-            <div key={row.key} className="border-border rounded-lg border p-3">
-              <p className="text-muted-foreground font-mono text-xs font-medium tracking-wider">
-                {t(row.key)}
-              </p>
-              <div className="mt-2 grid grid-cols-3 gap-2">
-                {(["bronze", "silver", "gold"] as const).map((tier) => {
-                  const val = row[tier];
-                  const display = /^\d+$/.test(val)
-                    ? val
-                    : t(val as Parameters<typeof t>[0]);
-                  return (
-                    <div key={tier} className="text-center">
-                      <span className="text-muted-foreground font-mono text-xs tracking-wider">
-                        {t(
-                          `tier${tier.charAt(0).toUpperCase() + tier.slice(1)}` as
-                            | "tierGold"
-                            | "tierSilver"
-                            | "tierBronze",
-                        )}
-                      </span>
-                      <p className="mt-0.5 font-mono text-xs font-medium">
-                        {display}
-                      </p>
-                    </div>
-                  );
-                })}
+        {!redesigned && (
+          <div className="mt-6 space-y-3 sm:hidden">
+            {benefits.map((row) => (
+              <div
+                key={row.key}
+                className="border-border rounded-lg border p-3"
+              >
+                <p className="text-muted-foreground font-mono text-xs font-medium tracking-wider">
+                  {t(row.key)}
+                </p>
+                <div className="mt-2 grid grid-cols-3 gap-2">
+                  {tiers.map((tier) => {
+                    const val = row[tier];
+                    const display = /^\d+$/.test(val)
+                      ? val
+                      : t(val as Parameters<typeof t>[0]);
+                    return (
+                      <div key={tier} className="text-center">
+                        <span className="text-muted-foreground font-mono text-xs tracking-wider">
+                          {t(tierLabel[tier])}
+                        </span>
+                        <p className="mt-0.5 font-mono text-xs font-medium">
+                          {display}
+                        </p>
+                      </div>
+                    );
+                  })}
+                </div>
               </div>
-            </div>
-          ))}
-        </div>
+            ))}
+          </div>
+        )}
       </section>
 
       {/* Publish Challenges */}
@@ -204,9 +269,26 @@ export default async function SponsorsPage() {
           </h2>
         </div>
         {sortedSponsors.length === 0 ? (
-          <p className="text-muted-foreground mt-8 text-center font-mono text-xs tracking-wider">
-            {t("noSponsors")}
-          </p>
+          redesigned ? (
+            <EmptyState
+              className="mt-6"
+              icon={<Award />}
+              title={t("noSponsors")}
+              description={copy("emptyHelp")}
+              action={
+                <a
+                  className="inline-flex min-h-11 items-center text-sm underline underline-offset-4"
+                  href="#sponsorship-tiers"
+                >
+                  {t("tiersTitle")}
+                </a>
+              }
+            />
+          ) : (
+            <p className="text-muted-foreground mt-8 text-center font-mono text-xs tracking-wider">
+              {t("noSponsors")}
+            </p>
+          )
         ) : (
           <div className="mt-8 grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-6 lg:grid-cols-4">
             {sortedSponsors.map((sponsor) => {
@@ -230,8 +312,14 @@ export default async function SponsorsPage() {
                     />
                   )}
                   <span className="text-sm font-medium">{sponsor.name}</span>
-                  <span className="border-border text-muted-foreground rounded border px-2 py-0.5 font-mono text-xs font-medium tracking-wider uppercase">
-                    {sponsor.tier}
+                  <span
+                    className={
+                      redesigned
+                        ? "border-border text-muted-foreground rounded border px-2 py-0.5 text-xs font-medium"
+                        : "border-border text-muted-foreground rounded border px-2 py-0.5 font-mono text-xs font-medium tracking-wider uppercase"
+                    }
+                  >
+                    {redesigned ? t(tierLabel[sponsor.tier]) : sponsor.tier}
                   </span>
                 </a>
               );
@@ -241,9 +329,11 @@ export default async function SponsorsPage() {
       </section>
 
       {/* CTA */}
-      <section className="mt-16 flex justify-center">
-        <SponsorApplicationModal />
-      </section>
-    </div>
+      {!redesigned ? (
+        <section className="mt-16 flex justify-center">
+          <SponsorApplicationModal />
+        </section>
+      ) : null}
+    </HubExtrasFrame>
   );
 }

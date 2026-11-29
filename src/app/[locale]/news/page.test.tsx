@@ -1,8 +1,9 @@
+import { SiteShellContext } from "@/components/shells/site-shell-context";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
 import { fireEvent, render, screen, within } from "@testing-library/react";
-import { createTranslator } from "next-intl";
+import { createTranslator, NextIntlClientProvider } from "next-intl";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import en from "../../../../messages/en.json";
@@ -22,6 +23,9 @@ const state = vi.hoisted(() => ({
   },
   signedIn: false,
   staff: false,
+  redesigned: false,
+  tableFailed: false,
+  push: vi.fn(),
   items: [] as Array<{
     id: string;
     url: string;
@@ -76,6 +80,10 @@ vi.mock("next-intl/server", () => ({
     }),
 }));
 
+vi.mock("@/lib/communities/redesign-flag", () => ({
+  isOpenCommunitiesEnabled: () => state.redesigned,
+}));
+
 vi.mock("@/server/news/list", () => ({
   listNewsItems: async () => state.items,
   findNewsItem: async (id: string) =>
@@ -105,6 +113,7 @@ vi.mock("@/server/news/table-page", () => ({
     includeHiddenRumors: boolean;
     memberSource: string;
   }) => {
+    if (state.tableFailed) throw new Error("Unavailable");
     const table = await import("@/lib/news/table");
     const rumors = input.includeHiddenRumors
       ? state.rumors
@@ -195,7 +204,7 @@ vi.mock("@/i18n/navigation", () => ({
       {children}
     </a>
   ),
-  useRouter: () => ({ push: () => undefined, replace: () => undefined }),
+  useRouter: () => ({ push: state.push, replace: () => undefined }),
   usePathname: () => "/news",
 }));
 
@@ -224,9 +233,12 @@ import NewsPage, { generateMetadata } from "./page";
 
 describe("news page", () => {
   beforeEach(() => {
+    state.push.mockClear();
     state.locale = "en";
     state.signedIn = false;
     state.staff = false;
+    state.redesigned = false;
+    state.tableFailed = false;
     state.items = [];
     state.extra = null;
     state.serverTotal = null;
@@ -453,40 +465,50 @@ describe("news page", () => {
     );
   });
 
-  it("links a stored startup match to its directory profile", async () => {
-    state.items = [
-      {
-        id: "story-1",
-        url: "https://example.com/models",
-        title: "A quiet week",
-        author: "Ada",
-        publishedAt: new Date("2026-10-11T00:00:00.000Z"),
-        summary: "Nothing named.",
-        aiSummary: null,
-      },
-    ];
-    state.links = {
-      stories: {
-        "story-1": [
-          {
-            id: "startup-1",
-            slug: "northstar-labs",
-            name: "Northstar Labs",
-            homepage: "https://northstar.example",
-            logoUrl: "https://cdn.northstar.example/logo.png",
-          },
-        ],
-      },
-      rumors: {},
-    };
-    render(await NewsPage({ searchParams: Promise.resolve({}) }));
-    const link = screen.getByRole("link", { name: "Northstar Labs" });
-    expect(link).toHaveAttribute("href", "/startups/northstar-labs");
-    expect(link.querySelector("img")).toHaveAttribute(
-      "src",
-      "https://cdn.northstar.example/logo.png",
-    );
-  });
+  it.each([false, true])(
+    "links a stored startup match to its profile with redesign %s",
+    async (redesigned) => {
+      state.redesigned = redesigned;
+      state.items = [
+        {
+          id: "story-1",
+          url: "https://example.com/models",
+          title: "A quiet week",
+          author: "Ada",
+          publishedAt: new Date("2026-10-11T00:00:00.000Z"),
+          summary: "Nothing named.",
+          aiSummary: null,
+        },
+      ];
+      state.links = {
+        stories: {
+          "story-1": [
+            {
+              id: "startup-1",
+              slug: "northstar-labs",
+              name: "Northstar Labs",
+              homepage: "https://northstar.example",
+              logoUrl: "https://cdn.northstar.example/logo.png",
+            },
+          ],
+        },
+        rumors: {},
+      };
+      render(await NewsPage({ searchParams: Promise.resolve({}) }));
+      const link = screen.getByRole("link", { name: "Northstar Labs" });
+      expect(link).toHaveAttribute("href", "/startups/northstar-labs");
+      if (redesigned) {
+        expect(link).toHaveTextContent("Northstar Labs");
+        expect(
+          screen.getByRole("columnheader", { name: "Title" }),
+        ).toHaveAttribute("data-slot", "table-head");
+      }
+      expect(link.querySelector("img")).toHaveAttribute(
+        "src",
+        "https://cdn.northstar.example/logo.png",
+      );
+    },
+  );
 
   it("filters the table from the URL query", async () => {
     state.items = [
@@ -515,6 +537,94 @@ describe("news page", () => {
     expect(screen.getByRole("link", { name: "Clear filters" })).toHaveAttribute(
       "href",
       "/news",
+    );
+  });
+
+  it("renders native GET fields and applies filters with the committed query", async () => {
+    state.redesigned = true;
+    render(
+      <NextIntlClientProvider locale="en" messages={en} timeZone="UTC">
+        <SiteShellContext.Provider value={{ shell: "hub", community: false }}>
+          {await NewsPage({ searchParams: Promise.resolve({ q: "saved" }) })}
+        </SiteShellContext.Provider>
+      </NextIntlClientProvider>,
+    );
+    const input = screen.getByRole("searchbox");
+    const form = input.closest("form")!;
+    expect(form.method).toBe("get");
+    const fields = new FormData(form);
+    for (const name of [
+      "q",
+      "type",
+      "source",
+      "company",
+      "writer",
+      "sector",
+      "sort",
+    ]) {
+      expect(fields.has(name)).toBe(true);
+    }
+    expect(
+      within(form).getByRole("button", { name: en.newsPage.apply }),
+    ).toHaveAttribute("type", "submit");
+    fireEvent.change(input, { target: { value: "unsubmitted" } });
+    fireEvent.change(screen.getByLabelText(en.newsPage.typeLabel), {
+      target: { value: "rumor" },
+    });
+    expect(state.push).toHaveBeenLastCalledWith("/news?q=saved&type=rumor");
+  });
+
+  it("keeps the date sort when all listed stories are undated", async () => {
+    state.redesigned = true;
+    state.items = [
+      {
+        id: "undated",
+        url: "https://example.com/undated",
+        title: "Undated story",
+        author: null,
+        publishedAt: null,
+        summary: "A story without a date.",
+      },
+    ];
+    render(
+      <NextIntlClientProvider locale="en" messages={en} timeZone="UTC">
+        <SiteShellContext.Provider value={{ shell: "hub", community: false }}>
+          {await NewsPage({ searchParams: Promise.resolve({}) })}
+        </SiteShellContext.Provider>
+      </NextIntlClientProvider>,
+    );
+    expect(
+      within(
+        screen.getByRole("columnheader", { name: en.newsPage.columnDate }),
+      ).getByRole("link"),
+    ).toHaveAttribute("href", expect.stringContaining("/news"));
+    expect(
+      screen.getByText(en.redesign.hubExtras.list.notListed),
+    ).toBeVisible();
+  });
+
+  it("keeps filtered search and a locale-specific retry when the query fails", async () => {
+    state.locale = "nl";
+    state.redesigned = true;
+    state.tableFailed = true;
+
+    render(
+      <NextIntlClientProvider locale="nl" messages={nl} timeZone="UTC">
+        <SiteShellContext.Provider value={{ shell: "hub", community: false }}>
+          {await NewsPage({ searchParams: Promise.resolve({ q: "quiet" }) })}
+        </SiteShellContext.Provider>
+      </NextIntlClientProvider>,
+    );
+
+    expect(
+      screen.getByRole("searchbox", { name: nl.newsPage.searchLabel }),
+    ).toHaveValue("quiet");
+    expect(
+      screen.getByRole("link", { name: nl.newsPage.clear }),
+    ).toHaveAttribute("href", "/news");
+    expect(screen.getByRole("link", { name: nl.common.retry })).toHaveAttribute(
+      "href",
+      "/nl/news?q=quiet",
     );
   });
 

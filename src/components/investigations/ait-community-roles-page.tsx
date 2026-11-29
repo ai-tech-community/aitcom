@@ -1,4 +1,5 @@
-import { PageMain } from "@/components/page-main";
+import { isOpenCommunitiesEnabled } from "@/lib/communities/redesign-flag";
+import { HubExtrasFrame } from "@/components/hub-extras/hub-extras-frame";
 import { Link } from "@/i18n/navigation";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -53,11 +54,23 @@ export function AitCommunityRolesPage({
   const seatCta =
     emptySeatCta ?? (promoteJoin ? t("claimCta") : t("requestCta"));
   return (
-    <PageMain className="mx-auto flex max-w-6xl flex-col gap-8 px-6 py-16 sm:px-12">
-      <SectionLabel as="div">{t("kicker")}</SectionLabel>
+    <HubExtrasFrame
+      as="page"
+      width="standard"
+      className="mx-auto flex max-w-6xl flex-col gap-8 px-6 py-16 sm:px-12"
+    >
+      <SectionLabel
+        as="div"
+        data-hub-kicker={isOpenCommunitiesEnabled() ? "" : undefined}
+      >
+        {t("kicker")}
+      </SectionLabel>
 
       <div className="flex max-w-2xl flex-col gap-3">
-        <h1 className="text-4xl font-semibold tracking-tight text-balance sm:text-5xl">
+        <h1
+          data-hub-page-title={isOpenCommunitiesEnabled() ? "" : undefined}
+          className="text-4xl font-semibold tracking-tight text-balance sm:text-5xl"
+        >
           {t("title")}
         </h1>
         <p className="text-muted-foreground text-lg leading-relaxed">
@@ -137,6 +150,6 @@ export function AitCommunityRolesPage({
         <p>{t("termNote")}</p>
         <p>{t(promoteJoin ? "joinHint" : "memberHint")}</p>
       </div>
-    </PageMain>
+    </HubExtrasFrame>
   );
 }

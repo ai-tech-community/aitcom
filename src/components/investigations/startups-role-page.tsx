@@ -1,5 +1,6 @@
-import { PageMain } from "@/components/page-main";
+import { HubExtrasFrame } from "@/components/hub-extras/hub-extras-frame";
 import { Link } from "@/i18n/navigation";
+import { isOpenCommunitiesEnabled } from "@/lib/communities/redesign-flag";
 import { PromoteJoinCta } from "@/components/join/promote-join-cta";
 import { JsonLd } from "@/components/json-ld";
 import { SectionLabel } from "@/components/ui/section-label";
@@ -45,7 +46,11 @@ export function StartupsRolePage({
   const jobPosting = startupRoleJsonLd(role);
 
   return (
-    <PageMain className="mx-auto max-w-6xl px-6 py-16 sm:px-12">
+    <HubExtrasFrame
+      as="page"
+      width="reading"
+      className="mx-auto max-w-6xl px-6 py-16 sm:px-12"
+    >
       {jobPosting ? <JsonLd data={jobPosting} /> : null}
       <nav className="text-muted-foreground text-xs">
         <Link
@@ -56,7 +61,11 @@ export function StartupsRolePage({
         </Link>
       </nav>
 
-      <SectionLabel as="div" className="mt-8">
+      <SectionLabel
+        as="div"
+        className="mt-8"
+        data-hub-kicker={isOpenCommunitiesEnabled() ? "" : undefined}
+      >
         {t("kicker")}
       </SectionLabel>
 
@@ -69,7 +78,10 @@ export function StartupsRolePage({
             {role.startupName}
           </Link>
         </p>
-        <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">
+        <h1
+          data-hub-page-title={isOpenCommunitiesEnabled() ? "" : undefined}
+          className="text-2xl font-semibold tracking-tight sm:text-3xl"
+        >
           {role.title}
         </h1>
         {role.status === "closed" ? (
@@ -106,6 +118,7 @@ export function StartupsRolePage({
         </a>
         <PromoteJoinCta
           promoteJoin={promoteJoin}
+          quiet={isOpenCommunitiesEnabled()}
           guestHref={JOBS_ROLE_JOIN_HREF}
           guestLabel={t("roleJoinCta")}
           hubLabel={t("hubCta")}
@@ -132,6 +145,6 @@ export function StartupsRolePage({
       <p className="text-muted-foreground mt-12 font-mono text-xs tracking-wider">
         {t("fetchedAt")} {fetched}
       </p>
-    </PageMain>
+    </HubExtrasFrame>
   );
 }

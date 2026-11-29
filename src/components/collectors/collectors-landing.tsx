@@ -1,4 +1,5 @@
 "use client";
+import { HubExtrasHeading } from "@/components/hub-extras/hub-extras-frame";
 import { CollectorAgentAccess } from "./collector-agent-access";
 
 import { resolveLocale } from "@/i18n/messages";
@@ -25,6 +26,7 @@ import { api } from "@/trpc/react";
  */
 export function CollectorsLanding() {
   const t = useTranslations("collectors");
+  const copy = useTranslations("redesign.hubExtras.collectors");
   const locale = resolveLocale(useLocale());
   const overview = api.collectors.overview.useQuery(
     { locale },
@@ -38,9 +40,15 @@ export function CollectorsLanding() {
 
   return (
     <div className="flex max-w-3xl flex-col gap-6">
-      <h2 className="text-xl font-semibold tracking-tight text-balance">
-        {t("workspace.landing")}
-      </h2>
+      <HubExtrasHeading
+        title={copy("title")}
+        description={t("workspace.landing")}
+        legacy={
+          <h2 className="text-xl font-semibold tracking-tight text-balance">
+            {t("workspace.landing")}
+          </h2>
+        }
+      />
       <SectionBody
         status={untilNamed(
           statusFromQueries(overview, { isEmpty: runs.length === 0 }),

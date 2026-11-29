@@ -12,6 +12,10 @@ import {
 import { Globe, Search, SlidersHorizontal, X } from "lucide-react";
 
 import { usePathname, useRouter } from "@/i18n/navigation";
+import { HubSortSelect } from "@/components/hub-extras/hub-filter-select";
+import { HubResultCount } from "@/components/hub-extras/hub-result-count";
+import { useHubFilterDisclosure } from "@/components/hub-extras/hub-list-controls";
+import { useHubExtras } from "@/components/hub-extras/hub-extras-frame";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -82,6 +86,7 @@ export function StartupsJobsFilters({
   workTypes,
   labels,
   aside,
+  totals,
 }: {
   query: StartupJobsQuery;
   locale: AppLocale;
@@ -91,7 +96,9 @@ export function StartupsJobsFilters({
   labels: StartupsJobsFiltersLabels;
   /** Extra result-bar action, e.g. Follow this search. */
   aside?: ReactNode;
+  totals?: { roles: number; companies: number };
 }) {
+  const redesigned = useHubExtras();
   const router = useRouter();
   const pathname = usePathname();
   const ai = query.ai ?? "all";
@@ -101,6 +108,12 @@ export function StartupsJobsFilters({
     query.workType,
     ai !== "all" ? ai : "",
   ].filter(Boolean).length;
+  const disclosure = useHubFilterDisclosure({
+    count: totals?.roles,
+    activeCount: activeFilters,
+    active: activeFilters > 0 || Boolean(query.q),
+    mobile: "md",
+  });
   const [filtersOpen, setFiltersOpen] = useState(activeFilters > 0);
   const remoteOn = query.location === STARTUP_JOBS_REMOTE;
   const [, startTransition] = useTransition();
@@ -171,10 +184,109 @@ export function StartupsJobsFilters({
     location: labels.sortLocation,
   };
 
+  const remote = (
+    <Button
+      type="button"
+      variant="outline"
+      aria-pressed={remoteOn}
+      data-jobs-remote=""
+      data-hub-list-control={redesigned ? "" : undefined}
+      onClick={() =>
+        replaceQuery({ location: remoteOn ? "" : STARTUP_JOBS_REMOTE })
+      }
+      className={cn(
+        remoteOn &&
+          "border-foreground bg-foreground text-background hover:bg-foreground/90 hover:text-background",
+      )}
+    >
+      <Globe aria-hidden="true" />
+      {labels.remoteToggle}
+    </Button>
+  );
+
+  const filterFields = (
+    <div
+      id={redesigned ? disclosure.panelId : "jobs-filters"}
+      className={
+        redesigned
+          ? cn("contents", disclosure.panelVisibility)
+          : cn(
+              "grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-4",
+              !filtersOpen && "max-md:hidden",
+            )
+      }
+    >
+      <FilterSelect
+        id="jobs-company"
+        label={labels.company}
+        allLabel={labels.companyAll}
+        value={query.company || "all"}
+        options={companies.map((company) => ({
+          value: company.slug,
+          label: company.name,
+        }))}
+        onChange={(value) =>
+          replaceQuery({ company: value === "all" ? "" : value })
+        }
+      />
+      <FilterSelect
+        id="jobs-location"
+        label={labels.location}
+        allLabel={labels.locationAll}
+        value={query.location || "all"}
+        options={[
+          { value: STARTUP_JOBS_REMOTE, label: labels.locationRemote },
+          ...locations.map((location) => ({
+            value: location,
+            label: location,
+          })),
+        ]}
+        onChange={(value) =>
+          replaceQuery({ location: value === "all" ? "" : value })
+        }
+      />
+      <FilterSelect
+        id="jobs-work-type"
+        label={labels.workType}
+        allLabel={labels.workTypeAll}
+        value={query.workType || "all"}
+        options={workTypes.map((id) => ({
+          value: id,
+          label: STARTUP_WORK_TYPE_LABELS[id][locale],
+        }))}
+        onChange={(value) =>
+          replaceQuery({ workType: value === "all" ? "" : value })
+        }
+      />
+      <FilterSelect
+        id="jobs-ai"
+        label={labels.ai}
+        allLabel={labels.aiAll}
+        value={ai}
+        options={[
+          { value: "yes", label: labels.aiYes },
+          { value: "no", label: labels.aiNo },
+        ]}
+        onChange={(value) =>
+          replaceQuery({
+            ai: value === "yes" || value === "no" ? value : "all",
+          })
+        }
+      />
+      {redesigned ? remote : null}
+    </div>
+  );
+
   return (
-    <div className="flex flex-col gap-4">
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
-        <div className="relative min-w-0 flex-1">
+    <div className={cn("flex flex-col", redesigned ? "gap-3" : "gap-4")}>
+      <div
+        data-hub-list-row={redesigned ? "" : undefined}
+        className="flex flex-col gap-3 sm:flex-row sm:items-center"
+      >
+        <div
+          data-hub-list-search={redesigned ? "" : undefined}
+          className="relative min-w-0 flex-1"
+        >
           <Label htmlFor="jobs-search" className="sr-only">
             {labels.search}
           </Label>
@@ -183,6 +295,7 @@ export function StartupsJobsFilters({
             className="text-muted-foreground pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2"
           />
           <Input
+            data-hub-search={redesigned ? "" : undefined}
             id="jobs-search"
             type="search"
             value={searchDraft}
@@ -192,64 +305,69 @@ export function StartupsJobsFilters({
           />
         </div>
         <div className="flex items-center gap-2">
-          <Button
-            type="button"
-            variant="outline"
-            aria-pressed={remoteOn}
-            data-jobs-remote=""
-            onClick={() =>
-              replaceQuery({ location: remoteOn ? "" : STARTUP_JOBS_REMOTE })
-            }
-            className={cn(
-              remoteOn &&
-                "border-foreground bg-foreground text-background hover:bg-foreground/90 hover:text-background",
-            )}
-          >
-            <Globe aria-hidden="true" />
-            {labels.remoteToggle}
-          </Button>
-          <Button
-            type="button"
-            variant="outline"
-            className="md:hidden"
-            aria-expanded={filtersOpen}
-            aria-controls="jobs-filters"
-            onClick={() => setFiltersOpen((open) => !open)}
-          >
-            <SlidersHorizontal aria-hidden="true" />
-            <span className="max-sm:sr-only">{labels.filters}</span>
-            {activeFilters > 0 ? (
-              <span className="bg-foreground text-background rounded-full px-1.5 font-mono text-xs tabular-nums">
-                {activeFilters}
-              </span>
-            ) : null}
-          </Button>
-          <Label htmlFor="jobs-sort" className="sr-only">
-            {labels.sortCompany}
-          </Label>
-          <Select
-            value={query.sort}
-            onValueChange={(value) =>
-              replaceQuery({ sort: value as StartupJobsSort })
-            }
-          >
-            <SelectTrigger
-              id="jobs-sort"
-              className="min-w-0 flex-1 sm:w-44 sm:flex-none"
+          {!redesigned ? remote : null}
+          {!redesigned ? (
+            <Button
+              type="button"
+              variant="outline"
+              className="md:hidden"
+              aria-expanded={filtersOpen}
+              aria-controls="jobs-filters"
+              onClick={() => setFiltersOpen((open) => !open)}
             >
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectGroup>
-                {sortOptions.map((id) => (
-                  <SelectItem key={id} value={id}>
-                    {sortLabel[id]}
-                  </SelectItem>
-                ))}
-              </SelectGroup>
-            </SelectContent>
-          </Select>
+              <SlidersHorizontal aria-hidden="true" />
+              <span className="max-sm:sr-only">{labels.filters}</span>
+              {activeFilters > 0 ? (
+                <span className="bg-foreground text-background rounded-full px-1.5 font-mono text-xs tabular-nums">
+                  {activeFilters}
+                </span>
+              ) : null}
+            </Button>
+          ) : null}
+          {redesigned ? (
+            <HubSortSelect
+              value={query.sort}
+              options={sortOptions.map((value) => ({
+                value,
+                label: sortLabel[value],
+              }))}
+              className="min-w-0 flex-1 sm:w-44 sm:flex-none"
+              onChange={(value) =>
+                replaceQuery({ sort: value as StartupJobsSort })
+              }
+            />
+          ) : (
+            <>
+              <Label htmlFor="jobs-sort" className="sr-only">
+                {labels.sortCompany}
+              </Label>
+              <Select
+                value={query.sort}
+                onValueChange={(value) =>
+                  replaceQuery({ sort: value as StartupJobsSort })
+                }
+              >
+                <SelectTrigger
+                  id="jobs-sort"
+                  className="min-w-0 flex-1 sm:w-44 sm:flex-none"
+                >
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectGroup>
+                    {sortOptions.map((id) => (
+                      <SelectItem key={id} value={id}>
+                        {sortLabel[id]}
+                      </SelectItem>
+                    ))}
+                  </SelectGroup>
+                </SelectContent>
+              </Select>
+            </>
+          )}
+          {redesigned ? disclosure.trigger : null}
         </div>
+        {redesigned ? filterFields : null}
       </div>
 
       {searchDraft.trim() ? null : (
@@ -271,82 +389,25 @@ export function StartupsJobsFilters({
         </div>
       )}
 
-      <div
-        id="jobs-filters"
-        className={cn(
-          "grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-4",
-          !filtersOpen && "max-md:hidden",
-        )}
-      >
-        <FilterSelect
-          id="jobs-company"
-          label={labels.company}
-          allLabel={labels.companyAll}
-          value={query.company || "all"}
-          options={companies.map((company) => ({
-            value: company.slug,
-            label: company.name,
-          }))}
-          onChange={(value) =>
-            replaceQuery({ company: value === "all" ? "" : value })
-          }
-        />
-        <FilterSelect
-          id="jobs-location"
-          label={labels.location}
-          allLabel={labels.locationAll}
-          value={query.location || "all"}
-          options={[
-            { value: STARTUP_JOBS_REMOTE, label: labels.locationRemote },
-            ...locations.map((location) => ({
-              value: location,
-              label: location,
-            })),
-          ]}
-          onChange={(value) =>
-            replaceQuery({ location: value === "all" ? "" : value })
-          }
-        />
-        <FilterSelect
-          id="jobs-work-type"
-          label={labels.workType}
-          allLabel={labels.workTypeAll}
-          value={query.workType || "all"}
-          options={workTypes.map((id) => ({
-            value: id,
-            label: STARTUP_WORK_TYPE_LABELS[id][locale],
-          }))}
-          onChange={(value) =>
-            replaceQuery({ workType: value === "all" ? "" : value })
-          }
-        />
-        <FilterSelect
-          id="jobs-ai"
-          label={labels.ai}
-          allLabel={labels.aiAll}
-          value={ai}
-          options={[
-            { value: "yes", label: labels.aiYes },
-            { value: "no", label: labels.aiNo },
-          ]}
-          onChange={(value) =>
-            replaceQuery({
-              ai: value === "yes" || value === "no" ? value : "all",
-            })
-          }
-        />
-      </div>
+      {!redesigned ? filterFields : null}
 
       <div
         data-jobs-results=""
         className="flex min-h-9 flex-wrap items-center justify-between gap-x-4 gap-y-2"
       >
-        <p
-          aria-live="polite"
-          className="text-muted-foreground font-mono text-xs font-medium tracking-wider uppercase tabular-nums"
-        >
-          {labels.results}
-        </p>
+        {redesigned && totals ? (
+          <HubResultCount {...totals} />
+        ) : (
+          <p
+            aria-live="polite"
+            className={cn(
+              "text-muted-foreground font-mono text-xs font-medium tabular-nums",
+              !redesigned && "tracking-wider uppercase",
+            )}
+          >
+            {labels.results}
+          </p>
+        )}
         <div className="flex flex-wrap items-center gap-2">
           {aside}
           {activeFilters > 0 || searchDraft.trim() ? (

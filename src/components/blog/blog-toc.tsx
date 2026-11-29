@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { cn } from "@/lib/utils";
 import type { Heading } from "@/lib/lexical";
 
 // Sticky header offset (top-24 = 6rem ≈ 96px). Headings hidden under the
@@ -12,9 +13,11 @@ const ROOT_MARGIN = "-96px 0px -66% 0px";
 export function BlogToc({
   headings,
   label,
+  redesigned = false,
 }: {
   headings: Heading[];
   label: string;
+  redesigned?: boolean;
 }) {
   const [activeSlug, setActiveSlug] = useState<string>(headings[0]?.slug ?? "");
 
@@ -61,8 +64,11 @@ export function BlogToc({
   }, [headings]);
 
   return (
-    <aside className="hidden w-64 shrink-0 lg:block">
-      <nav aria-label={label} className="sticky top-24">
+    <aside className={redesigned ? undefined : "hidden w-64 shrink-0 lg:block"}>
+      <nav
+        aria-label={label}
+        className={redesigned ? undefined : "sticky top-24"}
+      >
         <h2 className="text-muted-foreground mb-3 font-mono text-xs font-medium tracking-wider">
           / {label}
         </h2>
@@ -74,13 +80,16 @@ export function BlogToc({
                 <a
                   href={`#${heading.slug}`}
                   aria-current={isActive ? "location" : undefined}
-                  className={`block border-l-2 py-1 font-mono text-sm transition-colors ${
-                    heading.level === 3 ? "pl-6" : "pl-3"
-                  } ${
+                  className={cn(
+                    "block border-l-2 py-1 text-sm",
+                    redesigned
+                      ? "focus-visible:ring-ring flex min-h-8 items-center rounded-r-sm underline-offset-4 hover:underline focus-visible:ring-2 focus-visible:outline-none max-sm:min-h-11"
+                      : "font-mono transition-colors",
+                    heading.level === 3 ? "pl-6" : "pl-3",
                     isActive
                       ? "border-foreground text-foreground font-medium"
-                      : "text-muted-foreground hover:text-foreground border-transparent"
-                  }`}
+                      : "text-muted-foreground hover:text-foreground border-transparent",
+                  )}
                 >
                   {heading.text}
                 </a>

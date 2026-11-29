@@ -1,3 +1,17 @@
+import { BlogCoverImage } from "@/components/blog/blog-cover-image";
+import {
+  HubResultCount,
+  hubListMeta,
+} from "@/components/hub-extras/hub-result-count";
+import { ArrowUpRight, BookOpen } from "lucide-react";
+import { EmptyState } from "@/components/ui/empty-state";
+import { HubSearchField } from "@/components/hub-extras/hub-search-field";
+import { isOpenCommunitiesEnabled } from "@/lib/communities/redesign-flag";
+import { Button } from "@/components/ui/button";
+import {
+  HubExtrasFrame,
+  HubExtrasHeading,
+} from "@/components/hub-extras/hub-extras-frame";
 import type { AppLocale } from "@/i18n/messages";
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
@@ -89,72 +103,125 @@ export default async function BlogPage({
   const articles = result.docs;
   const hasFilters = !!(q || tag);
 
+  const redesigned = isOpenCommunitiesEnabled();
+  const copy = await getTranslations("redesign.hubExtras.blog");
+  const listCopy = await getTranslations("redesign.hubExtras.list");
+
   // Type label map using i18n keys for proper localization
   const typeLabels: Record<string, string> = {
     article: t("article"),
     tutorial: t("tutorial"),
-    talk_recording: t("talkRecording"),
+    talk_recording: redesigned ? copy("talkRecording") : t("talkRecording"),
   };
 
   return (
-    <div className="mx-auto max-w-6xl px-6 py-16 sm:px-12">
-      {/* Section Header */}
-      <div className="border-border flex items-center justify-between border-b pb-4">
-        <div>
-          <h1 className="text-muted-foreground font-mono text-xs font-medium tracking-wider">
-            / {t("title").toUpperCase()}
-          </h1>
-          <p className="text-muted-foreground mt-1 text-sm">{t("subtitle")}</p>
-        </div>
-        <div className="flex items-center gap-3">
-          <a
-            href="/feed.xml"
-            className="border-border text-muted-foreground hover:text-foreground rounded border px-3 py-1 font-mono text-xs tracking-wider transition-colors"
-            title="RSS Feed"
-          >
-            {t("rssFeed")}
-          </a>
-          <Link
-            href="/blog/write"
-            className="border-border text-muted-foreground hover:text-foreground rounded border px-3 py-1 font-mono text-xs tracking-wider transition-colors"
-          >
-            + WRITE
-          </Link>
-        </div>
-      </div>
+    <HubExtrasFrame
+      width="standard"
+      className="mx-auto max-w-6xl px-6 py-16 sm:px-12"
+    >
+      <HubExtrasHeading
+        title={t("title")}
+        description={t("subtitle")}
+        actions={
+          <>
+            <Button asChild variant="outline">
+              <a href="/feed.xml">{t("rssFeed")}</a>
+            </Button>
+            {hasFilters || articles.length > 0 ? (
+              <Button asChild>
+                <Link href="/blog/write">{copy("writeTitle")}</Link>
+              </Button>
+            ) : null}
+          </>
+        }
+        legacy={
+          <div className="border-border flex items-center justify-between border-b pb-4">
+            <div>
+              <h1 className="text-muted-foreground font-mono text-xs font-medium tracking-wider">
+                / {t("title").toUpperCase()}
+              </h1>
+              <p className="text-muted-foreground mt-1 text-sm">
+                {t("subtitle")}
+              </p>
+            </div>
+            <div className="flex items-center gap-3">
+              <a
+                href="/feed.xml"
+                className="border-border text-muted-foreground hover:text-foreground rounded border px-3 py-1 font-mono text-xs tracking-wider transition-colors"
+                title="RSS Feed"
+              >
+                {t("rssFeed")}
+              </a>
+              <Link
+                href="/blog/write"
+                className="border-border text-muted-foreground hover:text-foreground rounded border px-3 py-1 font-mono text-xs tracking-wider transition-colors"
+              >
+                + WRITE
+              </Link>
+            </div>
+          </div>
+        }
+      />
 
       {/* Search + Filter Bar */}
       <div className="mt-4 space-y-2">
-        <form method="get" className="flex items-center gap-2">
-          {tag && <input type="hidden" name="tag" value={tag} />}
-          <input
-            name="q"
-            type="text"
-            defaultValue={q}
-            maxLength={200}
-            placeholder={`/ ${t("search.placeholder")}`}
-            className="border-border text-foreground placeholder:text-muted-foreground w-full rounded border bg-transparent px-3 py-1.5 font-mono text-sm tracking-wider outline-none focus:ring-1 focus:ring-current"
-          />
-          {q && (
-            <Link
-              href={buildBlogUrl({ tag: tag || undefined })}
-              className="text-muted-foreground hover:text-foreground font-mono text-xs tracking-wider transition-colors"
-            >
-              {t("search.clear")}
-            </Link>
-          )}
-        </form>
+        {redesigned ? (
+          <div data-hub-list-row="" className="flex items-center gap-3">
+            <HubSearchField
+              query={q}
+              label={copy("search")}
+              params={tag ? { tag } : undefined}
+            />
+            {q ? (
+              <Link
+                data-hub-touch=""
+                href={buildBlogUrl({ tag: tag || undefined })}
+                className="text-muted-foreground text-sm underline-offset-4 hover:underline"
+              >
+                {copy("clearSearch")}
+              </Link>
+            ) : null}
+          </div>
+        ) : (
+          <form method="get" className="flex items-center gap-2">
+            {tag && <input type="hidden" name="tag" value={tag} />}
+            <input
+              name="q"
+              type="text"
+              defaultValue={q}
+              maxLength={200}
+              placeholder={`/ ${t("search.placeholder")}`}
+              className="border-border text-foreground placeholder:text-muted-foreground w-full rounded border bg-transparent px-3 py-1.5 font-mono text-sm tracking-wider outline-none focus:ring-1 focus:ring-current"
+            />
+            {q && (
+              <Link
+                href={buildBlogUrl({ tag: tag || undefined })}
+                className="text-muted-foreground hover:text-foreground font-mono text-xs tracking-wider transition-colors"
+              >
+                {t("search.clear")}
+              </Link>
+            )}
+          </form>
+        )}
 
         {tag && (
           <div className="flex items-center gap-2">
-            <span className="text-muted-foreground font-mono text-xs tracking-wider">
-              {t("filter.activeTag")}
+            <span
+              data-hub-prose={redesigned ? "" : undefined}
+              className="text-muted-foreground font-mono text-xs tracking-wider"
+            >
+              {redesigned ? copy("filterTag") : t("filter.activeTag")}
             </span>
-            <span className="bg-foreground/10 border-border text-muted-foreground rounded border border-dashed px-1.5 py-0.5 font-mono text-xs tracking-wider">
+            <span
+              data-hub-prose={redesigned ? "" : undefined}
+              className="bg-foreground/10 border-border text-muted-foreground rounded border border-dashed px-1.5 py-0.5 font-mono text-xs tracking-wider"
+            >
               {tag}
             </span>
             <Link
               href={buildBlogUrl({ q: q || undefined })}
+              aria-label={redesigned ? copy("clearTag") : undefined}
+              data-hub-touch={redesigned ? "" : undefined}
               className="text-muted-foreground hover:text-foreground font-mono text-xs transition-colors"
             >
               ×
@@ -162,26 +229,59 @@ export default async function BlogPage({
           </div>
         )}
       </div>
+      {redesigned ? (
+        <div className="mt-3">
+          <HubResultCount count={result.totalDocs} />
+        </div>
+      ) : null}
 
       {articles.length === 0 ? (
-        <p className="text-muted-foreground mt-12 text-center">
-          {hasFilters ? t("search.noResults") : t("noArticles")}
-        </p>
+        redesigned ? (
+          <EmptyState
+            className="mt-6"
+            icon={<BookOpen />}
+            title={hasFilters ? t("search.noResults") : t("noArticles")}
+            description={hasFilters ? copy("searchHelp") : copy("writePurpose")}
+            action={
+              <Button asChild variant={hasFilters ? "outline" : "default"}>
+                <Link href={hasFilters ? "/blog" : "/blog/write"}>
+                  {hasFilters ? copy("clearSearch") : copy("writeTitle")}
+                </Link>
+              </Button>
+            }
+          />
+        ) : (
+          <p className="text-muted-foreground mt-12 text-center">
+            {hasFilters ? t("search.noResults") : t("noArticles")}
+          </p>
+        )
       ) : (
         <>
           {/* Table Header - desktop only */}
           <div className="border-border hidden items-center border-b px-4 py-2.5 sm:flex">
-            <span className="text-muted-foreground w-32 font-mono text-xs font-medium tracking-wider">
-              / DATE
+            <span
+              data-hub-prose={redesigned ? "" : undefined}
+              className="text-muted-foreground w-32 font-mono text-xs font-medium tracking-wider"
+            >
+              {redesigned ? copy("dateColumn") : "/ DATE"}
             </span>
-            <span className="text-muted-foreground flex-1 font-mono text-xs font-medium tracking-wider">
-              / TITLE
+            <span
+              data-hub-prose={redesigned ? "" : undefined}
+              className="text-muted-foreground flex-1 font-mono text-xs font-medium tracking-wider"
+            >
+              {redesigned ? copy("titleColumn") : "/ TITLE"}
             </span>
-            <span className="text-muted-foreground w-20 font-mono text-xs font-medium tracking-wider">
-              / READ
+            <span
+              data-hub-prose={redesigned ? "" : undefined}
+              className="text-muted-foreground w-20 font-mono text-xs font-medium tracking-wider"
+            >
+              {redesigned ? copy("readColumn") : "/ READ"}
             </span>
-            <span className="text-muted-foreground font-mono text-xs font-medium tracking-wider">
-              / TYPE
+            <span
+              data-hub-prose={redesigned ? "" : undefined}
+              className="text-muted-foreground font-mono text-xs font-medium tracking-wider"
+            >
+              {redesigned ? copy("typeColumn") : "/ TYPE"}
             </span>
           </div>
 
@@ -192,15 +292,43 @@ export default async function BlogPage({
               href={`/blog/${article.slug}`}
               className="border-border hover:bg-secondary/50 flex flex-col gap-2 border-b px-4 py-4 transition-colors sm:flex-row sm:items-center sm:gap-0 sm:py-3.5"
             >
-              {/* Title - first on mobile for readability */}
-              <span className="text-base leading-snug font-medium sm:order-2 sm:flex-1">
-                {article.title}
-                {article.authorType === "member" && article.authorName && (
-                  <span className="text-muted-foreground ml-2 font-mono text-xs font-normal tracking-wider">
-                    by {article.authorName}
-                  </span>
-                )}
-              </span>
+              {redesigned ? (
+                <div className="flex min-w-0 items-center gap-3 sm:order-2 sm:flex-1 sm:pr-3">
+                  {article.mediaUrl ? (
+                    <div className="bg-muted relative aspect-video w-24 shrink-0 overflow-hidden rounded-md sm:w-28">
+                      <BlogCoverImage
+                        src={article.mediaUrl}
+                        alt=""
+                        fill
+                        sizes="(min-width: 640px) 112px, 96px"
+                        className="object-cover"
+                      />
+                    </div>
+                  ) : null}
+                  <div className="min-w-0">
+                    <p className="text-base leading-snug font-medium wrap-break-word">
+                      {article.title}
+                    </p>
+                    {article.authorType === "member" && article.authorName ? (
+                      <p className="text-muted-foreground mt-1 text-xs">
+                        {copy("byAuthor", { name: article.authorName })}
+                      </p>
+                    ) : null}
+                  </div>
+                </div>
+              ) : (
+                <span className="text-base leading-snug font-medium sm:order-2 sm:flex-1">
+                  {article.title}
+                  {article.authorType === "member" && article.authorName && (
+                    <span
+                      data-hub-prose={redesigned ? "" : undefined}
+                      className="text-muted-foreground ml-2 font-mono text-xs font-normal tracking-wider"
+                    >
+                      by {article.authorName}
+                    </span>
+                  )}
+                </span>
+              )}
 
               {/* Date + type row on mobile, split on desktop */}
               <div className="flex items-center gap-3 sm:order-1 sm:w-32">
@@ -209,7 +337,10 @@ export default async function BlogPage({
                   {article.publishedAt ? formatDate(article.publishedAt) : "-"}
                 </span>
                 {/* Type badge - inline on mobile */}
-                <span className="border-border text-muted-foreground rounded border px-2 py-0.5 font-mono text-xs font-medium tracking-wider sm:hidden">
+                <span
+                  data-hub-prose={redesigned ? "" : undefined}
+                  className="border-border text-muted-foreground rounded border px-2 py-0.5 font-mono text-xs font-medium tracking-wider sm:hidden"
+                >
                   {typeLabels[article.type] ?? article.type}
                 </span>
                 {/* Reading time - inline on mobile */}
@@ -228,11 +359,18 @@ export default async function BlogPage({
               </span>
 
               {/* Type badge - desktop only */}
-              <span className="border-border text-muted-foreground hidden rounded border px-2.5 py-0.5 font-mono text-xs font-medium tracking-wider sm:order-4 sm:inline">
+              <span
+                data-hub-prose={redesigned ? "" : undefined}
+                className="border-border text-muted-foreground hidden rounded border px-2.5 py-0.5 font-mono text-xs font-medium tracking-wider sm:order-4 sm:inline"
+              >
                 {typeLabels[article.type] ?? article.type}
               </span>
               <span className="text-muted-foreground ml-4 hidden font-mono text-lg font-light sm:order-5 sm:inline">
-                +
+                {redesigned ? (
+                  <ArrowUpRight aria-hidden className="size-4" />
+                ) : (
+                  "+"
+                )}
               </span>
             </Link>
           ))}
@@ -247,18 +385,27 @@ export default async function BlogPage({
                     tag: tag || undefined,
                     page: page - 1,
                   })}
+                  data-hub-prose={redesigned ? "" : undefined}
+                  data-hub-touch={redesigned ? "" : undefined}
                   className="text-muted-foreground hover:text-foreground transition-colors"
                 >
-                  ← {t("pagination.prev")}
+                  ← {redesigned ? copy("previous") : t("pagination.prev")}
                 </Link>
               ) : (
-                <span className="text-muted-foreground/40">
-                  ← {t("pagination.prev")}
+                <span
+                  data-hub-prose={redesigned ? "" : undefined}
+                  className="text-muted-foreground/40"
+                >
+                  ← {redesigned ? copy("previous") : t("pagination.prev")}
                 </span>
               )}
 
-              <span className="text-muted-foreground">
-                {page} / {totalPages}
+              <span
+                className={redesigned ? hubListMeta : "text-muted-foreground"}
+              >
+                {redesigned
+                  ? listCopy("page", { page, total: totalPages })
+                  : `${page} / ${totalPages}`}
               </span>
 
               {page < totalPages ? (
@@ -268,19 +415,24 @@ export default async function BlogPage({
                     tag: tag || undefined,
                     page: page + 1,
                   })}
+                  data-hub-prose={redesigned ? "" : undefined}
+                  data-hub-touch={redesigned ? "" : undefined}
                   className="text-muted-foreground hover:text-foreground transition-colors"
                 >
-                  {t("pagination.next")} →
+                  {redesigned ? copy("next") : t("pagination.next")} →
                 </Link>
               ) : (
-                <span className="text-muted-foreground/40">
-                  {t("pagination.next")} →
+                <span
+                  data-hub-prose={redesigned ? "" : undefined}
+                  className="text-muted-foreground/40"
+                >
+                  {redesigned ? copy("next") : t("pagination.next")} →
                 </span>
               )}
             </div>
           )}
         </>
       )}
-    </div>
+    </HubExtrasFrame>
   );
 }

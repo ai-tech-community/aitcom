@@ -17,6 +17,7 @@ import { allPresets, getPreset } from "@/server/collectors/presets/catalog";
 import { createCollectorRuns } from "@/server/collectors/runs";
 
 import en from "../../../messages/en.json";
+import { SiteShellContext } from "@/components/shells/site-shell-context";
 
 const h = vi.hoisted(() => ({
   overview: vi.fn(),
@@ -746,9 +747,37 @@ describe("StartRunForm", () => {
     await waitFor(() => expect(problem).toHaveFocus());
   });
 
-  it("shows a way back when the collector does not exist", () => {
+  it("heads the loading state in the Hub", () => {
+    h.overview.mockReturnValue({ isPending: true, isError: false });
+    render(
+      <SiteShellContext.Provider value={{ shell: "hub", community: false }}>
+        {form("feed")}
+      </SiteShellContext.Provider>,
+    );
+    expect(
+      screen.getByRole("heading", {
+        level: 1,
+        name: en.redesign.hubExtras.collectors.startTitle,
+      }),
+    ).toBeVisible();
+    expect(
+      document.querySelector('[data-slot="section-skeleton"]'),
+    ).toBeInTheDocument();
+  });
+
+  it("shows a headed way back when the collector does not exist", () => {
     overview(false);
-    renderForm("nope");
+    render(
+      <SiteShellContext.Provider value={{ shell: "hub", community: false }}>
+        {form("nope")}
+      </SiteShellContext.Provider>,
+    );
+    expect(
+      screen.getByRole("heading", {
+        level: 1,
+        name: en.redesign.hubExtras.collectors.startTitle,
+      }),
+    ).toBeVisible();
     expect(screen.getByText(en.collectors.start.notFound)).toBeInTheDocument();
     expect(
       screen.getByRole("link", { name: en.collectors.start.backToList }),
@@ -777,7 +806,17 @@ describe("StartRunForm", () => {
       [odd],
       [{ ...feedPreset, id: "odd", collectorId: odd.id, fields: odd.fields }],
     );
-    renderForm("odd");
+    render(
+      <SiteShellContext.Provider value={{ shell: "hub", community: false }}>
+        {form("odd")}
+      </SiteShellContext.Provider>,
+    );
+    expect(
+      screen.getByRole("heading", {
+        level: 1,
+        name: en.redesign.hubExtras.collectors.startTitle,
+      }),
+    ).toBeVisible();
     expect(
       screen.getByText(en.collectors.start.unsupported),
     ).toBeInTheDocument();

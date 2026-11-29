@@ -14,6 +14,7 @@ export function articleEditorInitialData(
     type: article.type as "article" | "tutorial",
     tags: (article.tags as { tag: string }[]) ?? [],
     mediaUrl: article.mediaUrl ?? undefined,
+    updatedAt: article.updatedAt,
     reviewStatus: article.reviewStatus ?? undefined,
     reviewNote: article.reviewNote ?? undefined,
   };

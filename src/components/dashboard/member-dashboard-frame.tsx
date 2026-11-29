@@ -1,3 +1,4 @@
+import { HubExtrasFrame } from "@/components/hub-extras/hub-extras-frame";
 import { getTranslations } from "next-intl/server";
 
 import { MemberDashboardHeading } from "@/components/dashboard/member-dashboard-heading";
@@ -15,10 +16,12 @@ export async function MemberDashboardFrame({
   name,
   children,
   accountPages = false,
+  contentHeading = false,
 }: {
   name: string;
   children: React.ReactNode;
   accountPages?: boolean;
+  contentHeading?: boolean;
 }) {
   const t = await getTranslations("dashboard");
   const redesigned = accountPages && isOpenCommunitiesEnabled();
@@ -27,25 +30,34 @@ export async function MemberDashboardFrame({
     : null;
   const greeting = t("greeting", { name });
 
-  return (
-    <div className="px-4 py-8 sm:px-8">
+  const content = (
+    <>
       {account ? (
         <MemberDashboardHeading
           greeting={greeting}
           overview={account("overview")}
           settings={account("settings")}
         />
-      ) : (
+      ) : contentHeading ? null : (
         <h1 className="text-2xl font-semibold tracking-tight text-balance sm:text-3xl">
           {greeting}
         </h1>
       )}
 
-      <div className="mt-6">
-        <DashboardTabs accountPages={redesigned} />
+      <div className={contentHeading ? undefined : "mt-6"}>
+        <DashboardTabs
+          accountPages={redesigned}
+          activeTone={contentHeading ? "ink" : undefined}
+        />
       </div>
 
       <div className="mt-8">{children}</div>
-    </div>
+    </>
+  );
+
+  return contentHeading ? (
+    <HubExtrasFrame width="data">{content}</HubExtrasFrame>
+  ) : (
+    <div className="px-4 py-8 sm:px-8">{content}</div>
   );
 }

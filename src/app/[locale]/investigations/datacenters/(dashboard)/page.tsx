@@ -105,6 +105,9 @@ export default async function DatacenterFacilitiesPage({
             label: t(`powerSource.${p}`),
           }))}
           focus={result.focus}
+          sort={result.sort}
+          dir={result.dir}
+          resultTotal={result.total}
         />
 
         <FacilitiesResults>
@@ -127,17 +130,13 @@ export default async function DatacenterFacilitiesPage({
                 )}
               </section>
 
-              <h2 className="text-lg font-semibold">
-                {t("facilities.count", { total: result.total })}
-              </h2>
-
               <FacilitiesTable
                 rows={result.rows}
                 sort={result.sort}
                 dir={result.dir}
                 query={query}
                 locale={locale}
-                t={t}
+                total={result.total}
               />
 
               <FacilitiesPagination

@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { useHubExtras } from "@/components/hub-extras/hub-extras-frame";
 import { useTranslations } from "next-intl";
 import { api } from "@/trpc/react";
 import { toast } from "sonner";
@@ -32,6 +33,10 @@ export function LaunchpadTimeline({
   isAuthor,
 }: LaunchpadTimelineProps) {
   const t = useTranslations("launchpad.update");
+  const copy = useTranslations("redesign.hubExtras.launchpad");
+  const common = useTranslations("common");
+  const redesigned = useHubExtras();
+  const post = redesigned ? copy("postUpdate") : t("submit");
   const [showForm, setShowForm] = useState(false);
   const [title, setTitle] = useState("");
   const [content, setContent] = useState("");
@@ -60,7 +65,7 @@ export function LaunchpadTimeline({
             onClick={() => setShowForm(true)}
             className="border-border text-muted-foreground hover:bg-accent rounded border px-2 py-1 font-mono text-xs font-semibold tracking-wider uppercase transition-colors"
           >
-            {t("submit")}
+            {post}
           </button>
         )}
       </div>
@@ -117,7 +122,7 @@ export function LaunchpadTimeline({
               }}
               className="border-border text-muted-foreground hover:bg-accent rounded border px-3 py-1 font-mono text-xs font-semibold tracking-wider uppercase transition-colors"
             >
-              Cancel
+              {redesigned ? common("cancel") : "Cancel"}
             </button>
             <button
               type="submit"
@@ -126,7 +131,11 @@ export function LaunchpadTimeline({
               }
               className="bg-foreground text-background hover:bg-foreground/90 rounded-md px-3 py-1 font-mono text-xs font-semibold tracking-widest uppercase transition-colors disabled:opacity-50"
             >
-              {postUpdateMutation.isPending ? "Posting..." : t("submit")}
+              {postUpdateMutation.isPending
+                ? redesigned
+                  ? copy("posting")
+                  : "Posting..."
+                : post}
             </button>
           </div>
         </form>

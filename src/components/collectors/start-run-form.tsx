@@ -1,5 +1,6 @@
 "use client";
 
+import { HubExtrasHeading } from "@/components/hub-extras/hub-extras-frame";
 import { resolveLocale } from "@/i18n/messages";
 
 import * as React from "react";
@@ -121,6 +122,7 @@ function PresetStart({
   // remake the starting values, whose rows carry ids.
   const [prefill] = React.useState(givenPrefill);
   const t = useTranslations("collectors");
+  const copy = useTranslations("redesign.hubExtras.collectors");
   const format = useFormatter();
   const now = useNow({ updateInterval: 60_000 });
   const router = useRouter();
@@ -303,178 +305,194 @@ function PresetStart({
   );
 
   const detail = preset ? mainInput(prefill, preset.ask[0]) : null;
+  const status = statusFromQueries(overview, {
+    isEmpty: !preset || !collector,
+  });
 
   return (
-    <SectionBody
-      status={statusFromQueries(overview, { isEmpty: !preset || !collector })}
-      empty={<EmptyState title={t("start.notFound")} action={backToList} />}
-    >
-      {!preset || !collector ? null : !fields?.ok ? (
-        <EmptyState title={t("start.unsupported")} action={backToList} />
-      ) : (
-        <div className="flex max-w-3xl flex-col gap-6">
-          <div className="flex flex-col gap-2">
-            <h2 className="text-2xl font-semibold tracking-tight">
-              {preset.title}
-            </h2>
-            <p className="text-muted-foreground max-w-prose text-base leading-relaxed">
-              {preset.summary}
-            </p>
-            {recognised ? (
-              <p className="text-sm">
-                {detail
-                  ? t.rich("start.recognisedDetail", {
-                      name: preset.title,
-                      detail,
-                      address: (chunks) => (
-                        <span className="font-mono text-sm">{chunks}</span>
-                      ),
-                    })
-                  : t("start.recognised", { name: preset.title })}{" "}
-                <Link
-                  href="/dashboard/collectors"
-                  className="font-medium underline underline-offset-4"
-                >
-                  {t("start.pickAnother")}
-                </Link>
-              </p>
-            ) : null}
-          </div>
-
-          {needsAck ? (
-            <section
-              aria-labelledby="collectors-first-use"
-              className="bg-sidebar border-border flex flex-col gap-3 rounded-xl border px-6 py-5"
-            >
-              <div className="flex items-center gap-2.5">
-                <InfoIcon
-                  aria-hidden="true"
-                  className="text-info size-[18px]"
-                />
-                <h3
-                  id="collectors-first-use"
-                  className="text-base font-semibold"
-                >
-                  {t("start.firstUseTitle")}
-                </h3>
-              </div>
-              <ul className="list-disc space-y-1 pl-5 text-sm leading-relaxed">
-                <li>{t("start.firstUse1")}</li>
-                <li>{t("start.firstUse2")}</li>
-                <li>{t("start.firstUse3")}</li>
-                <li>{t("start.firstUse4")}</li>
-              </ul>
-              <div className="flex items-start gap-2.5 pt-1">
-                <Checkbox
-                  id="collectors-acknowledge"
-                  tone="ink"
-                  checked={acknowledged}
-                  onCheckedChange={(c) => setAcknowledged(c === true)}
-                />
-                <Label
-                  htmlFor="collectors-acknowledge"
-                  className="text-sm font-normal"
-                >
-                  {t("start.acknowledge")}
-                </Label>
-              </div>
-            </section>
-          ) : null}
-
-          <form
-            noValidate
-            className="border-border flex flex-col gap-5 rounded-xl border p-6 shadow-sm"
-            onSubmit={(e) => {
-              e.preventDefault();
-              setPlaced(null);
-              setProblem(null);
-              sent.current = currentValues();
-              start.mutate({
-                presetId,
-                input: coerceInput(formFields, sent.current),
-                acknowledged,
-              });
-            }}
-          >
-            {asked.map(renderField)}
-
-            {settings.length > 0 ? (
-              <div className="flex flex-col gap-5">
-                <div>
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="sm"
-                    aria-expanded={settingsOpen}
-                    aria-controls={settingsId}
-                    onClick={() => setSettingsOpen((open) => !open)}
+    <>
+      {status.kind !== "ready" || !fields?.ok ? (
+        <HubExtrasHeading title={copy("startTitle")} />
+      ) : null}
+      <SectionBody
+        status={status}
+        empty={<EmptyState title={t("start.notFound")} action={backToList} />}
+      >
+        {!preset || !collector ? null : !fields?.ok ? (
+          <EmptyState title={t("start.unsupported")} action={backToList} />
+        ) : (
+          <div className="flex max-w-3xl flex-col gap-6">
+            <div className="flex flex-col gap-2">
+              <HubExtrasHeading
+                title={preset.title}
+                description={preset.summary}
+                legacy={
+                  <>
+                    <h2 className="text-2xl font-semibold tracking-tight">
+                      {preset.title}
+                    </h2>
+                    <p className="text-muted-foreground max-w-prose text-base leading-relaxed">
+                      {preset.summary}
+                    </p>
+                  </>
+                }
+              />
+              {recognised ? (
+                <p className="text-sm">
+                  {detail
+                    ? t.rich("start.recognisedDetail", {
+                        name: preset.title,
+                        detail,
+                        address: (chunks) => (
+                          <span className="font-mono text-sm">{chunks}</span>
+                        ),
+                      })
+                    : t("start.recognised", { name: preset.title })}{" "}
+                  <Link
+                    href="/dashboard/collectors"
+                    className="font-medium underline underline-offset-4"
                   >
-                    <ChevronDownIcon
-                      aria-hidden="true"
-                      className={cn(
-                        "transition-transform motion-reduce:transition-none",
-                        settingsOpen && "rotate-180",
-                      )}
-                    />
-                    {settingsOpen
-                      ? t("start.hideSettings")
-                      : t("start.showSettings")}
-                  </Button>
-                </div>
-                <div
-                  id={settingsId}
-                  hidden={!settingsOpen}
-                  className="flex flex-col gap-5"
-                >
-                  {settings.map(renderField)}
-                </div>
-              </div>
-            ) : null}
-
-            <p className="text-muted-foreground border-border border-t pt-4 font-mono text-xs">
-              {t("start.limits", {
-                items: format.number(collector.limits.maxItems),
-                pages: collector.limits.maxPages,
-                seconds: Math.round(collector.limits.maxDurationMs / 1000),
-                perDay: runsPerDay,
-              })}
-            </p>
-
-            {problem ? (
-              // Focused (nothing else to fix): a labelled group, not a live
-              // alert, so it is read once, on focus, and shows the DESIGN.md
-              // focus ring. Otherwise a live alert, read beside the field
-              // that takes focus.
-              <Alert
-                ref={alertRef}
-                variant="destructive"
-                role={problemFocused ? "group" : "alert"}
-                aria-labelledby={problemFocused ? problemId : undefined}
-                tabIndex={problemFocused ? -1 : undefined}
-                className="focus-visible:border-ring focus-visible:ring-ring/50 outline-none focus-visible:ring-[3px]"
-              >
-                <CircleAlertIcon aria-hidden="true" />
-                <AlertDescription id={problemId}>
-                  {problemMessage(problem)}
-                </AlertDescription>
-              </Alert>
-            ) : null}
-
-            <div className="flex flex-wrap gap-2">
-              {/* The screen's one orange action (DESIGN.md One Voice Rule). */}
-              <Button
-                type="submit"
-                disabled={start.isPending || (needsAck && !acknowledged)}
-              >
-                {start.isPending ? t("start.submitting") : t("start.submit")}
-              </Button>
-              <Button asChild variant="ghost">
-                <Link href="/dashboard/collectors">{t("start.cancel")}</Link>
-              </Button>
+                    {t("start.pickAnother")}
+                  </Link>
+                </p>
+              ) : null}
             </div>
-          </form>
-        </div>
-      )}
-    </SectionBody>
+
+            {needsAck ? (
+              <section
+                aria-labelledby="collectors-first-use"
+                className="bg-sidebar border-border flex flex-col gap-3 rounded-xl border px-6 py-5"
+              >
+                <div className="flex items-center gap-2.5">
+                  <InfoIcon
+                    aria-hidden="true"
+                    className="text-info size-[18px]"
+                  />
+                  <h3
+                    id="collectors-first-use"
+                    className="text-base font-semibold"
+                  >
+                    {t("start.firstUseTitle")}
+                  </h3>
+                </div>
+                <ul className="list-disc space-y-1 pl-5 text-sm leading-relaxed">
+                  <li>{t("start.firstUse1")}</li>
+                  <li>{t("start.firstUse2")}</li>
+                  <li>{t("start.firstUse3")}</li>
+                  <li>{t("start.firstUse4")}</li>
+                </ul>
+                <div className="flex items-start gap-2.5 pt-1">
+                  <Checkbox
+                    id="collectors-acknowledge"
+                    tone="ink"
+                    checked={acknowledged}
+                    onCheckedChange={(c) => setAcknowledged(c === true)}
+                  />
+                  <Label
+                    htmlFor="collectors-acknowledge"
+                    className="text-sm font-normal"
+                  >
+                    {t("start.acknowledge")}
+                  </Label>
+                </div>
+              </section>
+            ) : null}
+
+            <form
+              noValidate
+              className="border-border flex flex-col gap-5 rounded-xl border p-6 shadow-sm"
+              onSubmit={(e) => {
+                e.preventDefault();
+                setPlaced(null);
+                setProblem(null);
+                sent.current = currentValues();
+                start.mutate({
+                  presetId,
+                  input: coerceInput(formFields, sent.current),
+                  acknowledged,
+                });
+              }}
+            >
+              {asked.map(renderField)}
+
+              {settings.length > 0 ? (
+                <div className="flex flex-col gap-5">
+                  <div>
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="sm"
+                      aria-expanded={settingsOpen}
+                      aria-controls={settingsId}
+                      onClick={() => setSettingsOpen((open) => !open)}
+                    >
+                      <ChevronDownIcon
+                        aria-hidden="true"
+                        className={cn(
+                          "transition-transform motion-reduce:transition-none",
+                          settingsOpen && "rotate-180",
+                        )}
+                      />
+                      {settingsOpen
+                        ? t("start.hideSettings")
+                        : t("start.showSettings")}
+                    </Button>
+                  </div>
+                  <div
+                    id={settingsId}
+                    hidden={!settingsOpen}
+                    className="flex flex-col gap-5"
+                  >
+                    {settings.map(renderField)}
+                  </div>
+                </div>
+              ) : null}
+
+              <p className="text-muted-foreground border-border border-t pt-4 font-mono text-xs">
+                {t("start.limits", {
+                  items: format.number(collector.limits.maxItems),
+                  pages: collector.limits.maxPages,
+                  seconds: Math.round(collector.limits.maxDurationMs / 1000),
+                  perDay: runsPerDay,
+                })}
+              </p>
+
+              {problem ? (
+                // Focused (nothing else to fix): a labelled group, not a live
+                // alert, so it is read once, on focus, and shows the DESIGN.md
+                // focus ring. Otherwise a live alert, read beside the field
+                // that takes focus.
+                <Alert
+                  ref={alertRef}
+                  variant="destructive"
+                  role={problemFocused ? "group" : "alert"}
+                  aria-labelledby={problemFocused ? problemId : undefined}
+                  tabIndex={problemFocused ? -1 : undefined}
+                  className="focus-visible:border-ring focus-visible:ring-ring/50 outline-none focus-visible:ring-[3px]"
+                >
+                  <CircleAlertIcon aria-hidden="true" />
+                  <AlertDescription id={problemId}>
+                    {problemMessage(problem)}
+                  </AlertDescription>
+                </Alert>
+              ) : null}
+
+              <div className="flex flex-wrap gap-2">
+                {/* The screen's one orange action (DESIGN.md One Voice Rule). */}
+                <Button
+                  type="submit"
+                  disabled={start.isPending || (needsAck && !acknowledged)}
+                >
+                  {start.isPending ? t("start.submitting") : t("start.submit")}
+                </Button>
+                <Button asChild variant="ghost">
+                  <Link href="/dashboard/collectors">{t("start.cancel")}</Link>
+                </Button>
+              </div>
+            </form>
+          </div>
+        )}
+      </SectionBody>
+    </>
   );
 }

@@ -1,3 +1,10 @@
+import { cn } from "@/lib/utils";
+import { TableHead } from "@/components/ui/table";
+import { hubListMeta } from "@/components/hub-extras/hub-result-count";
+import { Newspaper } from "lucide-react";
+import { EmptyState } from "@/components/ui/empty-state";
+import { ErrorState } from "@/components/ui/error-state";
+import { isOpenCommunitiesEnabled } from "@/lib/communities/redesign-flag";
 import { newsGameRobots } from "@/lib/news/indexability";
 import { absoluteLocaleUrl } from "@/lib/metadata";
 import {
@@ -93,20 +100,23 @@ function SortHeader({
   sort,
   query,
   align = "left",
+  redesigned,
 }: {
   label: string;
   sort: NewsTableSort;
   query: NewsTableQuery;
   align?: "left" | "right";
+  redesigned: boolean;
 }) {
   const active = query.sort === sort;
+  const Header = redesigned ? TableHead : "th";
   return (
-    <th
+    <Header
       scope="col"
       aria-sort={
         active ? (sort === "date" ? "descending" : "ascending") : undefined
       }
-      className={`px-3 py-2 font-medium tracking-wider ${align === "right" ? "text-right" : "text-left"}`}
+      className={`px-3 py-2 font-medium ${redesigned ? "" : "tracking-wider"} ${align === "right" ? "text-right" : "text-left"}`}
     >
       <Link
         href={newsTableHref(query, { sort, page: 1 })}
@@ -115,23 +125,49 @@ function SortHeader({
       >
         {label}
       </Link>
-    </th>
+    </Header>
   );
 }
 
-function CompanyMarks({ row }: { row: NewsTableRow }) {
+function CompanyMarks({
+  row,
+  redesigned,
+}: {
+  row: NewsTableRow;
+  redesigned: boolean;
+}) {
   if (row.companies.length > 0) {
     return (
-      <div className="flex flex-wrap items-center justify-end gap-1 md:justify-start">
+      <div
+        className={
+          redesigned
+            ? "flex flex-wrap items-center gap-1"
+            : "flex flex-wrap items-center justify-end gap-1 md:justify-start"
+        }
+      >
         {row.companies.slice(0, 4).map((company) => {
-          const logo = <NewsLogo src={company.logoUrl} name={company.name} />;
+          const logo = redesigned ? (
+            <Badge variant="secondary" className="max-w-full whitespace-normal">
+              {company.logoUrl ? (
+                <NewsLogo
+                  src={company.logoUrl}
+                  name={company.name}
+                  decorative
+                />
+              ) : null}
+              {company.name}
+            </Badge>
+          ) : (
+            <NewsLogo src={company.logoUrl} name={company.name} />
+          );
           if (!company.profilePath) return <span key={company.id}>{logo}</span>;
           return (
             <Link
               key={company.id}
               href={company.profilePath}
               title={company.name}
-              className="shrink-0"
+              className={redesigned ? "max-w-full rounded-sm" : "shrink-0"}
+              data-hub-touch={redesigned ? "" : undefined}
             >
               {logo}
             </Link>
@@ -140,7 +176,16 @@ function CompanyMarks({ row }: { row: NewsTableRow }) {
       </div>
     );
   }
-  return <NewsLogo src={row.fallbackLogo} name={row.sourceLabel} />;
+  return redesigned ? (
+    <Badge variant="outline" className="w-fit max-w-full whitespace-normal">
+      {row.fallbackLogo ? (
+        <NewsLogo src={row.fallbackLogo} name={row.sourceLabel} decorative />
+      ) : null}
+      {row.sourceLabel}
+    </Badge>
+  ) : (
+    <NewsLogo src={row.fallbackLogo} name={row.sourceLabel} />
+  );
 }
 
 function WriterName({
@@ -201,6 +246,7 @@ export default async function NewsPage({
     writers: [],
     companies: [],
   };
+  let tableFailed = false;
   const [loaded, directory] = await Promise.all([
     sectorHasFeeds
       ? queryNewsTablePage({
@@ -209,6 +255,7 @@ export default async function NewsPage({
           memberSource: t("rumorLabel"),
         }).catch((err: unknown) => {
           console.error("news: could not query the table", err);
+          tableFailed = true;
           return emptyPage;
         })
       : emptyPage,
@@ -345,8 +392,60 @@ export default async function NewsPage({
       : null,
   ].flatMap((chip) => (chip ? [chip] : []));
 
+  const copy = await getTranslations("redesign.hubExtras.news");
+  const redesigned = isOpenCommunitiesEnabled();
+  const Header = redesigned ? TableHead : "th";
+  const listCopy = await getTranslations("redesign.hubExtras.list");
+  const placeholder = (
+    <span className="text-muted-foreground font-sans">
+      {listCopy("notListed")}
+    </span>
+  );
+  const mobileLabel = redesigned
+    ? "text-muted-foreground text-xs font-medium md:hidden"
+    : "text-muted-foreground font-mono text-xs tracking-wider uppercase md:hidden";
+
+  const common = await getTranslations("common");
+  const attribution = redesigned ? copy("attribution") : t("columnWriter");
+  const loadFailure =
+    redesigned && tableFailed && items.length === 0 ? (
+      <ErrorState
+        action={
+          <Button asChild variant="outline">
+            <a href={`/${locale}${newsTableHref(query, {})}`}>
+              {common("retry")}
+            </a>
+          </Button>
+        }
+      />
+    ) : null;
+  const clearHref = newsTableHref(query, {
+    q: "",
+    type: "all",
+    source: "",
+    company: "",
+    writer: "",
+    sector: "",
+    page: 1,
+  });
+  const emptyArchive = redesigned ? (
+    <EmptyState
+      icon={<Newspaper />}
+      title={t("empty")}
+      description={copy("emptyPurpose")}
+      action={
+        <Button asChild variant="outline">
+          <Link href="/news/stories">{copy("browseStories")}</Link>
+        </Button>
+      }
+    />
+  ) : (
+    <p className="text-muted-foreground mt-8 text-sm">{t("empty")}</p>
+  );
   return (
     <NewsSection
+      title={t("title")}
+      description={copy("archivePurpose")}
       label={t("tabsLabel")}
       news={t("tabNews")}
       stories={t("tabStories")}
@@ -368,10 +467,11 @@ export default async function NewsPage({
         </>
       }
     >
-      <h1 className="sr-only">{t("title")}</h1>
-
-      {items.length === 0 && loaded.total === 0 && !filtered ? (
-        <p className="text-muted-foreground mt-8 text-sm">{t("empty")}</p>
+      {items.length === 0 &&
+      loaded.total === 0 &&
+      !filtered &&
+      (!redesigned || loadFailure) ? (
+        (loadFailure ?? emptyArchive)
       ) : (
         <NewsTableBrowser
           query={query}
@@ -389,20 +489,13 @@ export default async function NewsPage({
             label: sectorNames(sector),
           }))}
           resultCount={t("resultCount", { count: loaded.total })}
+          resultTotal={tableFailed ? undefined : loaded.total}
           loadingLabel={t("loadingResults")}
           filtersLabel={t("filtersLabel")}
           filtersToggleLabel={t("filtersToggle")}
           filtersButtonLabel={t("filtersButton")}
           chips={chips}
-          clearHref={newsTableHref(query, {
-            q: "",
-            type: "all",
-            source: "",
-            company: "",
-            writer: "",
-            sector: "",
-            page: 1,
-          })}
+          clearHref={clearHref}
           filtered={filtered}
           clearLabel={t("clear")}
           applyLabel={t("apply")}
@@ -410,7 +503,7 @@ export default async function NewsPage({
             search: t("searchLabel"),
             searchPlaceholder: t("searchPlaceholder"),
             type: t("typeLabel"),
-            typeAll: t("typeAll"),
+            typeAll: redesigned ? copy("anyType") : t("typeAll"),
             typeVerified: t("typeVerified"),
             typeRumor: t("typeRumor"),
             source: t("sourceLabel"),
@@ -427,62 +520,97 @@ export default async function NewsPage({
             sortSource: t("sortSource"),
           }}
         >
-          {items.length === 0 ? (
-            <div className="mt-4">
-              <p className="text-muted-foreground text-sm">
-                {query.sector && !sectorHasFeeds
-                  ? t("sectorEmpty", { sector: sectorNames(query.sector) })
-                  : t("noMatches")}
-              </p>
-              <Button asChild variant="outline" className="mt-3">
-                <Link
-                  href={newsTableHref(query, {
-                    q: "",
-                    type: "all",
-                    source: "",
-                    company: "",
-                    writer: "",
-                    sector: "",
-                    page: 1,
-                  })}
-                  rel="nofollow"
-                >
-                  {t("clear")}
-                </Link>
-              </Button>
-            </div>
+          {items.length === 0 && redesigned && !filtered ? (
+            emptyArchive
+          ) : items.length === 0 ? (
+            (loadFailure ??
+            (redesigned ? (
+              <EmptyState
+                icon={<Newspaper />}
+                className="mt-4"
+                title={t("noMatches")}
+                description={
+                  query.sector && !sectorHasFeeds
+                    ? t("sectorEmpty", { sector: sectorNames(query.sector) })
+                    : copy("searchHelp")
+                }
+                action={
+                  <Button variant="outline" asChild>
+                    <Link href={clearHref} rel="nofollow">
+                      {t("clear")}
+                    </Link>
+                  </Button>
+                }
+              />
+            ) : (
+              <div className="mt-4">
+                <p className="text-muted-foreground text-sm">
+                  {query.sector && !sectorHasFeeds
+                    ? t("sectorEmpty", { sector: sectorNames(query.sector) })
+                    : t("noMatches")}
+                </p>
+                <Button asChild variant="outline" className="mt-3">
+                  <Link href={clearHref} rel="nofollow">
+                    {t("clear")}
+                  </Link>
+                </Button>
+              </div>
+            )))
           ) : (
-            <table className="mt-4 w-full text-sm">
+            <table
+              data-hub-news-table={redesigned ? "" : undefined}
+              className="mt-4 w-full text-sm"
+            >
               <caption className="sr-only">{t("tableCaption")}</caption>
-              <thead className="text-muted-foreground hidden font-mono text-xs uppercase md:table-header-group">
+              <thead
+                className={
+                  redesigned
+                    ? "hidden md:table-header-group"
+                    : "text-muted-foreground hidden font-mono text-xs uppercase md:table-header-group"
+                }
+              >
                 <tr className="border-border border-b">
-                  <th
+                  <Header
                     scope="col"
-                    className="px-3 py-2 text-left font-medium tracking-wider"
+                    className={
+                      redesigned
+                        ? "px-3"
+                        : "px-3 py-2 text-left font-medium tracking-wider"
+                    }
                   >
                     {t("columnCompany")}
-                  </th>
+                  </Header>
                   <SortHeader
                     label={t("columnTitle")}
                     sort="title"
                     query={query}
+                    redesigned={redesigned}
                   />
-                  <th
+                  <Header
                     scope="col"
-                    className="px-3 py-2 text-left font-medium tracking-wider"
+                    className={
+                      redesigned
+                        ? "px-3"
+                        : "px-3 py-2 text-left font-medium tracking-wider"
+                    }
                   >
-                    {t("columnWriter")}
-                  </th>
-                  <th
+                    {attribution}
+                  </Header>
+                  <Header
                     scope="col"
-                    className="px-3 py-2 text-left font-medium tracking-wider"
+                    className={
+                      redesigned
+                        ? "px-3"
+                        : "px-3 py-2 text-left font-medium tracking-wider"
+                    }
                   >
                     {t("columnType")}
-                  </th>
+                  </Header>
                   <SortHeader
                     label={t("columnDate")}
                     sort="date"
                     query={query}
+                    redesigned={redesigned}
                   />
                 </tr>
               </thead>
@@ -499,14 +627,25 @@ export default async function NewsPage({
                       }
                       className={`border-border hover:bg-muted/40 focus-within:bg-muted/40 block border-b py-4 md:table-row md:py-0 ${linked ? "bg-muted/40" : ""}`}
                     >
-                      <td className="grid grid-cols-[7rem_1fr] items-center gap-3 px-0 py-1 md:table-cell md:w-28 md:px-3 md:py-3">
-                        <span className="text-muted-foreground font-mono text-xs tracking-wider uppercase md:hidden">
+                      <td
+                        className={cn(
+                          "grid grid-cols-[7rem_1fr] items-center gap-3 px-0 py-1 md:table-cell md:px-3 md:py-3",
+                          redesigned ? "md:w-48" : "md:w-28",
+                        )}
+                      >
+                        <span className={mobileLabel}>
                           {t("columnCompany")}
                         </span>
-                        <CompanyMarks row={row} />
+                        <CompanyMarks row={row} redesigned={redesigned} />
                       </td>
                       <td className="grid grid-cols-[7rem_1fr] items-start gap-3 px-0 py-1 md:table-cell md:px-3 md:py-3">
-                        <span className="text-muted-foreground pt-0.5 font-mono text-xs tracking-wider uppercase md:hidden">
+                        <span
+                          className={
+                            redesigned
+                              ? mobileLabel
+                              : "text-muted-foreground pt-0.5 font-mono text-xs tracking-wider uppercase md:hidden"
+                          }
+                        >
                           {t("columnTitle")}
                         </span>
                         <div className="min-w-0">
@@ -534,15 +673,15 @@ export default async function NewsPage({
                         </div>
                       </td>
                       <td className="grid grid-cols-[7rem_1fr] items-center gap-3 px-0 py-1 md:table-cell md:px-3 md:py-3">
-                        <span className="text-muted-foreground font-mono text-xs tracking-wider uppercase md:hidden">
-                          {t("columnWriter")}
-                        </span>
-                        <WriterName row={row} query={query} />
+                        <span className={mobileLabel}>{attribution}</span>
+                        {redesigned && !row.writer.trim() ? (
+                          placeholder
+                        ) : (
+                          <WriterName row={row} query={query} />
+                        )}
                       </td>
                       <td className="grid grid-cols-[7rem_1fr] items-center gap-3 px-0 py-1 md:table-cell md:px-3 md:py-3">
-                        <span className="text-muted-foreground font-mono text-xs tracking-wider uppercase md:hidden">
-                          {t("columnType")}
-                        </span>
+                        <span className={mobileLabel}>{t("columnType")}</span>
                         <span className="flex flex-wrap items-center gap-2">
                           {row.kind === "story" ? (
                             <Badge variant="success">{t("verified")}</Badge>
@@ -562,13 +701,13 @@ export default async function NewsPage({
                         </span>
                       </td>
                       <td className="grid grid-cols-[7rem_1fr] items-center gap-3 px-0 py-1 md:table-cell md:px-3 md:py-3">
-                        <span className="text-muted-foreground font-mono text-xs tracking-wider uppercase md:hidden">
-                          {t("columnDate")}
-                        </span>
+                        <span className={mobileLabel}>{t("columnDate")}</span>
                         <span className="text-muted-foreground font-mono text-xs">
                           {row.at != null
                             ? formatWhen(new Date(row.at), locale)
-                            : t("undated")}
+                            : redesigned
+                              ? placeholder
+                              : t("undated")}
                         </span>
                       </td>
                     </tr>
@@ -596,7 +735,13 @@ export default async function NewsPage({
                   {t("previous")}
                 </span>
               )}
-              <p className="text-muted-foreground font-mono text-xs">
+              <p
+                className={
+                  redesigned
+                    ? hubListMeta
+                    : "text-muted-foreground font-mono text-xs"
+                }
+              >
                 {t("pageOf", { page: loaded.page, total: loaded.totalPages })}
               </p>
               {loaded.page < loaded.totalPages ? (

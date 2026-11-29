@@ -1,5 +1,10 @@
 "use client";
 
+import {
+  HubExtrasBreadcrumb,
+  useHubExtrasDestination,
+  hubExtrasSection,
+} from "@/components/hub-extras/hub-extras-breadcrumb";
 import { useSearchParams } from "next/navigation";
 import { MessagesHeaderIdentity } from "@/components/messages/messages-header-identity";
 import {
@@ -30,8 +35,8 @@ import { Skeleton } from "@/components/ui/skeleton";
 import type { BuiltinSurface } from "@/server/communities/space-defaults";
 import { CommunitySwitchList, usableMemberships } from "./community-switcher";
 import { useHubNavigation } from "./hub-navigation";
-import { HubPrimaryNav } from "./hub-primary-nav";
 import { activeDestination, type ShellDestination } from "./navigation";
+import { HubPriorityNav } from "./hub-priority-nav";
 import { ShellHeader } from "./shell-header";
 import {
   shellIconButton,
@@ -115,6 +120,7 @@ export function HubShellHeader({
   initialMemberships: readonly HubMembershipSeed[];
 }) {
   const t = useTranslations("redesign.shell");
+  const collectors = useTranslations("redesign.hubExtras.collectors");
   const legal = useTranslations("footer");
   const nav = useTranslations("nav");
   const auth = useTranslations("auth");
@@ -137,8 +143,22 @@ export function HubShellHeader({
   const usable = user ? usableMemberships(memberships) : [];
   const { main, pages, account, groups } = useHubNavigation(!!user);
   const destinations = [...pages, ...account];
-  const active = activeDestination(pathname, destinations);
-  const sectionInNavigation = active !== undefined && main.includes(active);
+  const active = activeDestination(pathname, [
+    ...destinations,
+    { href: "/collectors", label: collectors("title") },
+    { href: "/dashboard/collectors", label: collectors("title") },
+    { href: "/claim", label: nav("agents") },
+  ]);
+  const extrasDestination = useHubExtrasDestination(pathname);
+  const priorityActive =
+    main.find(
+      ({ href }) => href === (extrasDestination?.href ?? active?.href),
+    ) ?? extrasDestination;
+  const priorityItems =
+    priorityActive && !main.includes(priorityActive)
+      ? [...main, priorityActive]
+      : main;
+  const extrasSection = hubExtrasSection(pathname);
   const counterpart =
     active?.href === "/launchpad"
       ? "launchpad"
@@ -202,7 +222,8 @@ export function HubShellHeader({
     <OnboardingReminderProvider enabled={!!user}>
       <ShellHeader
         location={messagesPage ? nav("messages") : t("hub")}
-        section={messagesPage ? undefined : section}
+        section={messagesPage || extrasSection ? undefined : section}
+        currentSection={!!section && active?.href !== "/"}
         locationControl={
           messagesPage ? (
             <MessagesHeaderIdentity fromCommunity={fromCommunity} />
@@ -211,7 +232,7 @@ export function HubShellHeader({
         messagesCommunitySlug={fromCommunity}
         showNotificationLabel={messagesPage}
         communityNames={searchCommunityNames(usable)}
-        sectionInNavigation={sectionInNavigation}
+        compactHubIdentity={!messagesPage}
         user={user}
         showGuestJoin={!isAuthPage}
         destinations={[...pages, ...membershipHomes]}
@@ -243,7 +264,11 @@ export function HubShellHeader({
         }
         navigation={
           messagesPage ? undefined : (
-            <HubPrimaryNav items={main} active={active} />
+            <HubPriorityNav
+              items={priorityItems}
+              active={priorityActive}
+              label={t("hubNavigation")}
+            />
           )
         }
         trailing={
@@ -265,6 +290,7 @@ export function HubShellHeader({
           </ShellDrawer>
         }
       />
+      {extrasSection ? <HubExtrasBreadcrumb pathname={pathname} /> : null}
       <ShellMobileNav label={t("hubNavigation")}>
         {main.slice(0, 2).map((item) =>
           item.icon ? (

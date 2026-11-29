@@ -1,4 +1,10 @@
-import { PageMain } from "@/components/page-main";
+import {
+  HubExtrasFrame,
+  HubExtrasHeading,
+  HubExtrasVerification,
+} from "@/components/hub-extras/hub-extras-frame";
+import { isOpenCommunitiesEnabled } from "@/lib/communities/redesign-flag";
+import { StartupsSubmitLink } from "@/components/investigations/startups-submit-link";
 import { resolveLocale } from "@/i18n/messages";
 import { PromoteJoinCta } from "@/components/join/promote-join-cta";
 import { JsonLd } from "@/components/json-ld";
@@ -75,28 +81,51 @@ export function StartupsPage({
       );
 
   return (
-    <PageMain className="mx-auto max-w-6xl px-6 py-16 sm:px-12">
+    <HubExtrasFrame
+      as="page"
+      width="data"
+      className="mx-auto max-w-6xl px-6 py-16 sm:px-12"
+    >
       {directoryPage &&
       directoryPage.items.length > 0 &&
       !startupDirectoryHasFilters(directoryQuery) ? (
         <JsonLd data={startupsDirectoryJsonLd(directoryPage.items)} />
       ) : null}
 
-      <SectionLabel as="div">{t("kicker")}</SectionLabel>
+      <HubExtrasHeading
+        title={isInsights ? t("insightsTitle") : t("title")}
+        description={
+          <>
+            <p>{isInsights ? t("insightsLead") : t("lead")}</p>
+            <HubExtrasVerification kind={isInsights ? "insights" : "startups"}>
+              {t("howWeList")}
+            </HubExtrasVerification>
+          </>
+        }
+        actions={!isInsights ? <StartupsSubmitLink /> : null}
+        legacy={
+          <>
+            <SectionLabel as="div">{t("kicker")}</SectionLabel>
+            <div className="mt-6 flex max-w-2xl flex-col gap-2">
+              <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">
+                {isInsights ? t("insightsTitle") : t("title")}
+              </h1>
+              <p className="text-muted-foreground text-base leading-relaxed">
+                {isInsights ? t("insightsLead") : t("lead")}
+              </p>
+              <p className="text-muted-foreground text-base leading-relaxed">
+                {isInsights ? t("insightsLead2") : t("lead2")}
+              </p>
+            </div>
+          </>
+        }
+      />
 
-      <div className="mt-6 flex max-w-2xl flex-col gap-2">
-        <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">
-          {isInsights ? t("insightsTitle") : t("title")}
-        </h1>
-        <p className="text-muted-foreground text-base leading-relaxed">
-          {isInsights ? t("insightsLead") : t("lead")}
-        </p>
-        <p className="text-muted-foreground text-base leading-relaxed">
-          {isInsights ? t("insightsLead2") : t("lead2")}
-        </p>
-      </div>
-
-      <div className="mt-8 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+      <div
+        data-hub-controls={isOpenCommunitiesEnabled() ? "" : undefined}
+        data-hub-subnav={isOpenCommunitiesEnabled() ? "" : undefined}
+        className="mt-8 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between"
+      >
         <StartupsTabs
           active={isInsights ? "insights" : "directory"}
           directoryLabel={t("tabDirectory")}
@@ -106,6 +135,7 @@ export function StartupsPage({
         />
         <PromoteJoinCta
           promoteJoin={promoteJoin}
+          quiet={isOpenCommunitiesEnabled()}
           guestHref={STARTUPS_JOIN_HREF}
           guestLabel={t("joinCta")}
           hubLabel={t("hubCta")}
@@ -113,7 +143,10 @@ export function StartupsPage({
         />
       </div>
 
-      <section className="mt-10">
+      <section
+        data-hub-results={isOpenCommunitiesEnabled() ? "" : undefined}
+        className="mt-10"
+      >
         {isInsights ? (
           <StartupsInsights stats={insightStats!} locale={copyLocale} t={t} />
         ) : (
@@ -126,9 +159,12 @@ export function StartupsPage({
         )}
       </section>
 
-      <p className="text-muted-foreground mt-16 text-sm leading-relaxed">
+      <p
+        data-hub-legacy={isOpenCommunitiesEnabled() ? "" : undefined}
+        className="text-muted-foreground mt-16 text-sm leading-relaxed"
+      >
         {t("howWeList")}
       </p>
-    </PageMain>
+    </HubExtrasFrame>
   );
 }

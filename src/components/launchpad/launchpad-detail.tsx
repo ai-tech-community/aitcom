@@ -1,5 +1,13 @@
 "use client";
 
+import {
+  HubExtrasFrame,
+  HubExtrasHeading,
+  useHubExtras,
+} from "@/components/hub-extras/hub-extras-frame";
+import { Button } from "@/components/ui/button";
+import { ErrorState } from "@/components/ui/error-state";
+import { EmptyState } from "@/components/ui/empty-state";
 import Image from "next/image";
 import { Link } from "@/i18n/navigation";
 import { useTranslations } from "next-intl";
@@ -33,7 +41,10 @@ function getCoverUrl(
 
 function DetailSkeleton() {
   return (
-    <div className="mx-auto max-w-3xl animate-pulse space-y-6 px-4 py-10 sm:px-6">
+    <HubExtrasFrame
+      width="reading"
+      className="mx-auto max-w-3xl animate-pulse space-y-6 px-4 py-10 sm:px-6"
+    >
       <div className="bg-muted h-4 w-24 rounded" />
       <div className="bg-muted h-8 w-2/3 rounded" />
       <div className="flex gap-3">
@@ -46,7 +57,7 @@ function DetailSkeleton() {
         <div className="bg-muted h-4 w-5/6 rounded" />
         <div className="bg-muted h-4 w-4/6 rounded" />
       </div>
-    </div>
+    </HubExtrasFrame>
   );
 }
 
@@ -57,6 +68,8 @@ function DetailSkeleton() {
 export function LaunchpadDetail({ slug }: { slug: string }) {
   const t = useTranslations("launchpad");
   const tDetail = useTranslations("launchpad.detail");
+  const copy = useTranslations("redesign.hubExtras.launchpad");
+  const redesigned = useHubExtras();
   const { data: session } = authClient.useSession();
   const { requireAuth } = useRequireAuth();
   const handleWriteError = useLaunchpadWriteError();
@@ -65,6 +78,8 @@ export function LaunchpadDetail({ slug }: { slug: string }) {
     data: project,
     isPending,
     isError,
+    error,
+    refetch,
   } = api.launchpad.getBySlug.useQuery({ slug });
 
   const utils = api.useUtils();
@@ -94,6 +109,27 @@ export function LaunchpadDetail({ slug }: { slug: string }) {
   });
 
   if (isPending) return <DetailSkeleton />;
+
+  if (redesigned && (isError || !project)) {
+    const back = (
+      <Button asChild variant="outline">
+        <Link href="/launchpad">{tDetail("backToLaunchpad")}</Link>
+      </Button>
+    );
+    return (
+      <HubExtrasFrame width="reading">
+        <HubExtrasHeading title={t("title")} description={t("subtitle")} />
+        {isError && error?.data?.code !== "NOT_FOUND" ? (
+          <div className="space-y-3">
+            <ErrorState onRetry={() => void refetch()} />
+            {back}
+          </div>
+        ) : (
+          <EmptyState title={tDetail("notFound")} action={back} />
+        )}
+      </HubExtrasFrame>
+    );
+  }
 
   if (isError || !project) {
     return (
@@ -126,10 +162,15 @@ export function LaunchpadDetail({ slug }: { slug: string }) {
     project.authorProfile?.displayName ?? project.authorName ?? null;
 
   return (
-    <div className="mx-auto max-w-3xl px-4 py-10 sm:px-6">
+    <HubExtrasFrame
+      width="reading"
+      className="mx-auto max-w-3xl px-4 py-10 sm:px-6"
+    >
       {/* Back link */}
       <Link
         href="/launchpad"
+        data-hub-touch={redesigned ? "" : undefined}
+        data-hub-prose={redesigned ? "" : undefined}
         className="text-muted-foreground hover:text-foreground font-mono text-xs tracking-wider transition-colors"
       >
         &larr; {tDetail("backToLaunchpad")}
@@ -161,16 +202,21 @@ export function LaunchpadDetail({ slug }: { slug: string }) {
           {isAuthor && (
             <Link
               href={`/launchpad/${slug}/edit`}
+              data-hub-touch={redesigned ? "" : undefined}
+              data-hub-prose={redesigned ? "" : undefined}
               className="border-border text-muted-foreground hover:bg-accent flex items-center gap-1 rounded border px-2 py-1 font-mono text-xs font-semibold tracking-wider uppercase transition-colors"
             >
               <Edit className="h-3 w-3" />
-              {tDetail("editProject")}
+              {redesigned ? copy("editTitle") : tDetail("editProject")}
             </Link>
           )}
         </div>
 
         {/* Title */}
-        <h1 className="text-foreground text-2xl leading-snug font-semibold tracking-tight sm:text-3xl">
+        <h1
+          data-hub-page-title={redesigned ? "" : undefined}
+          className="text-foreground text-2xl leading-snug font-semibold tracking-tight sm:text-3xl"
+        >
           {project.title}
         </h1>
 
@@ -179,7 +225,10 @@ export function LaunchpadDetail({ slug }: { slug: string }) {
           {/* Author */}
           {authorDisplayName && (
             <div className="flex items-center gap-1.5">
-              <span className="text-muted-foreground font-mono text-xs">
+              <span
+                data-hub-prose={redesigned ? "" : undefined}
+                className="text-muted-foreground font-mono text-xs"
+              >
                 {authorDisplayName}
               </span>
               {authorLevel !== null && (
@@ -192,6 +241,12 @@ export function LaunchpadDetail({ slug }: { slug: string }) {
 
           {/* Vote button */}
           <button
+            aria-label={
+              redesigned
+                ? copy("vote", { count: project.voteCount ?? 0 })
+                : undefined
+            }
+            aria-pressed={redesigned ? project.hasVoted : undefined}
             onClick={() =>
               requireAuth(
                 () => voteMutation.mutate({ projectId: project.id }),
@@ -279,6 +334,6 @@ export function LaunchpadDetail({ slug }: { slug: string }) {
         comments={project.comments ?? []}
         currentUserId={currentUserId}
       />
-    </div>
+    </HubExtrasFrame>
   );
 }

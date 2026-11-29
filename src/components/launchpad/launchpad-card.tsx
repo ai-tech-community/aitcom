@@ -1,7 +1,8 @@
 "use client";
 
-import { LazyMotion, domAnimation, m } from "framer-motion";
+import { LazyMotion, domAnimation, m, useReducedMotion } from "framer-motion";
 import { ChevronUp, MessageSquare, Clock } from "lucide-react";
+import { useHubExtras } from "@/components/hub-extras/hub-extras-frame";
 import { useTranslations } from "next-intl";
 import Image from "next/image";
 import { Link } from "@/i18n/navigation";
@@ -49,6 +50,11 @@ export function LaunchpadCard({
   index,
   redesign = false,
 }: LaunchpadCardProps) {
+  const hubShell = useHubExtras();
+  const hubRedesign = !redesign && hubShell;
+  const reduceMotion = useReducedMotion();
+  const noEntrance = redesign || (hubRedesign && reduceMotion);
+  const copy = useTranslations("redesign.hubExtras.launchpad");
   const extra = useTranslations("redesign.communityExtras.launchpad");
   const t = useTranslations("launchpad");
   const { requireAuth } = useRequireAuth();
@@ -91,6 +97,12 @@ export function LaunchpadCard({
   });
 
   const coverUrl = getCoverUrl(project.coverImage);
+  const voteDetails = { title: project.title, count: project.voteCount ?? 0 };
+  const voteLabel = hubRedesign
+    ? copy("voteProject", voteDetails)
+    : redesign
+      ? extra("vote", voteDetails)
+      : undefined;
 
   return (
     <LazyMotion features={domAnimation}>
@@ -100,9 +112,9 @@ export function LaunchpadCard({
             ? "border-border bg-card flex flex-col rounded-xl border"
             : "border-border bg-card hover:border-border flex flex-col overflow-hidden rounded-lg border transition-colors hover:shadow-sm"
         }
-        initial={redesign ? false : { opacity: 0, y: 4 }}
+        initial={noEntrance ? false : { opacity: 0, y: 4 }}
         animate={{ opacity: 1, y: 0 }}
-        transition={{ delay: index * 0.03 }}
+        transition={noEntrance ? { duration: 0 } : { delay: index * 0.03 }}
       >
         {/* Cover image or colored stripe */}
         {coverUrl ? (
@@ -115,10 +127,14 @@ export function LaunchpadCard({
           >
             <Image
               src={coverUrl}
-              alt={project.title}
+              alt={hubRedesign ? "" : project.title}
               fill
               className="object-cover"
-              sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
+              sizes={
+                hubRedesign
+                  ? "(min-width: 1344px) 416px, (min-width: 960px) calc((94vw - 2rem) / 3), (min-width: 640px) calc((94vw - 1rem) / 2), calc(100vw - clamp(1rem, 3vw, 2rem) * 2)"
+                  : "(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
+              }
             />
           </div>
         ) : !redesign ? (
@@ -148,7 +164,7 @@ export function LaunchpadCard({
             {project.authorName && (
               <span
                 className={
-                  redesign
+                  redesign || hubRedesign
                     ? "text-muted-foreground truncate text-xs"
                     : "text-muted-foreground truncate font-mono text-xs"
                 }
@@ -192,15 +208,11 @@ export function LaunchpadCard({
         <div className="border-border flex items-center gap-3 border-t px-4 py-2">
           {/* Vote button — outside the Link to prevent nested anchors */}
           <button
-            aria-label={
-              redesign
-                ? extra("vote", {
-                    title: project.title,
-                    count: project.voteCount ?? 0,
-                  })
-                : undefined
+            data-hub-square={hubRedesign ? "" : undefined}
+            aria-label={voteLabel}
+            aria-pressed={
+              redesign || hubRedesign ? project.hasVoted : undefined
             }
-            aria-pressed={redesign ? project.hasVoted : undefined}
             onClick={(e) => {
               e.preventDefault();
               requireAuth(
@@ -208,7 +220,7 @@ export function LaunchpadCard({
                 redesign ? extra("signInToVote") : "Sign in to upvote projects",
               );
             }}
-            className={`flex items-center gap-1 rounded px-2 py-1 font-mono text-xs font-semibold transition-colors ${redesign ? "focus-visible:ring-ring/50 min-h-11 min-w-11 justify-center outline-none focus-visible:ring-[3px] motion-reduce:transition-none sm:min-h-8" : ""} ${
+            className={`flex items-center gap-1 rounded px-2 py-1 font-mono text-xs font-semibold transition-colors ${redesign || hubRedesign ? "focus-visible:ring-ring/50 min-h-11 min-w-11 justify-center outline-none focus-visible:ring-[3px] motion-reduce:transition-none sm:min-h-8" : ""} ${
               project.hasVoted
                 ? "bg-secondary text-foreground"
                 : "text-muted-foreground hover:text-foreground"
@@ -221,9 +233,9 @@ export function LaunchpadCard({
           <span className="text-muted-foreground flex items-center gap-1 font-mono text-xs">
             <MessageSquare
               className="h-2.5 w-2.5"
-              aria-hidden={redesign || undefined}
+              aria-hidden={redesign || hubRedesign || undefined}
             />
-            {redesign ? (
+            {redesign || hubRedesign ? (
               <>
                 <span aria-hidden="true">{project.commentCount ?? 0}</span>
                 <span className="sr-only">

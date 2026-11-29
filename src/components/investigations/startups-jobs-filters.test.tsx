@@ -1,3 +1,6 @@
+import { NextIntlClientProvider } from "next-intl";
+import en from "../../../messages/en.json";
+import { SiteShellContext } from "@/components/shells/site-shell-context";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { act, fireEvent, render, screen } from "@testing-library/react";
 
@@ -35,17 +38,28 @@ const LABELS = {
   clear: "Clear",
 };
 
-function renderFilters(raw: Record<string, string> = {}) {
-  return render(
-    <StartupsJobsFilters
-      query={parseStartupJobsQuery(raw)}
-      locale="en"
-      companies={[]}
-      locations={[]}
-      workTypes={[]}
-      labels={LABELS}
-    />,
+function renderFilters(raw: Record<string, string> = {}, redesigned = false) {
+  const filters = (query: Record<string, string>) => (
+    <NextIntlClientProvider locale="en" messages={en}>
+      <SiteShellContext.Provider
+        value={redesigned ? { shell: "hub", community: false } : null}
+      >
+        <StartupsJobsFilters
+          query={parseStartupJobsQuery(query)}
+          locale="en"
+          companies={[]}
+          locations={[]}
+          workTypes={[]}
+          labels={LABELS}
+          totals={{ roles: 1, companies: 1 }}
+        />
+      </SiteShellContext.Provider>
+    </NextIntlClientProvider>
   );
+  const view = render(filters(raw));
+  return {
+    update: (query: Record<string, string>) => view.rerender(filters(query)),
+  };
 }
 
 describe("StartupsJobsFilters search box", () => {
@@ -104,23 +118,14 @@ describe("StartupsJobsFilters search box", () => {
   });
 
   it("keeps a trailing space when the trimmed search comes back", () => {
-    const { rerender } = renderFilters();
+    const { update } = renderFilters();
     const box = screen.getByLabelText(LABELS.search);
     fireEvent.change(box, { target: { value: "senior " } });
     act(() => {
       vi.advanceTimersByTime(300);
     });
 
-    rerender(
-      <StartupsJobsFilters
-        query={parseStartupJobsQuery({ q: "senior" })}
-        locale="en"
-        companies={[]}
-        locations={[]}
-        workTypes={[]}
-        labels={LABELS}
-      />,
-    );
+    update({ q: "senior" });
     expect(box).toHaveValue("senior ");
   });
 
@@ -175,5 +180,24 @@ describe("StartupsJobsFilters search box", () => {
     expect(replace).toHaveBeenLastCalledWith("/jobs?sort=role", {
       scroll: false,
     });
+  });
+});
+
+it("opens the compact Jobs filters and applies the original Remote URL", () => {
+  replace.mockClear();
+  renderFilters({}, true);
+  const trigger = screen.getByRole("button", { name: "Filters" });
+  const panel = document.getElementById(trigger.getAttribute("aria-controls")!);
+  expect(trigger).toHaveAttribute("aria-expanded", "false");
+  expect(panel).toHaveClass("hidden");
+  expect(screen.getByRole("status")).toHaveTextContent(
+    "1 open role at 1 company",
+  );
+  fireEvent.click(trigger);
+  expect(trigger).toHaveAttribute("aria-expanded", "true");
+  expect(panel).not.toHaveClass("hidden");
+  fireEvent.click(screen.getByRole("button", { name: LABELS.remoteToggle }));
+  expect(replace).toHaveBeenCalledWith("/jobs?location=remote", {
+    scroll: false,
   });
 });

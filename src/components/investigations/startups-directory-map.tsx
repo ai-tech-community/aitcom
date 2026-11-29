@@ -1,9 +1,12 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { X } from "lucide-react";
+import { Layers, MapPin, MapPinned, X } from "lucide-react";
 import { useTranslations } from "next-intl";
 
+import { cn } from "@/lib/utils";
+import { hubListMeta } from "@/components/hub-extras/hub-result-count";
+import { useHubExtras } from "@/components/hub-extras/hub-extras-frame";
 import { Link } from "@/i18n/navigation";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -39,12 +42,16 @@ type Selection = { ids: ReadonlySet<string>; place: string | null };
 export function StartupsDirectoryMap({
   companies,
   locale,
+  onShowTable,
 }: {
   /** Already filtered and sorted by the directory. */
   companies: readonly StartupPublicCard[];
   locale: StartupLocale;
+  onShowTable?: () => void;
 }) {
   const t = useTranslations("investigationsStartups");
+  const copy = useTranslations("redesign.hubExtras.startups");
+  const redesigned = useHubExtras();
   const numbers = useMemo(
     () =>
       new Intl.NumberFormat(
@@ -78,8 +85,38 @@ export function StartupsDirectoryMap({
     return companies.filter((card) => ids.has(card.id));
   }, [companies, pins, bounds, selection]);
 
+  const legend = redesigned ? (
+    <ul className="border-border text-muted-foreground flex flex-wrap gap-x-6 gap-y-2 border-t px-4 py-3 text-xs">
+      <li className="flex items-center gap-2">
+        <MapPin aria-hidden className="size-4" /> {copy("mapLegendPin")}
+      </li>
+      <li className="flex items-center gap-2">
+        <Layers aria-hidden className="size-4" /> {copy("mapLegendCluster")}
+      </li>
+    </ul>
+  ) : null;
+
   if (pins.length === 0) {
-    return <EmptyState title={t("mapEmpty")} />;
+    return redesigned ? (
+      <div
+        data-hub-map-empty=""
+        className="border-border overflow-hidden rounded-lg border"
+      >
+        <EmptyState
+          icon={<MapPinned />}
+          title={copy("mapTitle")}
+          description={copy("mapDescription")}
+          action={
+            <Button variant="outline" onClick={onShowTable}>
+              {t("viewTable")}
+            </Button>
+          }
+        />
+        {legend}
+      </div>
+    ) : (
+      <EmptyState title={t("mapEmpty")} />
+    );
   }
 
   const unpinned = companies.length - pins.length;
@@ -94,101 +131,108 @@ export function StartupsDirectoryMap({
   }
 
   return (
-    <div
-      data-startups-map-view=""
-      className="border-border grid grid-cols-1 overflow-hidden rounded-xl border lg:h-[min(80dvh,56rem)] lg:grid-cols-[22rem_minmax(0,1fr)]"
-    >
+    <>
       <div
-        role="region"
-        aria-label={t("mapLabel")}
-        className="relative z-0 h-[55dvh] lg:order-last lg:h-full"
+        data-startups-map-view=""
+        className="border-border grid grid-cols-1 overflow-hidden rounded-xl border lg:h-[min(80dvh,56rem)] lg:grid-cols-[22rem_minmax(0,1fr)]"
       >
-        <StartupsClusterMap
-          pins={pins}
-          activeId={activeId}
-          formatCount={(count) => numbers.format(count)}
-          clusterTitle={(count) => t("resultsCount", { count })}
-          onViewChange={(next) => {
-            // Moving the map hands the list back to the viewport.
-            setBounds(next);
-            setSelection(null);
-            setLimit(LIST_STEP);
-          }}
-          onSelect={select}
-        />
-      </div>
+        <div
+          role="region"
+          aria-label={t("mapLabel")}
+          className="relative z-0 h-[55dvh] lg:order-last lg:h-full"
+        >
+          <StartupsClusterMap
+            pins={pins}
+            activeId={activeId}
+            formatCount={(count) => numbers.format(count)}
+            clusterTitle={(count) => t("resultsCount", { count })}
+            onViewChange={(next) => {
+              // Moving the map hands the list back to the viewport.
+              setBounds(next);
+              setSelection(null);
+              setLimit(LIST_STEP);
+            }}
+            onSelect={select}
+          />
+        </div>
 
-      <section
-        aria-label={t("mapListLabel")}
-        className="border-border flex min-h-0 flex-col border-t lg:border-t-0 lg:border-r"
-      >
-        <header className="border-border flex min-h-12 items-center justify-between gap-3 border-b px-4 py-2">
-          <p
-            aria-live="polite"
-            data-startups-map-count=""
-            className="text-muted-foreground font-mono text-xs font-medium tracking-wider uppercase tabular-nums"
-          >
-            {selection
-              ? selection.place
-                ? t("mapSelectionAt", {
-                    count: listed.length,
-                    place: selection.place,
-                  })
-                : t("resultsCount", { count: listed.length })
-              : t("mapInView", { count: listed.length })}
-          </p>
-          {selection ? (
-            <Button
-              type="button"
-              variant="ghost"
-              size="xs"
-              onClick={() => setSelection(null)}
+        <section
+          aria-label={t("mapListLabel")}
+          className="border-border flex min-h-0 flex-col border-t lg:border-t-0 lg:border-r"
+        >
+          <header className="border-border flex min-h-12 items-center justify-between gap-3 border-b px-4 py-2">
+            <p
+              aria-live="polite"
+              data-startups-map-count=""
+              className={cn(
+                redesigned
+                  ? hubListMeta
+                  : "text-muted-foreground font-mono text-xs font-medium tracking-wider uppercase tabular-nums",
+              )}
             >
-              <X aria-hidden="true" />
-              {t("mapShowAll")}
-            </Button>
-          ) : null}
-        </header>
-
-        {listed.length === 0 ? (
-          <p className="text-muted-foreground px-4 py-8 text-center text-sm text-balance">
-            {t("mapEmptyView")}
-          </p>
-        ) : (
-          <ul className="divide-border min-h-0 flex-1 divide-y lg:overflow-y-auto">
-            {shown.map((card) => (
-              <MapListRow
-                key={card.id}
-                card={card}
-                locale={locale}
-                active={card.id === activeId}
-                openRoles={t("rolesCta", { count: card.openRoleCount })}
-                usesAiLabel={t("usesAi")}
-                onActive={setActiveId}
-              />
-            ))}
-            {listed.length > shown.length ? (
-              <li className="p-3">
-                <Button
-                  type="button"
-                  variant="outline"
-                  className="w-full"
-                  onClick={() => setLimit((current) => current + LIST_STEP)}
-                >
-                  {t("mapShowMore")}
-                </Button>
-              </li>
+              {selection
+                ? selection.place
+                  ? t("mapSelectionAt", {
+                      count: listed.length,
+                      place: selection.place,
+                    })
+                  : t("resultsCount", { count: listed.length })
+                : t("mapInView", { count: listed.length })}
+            </p>
+            {selection ? (
+              <Button
+                type="button"
+                variant="ghost"
+                size="xs"
+                onClick={() => setSelection(null)}
+              >
+                <X aria-hidden="true" />
+                {t("mapShowAll")}
+              </Button>
             ) : null}
-          </ul>
-        )}
+          </header>
 
-        {unpinned > 0 ? (
-          <p className="border-border text-muted-foreground border-t px-4 py-3 text-xs">
-            {t("mapUnpinned", { count: unpinned })}
-          </p>
-        ) : null}
-      </section>
-    </div>
+          {listed.length === 0 ? (
+            <p className="text-muted-foreground px-4 py-8 text-center text-sm text-balance">
+              {t("mapEmptyView")}
+            </p>
+          ) : (
+            <ul className="divide-border min-h-0 flex-1 divide-y lg:overflow-y-auto">
+              {shown.map((card) => (
+                <MapListRow
+                  key={card.id}
+                  card={card}
+                  locale={locale}
+                  active={card.id === activeId}
+                  openRoles={t("rolesCta", { count: card.openRoleCount })}
+                  usesAiLabel={t("usesAi")}
+                  onActive={setActiveId}
+                />
+              ))}
+              {listed.length > shown.length ? (
+                <li className="p-3">
+                  <Button
+                    type="button"
+                    variant="outline"
+                    className="w-full"
+                    onClick={() => setLimit((current) => current + LIST_STEP)}
+                  >
+                    {t("mapShowMore")}
+                  </Button>
+                </li>
+              ) : null}
+            </ul>
+          )}
+
+          {unpinned > 0 ? (
+            <p className="border-border text-muted-foreground border-t px-4 py-3 text-xs">
+              {t("mapUnpinned", { count: unpinned })}
+            </p>
+          ) : null}
+        </section>
+      </div>
+      {legend}
+    </>
   );
 }
 

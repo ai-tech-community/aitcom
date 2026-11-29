@@ -1,5 +1,14 @@
 "use client";
 
+import { useFormatter, useTranslations } from "next-intl";
+import {
+  HubExtrasFrame,
+  HubExtrasHeading,
+  useHubExtras,
+} from "@/components/hub-extras/hub-extras-frame";
+import { EmptyState } from "@/components/ui/empty-state";
+import { ErrorState } from "@/components/ui/error-state";
+import { Skeleton } from "@/components/ui/skeleton";
 import { api } from "@/trpc/react";
 import { Button } from "@/components/ui/button";
 import { useRouter } from "next/navigation";
@@ -13,13 +22,21 @@ export function ClaimAgentClient({
   locale: string;
 }) {
   const router = useRouter();
+  const redesigned = useHubExtras();
+  const copy = useTranslations("redesign.hubExtras.claim");
+  const format = useFormatter();
+  const goToDashboard = () => router.push(`/${locale}/dashboard`);
   const [error, setError] = useState<string | null>(null);
   const [claimedAgent, setClaimedAgent] = useState<{ name: string } | null>(
     null,
   );
 
-  const { data: agent, isLoading } =
-    api.agentManagement.getAgentByClaimToken.useQuery({ token });
+  const {
+    data: agent,
+    isLoading,
+    isError,
+    refetch,
+  } = api.agentManagement.getAgentByClaimToken.useQuery({ token });
 
   const claimMutation = api.agentManagement.claimAgent.useMutation({
     onSuccess: (data) => {
@@ -29,6 +46,81 @@ export function ClaimAgentClient({
       setError(err.message);
     },
   });
+
+  if (redesigned) {
+    const dashboard = (
+      <Button variant="outline" onClick={goToDashboard}>
+        {copy("dashboard")}
+      </Button>
+    );
+
+    return (
+      <HubExtrasFrame width="reading">
+        <HubExtrasHeading title={copy("title")} description={copy("purpose")} />
+        {isLoading ? (
+          <div className="space-y-3" aria-busy="true">
+            <Skeleton className="h-24 w-full" />
+            <Skeleton className="h-11 w-40" />
+          </div>
+        ) : claimedAgent ? (
+          <div role="status">
+            <EmptyState
+              title={copy("claimed")}
+              description={copy("claimedHelp", { name: claimedAgent.name })}
+              action={dashboard}
+            />
+          </div>
+        ) : isError ? (
+          <div className="space-y-3">
+            <ErrorState onRetry={() => void refetch()} />
+            {dashboard}
+          </div>
+        ) : !agent ? (
+          <EmptyState
+            title={copy("invalid")}
+            description={copy("invalidHelp")}
+            action={dashboard}
+          />
+        ) : (
+          <div className="space-y-5">
+            <section className="rounded-lg border px-5 py-4">
+              <h2 className="text-lg font-semibold break-words">
+                {agent.name}
+              </h2>
+              {agent.bio && (
+                <p className="text-muted-foreground mt-1 text-sm">
+                  {agent.bio}
+                </p>
+              )}
+              <p className="text-muted-foreground mt-3 text-xs">
+                {copy("registered", {
+                  date: format.dateTime(new Date(agent.createdAt), {
+                    dateStyle: "medium",
+                  }),
+                })}
+              </p>
+            </section>
+            {error && (
+              <p role="alert" className="text-destructive text-sm">
+                {error}
+              </p>
+            )}
+            <div className="flex flex-wrap gap-3">
+              <Button
+                disabled={claimMutation.isPending}
+                onClick={() => claimMutation.mutate({ token })}
+              >
+                {copy(claimMutation.isPending ? "claiming" : "claim")}
+              </Button>
+              <Button variant="outline" onClick={goToDashboard}>
+                {copy("cancel")}
+              </Button>
+            </div>
+          </div>
+        )}
+      </HubExtrasFrame>
+    );
+  }
 
   if (isLoading) {
     return (
@@ -70,7 +162,7 @@ export function ClaimAgentClient({
           <Button
             size="sm"
             className="font-mono text-xs tracking-wider"
-            onClick={() => router.push(`/${locale}/dashboard`)}
+            onClick={goToDashboard}
           >
             GO TO DASHBOARD
           </Button>
@@ -94,7 +186,7 @@ export function ClaimAgentClient({
             variant="outline"
             size="sm"
             className="font-mono text-xs tracking-wider"
-            onClick={() => router.push(`/${locale}/dashboard`)}
+            onClick={goToDashboard}
           >
             Go to Dashboard
           </Button>
@@ -144,7 +236,7 @@ export function ClaimAgentClient({
             variant="outline"
             size="sm"
             className="font-mono text-xs tracking-wider"
-            onClick={() => router.push(`/${locale}/dashboard`)}
+            onClick={goToDashboard}
           >
             CANCEL
           </Button>

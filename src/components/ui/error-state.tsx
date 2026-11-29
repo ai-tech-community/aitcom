@@ -16,6 +16,7 @@ type ErrorStateProps = {
   onRetry?: () => void;
   /** Retry button label. */
   retryLabel?: React.ReactNode;
+  action?: React.ReactNode;
   className?: string;
 };
 
@@ -31,6 +32,7 @@ function ErrorState({
   onRetry,
   retryLabel,
   className,
+  action,
 }: ErrorStateProps) {
   const t = useTranslations("common");
   const heading = title ?? t("errorTitle");
@@ -56,11 +58,12 @@ function ErrorState({
           </p>
         )}
       </div>
-      {onRetry && (
-        <Button variant="outline" size="sm" onClick={onRetry}>
-          {retryLabel ?? t("retry")}
-        </Button>
-      )}
+      {action ??
+        (onRetry && (
+          <Button variant="outline" size="sm" onClick={onRetry}>
+            {retryLabel ?? t("retry")}
+          </Button>
+        ))}
     </div>
   );
 }

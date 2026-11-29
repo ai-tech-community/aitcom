@@ -5,6 +5,7 @@
 import "./src/env.js";
 import createNextIntlPlugin from "next-intl/plugin";
 import { withPayload } from "@payloadcms/next/withPayload";
+import { imageRemotePatterns } from "./src/lib/image-remote-patterns.js";
 import {
   siteRedirects,
   trailingSlashRedirect,
@@ -113,38 +114,7 @@ const config = {
   images: {
     dangerouslyAllowSVG: true,
     contentSecurityPolicy: "default-src 'self'; script-src 'none'; sandbox;",
-    remotePatterns: [
-      {
-        protocol: "https",
-        hostname: "images.unsplash.com",
-      },
-      {
-        protocol: "https",
-        hostname: "api.dicebear.com",
-      },
-      {
-        protocol: "https",
-        hostname: "www.gravatar.com",
-      },
-      {
-        protocol: "https",
-        hostname: "avatars.githubusercontent.com",
-      },
-      {
-        // LinkedIn sign-in profile photos
-        protocol: "https",
-        hostname: "media.licdn.com",
-      },
-      {
-        // Google sign-in profile photos
-        protocol: "https",
-        hostname: "lh3.googleusercontent.com",
-      },
-      {
-        protocol: "https",
-        hostname: `${process.env.S3_BUCKET}.s3.${process.env.S3_REGION ?? "eu-central-1"}.amazonaws.com`,
-      },
-    ],
+    remotePatterns: imageRemotePatterns,
   },
 };
 

@@ -1,4 +1,5 @@
-import { PageMain } from "@/components/page-main";
+import { isOpenCommunitiesEnabled } from "@/lib/communities/redesign-flag";
+import { HubExtrasFrame } from "@/components/hub-extras/hub-extras-frame";
 import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
 import { getLocale, getTranslations } from "next-intl/server";
@@ -42,14 +43,23 @@ export default async function StorylineDraftReviewPage({
   if (kindReview) {
     const t = await getTranslations("newsStories");
     return (
-      <PageMain className="mx-auto max-w-3xl px-6 py-12 sm:px-12">
+      <HubExtrasFrame
+        as="page"
+        width="reading"
+        className="mx-auto max-w-3xl px-6 py-12 sm:px-12"
+      >
         <Link
           href={STORYLINE_DRAFT_QUEUE_PATH}
           className="text-muted-foreground text-sm underline underline-offset-4"
         >
           {t("draftReview.backToQueue")}
         </Link>
-        <h1 className="mt-8 text-3xl font-semibold">{kindReview.title}</h1>
+        <h1
+          data-hub-page-title={isOpenCommunitiesEnabled() ? "" : undefined}
+          className="mt-8 text-3xl font-semibold"
+        >
+          {kindReview.title}
+        </h1>
         <p className="text-muted-foreground mt-3 text-sm">
           {t("draftReview.proposedBy", { agent: kindReview.agentName })}
         </p>
@@ -57,7 +67,7 @@ export default async function StorylineDraftReviewPage({
           {t("draftReview.draftId", { id: kindReview.id })}
         </p>
         <AgentDraftReview draft={kindReview} />
-      </PageMain>
+      </HubExtrasFrame>
     );
   }
   const [draft, staff] = await Promise.all([
@@ -78,14 +88,23 @@ export default async function StorylineDraftReviewPage({
         ? "statusRejected"
         : "statusPending";
   return (
-    <PageMain className="mx-auto max-w-3xl px-6 py-12 sm:px-12">
+    <HubExtrasFrame
+      as="page"
+      width="reading"
+      className="mx-auto max-w-3xl px-6 py-12 sm:px-12"
+    >
       <Link
         href={role === "editor" ? STORYLINE_DRAFT_QUEUE_PATH : "/dashboard"}
         className="text-muted-foreground text-sm underline underline-offset-4"
       >
         {t("draftReview.backToQueue")}
       </Link>
-      <h1 className="mt-8 text-3xl font-semibold">{draft.title}</h1>
+      <h1
+        data-hub-page-title={isOpenCommunitiesEnabled() ? "" : undefined}
+        className="mt-8 text-3xl font-semibold"
+      >
+        {draft.title}
+      </h1>
       <p className="text-muted-foreground mt-3 text-sm">
         {t("draftReview.proposedBy", { agent: draft.agentName })}
       </p>
@@ -119,6 +138,6 @@ export default async function StorylineDraftReviewPage({
           </Link>
         </p>
       ) : null}
-    </PageMain>
+    </HubExtrasFrame>
   );
 }

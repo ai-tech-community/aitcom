@@ -13,13 +13,16 @@ import { placeBlockMenu } from "./block-menu-position";
 function BlockMenu({
   menuRef,
   onAdd,
+  showDock,
 }: {
   menuRef: React.RefObject<HTMLDivElement | null>;
   onAdd: () => void;
+  showDock: boolean;
 }) {
   return (
     <div
       ref={menuRef}
+      data-block-handle-menu={showDock ? "" : undefined}
       className="absolute top-0 left-0 z-10 flex items-center gap-0.5 will-change-transform"
     >
       <button
@@ -89,9 +92,11 @@ function TargetLine({
 export function BlockHandles({
   editor,
   anchorElem,
+  showDock = false,
 }: {
   editor: LexicalEditor | null;
   anchorElem: HTMLElement | null;
+  showDock?: boolean;
 }) {
   const menuRef = useRef<HTMLDivElement>(null);
   const targetLineRef = useRef<HTMLDivElement>(null);
@@ -139,7 +144,9 @@ export function BlockHandles({
       anchorElem={anchorElem}
       menuRef={menuRef}
       targetLineRef={targetLineRef}
-      menuComponent={<BlockMenu menuRef={menuRef} onAdd={handleAdd} />}
+      menuComponent={
+        <BlockMenu menuRef={menuRef} onAdd={handleAdd} showDock={showDock} />
+      }
       targetLineComponent={<TargetLine targetLineRef={targetLineRef} />}
       isOnMenu={isOnMenu}
       onElementChanged={handleElementChanged}

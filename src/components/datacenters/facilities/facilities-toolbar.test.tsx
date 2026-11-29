@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
+import { SiteShellContext } from "@/components/shells/site-shell-context";
 
 const navigate = vi.hoisted(() => vi.fn());
 const search = vi.hoisted(() => ({ current: new URLSearchParams() }));
@@ -34,17 +35,25 @@ import { FacilitiesToolbar } from "./facilities-toolbar";
 function renderToolbar(
   query: string,
   focus = { operator: null, supplier: null },
+  resultTotal?: number,
 ) {
   search.current = new URLSearchParams(query);
   // A fresh element per render: re-using one lets React skip the update.
   const ui = () => (
     <NextIntlClientProvider locale="en" messages={en}>
-      <FacilitiesToolbar
-        statuses={[{ value: "operational", label: "Operational" }]}
-        countries={[{ value: "NL", label: "Netherlands" }]}
-        powerSources={[{ value: "gas", label: "Gas" }]}
-        focus={focus}
-      />
+      <SiteShellContext.Provider
+        value={
+          resultTotal !== undefined ? { shell: "hub", community: false } : null
+        }
+      >
+        <FacilitiesToolbar
+          statuses={[{ value: "operational", label: "Operational" }]}
+          countries={[{ value: "NL", label: "Netherlands" }]}
+          powerSources={[{ value: "gas", label: "Gas" }]}
+          focus={focus}
+          resultTotal={resultTotal}
+        />
+      </SiteShellContext.Provider>
     </NextIntlClientProvider>
   );
   const view = render(ui());
@@ -64,6 +73,17 @@ beforeEach(() => {
 afterEach(() => vi.useRealTimers());
 
 describe("<FacilitiesToolbar>", () => {
+  it("keeps the short-list disclosure and counts active filters", () => {
+    renderToolbar("country=NL&status=operational&sort=name", undefined, 3);
+    const trigger = screen.getByRole("button", { name: "Filters, 2 active" });
+    expect(trigger).toHaveAttribute("aria-expanded", "true");
+    fireEvent.click(trigger);
+    expect(trigger).toHaveAttribute("aria-expanded", "false");
+    expect(
+      document.getElementById(trigger.getAttribute("aria-controls")!),
+    ).toHaveClass("hidden");
+  });
+
   it("searches once typing pauses, replacing history and returning to page 1", async () => {
     renderToolbar("page=3&sort=name");
     const box = screen.getByRole("searchbox", { name: "Search facilities" });

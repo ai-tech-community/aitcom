@@ -1,6 +1,11 @@
+import { isOpenCommunitiesEnabled } from "@/lib/communities/redesign-flag";
 import type { Metadata } from "next";
 import { getTranslations } from "next-intl/server";
 
+import {
+  HubExtrasFrame,
+  HubExtrasHeading,
+} from "@/components/hub-extras/hub-extras-frame";
 import { ManPageLayout, ManPageSection } from "@/components/man-page-layout";
 import { buildOgMeta, localeAlternates } from "@/lib/metadata";
 import {
@@ -28,9 +33,24 @@ const codeBlock =
 export default async function CollectorAboutPage() {
   const t = await getTranslations("collectorsAbout");
   return (
-    <ManPageLayout pageName="COLLECTOR" lastUpdated={t("lastUpdated")}>
+    <ManPageLayout
+      pageName="COLLECTOR"
+      lastUpdated={t("lastUpdated")}
+      frame={CollectorReadingFrame}
+      introduction={
+        <HubExtrasHeading
+          title={t("metaTitle")}
+          description={t("metaDescription")}
+        />
+      }
+    >
       <ManPageSection id="name" title={t("name")}>
-        <p className="font-mono">{t("nameText")}</p>
+        <p
+          data-hub-prose={isOpenCommunitiesEnabled() ? "" : undefined}
+          className="font-mono"
+        >
+          {t("nameText")}
+        </p>
       </ManPageSection>
       <ManPageSection id="description" title={t("description")}>
         <p>{t("descriptionText1")}</p>
@@ -46,7 +66,12 @@ export default async function CollectorAboutPage() {
         </ul>
       </ManPageSection>
       <ManPageSection id="user-agent" title={t("userAgent")}>
-        <pre className={codeBlock}>{COLLECTOR_USER_AGENT}</pre>
+        <pre
+          data-hub-wrap-code={isOpenCommunitiesEnabled() ? "" : undefined}
+          className={codeBlock}
+        >
+          {COLLECTOR_USER_AGENT}
+        </pre>
       </ManPageSection>
       <ManPageSection id="blocking" title={t("blocking")}>
         <p>{t("blockingText")}</p>
@@ -77,4 +102,10 @@ export default async function CollectorAboutPage() {
       </ManPageSection>
     </ManPageLayout>
   );
+}
+
+function CollectorReadingFrame(
+  props: React.ComponentPropsWithoutRef<"article">,
+) {
+  return <HubExtrasFrame as="article" width="reading" {...props} />;
 }

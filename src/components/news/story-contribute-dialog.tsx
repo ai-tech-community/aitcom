@@ -1,5 +1,6 @@
 "use client";
 
+import { useHubExtras } from "@/components/hub-extras/hub-extras-frame";
 import { useTranslations } from "next-intl";
 import { ArrowUpRight } from "lucide-react";
 import { Link } from "@/i18n/navigation";
@@ -19,14 +20,15 @@ import {
 } from "./story-suggestion-box";
 
 export function StoryContributeDialog({ story }: { story?: SuggestionStory }) {
+  const primary = useHubExtras() && !story;
   const t = useTranslations("newsStories.contribute");
   return (
     <Dialog>
       <DialogTrigger asChild>
         <Button
-          variant="ghost"
-          size="sm"
-          className="text-muted-foreground shrink-0"
+          variant={primary ? "default" : "ghost"}
+          size={primary ? "default" : "sm"}
+          className={primary ? undefined : "text-muted-foreground shrink-0"}
         >
           {t("entry")}
         </Button>

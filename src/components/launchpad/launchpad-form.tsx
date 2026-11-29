@@ -1,10 +1,16 @@
 "use client";
 
+import {
+  HubExtrasFrame,
+  HubExtrasHeading,
+  useHubExtras,
+} from "@/components/hub-extras/hub-extras-frame";
 import { useState, useEffect } from "react";
 import { useTranslations } from "next-intl";
 import { useRouter } from "@/i18n/navigation";
 import { api } from "@/trpc/react";
 import { toast } from "sonner";
+import { Skeleton } from "@/components/ui/skeleton";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -64,6 +70,8 @@ function lexicalToPlainText(lexical: unknown): string {
 
 export function LaunchpadForm({ mode, slug }: LaunchpadFormProps) {
   const t = useTranslations("launchpad.form");
+  const copy = useTranslations("redesign.hubExtras.launchpad");
+  const redesigned = useHubExtras();
   const router = useRouter();
 
   const [title, setTitle] = useState("");
@@ -188,6 +196,16 @@ export function LaunchpadForm({ mode, slug }: LaunchpadFormProps) {
   };
 
   if (mode === "edit" && isLoadingProject) {
+    if (redesigned) {
+      return (
+        <HubExtrasFrame width="reading" aria-busy="true" className="space-y-5">
+          <Skeleton className="h-10 w-2/5" />
+          <Skeleton className="h-11 w-full" />
+          <Skeleton className="h-36 w-full" />
+          <Skeleton className="h-11 w-full" />
+        </HubExtrasFrame>
+      );
+    }
     return (
       <div className="text-muted-foreground mx-auto max-w-2xl px-6 py-12 text-center text-sm">
         Loading project...
@@ -196,10 +214,16 @@ export function LaunchpadForm({ mode, slug }: LaunchpadFormProps) {
   }
 
   return (
-    <div className="mx-auto max-w-2xl px-6 py-8">
-      <h1 className="text-foreground mb-6 text-2xl font-semibold">
-        {mode === "create" ? "Submit Project" : "Edit Project"}
-      </h1>
+    <HubExtrasFrame width="reading" className="mx-auto max-w-2xl px-6 py-8">
+      <HubExtrasHeading
+        title={copy(mode === "create" ? "submitTitle" : "editTitle")}
+        description={copy(mode === "create" ? "submitPurpose" : "editPurpose")}
+        legacy={
+          <h1 className="text-foreground mb-6 text-2xl font-semibold">
+            {mode === "create" ? "Submit Project" : "Edit Project"}
+          </h1>
+        }
+      />
 
       <div className="flex flex-col gap-6">
         {/* Title */}
@@ -266,6 +290,7 @@ export function LaunchpadForm({ mode, slug }: LaunchpadFormProps) {
                   onClick={() => removeTag(i)}
                   className="hover:bg-accent ml-0.5 rounded-full"
                   aria-label={`Remove tag ${tag}`}
+                  data-hub-square={redesigned ? "" : undefined}
                 >
                   <X className="h-3 w-3" />
                 </button>
@@ -309,6 +334,7 @@ export function LaunchpadForm({ mode, slug }: LaunchpadFormProps) {
                 onClick={() => removeLink(i)}
                 className="text-muted-foreground hover:text-foreground rounded p-1"
                 aria-label="Remove link"
+                data-hub-square={redesigned ? "" : undefined}
               >
                 <X className="h-4 w-4" />
               </button>
@@ -323,7 +349,7 @@ export function LaunchpadForm({ mode, slug }: LaunchpadFormProps) {
             className="w-fit"
           >
             <Plus className="mr-1.5 h-3.5 w-3.5" />
-            {t("addLink")}
+            {redesigned ? copy("addLink") : t("addLink")}
           </Button>
         </div>
 
@@ -336,24 +362,39 @@ export function LaunchpadForm({ mode, slug }: LaunchpadFormProps) {
         </div>
 
         {/* Submit buttons */}
-        <div className="flex gap-3 pt-2">
+        <div
+          data-hub-form-actions={redesigned ? "" : undefined}
+          className="flex gap-3 pt-2"
+        >
           <Button
             type="button"
             variant="outline"
             onClick={() => handleSubmit("draft")}
             disabled={isSubmitting || !title.trim()}
           >
-            {t("saveDraft")}
+            {redesigned ? copy("saveDraft") : t("saveDraft")}
           </Button>
           <Button
             type="button"
             onClick={() => handleSubmit("published")}
             disabled={isSubmitting || !title.trim()}
           >
-            {mode === "edit" ? t("saveChanges") : t("publish")}
+            {mode === "edit"
+              ? redesigned
+                ? copy("saveChanges")
+                : t("saveChanges")
+              : t("publish")}
           </Button>
+          {redesigned && isSubmitting ? (
+            <span
+              role="status"
+              className="text-muted-foreground self-center text-sm"
+            >
+              {copy("saving")}
+            </span>
+          ) : null}
         </div>
       </div>
-    </div>
+    </HubExtrasFrame>
   );
 }

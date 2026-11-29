@@ -6,6 +6,10 @@ import { useState } from "react";
 import { useTranslations } from "next-intl";
 import { toast } from "sonner";
 
+import {
+  HubExtrasFrame,
+  useHubExtras,
+} from "@/components/hub-extras/hub-extras-frame";
 import { EmptyState } from "@/components/ui/empty-state";
 import { SegmentedControl } from "@/components/ui/segmented-control";
 import { ArrowLink } from "@/components/dashboard/arrow-link";
@@ -60,6 +64,7 @@ export function StartupsJobsBoard({
   helpRequests?: RoleHelpRequest[];
   loadFailed?: boolean;
 }) {
+  const redesigned = useHubExtras();
   const t = useTranslations("jobsBoard");
   const { refresh, refreshing } = useServerRefresh();
   const copyLocale = resolveLocale(locale);
@@ -146,9 +151,10 @@ export function StartupsJobsBoard({
   ) as Record<TrackingStatus, number>;
 
   return (
-    <div data-startup-jobs-board="">
+    <HubExtrasFrame width="inset" data-startup-jobs-board="">
       <DashboardSection
         title={t("title")}
+        headingStyle={redesigned ? "title" : undefined}
         action={
           rows.length > 0 ? (
             <ArrowLink href={STARTUPS_JOBS_PATH}>{t("open")}</ArrowLink>
@@ -256,6 +262,6 @@ export function StartupsJobsBoard({
         }}
         onClose={() => setAskingId(null)}
       />
-    </div>
+    </HubExtrasFrame>
   );
 }
