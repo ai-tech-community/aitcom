@@ -7937,6 +7937,124 @@
       "noMatches": "No communities match",
       "noMatchesHint": "Try a different search or clear the filters to see all communities.",
       "reset": "Clear search and filters"
+    },
+    "communityExtras": {
+      "loading": "Loading",
+      "preview": "Preview",
+      "home": "Back to community home",
+      "sort": "Sort by",
+      "cancel": "Cancel",
+      "previous": "Previous",
+      "next": "Next",
+      "member": "Member",
+      "staffOnly": "This space is for owners, admins and moderators. You can return to the community home.",
+      "launchpad": {
+        "description": "See what people are building, from first ideas to public launches. Open a project for the details or share one of your own.",
+        "search": "Search projects",
+        "searchPlaceholder": "Search by project title",
+        "stage": "Stage",
+        "filteredTitle": "No matching projects",
+        "emptyTitle": "No projects shared yet",
+        "emptySignedIn": "Submit a project to share your work and get feedback.",
+        "filtered": "Try another search or clear the stage filter to see more projects.",
+        "empty": "Projects appear here when builders share them. Sign in to submit your own project.",
+        "clear": "Clear filters",
+        "vote": "Vote for {title} · {count, plural, one {# vote} other {# votes}}",
+        "comments": "{count, plural, one {# comment} other {# comments}}",
+        "signInToVote": "Sign in to vote for projects"
+      },
+      "ideas": {
+        "title": "Ideas",
+        "description": "Suggest a change for this community or vote for an idea you’d like to see happen.",
+        "empty": "What would make this community a better place to build together? Share the first suggestion.",
+        "signInToSubmit": "Sign in to submit an idea",
+        "signInToVote": "Sign in to vote on ideas",
+        "vote": "Vote for {title} · {count, plural, one {# vote} other {# votes}}",
+        "manage": "Manage idea: {title}"
+      },
+      "match": {
+        "pending": "You can set up your matching profile once an organizer approves your membership.",
+        "howItWorks": "What happens after you opt in",
+        "profileStep": "Share what you’d like to connect about. Community organizers use your answers to suggest introductions.",
+        "optOut": "You can opt out at any time.",
+        "startProfile": "Set up my matching profile",
+        "example": "Example introduction request",
+        "description": "Meet members with shared interests or complementary skills."
+      },
+      "offers": {
+        "description": "Browse paid memberships, event tickets, courses and ways to support this community.",
+        "browse": "All offers",
+        "emptyTitle": "No offers published yet",
+        "detailEmpty": "Browse the community’s current offers.",
+        "empty": "Come back when the community publishes an offer, or return to the community home.",
+        "fromCommunity": "Members and visitors can browse tickets, courses, memberships and ways to support {name}.",
+        "navigation": "Offers navigation"
+      },
+      "reels": {
+        "description": "Watch short videos shared in this community.",
+        "empty": "Short videos will appear here when members share them in the feed. Head back to see what else is happening.",
+        "join": "Join this community to watch videos shared with members.",
+        "unavailable": "Return to the community home to browse what’s available.",
+        "previous": "Previous reel",
+        "next": "Next reel",
+        "loadingMore": "Loading more reels…",
+        "loadMoreError": "Couldn’t load more reels. Select Next to retry."
+      },
+      "rituals": {
+        "title": "Rituals",
+        "description": "Bring members together with recurring weekly posts. Publish on schedule or review each draft first.",
+        "denied": "You don’t manage this community",
+        "add": "Add ritual",
+        "emptyTitle": "No rituals scheduled yet",
+        "empty": "Pick a day and write your first weekly post.",
+        "scheduled": "Scheduled rituals",
+        "suggested": "Suggested by your agent",
+        "pending": "Pending occurrences",
+        "followUp": "Member follow-up",
+        "pause": "Pause",
+        "resume": "Resume",
+        "mode": {
+          "auto": "Automatic",
+          "review": "For review"
+        },
+        "status": {
+          "active": "Active",
+          "paused": "Paused"
+        },
+        "form": {
+          "title": "Title",
+          "body": "Post text",
+          "titlePlaceholder": "Weekly showcase",
+          "bodyPlaceholder": "What should this recurring post say?",
+          "category": "Category",
+          "weekday": "Weekday",
+          "mode": "Publishing",
+          "review": "Review before posting",
+          "auto": "Publish automatically",
+          "create": "Create ritual",
+          "creating": "Creating…",
+          "categories": {
+            "general": "General",
+            "question": "Question",
+            "showcase": "Showcase",
+            "job": "Job"
+          }
+        }
+      },
+      "referrals": {
+        "shareLead": "Copy your personal invitation link to share it directly.",
+        "empty": "The ranking updates when someone joins via an invitation link.",
+        "title": "Invite friends",
+        "description": "Bring people you know into this community and see who joins through your personal link.",
+        "emailInvites": "Email invites",
+        "invite": "Invite"
+      },
+      "insights": {
+        "title": "Insights",
+        "previousPeriod": "{change} vs previous {days} days",
+        "contributionsUnit": "Contributions per day",
+        "growthUnit": "Membership changes per day"
+      }
     }
   }
 }

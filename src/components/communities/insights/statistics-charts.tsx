@@ -11,6 +11,8 @@ import {
   XAxis,
   YAxis,
 } from "recharts";
+import { isOpenCommunitiesEnabled } from "@/lib/communities/redesign-flag";
+import { SectionLabel } from "@/components/ui/section-label";
 import type { DailyStatistics } from "@/server/communities/statistics";
 
 /** Geometry is supplementary: the same values are available in a native table. */
@@ -21,6 +23,8 @@ export function StatisticsChart({
   data: DailyStatistics[];
   kind: "participation" | "growth";
 }) {
+  const extra = useTranslations("redesign.communityExtras.insights");
+  const redesign = isOpenCommunitiesEnabled();
   const t = useTranslations("communities.insights.statistics");
   const format = useFormatter();
   const headingId = useId();
@@ -44,12 +48,18 @@ export function StatisticsChart({
   return (
     <section aria-labelledby={headingId} className="min-w-0 space-y-4">
       <div>
-        <h2
-          id={headingId}
-          className="font-community-heading text-base font-semibold"
-        >
-          {title}
-        </h2>
+        {redesign ? (
+          <SectionLabel id={headingId} bordered={false}>
+            {title}
+          </SectionLabel>
+        ) : (
+          <h2
+            id={headingId}
+            className="font-community-heading text-base font-semibold"
+          >
+            {title}
+          </h2>
+        )}
         <p className="text-muted-foreground mt-1 text-sm @4xl:min-h-16">
           {t(participation ? "participationDescription" : "growthDescription")}
         </p>
@@ -71,6 +81,11 @@ export function StatisticsChart({
           </span>
         ))}
       </div>
+      {redesign && (
+        <p className="text-muted-foreground text-xs">
+          {extra(participation ? "contributionsUnit" : "growthUnit")}
+        </p>
+      )}
       <div className="h-56 w-full min-w-0 text-xs" aria-hidden="true">
         <ResponsiveContainer
           width="100%"
@@ -129,7 +144,9 @@ export function StatisticsChart({
         </ResponsiveContainer>
       </div>
       <details className="group border-t pt-3">
-        <summary className="focus-visible:ring-ring/50 hover:text-foreground text-muted-foreground w-fit cursor-pointer rounded-sm text-sm underline-offset-4 outline-none hover:underline focus-visible:ring-[3px]">
+        <summary
+          className={`focus-visible:ring-ring/50 hover:text-foreground text-muted-foreground w-fit cursor-pointer rounded-sm text-sm underline-offset-4 outline-none hover:underline focus-visible:ring-[3px] ${redesign ? "max-sm:min-h-11 max-sm:py-3" : ""}`}
+        >
           {t("showTable")}
         </summary>
         <div
@@ -163,7 +180,12 @@ export function StatisticsChart({
                     {dateLabel(day.date)}
                   </th>
                   {series.map((item) => (
-                    <td key={item.key} className="p-2 text-right">
+                    <td
+                      key={item.key}
+                      className={
+                        redesign ? "p-2 text-right font-mono" : "p-2 text-right"
+                      }
+                    >
                       {format.number(
                         day[item.key as keyof Omit<DailyStatistics, "date">],
                       )}

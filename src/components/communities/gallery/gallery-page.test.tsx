@@ -20,6 +20,7 @@ type UploadStandInProps = {
   slug: string;
   open: boolean;
   onOpenChange: (open: boolean) => void;
+  onCloseAutoFocus?: (event: Event) => void;
   initialEventId?: number;
 };
 type EditStandInProps = {
@@ -37,6 +38,7 @@ type ListState = {
 };
 
 const m = vi.hoisted(() => ({
+  redesign: false,
   search: "",
   listeners: new Set<() => void>(),
   listInputs: [] as unknown[],
@@ -62,6 +64,9 @@ const m = vi.hoisted(() => ({
   toastError: vi.fn(),
 }));
 
+vi.mock("@/lib/communities/redesign-flag", () => ({
+  isOpenCommunitiesEnabled: () => m.redesign,
+}));
 vi.mock("next/navigation", () => ({
   useSearchParams: () =>
     new URLSearchParams(
@@ -190,7 +195,15 @@ vi.mock("next/dynamic", () => ({
       m.uploadProps.push(props);
       return props.open ? (
         <div role="dialog" aria-label="Upload stand-in">
-          <button type="button" onClick={() => props.onOpenChange(false)}>
+          <button
+            type="button"
+            onClick={() => {
+              props.onOpenChange(false);
+              props.onCloseAutoFocus?.(
+                new Event("closeAutoFocus", { cancelable: true }),
+              );
+            }}
+          >
             Close upload
           </button>
         </div>
@@ -289,6 +302,7 @@ function asMember(role = "member") {
 const lastListInput = () => m.listInputs.at(-1);
 
 beforeEach(() => {
+  m.redesign = false;
   vi.clearAllMocks();
   setUrl("");
   m.listInputs = [];
@@ -499,26 +513,62 @@ describe("GalleryPage", () => {
     expect(m.refetch).toHaveBeenCalled();
   });
 
-  it("teaches a member to add the first photos on an empty wall", () => {
-    asMember();
-    renderPage();
-    expect(screen.getByText("No photos or videos yet")).toBeVisible();
-    expect(
-      screen.getByText("Add the first photos from your last event."),
-    ).toBeVisible();
-    const adds = screen.getAllByRole("button", {
-      name: "Add photos and videos",
-    });
-    // One orange action per screen: the empty state's copy of it is quiet.
-    expect(adds.map((b) => b.getAttribute("data-variant"))).toEqual([
-      "default",
-      "outline",
-    ]);
-  });
+  it.each([false, true])(
+    "shows the upload path on an empty wall (redesign %s)",
+    (redesign) => {
+      m.redesign = redesign;
+      asMember();
+      const { container } = renderPage();
+      expect(screen.getByText("No photos or videos yet")).toBeVisible();
+      expect(
+        screen.getByText("Add the first photos from your last event."),
+      ).toBeVisible();
+      const adds = screen.getAllByRole("button", {
+        name: "Add photos and videos",
+      });
+      expect(adds.map((b) => b.getAttribute("data-variant"))).toEqual(
+        redesign ? ["default"] : ["default", "outline"],
+      );
+      const preview = container.querySelector("[inert]");
+      if (redesign) {
+        expect(preview).toHaveAttribute("aria-hidden", "true");
+        expect(adds[0]!.compareDocumentPosition(preview!)).toBe(
+          Node.DOCUMENT_POSITION_FOLLOWING,
+        );
+      } else {
+        expect(preview).toBeNull();
+      }
+      fireEvent.click(adds[0]!);
+      expect(screen.getByRole("dialog")).toBeVisible();
+    },
+  );
 
   it("tells a visitor that members see more on an empty wall", () => {
     renderPage();
     expect(screen.getByText("No photos or videos to show yet")).toBeVisible();
+  });
+
+  it("returns focus from the upload dialog to the new header action after the first upload", () => {
+    m.redesign = true;
+    asMember();
+    const view = renderPage();
+    fireEvent.click(
+      screen.getByRole("button", { name: "Add photos and videos" }),
+    );
+    m.list.items = [galleryItem({ id: 42 })];
+    view.rerender(
+      <NextIntlClientProvider locale="en" messages={en} timeZone="UTC">
+        <ConfirmProvider>
+          <GalleryPage slug="mlops" />
+        </ConfirmProvider>
+      </NextIntlClientProvider>,
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Close upload" }));
+    const action = screen.getByRole("button", {
+      name: "Add photos and videos",
+    });
+    expect(action.closest("header")).toBeInTheDocument();
+    expect(action).toHaveFocus();
   });
 
   it("offers to clear filters that match nothing", () => {
@@ -733,17 +783,24 @@ describe("GalleryPage", () => {
     ).toBeNull();
   });
 
-  it("refreshes a hidden item a moderator restored, and stays on it", () => {
-    asMember("moderator");
-    m.list.items = [galleryItem({ id: 1, caption: "One", hidden: true })];
-    renderPage();
-    fireEvent.click(screen.getByRole("button", { name: "One" }));
-    fireEvent.click(screen.getByRole("button", { name: "Restored" }));
-    expect(m.invalidateList).toHaveBeenCalledWith({ slug: "mlops" });
-    expect(m.invalidateFacets).toHaveBeenCalledWith({ slug: "mlops" });
-    expect(m.invalidateItem).toHaveBeenCalledWith({ slug: "mlops", itemId: 1 });
-    expect(screen.getByRole("dialog")).toHaveAccessibleName("One");
-  });
+  it.each([false, true])(
+    "refreshes a restored item and stays on it (redesign %s)",
+    (redesign) => {
+      m.redesign = redesign;
+      asMember("moderator");
+      m.list.items = [galleryItem({ id: 1, caption: "One", hidden: true })];
+      renderPage();
+      fireEvent.click(screen.getByRole("button", { name: "One" }));
+      fireEvent.click(screen.getByRole("button", { name: "Restored" }));
+      expect(m.invalidateList).toHaveBeenCalledWith({ slug: "mlops" });
+      expect(m.invalidateFacets).toHaveBeenCalledWith({ slug: "mlops" });
+      expect(m.invalidateItem).toHaveBeenCalledWith({
+        slug: "mlops",
+        itemId: 1,
+      });
+      expect(screen.getByRole("dialog")).toHaveAccessibleName("One");
+    },
+  );
 
   it("refreshes the wall and drops the item after a moderator removed it", async () => {
     asMember("moderator");

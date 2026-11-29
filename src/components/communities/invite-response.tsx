@@ -29,6 +29,7 @@ type InviteResponseProps = {
   slug: string;
   name?: string;
   variant?: InviteResponseVariant;
+  acceptVariant?: "default" | "outline";
   describedBy?: string;
   onAnswered?: (answer: InviteAnswer) => void;
   className?: string;
@@ -48,6 +49,7 @@ export function InviteResponse({
 export function InviteResponseView({
   name,
   variant = "page",
+  acceptVariant,
   describedBy,
   className,
   response,
@@ -72,7 +74,7 @@ export function InviteResponseView({
       <Button
         type="button"
         size={size}
-        variant={variant === "row" ? "secondary" : "default"}
+        variant={acceptVariant ?? (variant === "row" ? "secondary" : "default")}
         disabled={pending !== null}
         aria-busy={pending === "accept" || undefined}
         aria-describedby={describes}

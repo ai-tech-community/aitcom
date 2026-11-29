@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, type Ref } from "react";
 import { ImagePlus } from "lucide-react";
 import { useTranslations } from "next-intl";
 
@@ -51,6 +51,8 @@ export function GalleryAddAction({
   communityName,
   joinPolicy,
   viewer,
+  redesign = false,
+  buttonRef,
   onUpload,
 }: {
   slug: string;
@@ -58,14 +60,19 @@ export function GalleryAddAction({
   /** Unknown while the community loads: then a visitor is offered nothing. */
   joinPolicy: JoinPolicy | undefined;
   viewer: GalleryViewerState;
+  redesign?: boolean;
+  buttonRef?: Ref<HTMLButtonElement>;
   onUpload: () => void;
 }) {
   const t = useTranslations("gallery.page");
   const { requireAuth } = useRequireAuth();
   const [joinOpen, setJoinOpen] = useState(false);
 
-  const button = (variant: "default" | "ink", onClick: () => void) => (
-    <Button type="button" variant={variant} onClick={onClick}>
+  const button = (
+    variant: "default" | "ink" | "outline",
+    onClick: () => void,
+  ) => (
+    <Button ref={buttonRef} type="button" variant={variant} onClick={onClick}>
       <ImagePlus aria-hidden="true" />
       {t("add")}
     </Button>
@@ -78,7 +85,7 @@ export function GalleryAddAction({
       return button("default", onUpload);
     case "guest":
       // Signing in comes back to the gallery with the upload open.
-      return button("ink", () =>
+      return button(redesign ? "outline" : "ink", () =>
         requireAuth(onUpload, t("signInToAdd"), {
           returnTo: uploadLinkPath(window.location),
         }),
@@ -89,7 +96,7 @@ export function GalleryAddAction({
       if (!offersMembership(action)) return null;
       return (
         <>
-          {button("ink", () => setJoinOpen(true))}
+          {button(redesign ? "outline" : "ink", () => setJoinOpen(true))}
           <Dialog open={joinOpen} onOpenChange={setJoinOpen}>
             <DialogContent className="sm:max-w-md">
               <DialogHeader>

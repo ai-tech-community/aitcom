@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ComponentProps } from "react";
 import { useTranslations } from "next-intl";
 import { api } from "@/trpc/react";
 import { Switch } from "@/components/ui/switch";
@@ -13,7 +13,15 @@ type Config = {
   windowDays: number;
 };
 
-export function ActivationSettings({ slug }: { slug: string }) {
+type SwitchTone = ComponentProps<typeof Switch>["tone"];
+
+export function ActivationSettings({
+  slug,
+  switchTone,
+}: {
+  slug: string;
+  switchTone?: SwitchTone;
+}) {
   const t = useTranslations("communities.activation");
   const utils = api.useUtils();
   const { data, isLoading, error } = api.activationConfig.get.useQuery({
@@ -63,6 +71,7 @@ export function ActivationSettings({ slug }: { slug: string }) {
         ) : (
           <div className="divide-y">
             <Row
+              tone={switchTone}
               label={t("requireResponseLabel")}
               description={t("requireResponseDescription")}
               checked={current.requireResponse}
@@ -70,6 +79,7 @@ export function ActivationSettings({ slug }: { slug: string }) {
               onCheckedChange={(v) => update({ requireResponse: v })}
             />
             <Row
+              tone={switchTone}
               label={t("requireProfileLabel")}
               description={t("requireProfileDescription")}
               checked={current.requireProfileComplete}
@@ -106,12 +116,14 @@ export function ActivationSettings({ slug }: { slug: string }) {
 }
 
 function Row({
+  tone,
   label,
   description,
   checked,
   disabled,
   onCheckedChange,
 }: {
+  tone?: SwitchTone;
   label: string;
   description: string;
   checked: boolean;
@@ -125,6 +137,7 @@ function Row({
         <p className="text-muted-foreground mt-1 text-xs">{description}</p>
       </div>
       <Switch
+        tone={tone}
         checked={checked}
         disabled={disabled}
         onCheckedChange={onCheckedChange}

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, type ComponentProps } from "react";
 import { useTranslations } from "next-intl";
 import { api } from "@/trpc/react";
 import { ArrowDown, ArrowUp } from "lucide-react";
@@ -15,7 +15,15 @@ type Step = {
   position: number;
 };
 
-export function OnboardingStepsAdmin({ slug }: { slug: string }) {
+type ButtonVariant = ComponentProps<typeof Button>["variant"];
+
+export function OnboardingStepsAdmin({
+  slug,
+  buttonVariant,
+}: {
+  slug: string;
+  buttonVariant?: ButtonVariant;
+}) {
   const t = useTranslations("communities.onboarding");
   const utils = api.useUtils();
   const { data, isLoading, error } = api.onboardingSteps.list.useQuery({
@@ -72,6 +80,7 @@ export function OnboardingStepsAdmin({ slug }: { slug: string }) {
               <StepRow
                 key={step.id}
                 step={step}
+                buttonVariant={buttonVariant}
                 isFirst={i === 0}
                 isLast={i === steps.length - 1}
                 onMoveUp={() => move(step.id, "up")}
@@ -94,6 +103,7 @@ export function OnboardingStepsAdmin({ slug }: { slug: string }) {
 
       <AddStepForm
         slug={slug}
+        buttonVariant={buttonVariant}
         nextPosition={(steps.at(-1)?.position ?? -1) + 1}
       />
     </div>
@@ -102,6 +112,7 @@ export function OnboardingStepsAdmin({ slug }: { slug: string }) {
 
 function StepRow({
   step,
+  buttonVariant,
   isFirst,
   isLast,
   onMoveUp,
@@ -112,6 +123,7 @@ function StepRow({
   deletePending,
 }: {
   step: Step;
+  buttonVariant?: ButtonVariant;
   isFirst: boolean;
   isLast: boolean;
   onMoveUp: () => void;
@@ -186,6 +198,7 @@ function StepRow({
         <Button
           type="button"
           size="sm"
+          variant={buttonVariant}
           onClick={() => onSave(title.trim(), href.trim())}
           disabled={!dirty || !valid || savePending}
         >
@@ -198,9 +211,11 @@ function StepRow({
 
 function AddStepForm({
   slug,
+  buttonVariant,
   nextPosition,
 }: {
   slug: string;
+  buttonVariant?: ButtonVariant;
   nextPosition: number;
 }) {
   const t = useTranslations("communities.onboarding");
@@ -262,7 +277,12 @@ function AddStepForm({
         <p className="text-destructive text-sm">{create.error.message}</p>
       )}
       <div className="flex justify-end">
-        <Button type="submit" size="sm" disabled={!valid || create.isPending}>
+        <Button
+          type="submit"
+          size="sm"
+          variant={buttonVariant}
+          disabled={!valid || create.isPending}
+        >
           {create.isPending ? t("adding") : t("addStep")}
         </Button>
       </div>

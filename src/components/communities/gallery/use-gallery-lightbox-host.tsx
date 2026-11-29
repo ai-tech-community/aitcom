@@ -3,6 +3,7 @@
 import { useRef, useState, type ReactNode, type RefObject } from "react";
 
 import type { LoadMoreQuery } from "@/components/ui/load-more";
+import { isOpenCommunitiesEnabled } from "@/lib/communities/redesign-flag";
 import type { GalleryItemView } from "@/server/gallery/items";
 
 import { GalleryEditDialog } from "./gallery-edit-dialog";
@@ -77,6 +78,7 @@ export function useGalleryLightboxHost({
     <>
       <GalleryLightbox
         slug={slug}
+        redesign={isOpenCommunitiesEnabled()}
         items={items}
         openId={openId}
         onNavigate={setOpenId}

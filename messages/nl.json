@@ -7937,6 +7937,124 @@
       "noMatches": "Geen passende communities",
       "noMatchesHint": "Zoek op iets anders of wis de filters om alle communities te zien.",
       "reset": "Wis zoekopdracht en filters"
+    },
+    "communityExtras": {
+      "loading": "Bezig met laden",
+      "preview": "Voorbeeld",
+      "home": "Terug naar de community",
+      "sort": "Sorteren op",
+      "cancel": "Annuleren",
+      "previous": "Vorige",
+      "next": "Volgende",
+      "member": "Lid",
+      "staffOnly": "Deze ruimte is voor eigenaren, beheerders en moderators. Je kunt terug naar de startpagina van de community.",
+      "launchpad": {
+        "description": "Bekijk waar mensen aan bouwen, van eerste idee tot lancering. Open een project voor meer informatie of deel je eigen project.",
+        "search": "Projecten zoeken",
+        "searchPlaceholder": "Zoek op projectnaam",
+        "stage": "Fase",
+        "filteredTitle": "Geen passende projecten",
+        "emptyTitle": "Nog geen projecten gedeeld",
+        "emptySignedIn": "Dien een project in om je werk te delen en feedback te krijgen.",
+        "filtered": "Zoek op een andere term of wis het fasefilter om meer projecten te zien.",
+        "empty": "Projecten verschijnen hier zodra makers ze delen. Log in om je eigen project in te dienen.",
+        "clear": "Filters wissen",
+        "vote": "Stem op {title} · {count, plural, one {# stem} other {# stemmen}}",
+        "comments": "{count, plural, one {# reactie} other {# reacties}}",
+        "signInToVote": "Log in om op projecten te stemmen"
+      },
+      "ideas": {
+        "title": "Ideeën",
+        "description": "Stel een verandering voor of stem op een idee dat je graag werkelijkheid ziet worden.",
+        "empty": "Wat zou deze community een betere plek maken om samen te bouwen? Deel het eerste voorstel.",
+        "signInToSubmit": "Log in om een idee in te dienen",
+        "signInToVote": "Log in om op ideeën te stemmen",
+        "vote": "Stem op {title} · {count, plural, one {# stem} other {# stemmen}}",
+        "manage": "Idee beheren: {title}"
+      },
+      "match": {
+        "pending": "Je kunt je matchprofiel invullen zodra een organisator je lidmaatschap goedkeurt.",
+        "howItWorks": "Wat gebeurt er als je meedoet?",
+        "profileStep": "Deel waarover je anderen wilt ontmoeten. Organisatoren gebruiken je antwoorden om kennismakingen voor te stellen.",
+        "optOut": "Je kunt je op elk moment afmelden.",
+        "startProfile": "Mijn matchprofiel instellen",
+        "example": "Voorbeeld van een kennismakingsverzoek",
+        "description": "Ontmoet leden met gedeelde interesses of aanvullende vaardigheden."
+      },
+      "offers": {
+        "description": "Bekijk betaalde lidmaatschappen, tickets en cursussen, of steun deze community.",
+        "browse": "Alle aanbiedingen",
+        "emptyTitle": "Nog geen aanbiedingen gepubliceerd",
+        "detailEmpty": "Bekijk het huidige aanbod van de community.",
+        "empty": "Kom terug zodra de community een aanbieding publiceert of ga naar de startpagina van de community.",
+        "fromCommunity": "Leden en bezoekers kunnen tickets, cursussen en lidmaatschappen bekijken en steun bieden aan {name}.",
+        "navigation": "Navigatie bij het aanbod"
+      },
+      "reels": {
+        "description": "Bekijk korte video’s die in deze community zijn gedeeld.",
+        "empty": "Korte video’s verschijnen hier zodra leden ze in de feed delen. Ga terug om te zien wat er verder gebeurt.",
+        "join": "Word lid van deze community om video's voor leden te bekijken.",
+        "unavailable": "Ga terug naar de startpagina van de community om te bekijken wat er beschikbaar is.",
+        "previous": "Vorige reel",
+        "next": "Volgende reel",
+        "loadingMore": "Meer reels laden…",
+        "loadMoreError": "Meer reels laden is mislukt. Kies Volgende om het opnieuw te proberen."
+      },
+      "rituals": {
+        "title": "Rituelen",
+        "description": "Breng leden samen met een wekelijks bericht. Publiceer op vaste tijden of beoordeel elk concept eerst.",
+        "denied": "Je beheert deze community niet",
+        "add": "Ritueel toevoegen",
+        "emptyTitle": "Nog geen rituelen gepland",
+        "empty": "Kies een dag en schrijf je eerste wekelijkse bericht.",
+        "scheduled": "Geplande rituelen",
+        "suggested": "Voorgesteld door je agent",
+        "pending": "Geplande berichten ter beoordeling",
+        "followUp": "Opvolging van leden",
+        "pause": "Pauzeren",
+        "resume": "Hervatten",
+        "mode": {
+          "auto": "Automatisch",
+          "review": "Ter beoordeling"
+        },
+        "status": {
+          "active": "Actief",
+          "paused": "Gepauzeerd"
+        },
+        "form": {
+          "title": "Titel",
+          "body": "Berichttekst",
+          "titlePlaceholder": "Wekelijkse showcase",
+          "bodyPlaceholder": "Wat wil je elke week vragen of delen?",
+          "category": "Categorie",
+          "weekday": "Dag van de week",
+          "mode": "Publiceren",
+          "review": "Beoordelen voor publicatie",
+          "auto": "Automatisch publiceren",
+          "create": "Ritueel aanmaken",
+          "creating": "Bezig met aanmaken…",
+          "categories": {
+            "general": "Algemeen",
+            "question": "Vraag",
+            "showcase": "Showcase",
+            "job": "Vacature"
+          }
+        }
+      },
+      "referrals": {
+        "shareLead": "Kopieer je persoonlijke uitnodigingslink om die direct te delen.",
+        "empty": "De ranglijst wordt bijgewerkt wanneer iemand via een uitnodigingslink lid wordt.",
+        "title": "Nodig vrienden uit",
+        "description": "Nodig bekenden uit voor deze community en zie wie via je persoonlijke link lid wordt.",
+        "emailInvites": "Uitnodigingen per e-mail",
+        "invite": "Uitnodigen"
+      },
+      "insights": {
+        "title": "Inzichten",
+        "previousPeriod": "{change} ten opzichte van de vorige {days} dagen",
+        "contributionsUnit": "Bijdragen per dag",
+        "growthUnit": "Lidmaatschapswijzigingen per dag"
+      }
     }
   }
 }

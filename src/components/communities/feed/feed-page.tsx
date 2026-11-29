@@ -148,7 +148,7 @@ export function FeedPage({
   const homeFeed = home ? (
     <div
       data-community-home-feed=""
-      className="mx-auto grid w-full max-w-[71rem] items-start gap-x-8 gap-y-10 xl:grid-cols-[minmax(0,1fr)_17rem] 2xl:gap-x-12"
+      className="max-w-community mx-auto grid w-full items-start gap-x-8 gap-y-10 xl:grid-cols-[minmax(0,1fr)_17rem] 2xl:gap-x-12"
     >
       <section aria-labelledby="community-feed-heading" className="min-w-0">
         <header className="border-border mb-4 flex flex-wrap items-center justify-between gap-x-2 border-b pb-3 sm:mb-5 sm:pb-4">
@@ -320,7 +320,7 @@ export function FeedPage({
   return (
     <>
       {firstWeek && (
-        <div className={home ? "mx-auto w-full max-w-[71rem]" : undefined}>
+        <div className={home ? "max-w-community mx-auto w-full" : undefined}>
           {composer}
         </div>
       )}

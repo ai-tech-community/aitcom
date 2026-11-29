@@ -88,9 +88,11 @@ const onRemoved = vi.fn();
 function renderBanner({
   canReview,
   mediaType = "photo",
+  redesign = false,
 }: {
   canReview: boolean;
   mediaType?: "photo" | "video";
+  redesign?: boolean;
 }) {
   render(
     <NextIntlClientProvider locale="en" messages={en} timeZone="UTC">
@@ -99,6 +101,7 @@ function renderBanner({
           slug="mlops"
           item={{ id: 7, mediaType }}
           canReview={canReview}
+          redesign={redesign}
           onRestored={onRestored}
           onRemoved={onRemoved}
         />
@@ -153,6 +156,16 @@ describe("GalleryReviewBanner", () => {
       const time = rows[0]!.querySelector("time")!;
       expect(time).toHaveClass("font-mono");
       expect(time).not.toHaveClass("text-muted-foreground");
+    });
+
+    it("keeps the redesigned reason and note ahead of the mono timestamp", () => {
+      renderBanner({ canReview: true, redesign: true });
+      const reason = screen.getByText("This is me, please remove it");
+      const note = screen.getByText("I'm on the left");
+      const time = reason.closest("li")!.querySelector("time")!;
+      expect(reason.parentElement).toHaveClass("font-sans");
+      expect(time).toHaveClass("font-mono");
+      expect(note.nextElementSibling).toBe(time);
     });
 
     it("restores with exactly the reports it showed", () => {
@@ -229,23 +242,33 @@ describe("GalleryReviewBanner", () => {
       expect(screen.getByRole("button", { name: "Remove" })).toBeEnabled();
     });
 
-    it("removes only after the confirmation", async () => {
-      renderBanner({ canReview: true, mediaType: "video" });
-      fireEvent.click(screen.getByRole("button", { name: "Remove" }));
-      const confirm = screen.getByRole("alertdialog", {
-        name: "Remove this video?",
-      });
-      expect(m.reviewCalls).toEqual([]);
-      fireEvent.click(within(confirm).getByRole("button", { name: "Remove" }));
-      await waitFor(() =>
-        expect(m.reviewCalls).toEqual([
-          { slug: "mlops", itemId: 7, action: "remove" },
-        ]),
-      );
-      expect(onRemoved).toHaveBeenCalledTimes(1);
-      expect(onRestored).not.toHaveBeenCalled();
-      expect(m.toastSuccess).toHaveBeenCalledWith("Removed");
-    });
+    it.each([false, true])(
+      "removes only after confirmation (redesign %s)",
+      async (redesign) => {
+        renderBanner({ canReview: true, mediaType: "video", redesign });
+        const remove = screen.getByRole("button", { name: "Remove" });
+        expect(remove).toHaveAttribute(
+          "data-variant",
+          redesign ? "ghost" : "destructive",
+        );
+        fireEvent.click(remove);
+        const confirm = screen.getByRole("alertdialog", {
+          name: "Remove this video?",
+        });
+        expect(m.reviewCalls).toEqual([]);
+        fireEvent.click(
+          within(confirm).getByRole("button", { name: "Remove" }),
+        );
+        await waitFor(() =>
+          expect(m.reviewCalls).toEqual([
+            { slug: "mlops", itemId: 7, action: "remove" },
+          ]),
+        );
+        expect(onRemoved).toHaveBeenCalledTimes(1);
+        expect(onRestored).not.toHaveBeenCalled();
+        expect(m.toastSuccess).toHaveBeenCalledWith("Removed");
+      },
+    );
 
     it("does nothing when the removal is cancelled", async () => {
       renderBanner({ canReview: true });

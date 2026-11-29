@@ -1,6 +1,6 @@
 "use client";
 
-import { useId, useState } from "react";
+import { useId, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import { api } from "@/trpc/react";
 import { Button } from "@/components/ui/button";
@@ -14,6 +14,8 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { extraTarget } from "@/components/communities/extras/extra-page";
+import { MatchingIntroductionPreview } from "./matching-introduction-preview";
 import { EmptyState } from "@/components/ui/empty-state";
 import {
   cleanMatchingAnswers,
@@ -27,13 +29,16 @@ export function MatchingProfileForm({
   slug,
   profile,
   types,
+  redesign = false,
 }: {
   slug: string;
   profile: MatchingProfile;
   types: ConnectionType[];
+  redesign?: boolean;
 }) {
   const t = useTranslations("communityMatching");
   const id = useId();
+  const moveFocus = useRef(false);
   const utils = api.useUtils();
   const [value, setValue] = useState({
     ...profile,
@@ -50,6 +55,22 @@ export function MatchingProfileForm({
     },
   });
   const active = types.filter((type) => type.active);
+  if (redesign && !profile.optedIn && !value.optedIn) {
+    return (
+      <MatchingIntroductionPreview
+        actionRef={(button) => {
+          if (button && moveFocus.current) {
+            moveFocus.current = false;
+            button.focus();
+          }
+        }}
+        onBegin={() => {
+          moveFocus.current = true;
+          setValue((current) => ({ ...current, optedIn: true }));
+        }}
+      />
+    );
+  }
   return (
     <form
       className="max-w-3xl space-y-6"
@@ -73,7 +94,22 @@ export function MatchingProfileForm({
       }}
     >
       <div>
-        <h2 className="text-lg font-semibold">{t("profileTitle")}</h2>
+        <h2
+          ref={
+            redesign
+              ? (heading) => {
+                  if (heading && moveFocus.current) {
+                    moveFocus.current = false;
+                    heading.focus();
+                  }
+                }
+              : undefined
+          }
+          tabIndex={redesign ? -1 : undefined}
+          className="text-lg font-semibold"
+        >
+          {t("profileTitle")}
+        </h2>
         <p className="text-muted-foreground mt-1 max-w-prose text-sm">
           {t("profileDescription")}
         </p>
@@ -84,9 +120,11 @@ export function MatchingProfileForm({
           tone="ink"
           disabled={save.isPending}
           checked={value.optedIn}
-          onCheckedChange={(checked) =>
-            setValue({ ...value, optedIn: checked === true })
-          }
+          onCheckedChange={(checked) => {
+            if (redesign && !profile.optedIn && checked !== true)
+              moveFocus.current = true;
+            setValue({ ...value, optedIn: checked === true });
+          }}
         />
         <span>
           <span className="block text-sm font-medium">{t("optIn")}</span>
@@ -231,7 +269,11 @@ export function MatchingProfileForm({
               : t("saveFailed")}
         </p>
       )}
-      <Button type="submit" disabled={save.isPending}>
+      <Button
+        type="submit"
+        disabled={save.isPending}
+        className={redesign ? extraTarget : undefined}
+      >
         {save.isPending ? t("saving") : t("saveProfile")}
       </Button>
     </form>

@@ -4,10 +4,12 @@ import { ShieldAlert } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { toast } from "sonner";
 
+import { extraTarget } from "@/components/communities/extras/extra-page";
 import { useConfirm } from "@/components/confirm-dialog";
 import { Button } from "@/components/ui/button";
 import { RelativeTime } from "@/components/ui/relative-time";
 import type { GalleryItemView } from "@/server/gallery/items";
+import { cn } from "@/lib/utils";
 import { api } from "@/trpc/react";
 
 import { useGalleryErrorText } from "./gallery-error-text";
@@ -25,21 +27,20 @@ import { useGalleryReportReasonLabel } from "./gallery-report-text";
  * reports are read again after a restore: one that came in meanwhile has
  * hidden the item again, and is shown for the next decision.
  *
- * All text stays `text-foreground` on the soft warning tint, as on a
- * reported feed post: `text-warning` and `text-muted-foreground` both drop
- * under 4.5:1 there. The warning colour is carried by the border and the
- * icon (Pair-With-A-Cue).
+ * The warning icon and text explain the hidden state on both surfaces.
  */
 export function GalleryReviewBanner({
   slug,
   item,
   canReview,
+  redesign = false,
   onRestored,
   onRemoved,
 }: {
   slug: string;
   item: Pick<GalleryItemView, "id" | "mediaType">;
   canReview: boolean;
+  redesign?: boolean;
   onRestored: () => void;
   /** Called after a removal went through; the item is gone. */
   onRemoved: () => void;
@@ -90,7 +91,12 @@ export function GalleryReviewBanner({
   };
 
   return (
-    <div className="border-warning/40 bg-warning/10 text-foreground flex flex-col gap-2 rounded-md border px-3 py-2 text-sm">
+    <div
+      className={cn(
+        "text-foreground flex flex-col gap-2 rounded-md border px-3 py-2 text-sm",
+        redesign ? "border-border bg-muted" : "border-warning/40 bg-warning/10",
+      )}
+    >
       <div className="flex items-start gap-2">
         <ShieldAlert
           aria-hidden="true"
@@ -109,6 +115,7 @@ export function GalleryReviewBanner({
             // Not `link`: that is Signal Orange, and this is no main action.
             variant="outline"
             size="xs"
+            className={redesign ? extraTarget : undefined}
             onClick={() => void reports.refetch()}
           >
             {t("retry")}
@@ -121,18 +128,35 @@ export function GalleryReviewBanner({
       ) : null}
 
       {shown.length > 0 ? (
-        <ul aria-label={t("reasons")} className="flex flex-col gap-1 pl-6">
+        <ul
+          aria-label={t("reasons")}
+          className={cn("flex flex-col gap-1 pl-6", redesign && "gap-3")}
+        >
           {shown.map((report) => (
             <li key={report.id} className="flex flex-col gap-0.5">
-              <span className="flex flex-wrap items-baseline gap-x-2">
+              <span
+                className={
+                  redesign
+                    ? "font-sans"
+                    : "flex flex-wrap items-baseline gap-x-2"
+                }
+              >
                 <span className="font-medium">
                   {reasonLabel(report.reason)}
                 </span>
-                <RelativeTime date={report.createdAt} className="text-xs" />
+                {!redesign && (
+                  <RelativeTime date={report.createdAt} className="text-xs" />
+                )}
               </span>
               {report.note ? (
                 <span className="min-w-0 break-words">{report.note}</span>
               ) : null}
+              {redesign && (
+                <RelativeTime
+                  date={report.createdAt}
+                  className="text-foreground text-xs"
+                />
+              )}
             </li>
           ))}
         </ul>
@@ -144,6 +168,7 @@ export function GalleryReviewBanner({
             type="button"
             size="sm"
             variant="outline"
+            className={redesign ? extraTarget : undefined}
             disabled={!canRestore}
             onClick={() =>
               review.mutate({
@@ -159,7 +184,12 @@ export function GalleryReviewBanner({
           <Button
             type="button"
             size="sm"
-            variant="destructive"
+            variant={redesign ? "ghost" : "destructive"}
+            className={
+              redesign
+                ? cn(extraTarget, "text-destructive hover:text-destructive")
+                : undefined
+            }
             disabled={review.isPending}
             onClick={() => void askToRemove()}
           >

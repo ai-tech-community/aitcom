@@ -1,16 +1,19 @@
 "use client";
 import { useTranslations } from "next-intl";
 import { api } from "@/trpc/react";
+import { cn } from "@/lib/utils";
 import { ErrorState } from "@/components/ui/error-state";
 
 function FunnelBar({
   label,
   count,
   total,
+  redesign,
 }: {
   label: string;
   count: number;
   total: number;
+  redesign: boolean;
 }) {
   const pct = total > 0 ? Math.round((count / total) * 100) : 0;
   return (
@@ -24,7 +27,12 @@ function FunnelBar({
       </div>
       <div className="bg-muted h-2 rounded">
         <div
-          className="bg-primary h-2 rounded transition-all"
+          className={cn(
+            "h-2 rounded transition-all",
+            redesign
+              ? "bg-foreground motion-reduce:transition-none"
+              : "bg-primary",
+          )}
           style={{ width: `${pct}%` }}
         />
       </div>
@@ -32,7 +40,13 @@ function FunnelBar({
   );
 }
 
-export function ActivationFunnel({ slug }: { slug: string }) {
+export function ActivationFunnel({
+  slug,
+  redesign = false,
+}: {
+  slug: string;
+  redesign?: boolean;
+}) {
   const t = useTranslations("communities.activation");
   const { data, isLoading, isError, error, refetch } =
     api.activation.funnel.useQuery({ slug });
@@ -78,21 +92,25 @@ export function ActivationFunnel({ slug }: { slug: string }) {
                   label={t("funnelJoined")}
                   count={data.cohortSize}
                   total={data.cohortSize}
+                  redesign={redesign}
                 />
                 <FunnelBar
                   label={t("funnelContributed")}
                   count={data.contributed}
                   total={data.cohortSize}
+                  redesign={redesign}
                 />
                 <FunnelBar
                   label={t("funnelGotResponse")}
                   count={data.responded}
                   total={data.cohortSize}
+                  redesign={redesign}
                 />
                 <FunnelBar
                   label={t("funnelActivated")}
                   count={data.activated}
                   total={data.cohortSize}
+                  redesign={redesign}
                 />
               </div>
               <p className="text-muted-foreground text-xs">

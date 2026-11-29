@@ -47,6 +47,7 @@
 }
 
 @theme inline {
+  --container-community: 71rem;
   /* `font-community-heading`: a community look's heading face, which
      CommunityThemeScope loads into --community-heading-face; Geist Sans
      without one. Inline, so the face resolves on the element inside the

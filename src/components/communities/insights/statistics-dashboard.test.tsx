@@ -10,7 +10,14 @@ import {
   type StatisticsDays,
 } from "@/server/communities/statistics";
 
-const fake = vi.hoisted(() => ({ query: vi.fn(), refetch: vi.fn() }));
+const fake = vi.hoisted(() => ({
+  query: vi.fn(),
+  refetch: vi.fn(),
+  redesign: false,
+}));
+vi.mock("@/lib/communities/redesign-flag", () => ({
+  isOpenCommunitiesEnabled: () => fake.redesign,
+}));
 vi.mock("@/trpc/react", () => ({
   api: { insights: { statistics: { useQuery: fake.query } } },
 }));
@@ -78,6 +85,7 @@ function show(locale: "en" | "nl" | "fr" = "en") {
 }
 beforeEach(() => {
   vi.clearAllMocks();
+  fake.redesign = false;
   fake.query.mockImplementation(({ days }: { days: StatisticsDays }) => ({
     data: fixture(days),
     isLoading: false,
@@ -144,6 +152,14 @@ describe("statistical dashboard", () => {
     show();
     expect(screen.getByText("+5 · No prior activity")).toBeInTheDocument();
     expect(screen.queryByText(/∞/)).not.toBeInTheDocument();
+  });
+
+  it("states the previous period plainly and updates its duration when the range changes", () => {
+    fake.redesign = true;
+    show();
+    expect(screen.getByText("+5 vs previous 30 days")).toBeVisible();
+    fireEvent.click(screen.getByRole("radio", { name: "7 days" }));
+    expect(screen.getByText("+5 vs previous 7 days")).toBeVisible();
   });
 
   it("links an empty membership to existing member management", () => {

@@ -2,6 +2,7 @@ import { AitLogo } from "@/components/ait-logo";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { getInitials } from "@/lib/avatar";
 import { referralMailCopy, type ReferralLocale } from "@/lib/referral-invites";
+import { cn } from "@/lib/utils";
 
 /** Copy is shared with the email renderer. No interactive controls in a preview. */
 export function ReferralEmailPreview({
@@ -9,11 +10,13 @@ export function ReferralEmailPreview({
   communityName,
   locale,
   previewLabel,
+  quiet = false,
 }: {
   senderName: string;
   communityName: string;
   locale: ReferralLocale;
   previewLabel: string;
+  quiet?: boolean;
 }) {
   const t = referralMailCopy[locale];
   return (
@@ -47,7 +50,12 @@ export function ReferralEmailPreview({
           </div>
         </div>
         <p className="text-sm leading-relaxed">{t.personal}</p>
-        <span className="bg-primary text-foreground mt-5 inline-flex min-h-10 items-center rounded-md px-4 py-2 text-sm font-medium">
+        <span
+          className={cn(
+            "text-foreground mt-5 inline-flex min-h-10 items-center rounded-md px-4 py-2 text-sm font-medium",
+            quiet ? "bg-secondary" : "bg-primary",
+          )}
+        >
           {t.accept}
         </span>
         <p className="text-muted-foreground mt-6 text-xs leading-relaxed">

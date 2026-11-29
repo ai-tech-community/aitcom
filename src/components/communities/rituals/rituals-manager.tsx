@@ -1,6 +1,20 @@
 "use client";
 
 import { useState } from "react";
+import { CalendarClock, LockKeyhole, Plus } from "lucide-react";
+import { useFormatter, useTranslations } from "next-intl";
+import {
+  ExtraEmpty,
+  ExtraHeading,
+  ExtraLoading,
+  extraControls,
+  extraTarget,
+} from "@/components/communities/extras/extra-page";
+import { RitualEmptyPreview } from "@/components/communities/extras/extra-empty-previews";
+import { useMovingActionFocus } from "@/components/communities/extras/use-moving-action-focus";
+import { isOpenCommunitiesEnabled } from "@/lib/communities/redesign-flag";
+import { ErrorState } from "@/components/ui/error-state";
+import { SectionLabel } from "@/components/ui/section-label";
 import { api } from "@/trpc/react";
 import { weekdayLabel } from "@/server/communities/rituals";
 import { Badge } from "@/components/ui/badge";
@@ -13,9 +27,19 @@ import { ActivationSettings } from "@/components/communities/activation/activati
 import { OnboardingStepsAdmin } from "@/components/communities/onboarding/onboarding-steps-admin";
 
 export function RitualsManager({ slug }: { slug: string }) {
+  const t = useTranslations("redesign.communityExtras");
+  const format = useFormatter();
+  const redesign = isOpenCommunitiesEnabled();
   const [showForm, setShowForm] = useState(false);
+  const { actionRef, restore: restoreAddFocus } = useMovingActionFocus();
+  const closeForm = () => {
+    if (redesign) restoreAddFocus();
+    setShowForm(false);
+  };
   const utils = api.useUtils();
-  const { data, isLoading, error } = api.rituals.list.useQuery({ slug });
+  const { data, isLoading, error, refetch } = api.rituals.list.useQuery({
+    slug,
+  });
 
   const setStatus = api.rituals.setStatus.useMutation({
     onSuccess: () => {
@@ -24,7 +48,7 @@ export function RitualsManager({ slug }: { slug: string }) {
   });
 
   // Non-managers shouldn't see this surface at all.
-  if (error?.data?.code === "FORBIDDEN") {
+  if (!redesign && error?.data?.code === "FORBIDDEN") {
     return (
       <p className="text-muted-foreground py-4 text-sm">
         You don&apos;t manage this community.
@@ -32,57 +56,157 @@ export function RitualsManager({ slug }: { slug: string }) {
     );
   }
 
-  if (error) {
+  if (!redesign && error) {
     return <p className="text-destructive py-4 text-sm">{error.message}</p>;
   }
 
-  return (
-    <div className="space-y-8 py-4">
-      <div className="space-y-4">
-        <div className="flex items-center justify-between">
-          <div>
-            <h2 className="font-community-heading text-lg font-semibold">
-              Rituals
-            </h2>
-            <p className="text-muted-foreground text-sm">
-              Recurring prompts that post on a weekly cadence.
-            </p>
-          </div>
-          {!showForm && (
-            <Button size="sm" onClick={() => setShowForm(true)}>
-              Add ritual
-            </Button>
-          )}
-        </div>
+  const addRitual = (
+    <Button
+      ref={redesign ? actionRef : undefined}
+      size={redesign ? "default" : "sm"}
+      className={redesign ? extraTarget : undefined}
+      onClick={() => setShowForm(true)}
+    >
+      {redesign && <Plus aria-hidden="true" />}
+      {redesign ? t("rituals.add") : "Add ritual"}
+    </Button>
+  );
 
-        {showForm && (
-          <RitualForm slug={slug} onDone={() => setShowForm(false)} />
+  const followUp = (
+    <>
+      <DigestRecallSettings
+        slug={slug}
+        switchTone={redesign ? "ink" : undefined}
+      />
+      <ActivationSettings
+        slug={slug}
+        switchTone={redesign ? "ink" : undefined}
+      />
+      <OnboardingStepsAdmin
+        slug={slug}
+        buttonVariant={redesign ? "secondary" : undefined}
+      />
+    </>
+  );
+
+  if (redesign && error)
+    return (
+      <div className="max-w-community mx-auto w-full min-w-0 space-y-6">
+        <ExtraHeading
+          title={t("rituals.title")}
+          description={t("rituals.description")}
+        />
+        {error.data?.code === "FORBIDDEN" ? (
+          <ExtraEmpty
+            icon={<LockKeyhole />}
+            title={t("rituals.denied")}
+            description={t("staffOnly")}
+          />
+        ) : (
+          <ErrorState onRetry={() => void refetch()} />
+        )}
+      </div>
+    );
+
+  return (
+    <div
+      className={
+        redesign
+          ? `max-w-community mx-auto w-full min-w-0 space-y-8 sm:space-y-10 ${extraControls}`
+          : "space-y-8 py-4"
+      }
+    >
+      <div className="space-y-4">
+        {redesign ? (
+          <ExtraHeading
+            title={t("rituals.title")}
+            description={t("rituals.description")}
+            action={
+              !showForm && (isLoading || !!data?.length) ? addRitual : undefined
+            }
+          />
+        ) : (
+          <div className="flex items-center justify-between">
+            <div>
+              <h2 className="font-community-heading text-lg font-semibold">
+                Rituals
+              </h2>
+              <p className="text-muted-foreground text-sm">
+                Recurring prompts that post on a weekly cadence.
+              </p>
+            </div>
+            {!showForm && addRitual}
+          </div>
         )}
 
-        <div className="rounded-lg border">
-          {isLoading ? (
+        {showForm && <RitualForm slug={slug} onDone={closeForm} />}
+
+        <div className={redesign ? "mt-6" : "rounded-lg border"}>
+          {redesign && !!data?.length && (
+            <SectionLabel>{t("rituals.scheduled")}</SectionLabel>
+          )}
+          {isLoading && redesign ? (
+            <ExtraLoading label={t("loading")} />
+          ) : isLoading ? (
             <div
               role="status"
               aria-label="Loading rituals"
               className="h-24 animate-pulse"
+            />
+          ) : redesign && !data?.length ? (
+            <ExtraEmpty
+              icon={<CalendarClock />}
+              title={t("rituals.emptyTitle")}
+              description={t("rituals.empty")}
+              action={showForm ? undefined : addRitual}
+              preview={<RitualEmptyPreview />}
             />
           ) : !data || data.length === 0 ? (
             <p className="text-muted-foreground p-6 text-center text-sm">
               No rituals yet. Add one to get started.
             </p>
           ) : (
-            <div className="divide-y">
+            <div className={redesign ? "divide-y border-b" : "divide-y"}>
               {data.map((r) => (
                 <div
                   key={r.id}
-                  className="flex items-center justify-between gap-3 p-4"
+                  className={
+                    redesign
+                      ? "flex flex-wrap items-center justify-between gap-2 py-3 sm:gap-3"
+                      : "flex items-center justify-between gap-3 p-4"
+                  }
                 >
                   <div className="min-w-0 flex-1">
-                    <p className="truncate text-sm font-medium">{r.title}</p>
-                    <div className="text-muted-foreground mt-1 flex items-center gap-2 text-xs">
-                      <span>{weekdayLabel(r.weekday)}</span>
+                    <p
+                      className={
+                        redesign
+                          ? "text-base font-semibold wrap-break-word"
+                          : "truncate text-sm font-medium"
+                      }
+                    >
+                      {r.title}
+                    </p>
+                    <div
+                      className={
+                        redesign
+                          ? "text-muted-foreground mt-1 flex flex-wrap items-center gap-2 text-xs"
+                          : "text-muted-foreground mt-1 flex items-center gap-2 text-xs"
+                      }
+                    >
+                      <span>
+                        {redesign
+                          ? format.dateTime(
+                              new Date(Date.UTC(2024, 0, 7 + r.weekday)),
+                              { weekday: "long", timeZone: "UTC" },
+                            )
+                          : weekdayLabel(r.weekday)}
+                      </span>
                       <Badge variant="outline" className="text-xs">
-                        {r.mode === "auto" ? "Auto" : "Review"}
+                        {redesign
+                          ? t(`rituals.mode.${r.mode}`)
+                          : r.mode === "auto"
+                            ? "Auto"
+                            : "Review"}
                       </Badge>
                       <Badge
                         variant={
@@ -90,7 +214,7 @@ export function RitualsManager({ slug }: { slug: string }) {
                         }
                         className="text-xs capitalize"
                       >
-                        {r.status}
+                        {redesign ? t(`rituals.status.${r.status}`) : r.status}
                       </Badge>
                     </div>
                   </div>
@@ -110,7 +234,15 @@ export function RitualsManager({ slug }: { slug: string }) {
                       setStatus.variables?.ritualId === r.id
                     }
                   >
-                    {r.status === "active" ? "Pause" : "Resume"}
+                    {redesign
+                      ? t(
+                          r.status === "active"
+                            ? "rituals.pause"
+                            : "rituals.resume",
+                        )
+                      : r.status === "active"
+                        ? "Pause"
+                        : "Resume"}
                   </Button>
                 </div>
               ))}
@@ -119,15 +251,18 @@ export function RitualsManager({ slug }: { slug: string }) {
         </div>
       </div>
 
-      <SuggestedRituals slug={slug} />
+      <SuggestedRituals slug={slug} redesign={redesign} />
 
-      <PendingOccurrences slug={slug} />
+      <PendingOccurrences slug={slug} redesign={redesign} />
 
-      <DigestRecallSettings slug={slug} />
-
-      <ActivationSettings slug={slug} />
-
-      <OnboardingStepsAdmin slug={slug} />
+      {redesign ? (
+        <section className="space-y-6">
+          <SectionLabel>{t("rituals.followUp")}</SectionLabel>
+          {followUp}
+        </section>
+      ) : (
+        followUp
+      )}
     </div>
   );
 }

@@ -13,6 +13,7 @@ import {
 const m = vi.hoisted(() => ({
   session: null as { user: { id: string } } | null,
   sessionPending: false,
+  redesign: true,
   seedUser: null as { id: string } | null,
   memberships: {} as Record<string, unknown>,
   membershipsQuery: vi.fn(),
@@ -31,6 +32,9 @@ const m = vi.hoisted(() => ({
   pending: false,
   search: "",
   listeners: new Set<() => void>(),
+}));
+vi.mock("@/lib/communities/redesign-flag", () => ({
+  isOpenCommunitiesEnabled: () => m.redesign,
 }));
 vi.mock("next/navigation", () => ({
   useSearchParams: () =>
@@ -180,6 +184,7 @@ function show(children: ReactNode, locale: "en" | "nl" | "fr" = "en") {
   );
 }
 beforeEach(() => {
+  m.redesign = true;
   vi.clearAllMocks();
   setUrl("");
   replaceState.mockClear();
@@ -330,19 +335,28 @@ describe("member matching interface", () => {
       screen.queryByLabelText("Topics members can choose"),
     ).not.toBeInTheDocument();
   });
-  it("gives regular members their profile, with no tab strip", () => {
-    m.setup = {
-      data: { types: [type], profile: emptyMatchingProfile, canManage: false },
-    };
-    show(<FindAMatch slug="alpha" />);
-    expect(screen.queryByRole("tablist")).not.toBeInTheDocument();
-    expect(
-      screen.getByRole("checkbox", { name: /I’m open to introductions/ }),
-    ).toBeInTheDocument();
-    expect(
-      screen.queryByRole("button", { name: "Review introduction" }),
-    ).not.toBeInTheDocument();
-  });
+  it.each([false, true])(
+    "gives regular members their profile without tabs (redesign %s)",
+    (redesign) => {
+      m.redesign = redesign;
+      m.setup = {
+        data: {
+          types: [type],
+          profile: emptyMatchingProfile,
+          canManage: false,
+        },
+      };
+      show(<FindAMatch slug="alpha" />);
+      expect(screen.queryByRole("tablist")).not.toBeInTheDocument();
+      const entry = redesign
+        ? screen.getByRole("button", { name: "Set up my matching profile" })
+        : screen.getByRole("checkbox", { name: /I’m open to introductions/ });
+      expect(entry).toBeInTheDocument();
+      expect(
+        screen.queryByRole("button", { name: "Review introduction" }),
+      ).not.toBeInTheDocument();
+    },
+  );
   it("opens the tab the link names", () => {
     setUrl("tab=profile");
     show(<FindAMatch slug="alpha" />);
@@ -357,7 +371,7 @@ describe("member matching interface", () => {
     setUrl("tab=matches");
     show(<FindAMatch slug="alpha" />);
     expect(
-      screen.getByRole("checkbox", { name: /I’m open to introductions/ }),
+      screen.getByRole("button", { name: "Set up my matching profile" }),
     ).toBeInTheDocument();
     expect(
       screen.queryByRole("button", { name: "Review introduction" }),
@@ -487,6 +501,36 @@ describe("member matching interface", () => {
       }),
     );
   });
+  it("previews the consent flow and saves opt-in through the same profile mutation", () => {
+    show(
+      <MatchingProfileForm
+        slug="alpha"
+        types={[type]}
+        profile={emptyMatchingProfile}
+        redesign
+      />,
+    );
+    expect(screen.getByText("Example introduction request")).toBeVisible();
+    expect(screen.getByText(en.advisory.connectBody)).toBeVisible();
+    expect(screen.getByText(en.communityMatching.consentHelp)).toBeVisible();
+    const start = screen.getByRole("button", {
+      name: "Set up my matching profile",
+    });
+    expect(start).toHaveAttribute("data-variant", "default");
+    fireEvent.click(start);
+    expect(m.saveProfile).not.toHaveBeenCalled();
+    expect(
+      screen.getByRole("heading", { name: en.communityMatching.profileTitle }),
+    ).toHaveFocus();
+    fireEvent.click(
+      screen.getByRole("button", { name: "Save matching profile" }),
+    );
+    expect(m.saveProfile).toHaveBeenCalledWith({
+      slug: "alpha",
+      profile: { ...emptyMatchingProfile, optedIn: true },
+    });
+  });
+
   it("lets a member opt in without answering any questions", () => {
     show(
       <MatchingProfileForm

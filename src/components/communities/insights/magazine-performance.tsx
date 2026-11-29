@@ -6,6 +6,8 @@ import type { AppLocale } from "@/i18n/messages";
 import { api } from "@/trpc/react";
 import { ErrorState } from "@/components/ui/error-state";
 import { Skeleton } from "@/components/ui/skeleton";
+import { SectionLabel } from "@/components/ui/section-label";
+import { isOpenCommunitiesEnabled } from "@/lib/communities/redesign-flag";
 import { MagazinePerformanceView } from "./magazine-performance-view";
 
 /** A separate observer per community prevents stale magazine data crossing slugs. */
@@ -15,6 +17,7 @@ export function MagazinePerformance({ slug }: { slug: string }) {
 
 function MagazinePerformanceQuery({ slug }: { slug: string }) {
   const t = useTranslations("communities.insights.magazine");
+  const redesign = isOpenCommunitiesEnabled();
   const locale = useLocale() as AppLocale;
   const [page, setPage] = useState(1);
   const query = api.insights.magazinePerformance.useQuery(
@@ -29,9 +32,13 @@ function MagazinePerformanceQuery({ slug }: { slug: string }) {
       className="min-w-0 space-y-5 border-t pt-8"
     >
       <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <h2 className="font-community-heading text-lg font-semibold">
-          {t("title")}
-        </h2>
+        {redesign ? (
+          <SectionLabel bordered={false}>{t("title")}</SectionLabel>
+        ) : (
+          <h2 className="font-community-heading text-lg font-semibold">
+            {t("title")}
+          </h2>
+        )}
         <p className="text-muted-foreground text-sm">{t("scope")}</p>
       </div>
       {query.isError ? (

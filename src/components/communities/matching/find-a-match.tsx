@@ -10,6 +10,13 @@ import {
   useInitialAuthUser,
   usePageDocumentAuthUser,
 } from "@/components/auth/session-provider";
+import { LockKeyhole, UsersRound } from "lucide-react";
+import {
+  ExtraEmpty,
+  ExtraHeading,
+  extraControls,
+} from "@/components/communities/extras/extra-page";
+import { isOpenCommunitiesEnabled } from "@/lib/communities/redesign-flag";
 import { EmptyState } from "@/components/ui/empty-state";
 import { ErrorState } from "@/components/ui/error-state";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -82,6 +89,7 @@ function MatchingTabs({
 }: { slug: string } & RouterOutputs["communityMatching"]["setup"]) {
   const t = useTranslations("communityMatching");
   const [tab, setTab] = useMatchingTab(canManage);
+  const redesign = isOpenCommunitiesEnabled();
   const tabs = MATCHING_TABS.filter((each) =>
     canOpenMatchingTab(each, canManage),
   );
@@ -91,6 +99,7 @@ function MatchingTabs({
       <MatchingProfileForm
         key={JSON.stringify({ types, profile })}
         slug={slug}
+        redesign={redesign}
         profile={profile}
         types={types}
       />
@@ -165,6 +174,8 @@ function useMatchingViewer(slug: string): MatchingViewer {
  */
 export function FindAMatch({ slug }: { slug: string }) {
   const t = useTranslations("communityMatching");
+  const extra = useTranslations("redesign.communityExtras");
+  const redesign = isOpenCommunitiesEnabled();
   const viewer = useMatchingViewer(slug);
   let body: ReactNode;
   switch (viewer.kind) {
@@ -178,17 +189,40 @@ export function FindAMatch({ slug }: { slug: string }) {
       body = <MatchingWorkspace slug={slug} />;
       break;
     case "pending":
-      body = <EmptyState title={t("joinToMatchPending")} />;
+      body = redesign ? (
+        <ExtraEmpty
+          icon={<LockKeyhole />}
+          title={t("joinToMatchPending")}
+          description={extra("match.pending")}
+        />
+      ) : (
+        <EmptyState title={t("joinToMatchPending")} />
+      );
       break;
-    case "outsider":
+    case "outsider": {
+      const Empty = redesign ? ExtraEmpty : EmptyState;
       body = (
-        <EmptyState
+        <Empty
+          icon={redesign ? <UsersRound /> : undefined}
           title={t("joinToMatch")}
           description={t("joinToMatchDescription")}
         />
       );
       break;
+    }
   }
+  if (redesign)
+    return (
+      <div
+        className={`max-w-community mx-auto w-full min-w-0 space-y-6 sm:space-y-8 ${extraControls}`}
+      >
+        <ExtraHeading
+          title={t("findTitle")}
+          description={extra("match.description")}
+        />
+        {body}
+      </div>
+    );
   return (
     <div className="space-y-6">
       <div>
