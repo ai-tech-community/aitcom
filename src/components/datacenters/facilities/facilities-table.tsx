@@ -1,3 +1,5 @@
+import { TableHead } from "@/components/ui/table";
+import { isOpenCommunitiesEnabled } from "@/lib/communities/redesign-flag";
 import { ArrowDownIcon, ArrowUpDownIcon, ArrowUpIcon } from "lucide-react";
 
 import { Link } from "@/i18n/navigation";
@@ -81,6 +83,7 @@ export function FacilitiesTable({
   query,
   locale,
   t,
+  notListed,
 }: {
   rows: FacilityRow[];
   sort: FacilitySortKey;
@@ -90,11 +93,28 @@ export function FacilitiesTable({
   locale: string;
   /** Translator scoped to `datacenterInvestigation`. */
   t: Translate;
+  notListed?: string;
 }) {
   const number = new Intl.NumberFormat(locale, { maximumFractionDigits: 1 });
   const regionName = createRegionNamer(locale);
   const mw = (v: string | number | null) =>
     v == null ? null : number.format(Number(v));
+
+  const redesigned = isOpenCommunitiesEnabled();
+  const Header = redesigned ? TableHead : "th";
+  const showCapacity = !redesigned || rows.some((d) => d.capacityMw != null);
+  const showPlanned =
+    !redesigned || rows.some((d) => Number(d.capacityMwPlanned) > 0);
+  const showPower =
+    !redesigned || rows.some((d) => Boolean(d.primaryPowerSource));
+  const shown = COLUMNS.filter(
+    ({ key }) =>
+      !(
+        (key === "capacity" && !showCapacity) ||
+        (key === "planned" && !showPlanned) ||
+        (key === "power" && !showPower)
+      ),
+  );
 
   return (
     <div className="border-border overflow-x-auto rounded-xl border">
@@ -107,9 +127,15 @@ export function FacilitiesTable({
             ),
           })}
         </caption>
-        <thead className="bg-muted/40 text-muted-foreground text-xs">
+        <thead
+          className={
+            redesigned
+              ? "border-border border-b"
+              : "bg-muted/40 text-muted-foreground text-xs"
+          }
+        >
           <tr>
-            {COLUMNS.map((col) => {
+            {shown.map((col) => {
               const active = sort === col.key;
               const Icon = !active
                 ? ArrowUpDownIcon
@@ -117,7 +143,7 @@ export function FacilitiesTable({
                   ? ArrowUpIcon
                   : ArrowDownIcon;
               return (
-                <th
+                <Header
                   key={col.key}
                   scope="col"
                   aria-sort={
@@ -154,7 +180,7 @@ export function FacilitiesTable({
                       )}
                     />
                   </FacilitiesLink>
-                </th>
+                </Header>
               );
             })}
           </tr>
@@ -163,7 +189,25 @@ export function FacilitiesTable({
           {rows.map((d) => {
             const place = [d.city, d.region].filter(Boolean).join(", ");
             const capacity = mw(d.capacityMw);
-            const planned = mw(d.capacityMwPlanned);
+            const planned =
+              redesigned && !(Number(d.capacityMwPlanned) > 0)
+                ? null
+                : mw(d.capacityMwPlanned);
+            const firstMissing = [
+              showCapacity && capacity == null && "capacity",
+              showPlanned && planned == null && "planned",
+              showPower && !d.primaryPowerSource && "power",
+            ].find(Boolean);
+            const empty = (key: string) =>
+              redesigned ? (
+                firstMissing === key && (
+                  <span className="text-muted-foreground font-sans text-xs">
+                    {notListed}
+                  </span>
+                )
+              ) : (
+                <Missing />
+              );
             return (
               <tr
                 key={d.id}
@@ -223,26 +267,32 @@ export function FacilitiesTable({
                     {t(`status.${d.status}`)}
                   </Badge>
                 </td>
-                <td className={cn(cellBase, numericCell)}>
-                  {capacity ?? <Missing />}
-                </td>
-                <td
-                  className={cn(
-                    cellBase,
-                    numericCell,
-                    "text-muted-foreground",
-                    SHOW_FROM.lg,
-                  )}
-                >
-                  {planned ?? <Missing />}
-                </td>
-                <td className={cn(cellBase, "whitespace-nowrap", SHOW_FROM.lg)}>
-                  {d.primaryPowerSource ? (
-                    t(`powerSource.${d.primaryPowerSource}`)
-                  ) : (
-                    <Missing />
-                  )}
-                </td>
+                {showCapacity ? (
+                  <td className={cn(cellBase, numericCell)}>
+                    {capacity ?? empty("capacity")}
+                  </td>
+                ) : null}
+                {showPlanned ? (
+                  <td
+                    className={cn(
+                      cellBase,
+                      numericCell,
+                      "text-muted-foreground",
+                      SHOW_FROM.lg,
+                    )}
+                  >
+                    {planned ?? empty("planned")}
+                  </td>
+                ) : null}
+                {showPower ? (
+                  <td
+                    className={cn(cellBase, "whitespace-nowrap", SHOW_FROM.lg)}
+                  >
+                    {d.primaryPowerSource
+                      ? t(`powerSource.${d.primaryPowerSource}`)
+                      : empty("power")}
+                  </td>
+                ) : null}
                 <td
                   className={cn(
                     cellBase,

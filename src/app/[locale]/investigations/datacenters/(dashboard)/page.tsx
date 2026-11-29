@@ -1,3 +1,4 @@
+import { isOpenCommunitiesEnabled } from "@/lib/communities/redesign-flag";
 import { getLocale, getTranslations } from "next-intl/server";
 
 import { api } from "@/trpc/server";
@@ -91,6 +92,7 @@ export default async function DatacenterFacilitiesPage({
 
   const hasResults = result.total > 0;
 
+  const listCopy = await getTranslations("redesign.hubExtras.list");
   return (
     <FacilitiesNavigationProvider>
       <div className="flex flex-col gap-5">
@@ -105,6 +107,9 @@ export default async function DatacenterFacilitiesPage({
             label: t(`powerSource.${p}`),
           }))}
           focus={result.focus}
+          sort={result.sort}
+          dir={result.dir}
+          resultTotal={result.total}
         />
 
         <FacilitiesResults>
@@ -127,7 +132,13 @@ export default async function DatacenterFacilitiesPage({
                 )}
               </section>
 
-              <h2 className="text-lg font-semibold">
+              <h2
+                className={
+                  isOpenCommunitiesEnabled()
+                    ? "sr-only"
+                    : "text-lg font-semibold"
+                }
+              >
                 {t("facilities.count", { total: result.total })}
               </h2>
 
@@ -138,6 +149,7 @@ export default async function DatacenterFacilitiesPage({
                 query={query}
                 locale={locale}
                 t={t}
+                notListed={listCopy("notListed")}
               />
 
               <FacilitiesPagination

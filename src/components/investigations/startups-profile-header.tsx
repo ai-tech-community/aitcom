@@ -70,7 +70,10 @@ export function StartupsProfileHeader({
             </Badge>
           ) : null}
         </div>
-        <h1 className="text-[clamp(2rem,5vw,3.5rem)] leading-[1.05] font-semibold tracking-[-0.02em] text-balance break-words">
+        <h1
+          data-hub-page-title=""
+          className="text-[clamp(2rem,5vw,3.5rem)] leading-[1.05] font-semibold tracking-[-0.02em] text-balance break-words"
+        >
           {card.name}
         </h1>
         {description ? (

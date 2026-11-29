@@ -26,12 +26,15 @@ export const DASHBOARD_TABS = [
 /** Tab bar for the member dashboard frame, built on the shared RouteTabs. */
 export function DashboardTabs({
   accountPages = false,
-}: { accountPages?: boolean } = {}) {
+  activeTone = "primary",
+}: { accountPages?: boolean; activeTone?: "ink" | "primary" } = {}) {
   const t = useTranslations("dashboard");
   const pathname = usePathname();
   const account =
     accountPages &&
     (pathname === "/dashboard" || pathname === "/dashboard/settings");
+  const hubExtra =
+    activeTone === "ink" || (accountPages && pathname === "/dashboard/jobs");
   const tabs: RouteTab[] = DASHBOARD_TABS.map(({ labelKey, ...tab }) => ({
     ...tab,
     label: t(`tabs.${labelKey}`),
@@ -40,15 +43,15 @@ export function DashboardTabs({
     <RouteTabs
       aria-label={t("tabsLabel")}
       tabs={tabs}
-      activeTone={account ? "ink" : "primary"}
-      // Phones are narrower than the tab labels. Wrap onto a second line
-      // instead of clipping "Job tracker" at the viewport edge. overflow-x
-      // visible overrides the bar's sideways scroll so a wrapped row is not
-      // clipped. On a wide screen every label still fits on one line.
+      activeTone={account || hubExtra ? "ink" : "primary"}
+      // Match Hub route tabs on collector and job pages. Other dashboard
+      // views keep their wrapped bar so every account destination is visible.
       className={
-        account
-          ? "flex-wrap overflow-x-visible [&_a]:min-h-11"
-          : "flex-wrap overflow-x-visible"
+        hubExtra
+          ? "[&_a]:min-h-11"
+          : account
+            ? "flex-wrap overflow-x-visible [&_a]:min-h-11"
+            : "flex-wrap overflow-x-visible"
       }
     />
   );

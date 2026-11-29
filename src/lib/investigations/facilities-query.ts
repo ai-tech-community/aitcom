@@ -95,6 +95,13 @@ export function sortPatch(
         ? "desc"
         : "asc"
       : defaultSortDir(key);
+  return facilitySortPatch(key, dir);
+}
+
+export function facilitySortPatch(
+  key: FacilitySortKey,
+  dir: SortDir,
+): ParamPatch {
   const isDefault =
     key === DEFAULT_FACILITY_SORT && dir === defaultSortDir(key);
   return {

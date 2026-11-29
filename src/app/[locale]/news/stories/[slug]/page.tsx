@@ -1,4 +1,4 @@
-import { PageMain } from "@/components/page-main";
+import { HubExtrasFrame } from "@/components/hub-extras/hub-extras-frame";
 import { StorylineLoadError } from "@/components/news/storyline-states";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
@@ -41,12 +41,16 @@ export default async function StoryPage({
   } catch (err) {
     console.error("news: could not load storyline", err);
     return (
-      <PageMain className="mx-auto max-w-6xl px-6 py-16 sm:px-12">
+      <HubExtrasFrame
+        as="page"
+        width="reading"
+        className="mx-auto max-w-6xl px-6 py-16 sm:px-12"
+      >
         <StorylineLoadError />
         <Link href="/news/stories" className="mt-4 inline-block underline">
           {t("back")}
         </Link>
-      </PageMain>
+      </HubExtrasFrame>
     );
   }
   if (!loaded) notFound();

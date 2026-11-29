@@ -12,13 +12,15 @@ export function StartupsSourceChips({
   sources,
   locale,
   label,
+  empty = null,
 }: {
   sources: readonly string[];
   locale: StartupLocale;
   label?: string;
+  empty?: React.ReactNode;
 }) {
   const chips = displayStartupSourceChips(sources, locale);
-  if (chips.length === 0) return null;
+  if (chips.length === 0) return empty;
 
   return (
     <div className="flex flex-col gap-2">

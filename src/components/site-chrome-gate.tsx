@@ -9,7 +9,14 @@ import { ShellUnreadProvider } from "@/components/shells/shell-unread";
 import { isMagazineReadingPath } from "@/lib/magazines/typography";
 import { ShellMain } from "./page-main";
 
-export type SiteShell = "community" | "hub" | "magazine" | "focus";
+import {
+  SiteShellContext,
+  useSiteShell,
+  type ShellRoute,
+  type SiteShell,
+} from "@/components/shells/site-shell-context";
+
+export { useSiteShell, type SiteShell };
 
 /** Use the matched family, so the localized catch-all keeps its Hub frame. */
 export function resolveSiteShell(
@@ -45,8 +52,6 @@ function isCommunityRoute(segments: readonly string[]) {
   return family === "communities" && slug !== undefined;
 }
 
-type ShellRoute = { shell: SiteShell; community: boolean };
-const SiteShellContext = createContext<ShellRoute | null>(null);
 const HubChromeContext = createContext<ReactNode>(null);
 
 function SiteFrame({
@@ -84,10 +89,6 @@ export function SiteShellProvider({
       </SiteFrame>
     </HubChromeContext.Provider>
   );
-}
-
-export function useSiteShell() {
-  return useContext(SiteShellContext)?.shell ?? null;
 }
 
 export function useCommunityShellRoute() {

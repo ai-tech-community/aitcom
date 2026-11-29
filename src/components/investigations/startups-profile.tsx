@@ -1,8 +1,9 @@
-import { PageMain } from "@/components/page-main";
+import { HubExtrasFrame } from "@/components/hub-extras/hub-extras-frame";
 import { resolveLocale } from "@/i18n/messages";
 import { ArrowLeft } from "lucide-react";
 
 import { Link } from "@/i18n/navigation";
+import { isOpenCommunitiesEnabled } from "@/lib/communities/redesign-flag";
 import { PromoteJoinCta } from "@/components/join/promote-join-cta";
 import { JsonLd } from "@/components/json-ld";
 import { SectionLabel } from "@/components/ui/section-label";
@@ -102,6 +103,7 @@ export function StartupsProfilePage({
     <div>
       <PromoteJoinCta
         promoteJoin={promoteJoin}
+        quiet={isOpenCommunitiesEnabled()}
         guestHref={STARTUPS_JOIN_HREF}
         guestLabel={t("joinCta")}
         hubLabel={t("hubCta")}
@@ -111,7 +113,11 @@ export function StartupsProfilePage({
   );
 
   return (
-    <PageMain className="mx-auto max-w-6xl px-6 py-16 sm:px-12">
+    <HubExtrasFrame
+      as="page"
+      width="standard"
+      className="mx-auto max-w-6xl px-6 py-16 sm:px-12"
+    >
       <JsonLd data={startupProfileJsonLd(card)} />
 
       <SectionLabel
@@ -119,7 +125,7 @@ export function StartupsProfilePage({
         marker={false}
         className="flex items-center justify-between gap-4"
       >
-        <span>
+        <span data-hub-kicker="">
           <span aria-hidden="true">/ </span>
           {t("kicker")}
         </span>
@@ -192,6 +198,6 @@ export function StartupsProfilePage({
           </div>
         )}
       </div>
-    </PageMain>
+    </HubExtrasFrame>
   );
 }

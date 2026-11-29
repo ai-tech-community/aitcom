@@ -4,6 +4,7 @@ import "leaflet/dist/leaflet.css";
 import { useMemo } from "react";
 import type L from "leaflet";
 import { MapContainer, CircleMarker, Popup, TileLayer } from "react-leaflet";
+import { useHubExtras } from "@/components/hub-extras/hub-extras-frame";
 import { Link } from "@/i18n/navigation";
 
 export interface MapDatacenter {
@@ -46,6 +47,7 @@ interface DatacentersMapViewProps {
 }
 
 export function DatacentersMapView({ datacenters }: DatacentersMapViewProps) {
+  const redesigned = useHubExtras();
   const bounds = useMemo<L.LatLngBoundsLiteral | null>(() => {
     if (!datacenters.length) return null;
     const lats = datacenters.map((d) => d.lat);
@@ -60,10 +62,13 @@ export function DatacentersMapView({ datacenters }: DatacentersMapViewProps) {
     <div className="border-border h-full overflow-hidden rounded-xl border">
       <MapContainer
         bounds={bounds ?? undefined}
+        boundsOptions={
+          redesigned ? { padding: [24, 24], maxZoom: 7 } : undefined
+        }
         center={bounds ? undefined : [40, 0]}
         zoom={bounds ? undefined : 2}
         scrollWheelZoom
-        className="h-full w-full"
+        className="hub-basemap h-full w-full"
       >
         <TileLayer
           attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
@@ -111,6 +116,7 @@ export function DatacentersMapView({ datacenters }: DatacentersMapViewProps) {
                       </span>
                     )}
                     {dc.capacityMwPlanned != null &&
+                      (!redesigned || dc.capacityMwPlanned > 0) &&
                       dc.capacityMwPlanned !== dc.capacityMw && (
                         <span className="bg-muted rounded px-1.5 py-0.5">
                           {dc.capacityMwPlanned} MW planned

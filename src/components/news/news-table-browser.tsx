@@ -10,6 +10,11 @@ import {
 
 import { SlidersHorizontal } from "lucide-react";
 
+import { HubFilterSelect } from "@/components/hub-extras/hub-filter-select";
+import { HubResultCount } from "@/components/hub-extras/hub-result-count";
+import { useHubFilterDisclosure } from "@/components/hub-extras/hub-list-controls";
+import { cn } from "@/lib/utils";
+import { useHubExtras } from "@/components/hub-extras/hub-extras-frame";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -74,6 +79,7 @@ export function NewsTableBrowser({
   writers,
   sectors = [],
   resultCount,
+  resultTotal,
   loadingLabel,
   filtersLabel,
   filtersToggleLabel,
@@ -92,6 +98,7 @@ export function NewsTableBrowser({
   writers: Option[];
   sectors?: Option[];
   resultCount: string;
+  resultTotal?: number;
   loadingLabel: string;
   filtersLabel: string;
   filtersToggleLabel: string;
@@ -123,10 +130,17 @@ export function NewsTableBrowser({
   };
   children: ReactNode;
 }) {
+  const redesigned = useHubExtras();
   const router = useRouter();
   const [pending, startTransition] = useTransition();
   const [filtersOpen, setFiltersOpen] = useState(false);
   const activeFilterCount = chips.filter((chip) => chip.id !== "q").length;
+  const disclosure = useHubFilterDisclosure({
+    count: resultTotal,
+    activeCount: activeFilterCount,
+    active: filtered,
+    mobile: "lg",
+  });
   const [search, setSearch] = useState(query.q);
   const queryRef = useRef(query);
   const timer = useRef<number | null>(null);
@@ -170,19 +184,40 @@ export function NewsTableBrowser({
   ) {
     go(
       newsTableHref(query, {
+        ...(redesigned ? { q: search } : {}),
         [key]: value,
         page: 1,
       }),
     );
   }
 
+  const sortField = (
+    <SelectField
+      id="news-sort"
+      name="sort"
+      label={labels.sort}
+      value={query.sort}
+      onChange={(value) => onSelect("sort", value as NewsTableSort)}
+      options={[
+        { value: "date", label: labels.sortDate },
+        { value: "title", label: labels.sortTitle },
+        { value: "source", label: labels.sortSource },
+      ]}
+    />
+  );
+
   return (
     <>
       <form
         method="get"
+        data-hub-list-row={redesigned ? "" : undefined}
         className="flex flex-wrap items-end gap-3"
         onSubmit={(event) => {
           event.preventDefault();
+          if (redesigned) {
+            go(newsTableHref(query, { q: search, page: 1 }));
+            return;
+          }
           const data = new FormData(event.currentTarget);
           const next = parseNewsTableQuery({
             q: search,
@@ -202,41 +237,59 @@ export function NewsTableBrowser({
         {query.story ? (
           <input type="hidden" name="story" value={query.story} />
         ) : null}
-        <div className="flex min-w-0 flex-1 flex-col gap-1.5 lg:min-w-56">
+        <div
+          data-hub-list-search=""
+          className="flex min-w-0 flex-1 flex-col gap-1.5 lg:min-w-56"
+        >
           <label
             htmlFor="news-q"
-            className="text-muted-foreground sr-only font-mono text-xs tracking-wider uppercase lg:not-sr-only"
+            className={
+              redesigned
+                ? "sr-only"
+                : "text-muted-foreground sr-only font-mono text-xs tracking-wider uppercase lg:not-sr-only"
+            }
           >
             {labels.search}
           </label>
           <Input
             id="news-q"
+            type={redesigned ? "search" : undefined}
+            data-hub-search=""
             name="q"
             value={search}
             placeholder={labels.searchPlaceholder}
             onChange={(event) => onSearch(event.target.value)}
           />
         </div>
-        <Button
-          type="button"
-          variant="outline"
-          className="lg:hidden"
-          aria-label={`${filtersToggleLabel}${activeFilterCount > 0 ? ` (${activeFilterCount})` : ""}`}
-          aria-expanded={filtersOpen}
-          aria-controls="news-filter-fields"
-          onClick={() => setFiltersOpen((open) => !open)}
-        >
-          <SlidersHorizontal className="size-4" aria-hidden="true" />
-          {filtersButtonLabel}
-          {activeFilterCount > 0 ? (
-            <span className="bg-muted rounded-full px-1.5 text-xs tabular-nums">
-              {activeFilterCount}
-            </span>
-          ) : null}
-        </Button>
+        {redesigned ? sortField : null}
+        {redesigned ? (
+          disclosure.trigger
+        ) : (
+          <Button
+            type="button"
+            variant="outline"
+            className="lg:hidden"
+            aria-label={`${filtersToggleLabel}${activeFilterCount > 0 ? ` (${activeFilterCount})` : ""}`}
+            aria-expanded={filtersOpen}
+            aria-controls="news-filter-fields"
+            onClick={() => setFiltersOpen((open) => !open)}
+          >
+            <SlidersHorizontal className="size-4" aria-hidden="true" />
+            {filtersButtonLabel}
+            {activeFilterCount > 0 ? (
+              <span className="bg-muted rounded-full px-1.5 text-xs tabular-nums">
+                {activeFilterCount}
+              </span>
+            ) : null}
+          </Button>
+        )}
         <div
-          id="news-filter-fields"
-          className={`${filtersOpen ? "flex" : "hidden"} border-border w-full flex-wrap items-end gap-3 border-b pb-4 lg:contents`}
+          id={redesigned ? disclosure.panelId : "news-filter-fields"}
+          className={
+            redesigned
+              ? cn("contents", disclosure.panelVisibility)
+              : `${filtersOpen ? "flex" : "hidden"} border-border w-full flex-wrap items-end gap-3 border-b pb-4 lg:contents`
+          }
         >
           <SelectField
             id="news-type"
@@ -282,21 +335,12 @@ export function NewsTableBrowser({
             onChange={(value) => onSelect("sector", value)}
             options={[{ value: "", label: labels.sectorAll }, ...sectors]}
           />
-          <SelectField
-            id="news-sort"
-            name="sort"
-            label={labels.sort}
-            value={query.sort}
-            onChange={(value) => onSelect("sort", value as NewsTableSort)}
-            options={[
-              { value: "date", label: labels.sortDate },
-              { value: "title", label: labels.sortTitle },
-              { value: "source", label: labels.sortSource },
-            ]}
-          />
-          <Button type="submit" variant="outline">
-            {applyLabel}
-          </Button>
+          {!redesigned ? sortField : null}
+          {!redesigned && (
+            <Button type="submit" variant="outline">
+              {applyLabel}
+            </Button>
+          )}
           {filtered ? (
             <Link
               href={clearHref}
@@ -358,14 +402,21 @@ export function NewsTableBrowser({
         </ul>
       ) : null}
 
-      <p
-        className="text-muted-foreground mt-4 font-mono text-xs"
-        aria-live="polite"
-        aria-atomic="true"
-      >
-        {resultCount}
-      </p>
-
+      {redesigned ? (
+        resultTotal !== undefined && (
+          <div className="mt-3">
+            <HubResultCount count={resultTotal} />
+          </div>
+        )
+      ) : (
+        <p
+          className="text-muted-foreground mt-4 font-mono text-xs"
+          aria-live="polite"
+          aria-atomic="true"
+        >
+          {resultCount}
+        </p>
+      )}
       <div aria-busy={pending || undefined}>
         {pending ? (
           <>
@@ -419,6 +470,19 @@ function SelectField({
   options: Option[];
   onChange: (value: string) => void;
 }) {
+  const redesigned = useHubExtras();
+  if (redesigned) {
+    return (
+      <HubFilterSelect
+        id={id}
+        label={label}
+        value={value}
+        options={options}
+        onChange={onChange}
+        className="w-full flex-[1_1_9rem] lg:w-auto lg:flex-none"
+      />
+    );
+  }
   return (
     <div className="flex min-w-0 flex-[1_1_8rem] flex-col gap-1.5 lg:w-44 lg:flex-none">
       <label

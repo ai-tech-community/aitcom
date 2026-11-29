@@ -1,11 +1,14 @@
-import { render, screen, within } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import { createTranslator, NextIntlClientProvider } from "next-intl";
 import { beforeEach, expect, it, vi } from "vitest";
 import en from "../../../../../messages/en.json";
+import { SiteShellContext } from "@/components/shells/site-shell-context";
 import { storyFixture } from "@/test/news-storyline-fixture";
 
 const state = vi.hoisted(() => ({
   staff: false,
+  redesigned: false,
+  replace: vi.fn(),
   find: vi.fn(),
   list: vi.fn(),
   related: vi.fn(),
@@ -21,6 +24,9 @@ vi.mock("next-intl/server", () => ({
       namespace: namespace as never,
     }),
 }));
+vi.mock("@/lib/communities/redesign-flag", () => ({
+  isOpenCommunitiesEnabled: () => state.redesigned,
+}));
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ refresh: vi.fn() }),
   notFound: () => {
@@ -29,6 +35,7 @@ vi.mock("next/navigation", () => ({
 }));
 vi.mock("@/i18n/navigation", () => ({
   usePathname: () => "/news/stories",
+  useRouter: () => ({ replace: state.replace }),
   Link: ({
     href,
     children,
@@ -93,6 +100,7 @@ import ManageStoriesPage from "./manage/page";
 beforeEach(() => {
   vi.clearAllMocks();
   state.staff = false;
+  state.redesigned = false;
   state.find.mockResolvedValue(storyFixture);
   state.related.mockResolvedValue([]);
   state.list.mockResolvedValue({ items: [], total: 0, page: 1, totalPages: 1 });
@@ -102,7 +110,11 @@ beforeEach(() => {
 const show = (element: React.ReactNode) =>
   render(
     <NextIntlClientProvider locale="en" messages={en} timeZone="UTC">
-      {element}
+      <SiteShellContext.Provider
+        value={state.redesigned ? { shell: "hub", community: false } : null}
+      >
+        {element}
+      </SiteShellContext.Provider>
     </NextIntlClientProvider>,
   );
 it("distinguishes an empty index from a failed load", async () => {
@@ -220,4 +232,21 @@ it("keeps the editor inaccessible to ordinary members", async () => {
     "href",
     "/news/stories/drafts",
   );
+});
+
+it("applies the existing Stories search from the redesigned field", async () => {
+  state.redesigned = true;
+  show(await StoriesPage({ searchParams: Promise.resolve({ page: "2" }) }));
+  const search = screen.getByRole("searchbox", { name: en.newsStories.search });
+  fireEvent.change(search, { target: { value: "local AI" } });
+  fireEvent.submit(screen.getByRole("search"));
+  expect(state.replace).toHaveBeenCalledWith("/news/stories?q=local+AI", {
+    scroll: false,
+  });
+  expect(
+    screen.queryByRole("button", { name: en.newsStories.apply }),
+  ).not.toBeInTheDocument();
+  expect(
+    screen.getByRole("button", { name: en.newsStories.contribute.entry }),
+  ).toHaveAttribute("data-variant", "default");
 });

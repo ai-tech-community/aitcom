@@ -1,4 +1,5 @@
 "use client";
+import { HubExtrasHeading } from "@/components/hub-extras/hub-extras-frame";
 import { useState } from "react";
 import { useTranslations } from "next-intl";
 import { api } from "@/trpc/react";
@@ -36,12 +37,18 @@ export function CollectorOptOuts() {
   return (
     <SectionBody status={statusFromQueries(query)}>
       <div className="flex max-w-3xl flex-col gap-6">
-        <div>
-          <h2 className="text-2xl font-semibold tracking-tight">
-            {t("title")}
-          </h2>
-          <p className="text-muted-foreground mt-2 text-sm">{t("help")}</p>
-        </div>
+        <HubExtrasHeading
+          title={t("title")}
+          description={t("help")}
+          legacy={
+            <div>
+              <h2 className="text-2xl font-semibold tracking-tight">
+                {t("title")}
+              </h2>
+              <p className="text-muted-foreground mt-2 text-sm">{t("help")}</p>
+            </div>
+          }
+        />
         <form
           className="flex flex-col gap-4 rounded-xl border p-5"
           onSubmit={(event) => {

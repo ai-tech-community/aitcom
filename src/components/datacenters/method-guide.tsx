@@ -1,4 +1,4 @@
-import { PageMain } from "@/components/page-main";
+import { HubExtrasFrame } from "@/components/hub-extras/hub-extras-frame";
 import type { ReactNode } from "react";
 import { Link } from "@/i18n/navigation";
 import { SectionLabel } from "@/components/ui/section-label";
@@ -49,7 +49,11 @@ export function MethodGuide({
   t: (key: DatacenterMethodKey) => string;
 }) {
   return (
-    <PageMain className="mx-auto max-w-6xl px-6 py-16 sm:px-12">
+    <HubExtrasFrame
+      as="page"
+      width="reading"
+      className="mx-auto max-w-6xl px-6 py-16 sm:px-12"
+    >
       <nav className="text-muted-foreground text-xs">
         <Link
           href={LIVE_INVESTIGATION_PATH}
@@ -59,12 +63,15 @@ export function MethodGuide({
         </Link>
       </nav>
 
-      <SectionLabel as="div" className="mt-8">
+      <SectionLabel as="div" className="mt-8" data-hub-kicker="">
         {t("kicker")}
       </SectionLabel>
 
       <div className="mt-8 max-w-2xl space-y-4">
-        <h1 className="text-4xl font-semibold tracking-tight sm:text-5xl">
+        <h1
+          data-hub-page-title=""
+          className="text-4xl font-semibold tracking-tight sm:text-5xl"
+        >
           {t("title")}
         </h1>
         <p className="text-muted-foreground text-lg leading-relaxed">
@@ -139,7 +146,7 @@ export function MethodGuide({
           {t("liveLink")}
         </Link>
       </section>
-    </PageMain>
+    </HubExtrasFrame>
   );
 }
 

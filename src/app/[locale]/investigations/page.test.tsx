@@ -7,6 +7,10 @@ import { render, screen } from "@testing-library/react";
 vi.mock("server-only", () => ({}));
 
 const investigationStats = vi.hoisted(() => vi.fn());
+const feature = vi.hoisted(() => ({ redesign: false }));
+vi.mock("@/lib/communities/redesign-flag", () => ({
+  isOpenCommunitiesEnabled: () => feature.redesign,
+}));
 
 vi.mock("@/trpc/server", () => ({
   api: { datacenters: { investigationStats } },
@@ -14,11 +18,20 @@ vi.mock("@/trpc/server", () => ({
 
 vi.mock("next-intl/server", () => ({
   getLocale: async () => "en",
-  getTranslations: async () =>
+  getFormatter: async () => ({
+    number: (value: number, options: Intl.NumberFormatOptions) =>
+      new Intl.NumberFormat("en", options).format(value),
+  }),
+  getTranslations: async (
+    namespace:
+      | "datacenterFacility"
+      | "redesign.hubExtras.list"
+      | "redesign.hubExtras.investigations",
+  ) =>
     createTranslator({
       locale: "en",
       messages: en,
-      namespace: "datacenterFacility",
+      namespace,
     }),
 }));
 
@@ -47,7 +60,8 @@ const stats = {
 };
 
 beforeEach(() => {
-  investigationStats.mockResolvedValue(stats);
+  feature.redesign = false;
+  investigationStats.mockClear().mockResolvedValue(stats);
 });
 
 describe("investigations hub", () => {
@@ -75,4 +89,20 @@ describe("investigations hub", () => {
       "2026-10-31",
     );
   });
+});
+
+it("describes the capacity and AI facility ratios from the existing result", async () => {
+  feature.redesign = true;
+  render(
+    <NextIntlClientProvider locale="en" messages={en}>
+      {await InvestigationsPage()}
+    </NextIntlClientProvider>,
+  );
+  expect(
+    screen.getByText("10 MW in operation of 15 MW in operation or planned"),
+  ).toBeVisible();
+  expect(
+    screen.getByText("1 of 2 verified facilities dedicated to AI"),
+  ).toBeVisible();
+  expect(investigationStats).toHaveBeenCalledTimes(1);
 });

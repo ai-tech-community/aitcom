@@ -1,5 +1,8 @@
 "use client";
 
+import { Newspaper } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { useHubExtras } from "@/components/hub-extras/hub-extras-frame";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { ErrorState } from "@/components/ui/error-state";
@@ -22,13 +25,23 @@ export function StorylineLoadError() {
 
 export function StorylineEmpty({ searching = false }: { searching?: boolean }) {
   const t = useTranslations("newsStories");
+  const redesigned = useHubExtras();
+  const copy = useTranslations("redesign.hubExtras.news");
   return (
     <EmptyState
+      icon={redesigned ? <Newspaper /> : undefined}
+      description={redesigned ? copy("emptyStories") : undefined}
       title={t(searching ? "noMatches" : "empty")}
       action={
-        <Link href="/news" className="text-sm underline underline-offset-4">
-          {t("archive")}
-        </Link>
+        redesigned ? (
+          <Button asChild variant="outline">
+            <Link href="/news">{t("archive")}</Link>
+          </Button>
+        ) : (
+          <Link href="/news" className="text-sm underline underline-offset-4">
+            {t("archive")}
+          </Link>
+        )
       }
     />
   );

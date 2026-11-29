@@ -11,10 +11,12 @@ export interface ArticleEditorProps {
     type: "article" | "tutorial";
     tags: { tag: string }[];
     mediaUrl?: string;
+    updatedAt?: string;
     reviewStatus?: string;
     reviewNote?: string;
   };
   isTrustedAuthor: boolean;
+  previewHeadingLevel?: 1 | 2;
   /** Where the article is written for; the blog when left out. */
   destination?: ArticleDestination;
   appearance?: "magazine-editorial";

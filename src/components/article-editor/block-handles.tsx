@@ -20,6 +20,7 @@ function BlockMenu({
   return (
     <div
       ref={menuRef}
+      data-block-handle-menu=""
       className="absolute top-0 left-0 z-10 flex items-center gap-0.5 will-change-transform"
     >
       <button

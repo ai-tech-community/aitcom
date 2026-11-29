@@ -1,3 +1,7 @@
+"use client";
+
+import { useHubExtras } from "@/components/hub-extras/hub-extras-frame";
+import { RouteTabs } from "@/components/ui/route-tabs";
 import { Link } from "@/i18n/navigation";
 import {
   AWESOME_AI_OSS_INSIGHTS_PATH,
@@ -18,6 +22,18 @@ export function AwesomeAiOssTabs({
   insightsLabel: string;
   navLabel: string;
 }) {
+  if (useHubExtras()) {
+    return (
+      <RouteTabs
+        aria-label={navLabel}
+        activeTone="ink"
+        tabs={[
+          { href: AWESOME_AI_OSS_PATH, label: directoryLabel, match: "exact" },
+          { href: AWESOME_AI_OSS_INSIGHTS_PATH, label: insightsLabel },
+        ]}
+      />
+    );
+  }
   return (
     <nav
       aria-label={navLabel}

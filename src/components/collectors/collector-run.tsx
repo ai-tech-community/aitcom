@@ -1,5 +1,9 @@
 "use client";
 
+import {
+  HubExtrasHeading,
+  useHubExtras,
+} from "@/components/hub-extras/hub-extras-frame";
 import { resolveLocale } from "@/i18n/messages";
 
 import * as React from "react";
@@ -95,7 +99,9 @@ function useFailureDetail(): (run: Run) => string | null {
 
 /** The run page: live status, why it stopped, its rows, downloads and log. */
 export function CollectorRun({ runId }: { runId: string }) {
+  const redesigned = useHubExtras();
   const t = useTranslations("collectors");
+  const copy = useTranslations("redesign.hubExtras.collectors");
   const statusSentence = useStatusSentence();
   const failureDetail = useFailureDetail();
   const namer = useRunNamer();
@@ -150,7 +156,26 @@ export function CollectorRun({ runId }: { runId: string }) {
   );
 
   if (run.isError && isNotFound(run.error)) {
-    return <EmptyState title={t("run.notFound")} action={runsLink} />;
+    return (
+      <>
+        <HubExtrasHeading title={copy("runTitle")} />
+        <EmptyState
+          title={t("run.notFound")}
+          description={redesigned ? copy("runNotFoundHelp") : undefined}
+          action={
+            redesigned ? (
+              <Button asChild>
+                <Link href="/dashboard/collectors/runs">
+                  {t("workspace.myRuns")}
+                </Link>
+              </Button>
+            ) : (
+              runsLink
+            )
+          }
+        />
+      </>
+    );
   }
 
   const summary = overview.data?.collectors.find(
@@ -168,22 +193,32 @@ export function CollectorRun({ runId }: { runId: string }) {
     <SectionBody status={untilNamed(statusFromQueries(run), namer)}>
       {data && name ? (
         <div className="flex flex-col gap-6">
+          <HubExtrasHeading
+            title={name.title}
+            description={copy("runPurpose")}
+          />
           <div className="flex flex-col gap-2.5">
             <div className="flex flex-wrap items-center gap-3">
-              <h2 className="min-w-0 text-2xl font-semibold tracking-tight break-words">
-                {name.title}
-                {/* The space sits outside the span, so the heading's
-                    accessible name keeps it ("title · detail"). */}
-                {name.detail ? (
-                  <>
-                    {" "}
-                    <span className="text-muted-foreground font-mono text-base font-normal break-all">
-                      {"· "}
-                      {name.detail}
-                    </span>
-                  </>
-                ) : null}
-              </h2>
+              {redesigned ? (
+                name.detail && (
+                  <span className="text-muted-foreground font-mono text-sm break-all">
+                    {name.detail}
+                  </span>
+                )
+              ) : (
+                <h2 className="min-w-0 text-2xl font-semibold tracking-tight break-words">
+                  {name.title}
+                  {name.detail ? (
+                    <>
+                      {" "}
+                      <span className="text-muted-foreground font-mono text-base font-normal break-all">
+                        {"· "}
+                        {name.detail}
+                      </span>
+                    </>
+                  ) : null}
+                </h2>
+              )}
               {data.origin === "mcp" ? (
                 <span className="text-muted-foreground text-xs">
                   {t("run.agentOrigin")}
@@ -219,7 +254,10 @@ export function CollectorRun({ runId }: { runId: string }) {
             </p>
           </div>
 
-          <div className="border-border flex flex-col gap-1.5 rounded-xl border px-5 py-4">
+          <div
+            data-hub-quiet-panel=""
+            className="border-border flex flex-col gap-1.5 rounded-xl border px-5 py-4"
+          >
             <p className="text-base font-medium">{statusSentence(data)}</p>
             {detail ? (
               <p data-testid="failure-detail" className="text-sm">
@@ -246,7 +284,10 @@ export function CollectorRun({ runId }: { runId: string }) {
                   downloads once the run has ended. Two equal peers, so both
                   are ink (DESIGN.md One Voice Rule). */}
               {active ? null : (
-                <div className="flex flex-wrap justify-end gap-2">
+                <div
+                  className="flex flex-wrap justify-end gap-2"
+                  data-hub-exports=""
+                >
                   <Button asChild variant="ink" size="sm">
                     <a href={`/api/collectors/runs/${runId}/export?format=csv`}>
                       {t("run.downloadCsv")}
@@ -266,7 +307,12 @@ export function CollectorRun({ runId }: { runId: string }) {
                 data.collectorId === "personio-jobs" ? (
                   <JobResults key={afterSeq} rows={rows} />
                 ) : (
-                  <div className="border-border overflow-x-auto rounded-lg border">
+                  <div
+                    tabIndex={redesigned ? 0 : undefined}
+                    role={redesigned ? "region" : undefined}
+                    aria-label={redesigned ? name.title : undefined}
+                    className="border-border overflow-x-auto rounded-lg border"
+                  >
                     <table className="w-full min-w-[640px] border-collapse text-sm">
                       <caption className="sr-only">{t("run.rows")}</caption>
                       <thead>

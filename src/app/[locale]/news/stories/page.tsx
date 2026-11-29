@@ -1,7 +1,13 @@
 import {
+  HubResultCount,
+  hubListMeta,
+} from "@/components/hub-extras/hub-result-count";
+import {
   StorylineEmpty,
   StorylineLoadError,
 } from "@/components/news/storyline-states";
+import { HubSearchField } from "@/components/hub-extras/hub-search-field";
+import { isOpenCommunitiesEnabled } from "@/lib/communities/redesign-flag";
 import type { Metadata } from "next";
 import { getTranslations } from "next-intl/server";
 import { StoryContributeDialog } from "@/components/news/story-contribute-dialog";
@@ -46,28 +52,46 @@ export default async function StoriesPage({
   }
   const href = (p: number) =>
     `/news/stories?${new URLSearchParams({ q, page: String(p) })}`;
+  const redesigned = isOpenCommunitiesEnabled();
+  const copy = await getTranslations("redesign.hubExtras.news");
   return (
     <NewsSection
+      title={t("title")}
+      description={copy("storiesPurpose")}
       label={tabs("tabsLabel")}
       news={tabs("tabNews")}
       stories={tabs("tabStories")}
       actions={<StoryContributeDialog />}
     >
-      <h1 className="sr-only">{t("title")}</h1>
-      <form method="get" className="mb-4 flex items-end gap-3">
-        <label className="min-w-0 flex-1 text-sm">
-          <span className="sr-only">{t("search")}</span>
-          <Input
-            name="q"
-            defaultValue={q}
+      {redesigned ? (
+        <div data-hub-list-row="" className="mb-4">
+          <HubSearchField
+            query={q}
+            label={t("search")}
             placeholder={t("searchHint")}
-            maxLength={200}
           />
-        </label>
-        <Button type="submit" variant="outline">
-          {t("apply")}
-        </Button>
-      </form>
+        </div>
+      ) : (
+        <form method="get" className="mb-4 flex items-end gap-3">
+          <label className="min-w-0 flex-1 text-sm">
+            <span className="sr-only">{t("search")}</span>
+            <Input
+              name="q"
+              defaultValue={q}
+              placeholder={t("searchHint")}
+              maxLength={200}
+            />
+          </label>
+          <Button type="submit" variant="outline">
+            {t("apply")}
+          </Button>
+        </form>
+      )}
+      {redesigned && result ? (
+        <div className="mb-4">
+          <HubResultCount count={result.total} />
+        </div>
+      ) : null}
       {!result ? (
         <StorylineLoadError />
       ) : result.items.length ? (
@@ -90,7 +114,11 @@ export default async function StoriesPage({
           ) : (
             <span />
           )}
-          <span className="text-muted-foreground text-sm">
+          <span
+            className={
+              redesigned ? hubListMeta : "text-muted-foreground text-sm"
+            }
+          >
             {t("page", { page: result.page, total: result.totalPages })}
           </span>
           {result.page < result.totalPages ? (

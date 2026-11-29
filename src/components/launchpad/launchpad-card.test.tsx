@@ -6,6 +6,8 @@ import { fireEvent, render, screen } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
 import en from "../../../messages/en.json";
 
+import { SiteShellContext } from "@/components/shells/site-shell-context";
+
 interface VoteOptions {
   onMutate?: (input: { projectId: number }) => Promise<unknown>;
   onError?: (
@@ -127,4 +129,62 @@ describe("LaunchpadCard vote errors", () => {
     expect(label).toHaveClass("sr-only");
     expect(label.parentElement).not.toHaveAttribute("aria-label");
   });
+});
+
+it("shows the builder byline and keeps the original link and vote with an unpopulated cover", () => {
+  render(
+    <NextIntlClientProvider locale="en" messages={en} timeZone="UTC">
+      <SiteShellContext.Provider value={{ shell: "hub", community: false }}>
+        <LaunchpadCard
+          index={0}
+          project={{
+            id: 9,
+            title: "Open Hardware",
+            slug: "open-hardware",
+            stage: "prototype",
+            coverImage: 112,
+            authorName: "Dana",
+            hasVoted: false,
+            voteCount: 0,
+            createdAt: "2026-11-01T00:00:00.000Z",
+          }}
+        />
+      </SiteShellContext.Provider>
+    </NextIntlClientProvider>,
+  );
+  expect(screen.getByText("Dana")).toBeInTheDocument();
+  expect(screen.queryByAltText("")).not.toBeInTheDocument();
+  expect(screen.getByRole("link", { name: /Open Hardware/ })).toHaveAttribute(
+    "href",
+    "/launchpad/open-hardware",
+  );
+  fireEvent.click(
+    screen.getByRole("button", { name: "Upvote Open Hardware (0)" }),
+  );
+  expect(m.mutate).toHaveBeenCalledWith({ projectId: 9 });
+});
+
+it("shows a project cover when the existing relationship already has a URL", () => {
+  render(
+    <NextIntlClientProvider locale="en" messages={en} timeZone="UTC">
+      <SiteShellContext.Provider value={{ shell: "hub", community: false }}>
+        <LaunchpadCard
+          index={0}
+          project={{
+            id: 9,
+            title: "Open Hardware",
+            slug: "open-hardware",
+            stage: "prototype",
+            coverImage: { url: "/covers/hardware.jpg" },
+            hasVoted: false,
+            createdAt: "2026-11-01T00:00:00.000Z",
+          }}
+        />
+      </SiteShellContext.Provider>
+    </NextIntlClientProvider>,
+  );
+  expect(screen.getByAltText("")).toHaveAttribute(
+    "src",
+    "/covers/hardware.jpg",
+  );
 });

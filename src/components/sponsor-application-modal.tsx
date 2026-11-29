@@ -8,6 +8,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import { Button } from "@/components/ui/button";
 import { useRequireAuth } from "@/components/auth/auth-required-dialog";
 import { api } from "@/trpc/react";
 
@@ -57,7 +58,13 @@ function formReducer(state: FormState, action: FormAction): FormState {
   }
 }
 
-export function SponsorApplicationModal() {
+export function SponsorApplicationModal({
+  primary = false,
+}: {
+  primary?: boolean;
+}) {
+  const copy = useTranslations("redesign.hubExtras.sponsors");
+  const Trigger = primary ? Button : "button";
   const t = useTranslations("sponsors");
   const { requireAuth } = useRequireAuth();
   const [open, setOpen] = useState(false);
@@ -110,17 +117,24 @@ export function SponsorApplicationModal() {
       {/* Gated trigger: requireAuth opens the dialog for members, prompts
           sign-in for guests. Not a DialogTrigger (it would open
           unconditionally), so we carry the dialog ARIA cues manually. */}
-      <button
+      <Trigger
         type="button"
         aria-haspopup="dialog"
         aria-expanded={open}
         onClick={() =>
-          requireAuth(() => setOpen(true), "Sign in to apply to sponsor")
+          requireAuth(
+            () => setOpen(true),
+            primary ? copy("signIn") : "Sign in to apply to sponsor",
+          )
         }
-        className="bg-foreground text-background rounded px-6 py-3 font-mono text-sm font-semibold transition-opacity hover:opacity-80"
+        className={
+          primary
+            ? undefined
+            : "bg-foreground text-background rounded px-6 py-3 font-mono text-sm font-semibold transition-opacity hover:opacity-80"
+        }
       >
-        {t("becomeSponsor")}
-      </button>
+        {primary ? copy("becomeSponsor") : t("becomeSponsor")}
+      </Trigger>
       <DialogContent className="sm:max-w-lg">
         <DialogHeader>
           <DialogTitle className="font-mono text-sm tracking-wider">
@@ -260,7 +274,9 @@ export function SponsorApplicationModal() {
                           : "border-border hover:border-foreground/30"
                       }`}
                     >
-                      {t(tierKey(t_tier)).toUpperCase()}
+                      {primary
+                        ? t(tierKey(t_tier))
+                        : t(tierKey(t_tier)).toUpperCase()}
                     </button>
                   ))}
                 </div>
@@ -315,7 +331,11 @@ export function SponsorApplicationModal() {
                     disabled={applyMutation.isPending}
                     className="bg-foreground text-background rounded px-4 py-2 font-mono text-xs font-semibold disabled:opacity-40"
                   >
-                    {applyMutation.isPending ? t("submitting") : t("submit")}
+                    {applyMutation.isPending
+                      ? t("submitting")
+                      : primary
+                        ? copy("submit")
+                        : t("submit")}
                   </button>
                 </div>
               </div>

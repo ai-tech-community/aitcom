@@ -1,7 +1,14 @@
-import { PageMain } from "@/components/page-main";
+import { isOpenCommunitiesEnabled } from "@/lib/communities/redesign-flag";
+import {
+  HubExtrasFrame,
+  HubExtrasHeading,
+  HubExtrasVerification,
+} from "@/components/hub-extras/hub-extras-frame";
 import { resolveLocale } from "@/i18n/messages";
 import { Link } from "@/i18n/navigation";
 import { PromoteJoinCta } from "@/components/join/promote-join-cta";
+import { BriefcaseBusiness } from "lucide-react";
+import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
 import { SectionLabel } from "@/components/ui/section-label";
 import { StartupsJobsFilters } from "@/components/investigations/startups-jobs-filters";
@@ -126,23 +133,64 @@ export function StartupsJobsPage({
     ai: query.ai ?? "all",
   };
 
+  const methodology = (
+    <>
+      {t("howWeListJobs")}{" "}
+      <Link href={STARTUPS_PATH} className="hover:underline">
+        {t("tabDirectory")}
+      </Link>
+      .
+    </>
+  );
+
   return (
-    <PageMain className="mx-auto max-w-6xl px-6 py-16 sm:px-12">
-      <SectionLabel as="div">{t("kicker")}</SectionLabel>
+    <HubExtrasFrame
+      as="page"
+      width="standard"
+      className="mx-auto max-w-6xl px-6 py-16 sm:px-12"
+    >
+      <HubExtrasHeading
+        title={t("jobsTitle")}
+        description={
+          <>
+            <p>{t("jobsLead")}</p>
+            <HubExtrasVerification kind="jobs">
+              {methodology}
+            </HubExtrasVerification>
+          </>
+        }
+        legacy={
+          <>
+            {" "}
+            <SectionLabel data-hub-kicker="" as="div">
+              {t("kicker")}
+            </SectionLabel>
+            <div
+              data-hub-intro=""
+              className="mt-6 flex max-w-2xl flex-col gap-2"
+            >
+              <h1
+                data-hub-page-title=""
+                className="text-2xl font-semibold tracking-tight sm:text-3xl"
+              >
+                {t("jobsTitle")}
+              </h1>
+              <p className="text-muted-foreground text-base leading-relaxed">
+                {t("jobsLead")}
+              </p>
+              <p className="text-muted-foreground text-base leading-relaxed">
+                {t("jobsLead2")}
+              </p>
+            </div>
+          </>
+        }
+      />
 
-      <div className="mt-6 flex max-w-2xl flex-col gap-2">
-        <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">
-          {t("jobsTitle")}
-        </h1>
-        <p className="text-muted-foreground text-base leading-relaxed">
-          {t("jobsLead")}
-        </p>
-        <p className="text-muted-foreground text-base leading-relaxed">
-          {t("jobsLead2")}
-        </p>
-      </div>
-
-      <div className="mt-8 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+      <div
+        data-hub-controls=""
+        data-hub-subnav=""
+        className="mt-8 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between"
+      >
         <StartupsTabs
           active="jobs"
           directoryLabel={t("tabDirectory")}
@@ -152,6 +200,7 @@ export function StartupsJobsPage({
         />
         <PromoteJoinCta
           promoteJoin={promoteJoin}
+          quiet={isOpenCommunitiesEnabled()}
           guestHref={STARTUPS_JOIN_HREF}
           guestLabel={t("joinCta")}
           hubLabel={t("hubCta")}
@@ -159,9 +208,10 @@ export function StartupsJobsPage({
         />
       </div>
 
-      <div className="mt-10">
+      <div data-hub-results="" className="mt-10">
         <StartupsJobsFilters
           query={query}
+          totals={{ roles: filtered.length, companies: companyTotals.size }}
           locale={copyLocale}
           companies={facets.companies}
           locations={facets.locations}
@@ -239,6 +289,18 @@ export function StartupsJobsPage({
       <section className="mt-6">
         {pagination.items.length === 0 ? (
           <EmptyState
+            icon={
+              isOpenCommunitiesEnabled() ? <BriefcaseBusiness /> : undefined
+            }
+            action={
+              isOpenCommunitiesEnabled() ? (
+                <Button asChild variant="outline">
+                  <Link href={roles.length === 0 ? "/startups" : "/jobs"}>
+                    {roles.length === 0 ? t("tabDirectory") : t("clearFilters")}
+                  </Link>
+                </Button>
+              ) : undefined
+            }
             title={roles.length === 0 ? t("jobsEmpty") : t("jobsEmptyFiltered")}
             description={
               roles.length === 0 ? t("jobsEmptyHelp") : t("jobsFilterClearHelp")
@@ -299,13 +361,12 @@ export function StartupsJobsPage({
         ) : null}
       </section>
 
-      <p className="text-muted-foreground mt-16 text-sm leading-relaxed">
-        {t("howWeListJobs")}{" "}
-        <Link href={STARTUPS_PATH} className="hover:underline">
-          {t("tabDirectory")}
-        </Link>
-        .
+      <p
+        data-hub-legacy=""
+        className="text-muted-foreground mt-16 text-sm leading-relaxed"
+      >
+        {methodology}
       </p>
-    </PageMain>
+    </HubExtrasFrame>
   );
 }

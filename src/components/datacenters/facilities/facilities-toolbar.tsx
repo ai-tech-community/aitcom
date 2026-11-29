@@ -6,6 +6,14 @@ import { useTranslations } from "next-intl";
 import { SearchIcon, XIcon } from "lucide-react";
 
 import { Link } from "@/i18n/navigation";
+import { HubResultCount } from "@/components/hub-extras/hub-result-count";
+import { useHubFilterDisclosure } from "@/components/hub-extras/hub-list-controls";
+import {
+  HubFilterSelect,
+  HubSortSelect,
+} from "@/components/hub-extras/hub-filter-select";
+import { useHubExtras } from "@/components/hub-extras/hub-extras-frame";
+import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
@@ -19,6 +27,12 @@ import {
 } from "@/components/ui/select";
 import {
   FACILITY_PARAM,
+  FACILITY_SORT_KEYS,
+  DEFAULT_FACILITY_SORT,
+  defaultSortDir,
+  facilitySortPatch,
+  type FacilitySortKey,
+  type SortDir,
   clearFiltersPatch,
   hasActiveFacilityFilters,
   patchSearchParams,
@@ -41,16 +55,26 @@ export function FacilitiesToolbar({
   countries,
   powerSources,
   focus,
+  sort = DEFAULT_FACILITY_SORT,
+  dir = defaultSortDir(sort),
+  resultTotal,
 }: {
   statuses: FilterOption[];
   countries: FilterOption[];
   powerSources: FilterOption[];
+  sort?: FacilitySortKey;
+  dir?: SortDir;
+  resultTotal?: number;
   focus: { operator: FacilityFocus; supplier: FacilityFocus };
 }) {
   const t = useTranslations("datacenterInvestigation.facilities");
+  const listCopy = useTranslations("redesign.hubExtras.list");
   const searchParams = useSearchParams();
   const { navigate } = useFacilitiesNavigation();
   const current = searchParams.toString();
+  const redesigned = useHubExtras();
+  const active = hasActiveFacilityFilters(current);
+  const disclosure = useHubFilterDisclosure({ count: resultTotal, active });
 
   const apply = React.useCallback(
     (patch: ParamPatch, options?: { replace?: boolean }) =>
@@ -79,100 +103,152 @@ export function FacilitiesToolbar({
     },
   ];
 
+  const search = (
+    <SearchField
+      value={searchParams.get(FACILITY_PARAM.q) ?? ""}
+      label={t("searchLabel")}
+      placeholder={t("searchPlaceholder")}
+      onSearch={(q) => apply({ [FACILITY_PARAM.q]: q }, { replace: true })}
+    />
+  );
+  const selects = (
+    <>
+      <FilterSelect
+        label={t("status")}
+        anyLabel={t("anyStatus")}
+        options={statuses}
+        value={searchParams.get(FACILITY_PARAM.status)}
+        onChange={(v) => apply({ [FACILITY_PARAM.status]: v })}
+      />
+      <FilterSelect
+        label={t("country")}
+        anyLabel={t("anyCountry")}
+        options={countries}
+        value={searchParams.get(FACILITY_PARAM.country)?.toUpperCase() ?? null}
+        onChange={(v) => apply({ [FACILITY_PARAM.country]: v })}
+      />
+      <FilterSelect
+        label={t("power")}
+        anyLabel={t("anyPower")}
+        options={powerSources}
+        value={searchParams.get(FACILITY_PARAM.power)}
+        onChange={(v) => apply({ [FACILITY_PARAM.power]: v })}
+      />
+    </>
+  );
+  const options = (
+    <>
+      {toggles.map(({ param, label }) => {
+        const id = `facility-filter-${param}`;
+        return (
+          <div key={param} className="flex items-center gap-2">
+            <Checkbox
+              id={id}
+              checked={flag(param)}
+              onCheckedChange={(checked) =>
+                apply({ [param]: checked === true ? "1" : null })
+              }
+            />
+            <Label htmlFor={id} className="font-normal">
+              {label}
+            </Label>
+          </div>
+        );
+      })}
+
+      {focusChips.map(({ param, label, focus: f, href }) => {
+        if (!f) return null;
+        const name = f.canonicalName ?? f.slug;
+        return (
+          <span
+            key={param}
+            className="border-border bg-background inline-flex h-7 items-center gap-1 rounded-full border pr-1 pl-3 text-xs"
+          >
+            <span className="text-muted-foreground">{label}:</span>
+            <Link href={href(f.slug)} className="font-medium hover:underline">
+              {name}
+            </Link>
+            <button
+              type="button"
+              onClick={() => apply({ [param]: null })}
+              aria-label={t("removeFocus", { name })}
+              className="text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:ring-ring/50 inline-flex size-5 items-center justify-center rounded-full outline-none focus-visible:ring-[3px]"
+            >
+              <XIcon aria-hidden className="size-3" />
+            </button>
+          </span>
+        );
+      })}
+
+      {hasActiveFacilityFilters(current) && (
+        <Button
+          type="button"
+          variant="ghost"
+          size="sm"
+          className="text-muted-foreground ml-auto"
+          onClick={() => apply(clearFiltersPatch())}
+        >
+          <XIcon aria-hidden />
+          {t("clearFilters")}
+        </Button>
+      )}
+    </>
+  );
   return (
     <div
       role="group"
       aria-label={t("filtersLabel")}
       className="flex flex-col gap-3"
     >
-      <div className="flex flex-wrap items-center gap-2">
-        <SearchField
-          value={searchParams.get(FACILITY_PARAM.q) ?? ""}
-          label={t("searchLabel")}
-          placeholder={t("searchPlaceholder")}
-          onSearch={(q) => apply({ [FACILITY_PARAM.q]: q }, { replace: true })}
-        />
-        <FilterSelect
-          label={t("status")}
-          anyLabel={t("anyStatus")}
-          options={statuses}
-          value={searchParams.get(FACILITY_PARAM.status)}
-          onChange={(v) => apply({ [FACILITY_PARAM.status]: v })}
-        />
-        <FilterSelect
-          label={t("country")}
-          anyLabel={t("anyCountry")}
-          options={countries}
-          value={
-            searchParams.get(FACILITY_PARAM.country)?.toUpperCase() ?? null
-          }
-          onChange={(v) => apply({ [FACILITY_PARAM.country]: v })}
-        />
-        <FilterSelect
-          label={t("power")}
-          anyLabel={t("anyPower")}
-          options={powerSources}
-          value={searchParams.get(FACILITY_PARAM.power)}
-          onChange={(v) => apply({ [FACILITY_PARAM.power]: v })}
-        />
-      </div>
-
-      <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
-        {toggles.map(({ param, label }) => {
-          const id = `facility-filter-${param}`;
-          return (
-            <div key={param} className="flex items-center gap-2">
-              <Checkbox
-                id={id}
-                checked={flag(param)}
-                onCheckedChange={(checked) =>
-                  apply({ [param]: checked === true ? "1" : null })
-                }
-              />
-              <Label htmlFor={id} className="font-normal">
-                {label}
-              </Label>
-            </div>
-          );
-        })}
-
-        {focusChips.map(({ param, label, focus: f, href }) => {
-          if (!f) return null;
-          const name = f.canonicalName ?? f.slug;
-          return (
-            <span
-              key={param}
-              className="border-border bg-background inline-flex h-7 items-center gap-1 rounded-full border pr-1 pl-3 text-xs"
-            >
-              <span className="text-muted-foreground">{label}:</span>
-              <Link href={href(f.slug)} className="font-medium hover:underline">
-                {name}
-              </Link>
-              <button
-                type="button"
-                onClick={() => apply({ [param]: null })}
-                aria-label={t("removeFocus", { name })}
-                className="text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:ring-ring/50 inline-flex size-5 items-center justify-center rounded-full outline-none focus-visible:ring-[3px]"
-              >
-                <XIcon aria-hidden className="size-3" />
-              </button>
-            </span>
-          );
-        })}
-
-        {hasActiveFacilityFilters(current) && (
-          <Button
-            type="button"
-            variant="ghost"
-            size="sm"
-            className="text-muted-foreground ml-auto"
-            onClick={() => apply(clearFiltersPatch())}
+      <div
+        data-hub-list-row={redesigned ? "" : undefined}
+        className="flex flex-wrap items-center gap-2"
+      >
+        {search}
+        {redesigned ? (
+          <HubSortSelect
+            value={`${sort}:${dir}`}
+            options={FACILITY_SORT_KEYS.flatMap((column) =>
+              (["asc", "desc"] as const).map((direction) => ({
+                value: `${column}:${direction}`,
+                label: listCopy("sortDirection", {
+                  column: t(`columns.${column}`),
+                  direction: t(
+                    direction === "asc" ? "ascending" : "descending",
+                  ),
+                }),
+              })),
+            )}
+            onChange={(value) => {
+              const [column, direction] = value.split(":") as [
+                FacilitySortKey,
+                SortDir,
+              ];
+              apply(facilitySortPatch(column, direction));
+            }}
+          />
+        ) : null}
+        {redesigned ? disclosure.trigger : selects}
+        {redesigned ? (
+          <div
+            id={disclosure.panelId}
+            className={cn("contents", disclosure.panelVisibility)}
           >
-            <XIcon aria-hidden />
-            {t("clearFilters")}
-          </Button>
-        )}
+            {selects}
+            <div className="flex basis-full flex-wrap items-center gap-x-5 gap-y-2">
+              {options}
+            </div>
+          </div>
+        ) : null}
       </div>
+      {!redesigned ? (
+        <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
+          {options}
+        </div>
+      ) : null}
+      {redesigned && resultTotal !== undefined ? (
+        <HubResultCount count={resultTotal} />
+      ) : null}
     </div>
   );
 }
@@ -190,7 +266,19 @@ function FilterSelect({
   value: string | null;
   onChange: (value: string | null) => void;
 }) {
+  const redesigned = useHubExtras();
   const known = options.some((o) => o.value === value);
+  if (redesigned) {
+    return (
+      <HubFilterSelect
+        label={label}
+        value={value && known ? value : ""}
+        options={[{ value: "", label: anyLabel }, ...options]}
+        onChange={(next) => onChange(next || null)}
+        className="sm:w-44"
+      />
+    );
+  }
   return (
     <Select
       value={value && known ? value : ANY}
@@ -258,6 +346,7 @@ function SearchField({
   return (
     <form
       role="search"
+      data-hub-list-search=""
       className="relative min-w-0 grow basis-64"
       onSubmit={(event) => {
         event.preventDefault();
@@ -272,6 +361,7 @@ function SearchField({
       />
       <Input
         type="search"
+        data-hub-search=""
         name={FACILITY_PARAM.q}
         aria-label={label}
         placeholder={placeholder}

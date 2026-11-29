@@ -1,3 +1,9 @@
+import { isOpenCommunitiesEnabled } from "@/lib/communities/redesign-flag";
+import { getTranslations } from "next-intl/server";
+import {
+  HubExtrasFrame,
+  HubExtrasHeading,
+} from "@/components/hub-extras/hub-extras-frame";
 import { redirect, notFound } from "next/navigation";
 import { getSession } from "@/server/better-auth/server";
 import { db } from "@/server/db";
@@ -46,12 +52,23 @@ export default async function EditArticlePage({
 
   const trusted = isTrustedAuthor(profile.xp, badges);
 
+  const copy = await getTranslations("redesign.hubExtras.blog");
+
   return (
-    <div className="mx-auto max-w-6xl px-6 py-10 sm:px-12">
+    <HubExtrasFrame
+      width="standard"
+      data-hub-editor=""
+      className="mx-auto max-w-6xl px-6 py-10 sm:px-12"
+    >
+      <HubExtrasHeading
+        title={copy("editTitle")}
+        description={copy("editPurpose")}
+      />
       <ArticleEditor
+        previewHeadingLevel={isOpenCommunitiesEnabled() ? 2 : 1}
         initialData={articleEditorInitialData(article)}
         isTrustedAuthor={trusted}
       />
-    </div>
+    </HubExtrasFrame>
   );
 }

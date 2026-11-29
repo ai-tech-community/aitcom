@@ -1,4 +1,4 @@
-import { PageMain } from "@/components/page-main";
+import { HubExtrasFrame } from "@/components/hub-extras/hub-extras-frame";
 import { useLocale, useTranslations } from "next-intl";
 import { ArrowLeft, ArrowRight, ArrowUpRight } from "lucide-react";
 import { newsSourceFromUrl } from "@/lib/news/table";
@@ -147,6 +147,7 @@ function TimelineEntry({
       </p>
       <p className="mt-5 text-sm font-semibold">{t("adds")}</p>
       <p
+        data-hub-reading-measure=""
         className="mt-1 max-w-prose leading-relaxed"
         lang={fallback ? "en" : locale}
       >
@@ -159,7 +160,10 @@ function TimelineEntry({
         <summary className="focus-visible:ring-ring cursor-pointer rounded-sm underline-offset-4 hover:underline focus-visible:ring-2">
           {t("evidence")}
         </summary>
-        <blockquote className="border-border text-muted-foreground mt-3 border-l pl-4 leading-relaxed">
+        <blockquote
+          data-hub-reading-measure=""
+          className="border-border text-muted-foreground mt-3 border-l pl-4 leading-relaxed"
+        >
           {m.evidence}
         </blockquote>
       </details>
@@ -188,7 +192,11 @@ export function StorylineReader({
   const timeline = storylineTimeline(story.articles);
   const latestDate = timeline.dated.at(-1)?.article.publishedAt;
   return (
-    <PageMain className="mx-auto max-w-6xl px-6 py-12 sm:px-12 sm:py-16">
+    <HubExtrasFrame
+      as="page"
+      width="reading"
+      className="mx-auto max-w-6xl px-6 py-12 sm:px-12 sm:py-16"
+    >
       <Link
         href="/news/stories"
         className="text-muted-foreground hover:text-foreground focus-visible:ring-ring inline-flex items-center gap-2 rounded-sm text-sm underline-offset-4 hover:underline focus-visible:ring-2 focus-visible:outline-none"
@@ -196,8 +204,9 @@ export function StorylineReader({
         <ArrowLeft className="size-4" aria-hidden />
         {t("back")}
       </Link>
-      <header className="mt-8 max-w-3xl">
+      <header data-hub-intro="" className="mt-8 max-w-3xl">
         <h1
+          data-hub-page-title=""
           className="text-3xl leading-tight font-semibold tracking-tight text-balance sm:text-5xl"
           lang={
             locale !== "en" && (locale !== "nl" || !story.titleNl)
@@ -208,6 +217,7 @@ export function StorylineReader({
           {copy.title}
         </h1>
         <p
+          data-hub-reading-measure=""
           className="text-muted-foreground mt-6 text-lg leading-relaxed"
           lang={
             locale !== "en" && (locale !== "nl" || !story.overviewNl)
@@ -306,6 +316,7 @@ export function StorylineReader({
         <section className="border-border mt-14 max-w-3xl border-t pt-8">
           <h2 className="text-2xl font-semibold">{t("questions")}</h2>
           <ul
+            data-hub-reading-measure=""
             className="mt-4 list-disc space-y-3 pl-5 leading-relaxed"
             lang={
               locale !== "en" && (locale !== "nl" || !story.questionsNl.length)
@@ -394,6 +405,6 @@ export function StorylineReader({
           {t("archive")}
         </Link>
       </footer>
-    </PageMain>
+    </HubExtrasFrame>
   );
 }

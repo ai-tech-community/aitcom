@@ -101,6 +101,7 @@ vi.mock(
   }),
 );
 
+import { SiteShellContext } from "@/components/shells/site-shell-context";
 import { ArticleEditor } from "./article-editor";
 import type { ArticleDestination } from "./destination";
 import type { ArticleEditorProps } from "./types";
@@ -580,4 +581,50 @@ describe("ArticleEditor writing for a magazine", () => {
       expect(window.location.pathname).toBe("/en/blog/edit/night-owls-1"),
     );
   });
+});
+
+it("presents the Hub blog autosave and uses the existing draft mutation", async () => {
+  window.history.replaceState(null, "", "/en/blog/write");
+  renderWithIntl(
+    <SiteShellContext.Provider value={{ shell: "hub", community: false }}>
+      <ArticleEditor isTrustedAuthor={false} />
+    </SiteShellContext.Provider>,
+  );
+  expect(screen.getByRole("status")).toHaveTextContent("Draft — not saved yet");
+  expect(screen.getByRole("group", { name: "Insert media" })).toHaveTextContent(
+    "Insert image",
+  );
+  expect(screen.getByText("Start writing your article…")).toBeVisible();
+  expect(screen.getByLabelText("Article body")).toHaveAttribute(
+    "contenteditable",
+    "true",
+  );
+  expect(screen.getByLabelText("Article body")).toHaveClass("pl-3");
+  expect(screen.getByLabelText("Article body")).not.toHaveClass("pl-14");
+  const insertImage = screen.getByRole("button", { name: "Insert image" });
+  expect(insertImage).not.toHaveAttribute("aria-pressed");
+  await waitFor(() => expect(insertImage).toBeEnabled());
+  fireEvent.click(insertImage);
+  expect(screen.getByRole("textbox", { name: "Image URL" })).toBeVisible();
+  fireEvent.click(insertImage);
+  expect(screen.getByRole("textbox", { name: "Image URL" })).toBeVisible();
+  fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
+  expect(screen.queryByRole("textbox", { name: "Image URL" })).toBeNull();
+  expect(insertImage).toHaveFocus();
+  expect(
+    screen.getByRole("button", { name: "Insert video" }),
+  ).not.toHaveAttribute("aria-pressed");
+  expect(
+    screen.getByRole("button", { name: "Submit for review" }),
+  ).toHaveAttribute("data-variant", "default");
+  typeTitle("Night owls");
+  await waitFor(() => expect(calls.create).toHaveBeenCalledTimes(1), {
+    timeout: 5000,
+  });
+  expect(calls.create).toHaveBeenCalledWith(
+    expect.objectContaining({ title: "Night owls" }),
+  );
+  await waitFor(() =>
+    expect(screen.getByRole("status")).toHaveTextContent("Saved ·"),
+  );
 });

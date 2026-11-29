@@ -1,4 +1,7 @@
-import { PageMain } from "@/components/page-main";
+import {
+  HubExtrasFrame,
+  HubExtrasHeading,
+} from "@/components/hub-extras/hub-extras-frame";
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { getLocale, getTranslations } from "next-intl/server";
@@ -22,20 +25,31 @@ export default async function StorylineDraftQueuePage() {
     );
   }
   const t = await getTranslations("newsStories");
+  const copy = await getTranslations("redesign.hubExtras.news");
   return (
-    <PageMain className="mx-auto max-w-3xl px-6 py-12 sm:px-12">
+    <HubExtrasFrame
+      as="page"
+      width="reading"
+      className="mx-auto max-w-3xl px-6 py-12 sm:px-12"
+    >
       <Link
         href="/news/stories/manage"
         className="text-muted-foreground text-sm underline underline-offset-4"
       >
         {t("draftReview.openEditor")}
       </Link>
-      <h1 className="mt-8 text-3xl font-semibold">
-        {t("draftReview.section")}
-      </h1>
+      <HubExtrasHeading
+        title={t("draftReview.section")}
+        description={copy("queuePurpose")}
+        legacy={
+          <h1 data-hub-page-title="" className="mt-8 text-3xl font-semibold">
+            {t("draftReview.section")}
+          </h1>
+        }
+      />
       <div className="mt-8">
         <StorylineDraftsAwaiting heading={false} />
       </div>
-    </PageMain>
+    </HubExtrasFrame>
   );
 }

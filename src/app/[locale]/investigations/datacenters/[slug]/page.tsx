@@ -1,4 +1,4 @@
-import { PageMain } from "@/components/page-main";
+import { HubExtrasFrame } from "@/components/hub-extras/hub-extras-frame";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { TRPCError } from "@trpc/server";
@@ -93,7 +93,11 @@ export default async function DatacenterDetailPage({ params }: PageProps) {
     : null;
 
   return (
-    <PageMain className="container mx-auto flex flex-col gap-8 p-6">
+    <HubExtrasFrame
+      as="page"
+      width="data"
+      className="container mx-auto flex flex-col gap-8 p-6"
+    >
       <nav className="text-muted-foreground text-xs">
         <Link href="/investigations/datacenters" className="hover:underline">
           ← All datacenters
@@ -102,7 +106,12 @@ export default async function DatacenterDetailPage({ params }: PageProps) {
 
       <header className="flex flex-col gap-3">
         <div className="flex flex-wrap items-baseline gap-3">
-          <h1 className="text-3xl font-semibold tracking-tight">{dc.name}</h1>
+          <h1
+            data-hub-page-title=""
+            className="text-3xl font-semibold tracking-tight"
+          >
+            {dc.name}
+          </h1>
           {dc.aiDedicated && (
             <span className="rounded bg-purple-600 px-2 py-0.5 text-xs text-white">
               AI dedicated
@@ -484,7 +493,7 @@ export default async function DatacenterDetailPage({ params }: PageProps) {
           </ul>
         )}
       </section>
-    </PageMain>
+    </HubExtrasFrame>
   );
 }
 

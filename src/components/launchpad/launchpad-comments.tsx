@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { useHubExtras } from "@/components/hub-extras/hub-extras-frame";
 import { useTranslations } from "next-intl";
 import { api } from "@/trpc/react";
 import { useLaunchpadWriteError } from "./use-launchpad-write-error";
@@ -55,6 +56,8 @@ function CommentItem({
   currentUserId,
 }: CommentItemProps) {
   const t = useTranslations("launchpad.comments");
+  const copy = useTranslations("redesign.hubExtras.launchpad");
+  const redesigned = useHubExtras();
   const [showReplyForm, setShowReplyForm] = useState(false);
   const [replyContent, setReplyContent] = useState("");
   const handleWriteError = useLaunchpadWriteError();
@@ -183,7 +186,11 @@ function CommentItem({
               disabled={addCommentMutation.isPending || !replyContent.trim()}
               className="bg-foreground text-background hover:bg-foreground/90 rounded-md px-3 py-1 font-mono text-xs font-semibold tracking-widest uppercase transition-colors disabled:opacity-50"
             >
-              {addCommentMutation.isPending ? "Posting..." : t("reply")}
+              {addCommentMutation.isPending
+                ? redesigned
+                  ? copy("posting")
+                  : "Posting..."
+                : t("reply")}
             </button>
           </div>
         </form>
@@ -256,6 +263,8 @@ export function LaunchpadComments({
   currentUserId,
 }: LaunchpadCommentsProps) {
   const t = useTranslations("launchpad.comments");
+  const copy = useTranslations("redesign.hubExtras.launchpad");
+  const redesigned = useHubExtras();
   const { data: session } = authClient.useSession();
   const { promptAuth } = useRequireAuth();
   const [newComment, setNewComment] = useState("");
@@ -320,7 +329,13 @@ export function LaunchpadComments({
               disabled={addCommentMutation.isPending || !newComment.trim()}
               className="bg-foreground text-background hover:bg-foreground/90 rounded-md px-4 py-1.5 font-mono text-xs font-semibold tracking-widest uppercase transition-colors disabled:opacity-50"
             >
-              {addCommentMutation.isPending ? "Posting..." : t("submit")}
+              {addCommentMutation.isPending
+                ? redesigned
+                  ? copy("posting")
+                  : "Posting..."
+                : redesigned
+                  ? copy("postComment")
+                  : t("submit")}
             </button>
           </div>
         </form>

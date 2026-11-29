@@ -1,5 +1,10 @@
 "use client";
 
+import {
+  HubExtrasFrame,
+  HubExtrasHeading,
+  useHubExtras,
+} from "@/components/hub-extras/hub-extras-frame";
 import { useState } from "react";
 import { ChevronUp, Lightbulb } from "lucide-react";
 import { useTranslations } from "next-intl";
@@ -7,7 +12,12 @@ import { toast } from "sonner";
 
 import { api } from "@/trpc/react";
 import { useRequireAuth } from "@/components/auth/auth-required-dialog";
+import { HubResultCount } from "@/components/hub-extras/hub-result-count";
+import { useHubFilterDisclosure } from "@/components/hub-extras/hub-list-controls";
+import { HubFilterSelect } from "@/components/hub-extras/hub-filter-select";
 import { Button } from "@/components/ui/button";
+import { EmptyState } from "@/components/ui/empty-state";
+import { ErrorState } from "@/components/ui/error-state";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { IDEA_CATEGORIES, type IdeaCategory } from "@/lib/idea-categories";
@@ -28,6 +38,8 @@ export function HubIdeas({
   initialShowForm?: boolean;
 }) {
   const t = useTranslations("hubIdeas");
+  const copy = useTranslations("redesign.hubExtras.ideas");
+  const redesigned = useHubExtras();
   const [sort, setSort] = useState<"votes" | "recent">("votes");
   const [categoryFilter, setCategoryFilter] = useState<CategoryFilter>(
     initialCategory ?? "all",
@@ -46,8 +58,17 @@ export function HubIdeas({
     sort,
     category: categoryFilter === "all" ? undefined : categoryFilter,
   };
-  const { data: ideas = [], isLoading } =
-    api.forum.getIdeas.useQuery(queryInput);
+  const {
+    data: ideas = [],
+    isLoading,
+    isError,
+    refetch,
+  } = api.forum.getIdeas.useQuery(queryInput);
+
+  const disclosure = useHubFilterDisclosure({
+    count: isLoading || isError ? undefined : ideas.length,
+    active: categoryFilter !== "all",
+  });
 
   const submitMutation = api.forum.submitIdea.useMutation({
     onSuccess: () => {
@@ -99,25 +120,54 @@ export function HubIdeas({
   const categoryLabel = (c: IdeaCategory) =>
     c === "platform" ? t("categoryPlatform") : t("categoryAgentCapability");
 
+  const suggest = (
+    <Button
+      size="sm"
+      variant={redesigned && showForm ? "outline" : "default"}
+      aria-expanded={redesigned ? showForm : undefined}
+      onClick={() =>
+        requireAuth(
+          () => setShowForm((visible) => !visible),
+          t("signInToSuggest"),
+        )
+      }
+    >
+      {redesigned && showForm ? copy("close") : t("suggest")}
+    </Button>
+  );
+
   return (
-    <div className="mx-auto max-w-3xl px-6 py-10 sm:px-12">
-      <div className="mb-6 flex items-start justify-between gap-4">
-        <div>
-          <h1 className="flex items-center gap-2 text-2xl font-semibold">
-            <Lightbulb className="text-primary h-5 w-5" />
-            {t("title")}
-          </h1>
-          <p className="text-muted-foreground mt-1 text-sm">{t("subtitle")}</p>
-        </div>
-        <Button
-          size="sm"
-          onClick={() =>
-            requireAuth(() => setShowForm((v) => !v), t("signInToSuggest"))
-          }
-        >
-          {t("suggest")}
-        </Button>
-      </div>
+    <HubExtrasFrame
+      width="reading"
+      className="mx-auto max-w-3xl px-6 py-10 sm:px-12"
+    >
+      <HubExtrasHeading
+        title={t("title")}
+        description={t("subtitle")}
+        actions={
+          !isLoading &&
+          !isError &&
+          ideas.length === 0 &&
+          categoryFilter === "all" &&
+          !showForm
+            ? null
+            : suggest
+        }
+        legacy={
+          <div className="mb-6 flex items-start justify-between gap-4">
+            <div>
+              <h1 className="flex items-center gap-2 text-2xl font-semibold">
+                <Lightbulb className="text-primary h-5 w-5" />
+                {t("title")}
+              </h1>
+              <p className="text-muted-foreground mt-1 text-sm">
+                {t("subtitle")}
+              </p>
+            </div>
+            {suggest}
+          </div>
+        }
+      />
 
       {showForm && (
         <form
@@ -138,6 +188,7 @@ export function HubIdeas({
           <Input
             value={ideaTitle}
             onChange={(e) => setIdeaTitle(e.target.value)}
+            aria-label={redesigned ? copy("title") : undefined}
             placeholder={t("formTitlePlaceholder")}
             minLength={3}
             maxLength={100}
@@ -146,6 +197,7 @@ export function HubIdeas({
           <Textarea
             value={ideaDesc}
             onChange={(e) => setIdeaDesc(e.target.value)}
+            aria-label={redesigned ? copy("description") : undefined}
             placeholder={t("formDescriptionPlaceholder")}
             maxLength={500}
             rows={3}
@@ -162,7 +214,9 @@ export function HubIdeas({
                 aria-pressed={formCategory === c}
                 className={`rounded px-2 py-1 font-mono text-xs font-semibold tracking-widest uppercase transition-colors ${
                   formCategory === c
-                    ? "bg-primary/10 text-primary"
+                    ? redesigned
+                      ? "bg-secondary text-foreground"
+                      : "bg-primary/10 text-primary"
                     : "text-muted-foreground hover:text-foreground"
                 }`}
               >
@@ -186,44 +240,106 @@ export function HubIdeas({
         </form>
       )}
 
-      <div className="mb-4 flex flex-wrap items-center gap-1 border-b pb-3">
-        {(["votes", "recent"] as const).map((s) => (
-          <button
-            key={s}
-            onClick={() => setSort(s)}
-            aria-pressed={sort === s}
-            className={`rounded px-3 py-1 font-mono text-xs font-semibold tracking-widest uppercase transition-colors ${
-              sort === s
-                ? "bg-primary/10 text-primary"
-                : "text-muted-foreground hover:text-foreground"
-            }`}
-          >
-            {s === "votes" ? t("mostVoted") : t("recent")}
-          </button>
-        ))}
-        <span className="text-border mx-1">|</span>
-        {(["all", ...IDEA_CATEGORIES] as const).map((c) => (
-          <button
-            key={c}
-            onClick={() => setCategoryFilter(c)}
-            aria-pressed={categoryFilter === c}
-            className={`rounded px-3 py-1 font-mono text-xs font-semibold tracking-widest uppercase transition-colors ${
-              categoryFilter === c
-                ? "bg-primary/10 text-primary"
-                : "text-muted-foreground hover:text-foreground"
-            }`}
-          >
-            {c === "all" ? t("filterAll") : categoryLabel(c)}
-          </button>
-        ))}
-      </div>
+      {redesigned ? (
+        <div className="border-border mb-4 flex flex-wrap gap-2 border-b pb-3">
+          <HubFilterSelect
+            label={copy("sort")}
+            value={sort}
+            options={[
+              { value: "votes", label: t("mostVoted") },
+              { value: "recent", label: t("recent") },
+            ]}
+            onChange={(value) => setSort(value as typeof sort)}
+          />
+          {disclosure.trigger}
+          <div id={disclosure.panelId} className={disclosure.panelVisibility}>
+            <HubFilterSelect
+              label={t("categoryLabel")}
+              value={categoryFilter}
+              options={[
+                { value: "all", label: t("filterAll") },
+                ...IDEA_CATEGORIES.map((value) => ({
+                  value,
+                  label: categoryLabel(value),
+                })),
+              ]}
+              onChange={(value) => setCategoryFilter(value as CategoryFilter)}
+            />
+          </div>
+        </div>
+      ) : (
+        <div className="mb-4 flex flex-wrap items-center gap-1 border-b pb-3">
+          {(["votes", "recent"] as const).map((s) => (
+            <button
+              key={s}
+              onClick={() => setSort(s)}
+              data-hub-filter=""
+              aria-pressed={sort === s}
+              className={`rounded px-3 py-1 font-mono text-xs font-semibold tracking-widest uppercase transition-colors ${
+                sort === s
+                  ? redesigned
+                    ? "bg-secondary text-foreground"
+                    : "bg-primary/10 text-primary"
+                  : "text-muted-foreground hover:text-foreground"
+              }`}
+            >
+              {s === "votes" ? t("mostVoted") : t("recent")}
+            </button>
+          ))}
+          <span className="text-border mx-1">|</span>
+          {(["all", ...IDEA_CATEGORIES] as const).map((c) => (
+            <button
+              key={c}
+              onClick={() => setCategoryFilter(c)}
+              data-hub-filter=""
+              aria-pressed={categoryFilter === c}
+              className={`rounded px-3 py-1 font-mono text-xs font-semibold tracking-widest uppercase transition-colors ${
+                categoryFilter === c
+                  ? redesigned
+                    ? "bg-secondary text-foreground"
+                    : "bg-primary/10 text-primary"
+                  : "text-muted-foreground hover:text-foreground"
+              }`}
+            >
+              {c === "all" ? t("filterAll") : categoryLabel(c)}
+            </button>
+          ))}
+        </div>
+      )}
 
+      {redesigned && !isLoading && !isError ? (
+        <div className="mb-4">
+          <HubResultCount count={ideas.length} />
+        </div>
+      ) : null}
       {isLoading ? (
         <div className="space-y-2">
           {[1, 2, 3].map((n) => (
             <div key={n} className="bg-muted h-14 animate-pulse rounded-lg" />
           ))}
         </div>
+      ) : redesigned && isError && ideas.length === 0 ? (
+        <ErrorState onRetry={() => void refetch()} />
+      ) : redesigned && ideas.length === 0 ? (
+        <EmptyState
+          icon={<Lightbulb />}
+          title={t("noIdeas")}
+          description={copy(
+            categoryFilter === "all" ? "empty" : "emptyFiltered",
+          )}
+          action={
+            categoryFilter !== "all" ? (
+              <Button
+                variant="outline"
+                onClick={() => setCategoryFilter("all")}
+              >
+                {t("filterAll")}
+              </Button>
+            ) : !showForm ? (
+              suggest
+            ) : null
+          }
+        />
       ) : ideas.length === 0 ? (
         <p className="text-muted-foreground py-6 text-center font-mono text-xs">
           {t("noIdeas")}
@@ -236,6 +352,16 @@ export function HubIdeas({
               className="border-border bg-secondary/30 flex items-start gap-3 rounded-lg border p-3"
             >
               <button
+                aria-label={
+                  redesigned
+                    ? copy("vote", {
+                        title: idea.title,
+                        count: idea.voteCount ?? 0,
+                      })
+                    : undefined
+                }
+                aria-pressed={redesigned ? idea.hasVoted : undefined}
+                data-hub-square=""
                 onClick={() =>
                   requireAuth(
                     () => voteMutation.mutate({ ideaId: idea.id }),
@@ -283,6 +409,6 @@ export function HubIdeas({
           ))}
         </div>
       )}
-    </div>
+    </HubExtrasFrame>
   );
 }

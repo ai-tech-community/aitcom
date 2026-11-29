@@ -1,4 +1,4 @@
-import { PageMain } from "@/components/page-main";
+import { HubExtrasFrame } from "@/components/hub-extras/hub-extras-frame";
 import { resolveLocale } from "@/i18n/messages";
 import type { Metadata } from "next";
 import { getLocale, getTranslations } from "next-intl/server";
@@ -34,7 +34,11 @@ export default async function AwesomeAiOssReviewPage() {
   const t = await getTranslations("investigationsAwesomeAiOss");
 
   return (
-    <PageMain className="mx-auto max-w-3xl px-6 py-16 sm:px-12">
+    <HubExtrasFrame
+      as="page"
+      width="reading"
+      className="mx-auto max-w-3xl px-6 py-16 sm:px-12"
+    >
       <nav className="text-muted-foreground text-xs">
         <Link
           href={AWESOME_AI_OSS_PATH}
@@ -43,15 +47,18 @@ export default async function AwesomeAiOssReviewPage() {
           ← {t("title")}
         </Link>
       </nav>
-      <SectionLabel as="div" className="mt-8">
+      <SectionLabel as="div" data-hub-kicker="" className="mt-8">
         {t("kicker")}
       </SectionLabel>
-      <h1 className="mt-8 text-3xl font-semibold tracking-tight">
+      <h1
+        data-hub-page-title=""
+        className="mt-8 text-3xl font-semibold tracking-tight"
+      >
         {t("queueTitle")}
       </h1>
       <div className="mt-10">
         <AwesomeAiOssReviewQueue locale={resolveLocale(locale)} />
       </div>
-    </PageMain>
+    </HubExtrasFrame>
   );
 }

@@ -6,14 +6,19 @@ import {
   useMemo,
   useEffect,
   useRef,
+  useId,
   useReducer,
+  type ComponentProps,
 } from "react";
-import { useTranslations } from "next-intl";
+import { ImagePlus, Video } from "lucide-react";
+import { useFormatter, useTranslations } from "next-intl";
 import {
   articleReadiness,
   type ArticleBlockingCode,
   type ArticleWarningCode,
 } from "@/lib/articles/readiness";
+import { Button } from "@/components/ui/button";
+import { useHubExtras } from "@/components/hub-extras/hub-extras-frame";
 import { SectionLabel } from "@/components/ui/section-label";
 import { api } from "@/trpc/react";
 import { useRouter } from "@/i18n/navigation";
@@ -145,13 +150,39 @@ function EditorBridge({
   return null;
 }
 
+function EditorToolbarButton({
+  redesigned,
+  variant,
+  ...props
+}: ComponentProps<"button"> & {
+  redesigned: boolean;
+  variant: "ghost" | "outline" | "default";
+}) {
+  if (redesigned) return <Button {...props} variant={variant} />;
+  return (
+    <button
+      {...props}
+      className={cn(
+        variant === "default"
+          ? "bg-foreground text-background hover:bg-foreground/90 rounded px-4 py-1.5 font-mono text-xs tracking-wider transition-colors"
+          : "border-border hover:bg-accent rounded border px-3 py-1.5 font-mono text-xs tracking-wider transition-colors",
+        props.disabled !== undefined && "disabled:opacity-40",
+      )}
+    />
+  );
+}
+
 export function ArticleEditor({
   initialData,
   isTrustedAuthor,
+  previewHeadingLevel = 1,
   destination = BLOG_DESTINATION,
   appearance,
 }: ArticleEditorProps) {
   const t = useTranslations("articleEditor");
+  const copy = useTranslations("redesign.hubExtras.blog");
+  const redesigned = useHubExtras() && destination.kind === "blog";
+  const format = useFormatter();
   const tErrors = useTranslations("magazineEditor.errors");
   const tMagazine = useTranslations("redesign.magazine.writer");
   const editorial = appearance === "magazine-editorial";
@@ -165,7 +196,9 @@ export function ArticleEditor({
   const publishesDirectly = behaviour.showTrustedPublish && isTrustedAuthor;
   const submitLabel = publishesDirectly
     ? t("publish")
-    : t(behaviour.submitLabelKey);
+    : redesigned
+      ? copy("submit")
+      : t(behaviour.submitLabelKey);
 
   const [state, dispatch] = useReducer(editorReducer, {
     title: initialData?.title ?? "",
@@ -208,6 +241,9 @@ export function ArticleEditor({
   const [editorRef, setEditorRef] = useState<LexicalEditor | null>(null);
   const [editorAnchor, setEditorAnchor] = useState<HTMLDivElement | null>(null);
   const [previewing, setPreviewing] = useState(false);
+  const imageFormId = useId();
+  const imageTrigger = useRef<HTMLButtonElement>(null);
+  const imageInput = useRef<HTMLInputElement>(null);
   const [imageFormOpen, setImageFormOpen] = useState(false);
   const [imageUrlInput, setImageUrlInput] = useState("");
   const [imageAltInput, setImageAltInput] = useState("");
@@ -791,16 +827,95 @@ export function ArticleEditor({
     );
   }, [filteredSlashCommands]);
 
-  const saveStateLabel =
-    saveState === "saving"
-      ? t("saveStateSaving")
-      : saveState === "unsaved"
-        ? t("saveStateUnsaved")
-        : saveState === "saved"
-          ? t("saveStateSavedAt", { time: lastSavedAt ?? "--:--" })
-          : saveState === "error"
-            ? t("saveStateError")
-            : t("saveStateIdle");
+  const savedAt =
+    lastSavedAt ??
+    (redesigned && initialData?.updatedAt
+      ? format.dateTime(new Date(initialData.updatedAt), {
+          hour: "numeric",
+          minute: "2-digit",
+        })
+      : null);
+  let saveStateLabel = t("saveStateIdle");
+  if (saveState === "error") {
+    saveStateLabel = t("saveStateError");
+  } else if (saveState === "saving") {
+    saveStateLabel = t("saveStateSaving");
+  } else if (
+    saveState === "unsaved" ||
+    (redesigned && articleId && !title.trim())
+  ) {
+    saveStateLabel = t("saveStateUnsaved");
+  } else if (redesigned && savedAt) {
+    saveStateLabel = copy("savedAt", { time: savedAt });
+  } else if (saveState === "saved") {
+    saveStateLabel = t("saveStateSavedAt", { time: lastSavedAt ?? "--:--" });
+  } else if (redesigned && !articleId) {
+    saveStateLabel = copy("unsavedDraft");
+  }
+
+  const PreviewTitle = redesigned && previewHeadingLevel === 2 ? "h2" : "h1";
+
+  function closeImageForm() {
+    setImageFormOpen(false);
+    imageTrigger.current?.focus();
+  }
+
+  const insertTools = (
+    <>
+      <EditorToolbarButton
+        redesigned={redesigned}
+        variant={redesigned ? "outline" : "ghost"}
+        type="button"
+        onMouseDown={(event) => event.preventDefault()}
+        ref={redesigned ? imageTrigger : undefined}
+        onClick={() => {
+          setImageFormOpen((open) => redesigned || !open);
+          setImageUrlError(false);
+          if (redesigned)
+            requestAnimationFrame(() => imageInput.current?.focus());
+        }}
+        disabled={!editorRef || previewing}
+        aria-expanded={imageFormOpen}
+        aria-controls={redesigned && imageFormOpen ? imageFormId : undefined}
+      >
+        {redesigned && <ImagePlus aria-hidden />}
+        {redesigned ? copy("insertImage") : t("insertImage")}
+      </EditorToolbarButton>
+      <EditorToolbarButton
+        redesigned={redesigned}
+        variant={redesigned ? "outline" : "ghost"}
+        type="button"
+        onMouseDown={(event) => event.preventDefault()}
+        onClick={() => executeSlashCommand("video")}
+        disabled={!editorRef || previewing}
+      >
+        {redesigned && <Video aria-hidden />}
+        {redesigned ? copy("insertVideo") : t("insertVideo")}
+      </EditorToolbarButton>
+    </>
+  );
+  const publishTools = (
+    <>
+      <EditorToolbarButton
+        redesigned={redesigned}
+        variant="outline"
+        type="button"
+        aria-pressed={previewing}
+        onClick={() => setPreviewing((on) => !on)}
+      >
+        {previewing ? t("backToEditing") : t("preview")}
+      </EditorToolbarButton>
+      <EditorToolbarButton
+        redesigned={redesigned}
+        variant="default"
+        type="button"
+        ref={editorial ? handInButton : undefined}
+        onClick={() => setPublishDialogOpen(true)}
+      >
+        {redesigned || editorial ? submitLabel : submitLabel.toUpperCase()}
+      </EditorToolbarButton>
+    </>
+  );
 
   // --- Render ---
 
@@ -832,6 +947,7 @@ export function ArticleEditor({
 
       {/* Sticky top bar */}
       <div
+        data-hub-editor-bar={redesigned ? "" : undefined}
         className={cn(
           "sticky z-30 border-b py-2.5",
           editorial
@@ -844,7 +960,11 @@ export function ArticleEditor({
             <span
               role="status"
               aria-live="polite"
-              className="border-border text-foreground bg-background inline-flex h-6 items-center rounded-full border px-2 font-mono"
+              className={
+                redesigned
+                  ? "text-foreground font-medium"
+                  : "border-border text-foreground bg-background inline-flex h-6 items-center rounded-full border px-2 font-mono"
+              }
             >
               {saveStateLabel}
             </span>
@@ -859,67 +979,58 @@ export function ArticleEditor({
             </span>
           </div>
           <div
+            data-hub-editor-actions={redesigned ? "" : undefined}
             className={cn(
               "flex items-center gap-2",
               editorial &&
                 "flex-wrap [&_button]:min-h-11 [&_button]:font-sans [&_button]:tracking-normal sm:[&_button]:min-h-8",
             )}
           >
-            <button
-              type="button"
-              onMouseDown={(event) => event.preventDefault()}
-              onClick={() => {
-                setImageFormOpen((open) => !open);
-                setImageUrlError(false);
-              }}
-              disabled={!editorRef || previewing}
-              aria-expanded={imageFormOpen}
-              className="border-border hover:bg-accent rounded border px-3 py-1.5 font-mono text-xs tracking-wider transition-colors disabled:opacity-40"
-            >
-              {t("insertImage")}
-            </button>
-            <button
-              type="button"
-              onMouseDown={(event) => event.preventDefault()}
-              onClick={() => executeSlashCommand("video")}
-              disabled={!editorRef || previewing}
-              className="border-border hover:bg-accent rounded border px-3 py-1.5 font-mono text-xs tracking-wider transition-colors disabled:opacity-40"
-            >
-              {t("insertVideo")}
-            </button>
-            <button
-              type="button"
-              aria-pressed={previewing}
-              onClick={() => setPreviewing((on) => !on)}
-              className="border-border hover:bg-accent rounded border px-3 py-1.5 font-mono text-xs tracking-wider transition-colors"
-            >
-              {previewing ? t("backToEditing") : t("preview")}
-            </button>
-            <button
-              type="button"
-              ref={editorial ? handInButton : undefined}
-              onClick={() => setPublishDialogOpen(true)}
-              className="bg-foreground text-background hover:bg-foreground/90 rounded px-4 py-1.5 font-mono text-xs tracking-wider transition-colors"
-            >
-              {editorial ? submitLabel : submitLabel.toUpperCase()}
-            </button>
+            {redesigned ? (
+              <>
+                <div
+                  role="group"
+                  aria-label={copy("insertTools")}
+                  className="flex flex-wrap items-center gap-2"
+                >
+                  {insertTools}
+                </div>
+                <div className="flex flex-wrap items-center gap-2">
+                  {publishTools}
+                </div>
+              </>
+            ) : (
+              <>
+                {insertTools}
+                {publishTools}
+              </>
+            )}
           </div>
         </div>
       </div>
 
       {imageFormOpen && !previewing && (
         <form
+          id={redesigned ? imageFormId : undefined}
           className="border-border mt-3 flex flex-wrap items-end gap-2 border-b pb-3"
           onSubmit={(event) => {
             event.preventDefault();
             insertImage();
           }}
+          onKeyDown={
+            redesigned
+              ? (event) => {
+                  if (event.key === "Escape") closeImageForm();
+                }
+              : undefined
+          }
         >
           <label className="flex min-w-48 flex-1 flex-col gap-1">
             <span className="text-muted-foreground font-mono text-xs tracking-wider">
               {t("imageUrl")}
             </span>
             <input
+              ref={redesigned ? imageInput : undefined}
               aria-label={t("imageUrl")}
               value={imageUrlInput}
               onChange={(event) => {
@@ -941,12 +1052,23 @@ export function ArticleEditor({
               className="border-border rounded border bg-transparent px-2 py-1.5 text-sm focus:outline-none"
             />
           </label>
-          <button
-            type="submit"
-            className="border-border hover:bg-accent rounded border px-3 py-1.5 font-mono text-xs tracking-wider"
-          >
-            {t("insertImageConfirm")}
-          </button>
+          {redesigned ? (
+            <div className="flex gap-2">
+              <Button variant="ghost" type="button" onClick={closeImageForm}>
+                {copy("cancelInsert")}
+              </Button>
+              <Button variant="outline" type="submit">
+                {t("insertImageConfirm")}
+              </Button>
+            </div>
+          ) : (
+            <button
+              type="submit"
+              className="border-border hover:bg-accent rounded border px-3 py-1.5 font-mono text-xs tracking-wider"
+            >
+              {t("insertImageConfirm")}
+            </button>
+          )}
           {imageUrlError && (
             <p className="text-destructive w-full text-xs">
               {t("imageUrlInvalid")}
@@ -957,9 +1079,12 @@ export function ArticleEditor({
 
       {/* Borderless title */}
       {previewing ? (
-        <h1 className="mt-8 text-3xl leading-tight font-semibold tracking-tight">
+        <PreviewTitle
+          data-hub-preview-title={redesigned ? "" : undefined}
+          className="mt-8 text-3xl leading-tight font-semibold tracking-tight"
+        >
           {title.trim() || t("previewUntitled")}
-        </h1>
+        </PreviewTitle>
       ) : (
         <input
           type="text"
@@ -971,11 +1096,18 @@ export function ArticleEditor({
               payload: e.target.value,
             })
           }
-          aria-label={editorial ? tMagazine("titleLabel") : undefined}
           placeholder={t("articleTitlePlaceholder")}
+          aria-label={
+            editorial
+              ? tMagazine("titleLabel")
+              : redesigned
+                ? t("title")
+                : undefined
+          }
+          data-hub-article-title={redesigned ? "" : undefined}
           className={cn(
             "mt-8 w-full bg-transparent text-3xl leading-tight font-semibold tracking-tight",
-            editorial
+            editorial || redesigned
               ? "placeholder:text-muted-foreground focus-visible:outline-ring rounded-sm focus-visible:outline-2 focus-visible:outline-offset-4"
               : "placeholder:text-muted-foreground/40 focus:outline-none",
           )}
@@ -983,8 +1115,16 @@ export function ArticleEditor({
       )}
 
       {!previewing && (
-        <label className="mt-4 flex flex-col gap-1">
-          <span className="text-muted-foreground font-mono text-xs tracking-wider">
+        <label
+          className={cn("mt-4 flex flex-col gap-1", redesigned && "max-w-sm")}
+        >
+          <span
+            className={
+              redesigned
+                ? "text-muted-foreground text-sm font-medium"
+                : "text-muted-foreground font-mono text-xs tracking-wider"
+            }
+          >
             {t("coverImage")}
           </span>
           <input
@@ -1019,11 +1159,20 @@ export function ArticleEditor({
       )}
 
       {/* Subtle separator */}
-      <div className="border-border my-4 border-b" />
+      <div
+        className={cn("border-border my-4 border-b", redesigned && "mb-3")}
+      />
 
-      {/* Borderless content editor */}
+      {/* Content editor */}
+      {redesigned && !previewing && (
+        <p className="text-foreground mb-2 text-sm font-medium">
+          {copy("bodyLabel")}
+        </p>
+      )}
       <div
         className="editor-anchor relative"
+        data-hub-block-tools={redesigned ? "" : undefined}
+        data-hub-reading-measure={redesigned ? "" : undefined}
         ref={setEditorAnchor}
         hidden={previewing}
       >
@@ -1032,12 +1181,21 @@ export function ArticleEditor({
           <RichTextPlugin
             contentEditable={
               <ContentEditable
-                aria-label={editorial ? tMagazine("bodyLabel") : undefined}
-                className={cn(
-                  "min-h-[60vh] pl-14 leading-relaxed",
+                aria-label={
                   editorial
-                    ? "focus-visible:outline-ring rounded-sm pr-2 text-base focus-visible:outline-2 focus-visible:outline-offset-4"
-                    : "text-sm focus:outline-none",
+                    ? tMagazine("bodyLabel")
+                    : redesigned
+                      ? copy("bodyLabel")
+                      : undefined
+                }
+                className={cn(
+                  "leading-relaxed",
+                  redesigned
+                    ? "border-border focus-visible:outline-ring min-h-56 rounded-md border py-3 pr-14 pl-3 text-sm focus-visible:outline-2 sm:min-h-80 lg:pr-3"
+                    : "min-h-[60vh] pl-14",
+                  editorial &&
+                    "focus-visible:outline-ring rounded-sm pr-2 text-base focus-visible:outline-2 focus-visible:outline-offset-4",
+                  !redesigned && !editorial && "text-sm focus:outline-none",
                 )}
                 onKeyDown={handleEditorKeyDown}
               />
@@ -1047,6 +1205,13 @@ export function ArticleEditor({
                 <p className="text-muted-foreground pointer-events-none absolute top-0 left-14 text-base">
                   {tMagazine("emptyBody")}
                 </p>
+              ) : redesigned ? (
+                <div
+                  aria-hidden
+                  className="text-muted-foreground pointer-events-none absolute inset-x-0 top-3 pr-14 pl-3 text-sm leading-relaxed lg:pr-3"
+                >
+                  {copy("bodyPrompt")}
+                </div>
               ) : undefined
             }
             ErrorBoundary={LexicalErrorBoundary}
@@ -1073,7 +1238,11 @@ export function ArticleEditor({
       </div>
 
       {previewing && (
-        <article aria-label={t("previewLabel")} className="mt-4">
+        <article
+          aria-label={t("previewLabel")}
+          data-hub-reading-measure={redesigned ? "" : undefined}
+          className="mt-4"
+        >
           {editorState ? (
             renderLexicalDocument(editorState)
           ) : (

@@ -1,3 +1,6 @@
+import { render, screen, within } from "@testing-library/react";
+import { createTranslator } from "next-intl";
+import en from "../../../../../messages/en.json";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { Where } from "payload";
 
@@ -11,12 +14,18 @@ type FakeArticle = {
   tags: { tag: string }[];
   status: string;
   authorType: string;
+  authorName?: string;
+  authorId?: string;
+  mediaUrl?: string;
+  content?: unknown;
   reviewStatus: string | null;
   magazine: number | null;
 };
 
 const state = vi.hoisted(() => ({
   articles: [] as FakeArticle[],
+  redesigned: false,
+  comments: vi.fn((_props: { articleId: number; editorial?: boolean }) => null),
   finds: [] as { collection: string; where: unknown }[],
 }));
 
@@ -37,6 +46,9 @@ function matches(article: FakeArticle, where: Where | undefined): boolean {
   if (Array.isArray(where.and)) {
     return where.and.every((clause) => matches(article, clause));
   }
+  const excludedId = (where.id as { not_equals?: number } | undefined)
+    ?.not_equals;
+  if (excludedId !== undefined) return article.id !== excludedId;
   const slug = (where.slug as { equals?: string } | undefined)?.equals;
   if (slug !== undefined) return article.slug === slug;
   const status = (where.status as { equals?: string } | undefined)?.equals;
@@ -45,6 +57,9 @@ function matches(article: FakeArticle, where: Where | undefined): boolean {
 }
 
 vi.mock("server-only", () => ({}));
+vi.mock("@/lib/communities/redesign-flag", () => ({
+  isOpenCommunitiesEnabled: () => state.redesigned,
+}));
 
 vi.mock("@/server/payload", () => ({
   getPayloadClient: async () => ({
@@ -59,7 +74,9 @@ vi.mock("@/server/payload", () => ({
 
 vi.mock("next-intl/server", () => ({
   getLocale: async () => "en",
-  getTranslations: async () => (key: string) => key,
+  getTranslations: async (
+    namespace: "blog" | "redesign.hubExtras.blog" | "redesign.hubExtras.list",
+  ) => createTranslator({ locale: "en", messages: en, namespace }),
 }));
 
 vi.mock("next/navigation", () => ({
@@ -77,11 +94,31 @@ vi.mock("@/lib/metadata", () => ({
   buildOgMeta: (title: string) => ({ openGraph: { title } }),
 }));
 
-vi.mock("@/i18n/navigation", () => ({ Link: () => null }));
-vi.mock("@/components/blog/article-comments", () => ({
-  ArticleComments: () => null,
+vi.mock("@/i18n/navigation", () => ({
+  Link: ({ href, children }: React.ComponentProps<"a">) => (
+    <a href={href}>{children}</a>
+  ),
 }));
-vi.mock("@/components/blog/blog-toc", () => ({ BlogToc: () => null }));
+vi.mock("@/components/blog/article-comments", () => ({
+  ArticleComments: state.comments,
+}));
+vi.mock("@/components/blog/blog-toc", () => ({
+  BlogToc: ({
+    headings,
+    label,
+  }: {
+    headings: { slug: string; text: string }[];
+    label: string;
+  }) => (
+    <nav aria-label={label}>
+      {headings.map(({ slug, text }) => (
+        <a key={slug} href={`#${slug}`}>
+          {text}
+        </a>
+      ))}
+    </nav>
+  ),
+}));
 vi.mock("@/components/json-ld", () => ({ JsonLd: () => null }));
 
 import ArticleDetailPage, { generateMetadata } from "./page";
@@ -104,8 +141,10 @@ function article(overrides: Partial<FakeArticle> = {}): FakeArticle {
 const params = () => Promise.resolve({ slug: "our-funding-plans" });
 
 beforeEach(() => {
+  state.redesigned = false;
   state.articles = [];
   state.finds = [];
+  state.comments.mockClear();
 });
 
 describe("blog article page read rule", () => {
@@ -145,3 +184,69 @@ describe("blog article page read rule", () => {
     expect(meta.description).toBe("Article - funding");
   });
 });
+
+it("fills the redesigned reading rail from the existing article and related results", async () => {
+  state.redesigned = true;
+  state.articles = [
+    article({
+      authorName: "Daan V.",
+      authorId: "daan",
+      mediaUrl: "/photos/field-notes.jpg",
+      tags: [],
+      content: {
+        root: {
+          children: [
+            {
+              type: "heading",
+              tag: "h2",
+              children: [{ type: "text", text: "What changed" }],
+            },
+          ],
+        },
+      },
+    }),
+    article({ id: 43, slug: "related-notes", title: "Related notes" }),
+  ];
+
+  render(await ArticleDetailPage({ params: params() }));
+
+  const rail = screen.getByRole("complementary");
+  expect(within(rail).getByText("Daan V.")).toBeInTheDocument();
+  expect(within(rail).getByText("DV")).toBeInTheDocument();
+  expect(within(rail).queryByAltText("")).not.toBeInTheDocument();
+  expect(
+    screen.getByRole("img", { name: "Our funding plans" }),
+  ).toHaveAttribute("src", "/photos/field-notes.jpg");
+  const outline = within(rail).getByRole("navigation", {
+    name: "In this article",
+  });
+  expect(
+    within(outline).getByRole("link", { name: "What changed" }),
+  ).toHaveAttribute("href", "#what-changed");
+  expect(document.getElementById("what-changed")).toBeInTheDocument();
+  expect(
+    within(rail).getByRole("link", { name: /Related notes/ }),
+  ).toHaveAttribute("href", "/blog/related-notes");
+  expect(screen.getByText("0 comments")).toHaveClass("font-sans");
+  expect(state.finds.map(({ collection }) => collection)).toEqual([
+    "articles",
+    "articles",
+    "comments",
+  ]);
+});
+
+it.each([false, true])(
+  "keeps the article comment thread with editorial mode %s",
+  async (editorial) => {
+    state.redesigned = editorial;
+    state.articles = [article()];
+
+    render(await ArticleDetailPage({ params: params() }));
+
+    expect(state.comments.mock.calls[0]?.[0]).toMatchObject({
+      articleId: 42,
+      initialComments: [],
+      editorial,
+    });
+  },
+);

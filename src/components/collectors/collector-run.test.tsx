@@ -1,3 +1,4 @@
+import { SiteShellContext } from "@/components/shells/site-shell-context";
 import { fireEvent, render, screen } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -236,30 +237,44 @@ describe("CollectorRun", () => {
     ).toBe(false);
   });
 
-  it("explains a partial run and offers both downloads", () => {
-    h.run.mockReturnValue(
-      ok({ ...base, status: "succeeded", stopReason: "page_limit" }),
-    );
-    renderRun();
-    expect(screen.getByText(en.collectors.status.partial)).toBeInTheDocument();
-    expect(screen.getByText(en.collectors.stop.page_limit)).toBeInTheDocument();
-    expect(
-      screen.getByText("2 rows · 20 pages fetched · 1 row skipped"),
-    ).toBeInTheDocument();
-    expect(
-      screen.getByRole("link", { name: en.collectors.run.downloadCsv }),
-    ).toHaveAttribute("href", "/api/collectors/runs/run-1/export?format=csv");
-    expect(
-      screen.getByRole("link", { name: en.collectors.run.downloadJson }),
-    ).toHaveAttribute("href", "/api/collectors/runs/run-1/export?format=json");
-    expect(
-      screen.getByRole("cell", { name: "Release notes" }),
-    ).toBeInTheDocument();
-    expect(h.items).toHaveBeenCalledWith(
-      { runId: "run-1", afterSeq: -1, limit: 50 },
-      expect.anything(),
-    );
-  });
+  it.each([null, { shell: "hub", community: false }] as const)(
+    "explains a partial run and offers both downloads in %s",
+    (shell) => {
+      h.run.mockReturnValue(
+        ok({ ...base, status: "succeeded", stopReason: "page_limit" }),
+      );
+      render(
+        <SiteShellContext.Provider value={shell}>
+          {runTree()}
+        </SiteShellContext.Provider>,
+      );
+      expect(
+        screen.getByText(en.collectors.status.partial),
+      ).toBeInTheDocument();
+      expect(
+        screen.getByText(en.collectors.stop.page_limit),
+      ).toBeInTheDocument();
+      expect(
+        screen.getByText("2 rows · 20 pages fetched · 1 row skipped"),
+      ).toBeInTheDocument();
+      expect(
+        screen.getByRole("link", { name: en.collectors.run.downloadCsv }),
+      ).toHaveAttribute("href", "/api/collectors/runs/run-1/export?format=csv");
+      expect(
+        screen.getByRole("link", { name: en.collectors.run.downloadJson }),
+      ).toHaveAttribute(
+        "href",
+        "/api/collectors/runs/run-1/export?format=json",
+      );
+      expect(
+        screen.getByRole("cell", { name: "Release notes" }),
+      ).toBeInTheDocument();
+      expect(h.items).toHaveBeenCalledWith(
+        { runId: "run-1", afterSeq: -1, limit: 50 },
+        expect.anything(),
+      );
+    },
+  );
 
   it("shows the failure reason and no downloads for a failed run with no rows", () => {
     h.run.mockReturnValue(
@@ -712,4 +727,47 @@ describe("CollectorRun", () => {
       screen.queryByText(en.collectors.run.noRowsHint.page),
     ).not.toBeInTheDocument();
   });
+});
+
+it("uses the resolved collector name and purpose as the Hub run heading", () => {
+  h.run.mockReturnValue(ok(base));
+  render(
+    <SiteShellContext.Provider value={{ shell: "hub", community: false }}>
+      {runTree()}
+    </SiteShellContext.Provider>,
+  );
+
+  expect(
+    screen.getByRole("heading", { level: 1, name: "News or blog feed" }),
+  ).toBeVisible();
+  expect(
+    screen.getByText(en.redesign.hubExtras.collectors.runPurpose),
+  ).toBeVisible();
+  expect(screen.getByText("blog.example.org/feed.xml")).toBeVisible();
+});
+
+it("gives the missing run one next step and a primary link to existing run history", () => {
+  h.run.mockReturnValue({
+    data: undefined,
+    isPending: false,
+    isError: true,
+    error: { data: { code: "NOT_FOUND" } },
+    refetch: vi.fn(),
+  });
+  render(
+    <SiteShellContext.Provider value={{ shell: "hub", community: false }}>
+      {runTree()}
+    </SiteShellContext.Provider>,
+  );
+  const link = screen.getByRole("link", {
+    name: en.collectors.workspace.myRuns,
+  });
+  expect(link).toHaveAttribute("href", "/dashboard/collectors/runs");
+  expect(link).toHaveClass("bg-primary");
+  expect(
+    screen.getByText(en.redesign.hubExtras.collectors.runNotFoundHelp),
+  ).toBeVisible();
+  expect(
+    screen.queryByText(en.redesign.hubExtras.collectors.runPurpose),
+  ).toBeNull();
 });

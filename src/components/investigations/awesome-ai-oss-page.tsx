@@ -1,6 +1,11 @@
-import { PageMain } from "@/components/page-main";
+import {
+  HubExtrasFrame,
+  HubExtrasHeading,
+} from "@/components/hub-extras/hub-extras-frame";
 import { resolveLocale } from "@/i18n/messages";
 import { Link } from "@/i18n/navigation";
+import { isOpenCommunitiesEnabled } from "@/lib/communities/redesign-flag";
+import { AwesomeAiOssSubmitEntry } from "./awesome-ai-oss-submit-entry";
 import { PromoteJoinCta } from "@/components/join/promote-join-cta";
 import { JsonLd } from "@/components/json-ld";
 import { SectionLabel } from "@/components/ui/section-label";
@@ -96,7 +101,11 @@ export function AwesomeAiOssPage({
     (isInsights ? buildAwesomeInsights(projects, copyLocale) : undefined);
 
   return (
-    <PageMain className="mx-auto max-w-6xl px-6 py-16 sm:px-12">
+    <HubExtrasFrame
+      as="page"
+      width="data"
+      className="mx-auto max-w-6xl px-6 py-16 sm:px-12"
+    >
       {isInsights ? null : <JsonLd data={awesomeDirectoryJsonLd(projects)} />}
       <nav className="text-muted-foreground text-xs">
         <Link
@@ -107,20 +116,44 @@ export function AwesomeAiOssPage({
         </Link>
       </nav>
 
-      <SectionLabel as="div" className="mt-8">
-        {t("kicker")}
-      </SectionLabel>
+      <HubExtrasHeading
+        title={isInsights ? t("insightsTitle") : t("title")}
+        description={isInsights ? t("insightsLead") : t("lead")}
+        actions={
+          !isInsights ? (
+            <AwesomeAiOssSubmitEntry
+              signedIn={signedIn}
+              signInHref={signInHref}
+              locale={copyLocale}
+            />
+          ) : null
+        }
+        legacy={
+          <>
+            {" "}
+            <SectionLabel data-hub-kicker="" as="div" className="mt-8">
+              {t("kicker")}
+            </SectionLabel>
+            <div data-hub-intro="" className="mt-8 max-w-2xl space-y-3">
+              <h1
+                data-hub-page-title=""
+                className="text-4xl font-semibold tracking-tight sm:text-5xl"
+              >
+                {isInsights ? t("insightsTitle") : t("title")}
+              </h1>
+              <p className="text-muted-foreground text-lg leading-relaxed">
+                {isInsights ? t("insightsLead") : t("lead")}
+              </p>
+            </div>
+          </>
+        }
+      />
 
-      <div className="mt-8 max-w-2xl space-y-3">
-        <h1 className="text-4xl font-semibold tracking-tight sm:text-5xl">
-          {isInsights ? t("insightsTitle") : t("title")}
-        </h1>
-        <p className="text-muted-foreground text-lg leading-relaxed">
-          {isInsights ? t("insightsLead") : t("lead")}
-        </p>
-      </div>
-
-      <div className="mt-8 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+      <div
+        data-hub-controls=""
+        data-hub-subnav=""
+        className="mt-8 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between"
+      >
         <AwesomeAiOssTabs
           active={isInsights ? "insights" : "directory"}
           directoryLabel={t("tabDirectory")}
@@ -129,6 +162,7 @@ export function AwesomeAiOssPage({
         />
         <PromoteJoinCta
           promoteJoin={promoteJoin}
+          quiet={isOpenCommunitiesEnabled()}
           guestHref={AWESOME_AI_OSS_JOIN_HREF}
           guestLabel={t("joinCta")}
           hubLabel={t("hubCta")}
@@ -136,7 +170,7 @@ export function AwesomeAiOssPage({
         />
       </div>
 
-      <section className="mt-10">
+      <section data-hub-results="" className="mt-10">
         {isInsights ? (
           <AwesomeAiOssInsights
             stats={insightStats!}
@@ -212,6 +246,6 @@ export function AwesomeAiOssPage({
           ) : null}
         </ul>
       </nav>
-    </PageMain>
+    </HubExtrasFrame>
   );
 }

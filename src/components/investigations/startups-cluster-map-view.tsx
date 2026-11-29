@@ -48,7 +48,7 @@ export function StartupsClusterMapView(props: StartupsClusterMapProps) {
       scrollWheelZoom
       worldCopyJump
       // OSM's own sea colour, so a zoomed-out world has no grey bands.
-      className="bg-[#aad3df]!"
+      className="hub-basemap bg-[var(--hub-map-background,#aad3df)]!"
       style={{ height: "100%", width: "100%" }}
     >
       <TileLayer

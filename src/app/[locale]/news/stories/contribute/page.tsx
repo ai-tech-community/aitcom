@@ -1,4 +1,7 @@
-import { PageMain } from "@/components/page-main";
+import {
+  HubExtrasFrame,
+  HubExtrasHeading,
+} from "@/components/hub-extras/hub-extras-frame";
 import type { Metadata } from "next";
 import { getTranslations } from "next-intl/server";
 import { Link } from "@/i18n/navigation";
@@ -33,19 +36,34 @@ export default async function ContributeStoriesPage() {
     }),
   ]);
   return (
-    <PageMain className="mx-auto max-w-6xl px-6 py-12 sm:px-12 sm:py-16">
+    <HubExtrasFrame
+      as="page"
+      width="standard"
+      className="mx-auto max-w-6xl px-6 py-12 sm:px-12 sm:py-16"
+    >
       <Link
         href="/news/stories"
         className="text-muted-foreground text-sm underline underline-offset-4"
       >
         {t("backStories")}
       </Link>
-      <h1 className="mt-8 text-4xl font-semibold tracking-tight">
-        {t("title")}
-      </h1>
-      <p className="text-muted-foreground mt-3 max-w-prose text-lg">
-        {t("intro")}
-      </p>
+      <HubExtrasHeading
+        title={t("title")}
+        description={t("intro")}
+        legacy={
+          <>
+            <h1
+              data-hub-page-title=""
+              className="mt-8 text-4xl font-semibold tracking-tight"
+            >
+              {t("title")}
+            </h1>
+            <p className="text-muted-foreground mt-3 max-w-prose text-lg">
+              {t("intro")}
+            </p>
+          </>
+        }
+      />
       <ContributeDesk topics={topics} />
       <details className="border-border mt-8 border-t pt-6">
         <summary className="focus-visible:ring-ring w-fit cursor-pointer rounded-sm font-medium focus-visible:ring-2 focus-visible:outline-none">
@@ -73,6 +91,6 @@ export default async function ContributeStoriesPage() {
           agentLabel={(name) => news("leaderboardAgent", { name })}
         />
       </details>
-    </PageMain>
+    </HubExtrasFrame>
   );
 }

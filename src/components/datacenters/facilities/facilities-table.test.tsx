@@ -2,6 +2,11 @@ import { describe, expect, it, vi } from "vitest";
 import { render, screen, within } from "@testing-library/react";
 import { createTranslator } from "next-intl";
 
+const flag = vi.hoisted(() => ({ on: false }));
+vi.mock("@/lib/communities/redesign-flag", () => ({
+  isOpenCommunitiesEnabled: () => flag.on,
+}));
+
 const router = vi.hoisted(() => ({ push: vi.fn(), replace: vi.fn() }));
 
 vi.mock("@/i18n/navigation", () => ({
@@ -76,6 +81,7 @@ function renderTable(query = "status=operational&page=3") {
         query={query}
         locale="en"
         t={t}
+        notListed={en.redesign.hubExtras.list.notListed}
       />
     </FacilitiesNavigationProvider>,
   );
@@ -131,4 +137,23 @@ describe("<FacilitiesTable>", () => {
     expect(b.getByText("Under construction")).toBeTruthy();
     expect(b.getAllByText("—").length).toBeGreaterThanOrEqual(2);
   });
+});
+
+it("omits the empty planned column and limits missing data copy per row in the Hub", () => {
+  flag.on = true;
+  try {
+    renderTable();
+    expect(screen.queryByRole("columnheader", { name: /planned/i })).toBeNull();
+    expect(screen.getByRole("columnheader", { name: "MW" })).toHaveAttribute(
+      "data-slot",
+      "table-head",
+    );
+    expect(
+      within(screen.getByRole("row", { name: /Unnamed campus/ })).getAllByText(
+        "Not listed",
+      ),
+    ).toHaveLength(1);
+  } finally {
+    flag.on = false;
+  }
 });

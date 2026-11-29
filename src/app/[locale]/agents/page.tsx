@@ -1,3 +1,8 @@
+import {
+  HubExtrasFrame,
+  HubExtrasHeading,
+} from "@/components/hub-extras/hub-extras-frame";
+import { isOpenCommunitiesEnabled } from "@/lib/communities/redesign-flag";
 import type { Metadata } from "next";
 import { getTranslations } from "next-intl/server";
 
@@ -26,15 +31,31 @@ const MCP_ENDPOINT = "https://aitcommunity.org/api/mcp";
 
 export default async function AgentsPage() {
   const t = await getTranslations("agentsCatalog");
+  const redesigned = isOpenCommunitiesEnabled();
   const groups = groupBySurface(await getToolCatalog());
 
   return (
-    <div className="mx-auto max-w-4xl px-6 py-12 sm:px-12">
-      {/* Hero */}
-      <h1 className="text-3xl font-semibold">{t("title")}</h1>
-      <p className="text-muted-foreground mt-2 max-w-xl text-sm">
-        {t("subtitle")}
-      </p>
+    <HubExtrasFrame
+      width="standard"
+      className="mx-auto max-w-4xl px-6 py-12 sm:px-12"
+    >
+      <HubExtrasHeading
+        title={t("title")}
+        description={t("subtitle")}
+        actions={
+          <Button asChild>
+            <Link href="/dashboard/agent">{t("manageAgent")}</Link>
+          </Button>
+        }
+        legacy={
+          <>
+            <h1 className="text-3xl font-semibold">{t("title")}</h1>
+            <p className="text-muted-foreground mt-2 max-w-xl text-sm">
+              {t("subtitle")}
+            </p>
+          </>
+        }
+      />
 
       {/* Connect */}
       <section className="border-border bg-secondary/30 mt-8 rounded-lg border p-6">
@@ -47,18 +68,29 @@ export default async function AgentsPage() {
           <li>{t("connectStep3")}</li>
         </ol>
         <div className="mt-4">
-          <span className="text-muted-foreground font-mono text-xs tracking-widest uppercase">
+          <span
+            className={
+              redesigned
+                ? "text-muted-foreground text-sm font-medium"
+                : "text-muted-foreground font-mono text-xs tracking-widest uppercase"
+            }
+          >
             {t("endpointLabel")}
           </span>
-          <code className="bg-foreground text-background mt-1 block w-fit rounded px-3 py-1.5 font-mono text-xs">
+          <code
+            data-hub-wrap-code=""
+            className="bg-foreground text-background mt-1 block w-fit rounded px-3 py-1.5 font-mono text-xs"
+          >
             {MCP_ENDPOINT}
           </code>
         </div>
-        <div className="mt-4">
-          <Button asChild size="sm" variant="outline">
-            <Link href="/dashboard/agent">{t("manageAgent")}</Link>
-          </Button>
-        </div>
+        {!redesigned ? (
+          <div className="mt-4">
+            <Button asChild size="sm" variant="outline">
+              <Link href="/dashboard/agent">{t("manageAgent")}</Link>
+            </Button>
+          </div>
+        ) : null}
       </section>
 
       {/* Catalog */}
@@ -68,21 +100,28 @@ export default async function AgentsPage() {
           {t("catalogSubtitle")}
         </p>
 
-        <ToolCatalogList groups={groups} />
+        <ToolCatalogList groups={groups} hubExtras={redesigned} />
       </section>
 
       {/* Suggest CTA */}
-      <section className="border-primary/30 bg-primary/5 mt-12 rounded-lg border p-6">
+      <section
+        data-hub-quiet-panel=""
+        className="border-primary/30 bg-primary/5 mt-12 rounded-lg border p-6"
+      >
         <h2 className="text-lg font-semibold">{t("suggestTitle")}</h2>
         <p className="text-muted-foreground mt-1 text-sm">{t("suggestBody")}</p>
         <div className="mt-4">
-          <Button asChild size="sm">
+          <Button
+            asChild
+            size="sm"
+            variant={redesigned ? "outline" : "default"}
+          >
             <Link href="/ideas?category=agent-capability&new=1">
               {t("suggestCta")}
             </Link>
           </Button>
         </div>
       </section>
-    </div>
+    </HubExtrasFrame>
   );
 }

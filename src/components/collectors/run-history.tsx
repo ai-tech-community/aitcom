@@ -11,6 +11,10 @@ import {
   statusFromQueries,
 } from "@/components/dashboard/dashboard-section";
 import { Button } from "@/components/ui/button";
+import {
+  HubExtrasHeading,
+  useHubExtras,
+} from "@/components/hub-extras/hub-extras-frame";
 import { EmptyState } from "@/components/ui/empty-state";
 import { RelativeTime } from "@/components/ui/relative-time";
 import { Link } from "@/i18n/navigation";
@@ -31,6 +35,8 @@ const COLUMNS = ["run", "started", "status", "rows", "why", "deleted"] as const;
  */
 export function RunHistory() {
   const t = useTranslations("collectors");
+  const copy = useTranslations("redesign.hubExtras.collectors");
+  const redesigned = useHubExtras();
   const namer = useRunNamer();
   const first = api.collectors.runs.useQuery(
     { limit: PAGE },
@@ -59,14 +65,25 @@ export function RunHistory() {
 
   return (
     <div className="flex flex-col gap-4">
-      <div className="flex flex-wrap items-baseline justify-between gap-3">
-        <h2 className="text-2xl font-semibold tracking-tight">
-          {t("history.title")}
-        </h2>
-        <span className="text-muted-foreground text-xs">
-          {t("history.retention")}
-        </span>
-      </div>
+      <HubExtrasHeading
+        title={t("history.title")}
+        description={
+          <>
+            <p>{copy("historyPurpose")}</p>
+            <p>{t("history.retention")}</p>
+          </>
+        }
+        legacy={
+          <div className="flex flex-wrap items-baseline justify-between gap-3">
+            <h2 className="text-2xl font-semibold tracking-tight">
+              {t("history.title")}
+            </h2>
+            <span className="text-muted-foreground text-xs">
+              {t("history.retention")}
+            </span>
+          </div>
+        }
+      />
       <SectionBody
         status={untilNamed(
           statusFromQueries(first, {
@@ -90,7 +107,12 @@ export function RunHistory() {
           />
         }
       >
-        <div className="border-border overflow-x-auto rounded-lg border">
+        <div
+          className="border-border overflow-x-auto rounded-lg border"
+          tabIndex={redesigned ? 0 : undefined}
+          role={redesigned ? "region" : undefined}
+          aria-label={redesigned ? t("history.title") : undefined}
+        >
           <table className="w-full min-w-[720px] border-collapse text-[13px]">
             <thead>
               <tr>

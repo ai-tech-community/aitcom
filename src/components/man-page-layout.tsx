@@ -9,6 +9,8 @@ interface ManPageLayoutProps {
   section?: string;
   lastUpdated: string;
   children: React.ReactNode;
+  frame?: React.ElementType;
+  introduction?: React.ReactNode;
 }
 
 export function ManPageLayout({
@@ -16,11 +18,14 @@ export function ManPageLayout({
   section = "7",
   lastUpdated,
   children,
+  frame: Frame = "article",
+  introduction,
 }: ManPageLayoutProps) {
   const tag = `${pageName.toUpperCase()}(${section})`;
 
   return (
-    <article className="mx-auto w-full max-w-6xl px-6 py-12 sm:px-12">
+    <Frame className="mx-auto w-full max-w-6xl px-6 py-12 sm:px-12">
+      {introduction}
       {/* Header */}
       <div className="text-muted-foreground border-border flex items-center justify-between border-b pb-3 font-mono text-xs tracking-wider">
         <span>{tag}</span>
@@ -37,7 +42,7 @@ export function ManPageLayout({
         <span className="hidden sm:block">{lastUpdated}</span>
         <span>{tag}</span>
       </div>
-    </article>
+    </Frame>
   );
 }
 

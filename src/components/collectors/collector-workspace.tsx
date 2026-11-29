@@ -1,5 +1,6 @@
 "use client";
 
+import { HubExtrasFrame } from "@/components/hub-extras/hub-extras-frame";
 import { resolveLocale } from "@/i18n/messages";
 
 import * as React from "react";
@@ -195,7 +196,10 @@ export function CollectorWorkspace({
         : t("workspace.pickerNone");
 
   return (
-    <div className="grid gap-8 lg:grid-cols-[16rem_minmax(0,1fr)]">
+    <HubExtrasFrame
+      width="inset"
+      className="grid gap-8 lg:grid-cols-[16rem_minmax(0,1fr)]"
+    >
       {/* Sticky, and scrolling on its own when taller than the viewport
           (the member side panel's pattern), so the footer stays reachable as
           presets grow. The 1-unit inset keeps focus rings inside the
@@ -264,6 +268,6 @@ export function CollectorWorkspace({
       </div>
 
       <div className="min-w-0">{children}</div>
-    </div>
+    </HubExtrasFrame>
   );
 }

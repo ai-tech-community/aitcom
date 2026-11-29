@@ -2,7 +2,9 @@ import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it, vi } from "vitest";
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
+import { StartupsDirectory } from "./startups-directory";
+import { SiteShellContext } from "@/components/shells/site-shell-context";
 import type * as NextIntl from "next-intl";
 import type { StartupsClusterMapProps } from "./startups-cluster-map-view";
 
@@ -18,12 +20,17 @@ vi.mock("next/navigation", () => ({
 // placeholders, and `t.raw` behave exactly as in production.
 vi.mock("next-intl", async (importOriginal) => {
   const actual = await importOriginal<typeof NextIntl>();
-  const t = actual.createTranslator({
-    locale: "en",
-    messages: en,
-    namespace: "investigationsStartups",
-  });
-  return { ...actual, useTranslations: () => t };
+  return {
+    ...actual,
+    useTranslations: (
+      namespace:
+        | "investigationsStartups"
+        | "redesign.hubExtras.list"
+        | "redesign.hubExtras.startups"
+        | "redesign.hubExtras.filters"
+        | "redesign.hubExtras.verification" = "investigationsStartups",
+    ) => actual.createTranslator({ locale: "en", messages: en, namespace }),
+  };
 });
 
 vi.mock("@/trpc/react", () => ({
@@ -2601,4 +2608,86 @@ describe("Startups site integration", () => {
       expect(readFileSync(file, "utf8")).not.toMatch(BAKED_COMPANIES);
     }
   });
+});
+
+it("labels hiring status and links the localized open-role count to existing Jobs filters", () => {
+  render(
+    <SiteShellContext.Provider value={{ shell: "hub", community: false }}>
+      <StartupsDirectory
+        companies={[{ ...FIXTURE_CARD, openRoleCount: 1 }]}
+        initialQuery={{ q: "", category: "all", sort: "newest", page: 1 }}
+        isModerator={false}
+        locale="en"
+      />
+    </SiteShellContext.Provider>,
+  );
+  const table = screen.getByRole("table");
+  expect(table.querySelector("thead th")).toHaveClass("border-b");
+  expect(table.querySelector("thead th")).not.toHaveClass("border-r");
+  expect(table.querySelector("tbody td")).not.toHaveClass("border-r");
+  expect(screen.getByRole("columnheader", { name: "Region" })).toHaveAttribute(
+    "title",
+    "Company location",
+  );
+  expect(screen.getByRole("status")).toHaveTextContent("1 result");
+  expect(
+    screen.getByRole("columnheader", { name: "Stage and hiring" }),
+  ).toBeVisible();
+  expect(screen.getByRole("link", { name: "1 open role" })).toHaveAttribute(
+    "href",
+    "/jobs?company=fixture-co",
+  );
+});
+
+it("uses route tabs for the three existing company and job views", () => {
+  render(
+    <SiteShellContext.Provider value={{ shell: "hub", community: false }}>
+      <StartupsPage
+        locale="en"
+        t={tFrom(en.investigationsStartups)}
+        companies={[FIXTURE_CARD]}
+      />
+    </SiteShellContext.Provider>,
+  );
+  expect(screen.getByRole("link", { name: "Directory" })).toHaveAttribute(
+    "href",
+    "/startups",
+  );
+  expect(screen.getByRole("link", { name: "Job board" })).toHaveAttribute(
+    "href",
+    "/jobs",
+  );
+  expect(screen.getByRole("link", { name: "Insights" })).toHaveAttribute(
+    "href",
+    "/startups/insights",
+  );
+});
+
+it("omits empty optional columns and shows at most one missing value per company", () => {
+  render(
+    <SiteShellContext.Provider value={{ shell: "hub", community: false }}>
+      <StartupsDirectory
+        companies={[
+          { ...FIXTURE_CARD, stage: "Seed", region: "Amsterdam", sources: [] },
+          {
+            ...FIXTURE_CARD,
+            id: "unlisted",
+            slug: "unlisted",
+            name: "Unlisted listing",
+            region: null,
+            stage: null,
+            sources: [],
+            exitStatus: null,
+            openRoleCount: 0,
+          },
+        ]}
+        initialQuery={{ q: "", category: "all", sort: "newest", page: 1 }}
+        isModerator={false}
+        locale="en"
+      />
+    </SiteShellContext.Provider>,
+  );
+  expect(screen.queryByRole("columnheader", { name: "Sources" })).toBeNull();
+  const unlisted = screen.getByRole("row", { name: /Unlisted listing/ });
+  expect(within(unlisted).getAllByText("Not listed")).toHaveLength(1);
 });

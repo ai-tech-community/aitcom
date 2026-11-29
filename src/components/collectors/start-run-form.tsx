@@ -1,5 +1,6 @@
 "use client";
 
+import { HubExtrasHeading } from "@/components/hub-extras/hub-extras-frame";
 import { resolveLocale } from "@/i18n/messages";
 
 import * as React from "react";
@@ -314,12 +315,20 @@ function PresetStart({
       ) : (
         <div className="flex max-w-3xl flex-col gap-6">
           <div className="flex flex-col gap-2">
-            <h2 className="text-2xl font-semibold tracking-tight">
-              {preset.title}
-            </h2>
-            <p className="text-muted-foreground max-w-prose text-base leading-relaxed">
-              {preset.summary}
-            </p>
+            <HubExtrasHeading
+              title={preset.title}
+              description={preset.summary}
+              legacy={
+                <>
+                  <h2 className="text-2xl font-semibold tracking-tight">
+                    {preset.title}
+                  </h2>
+                  <p className="text-muted-foreground max-w-prose text-base leading-relaxed">
+                    {preset.summary}
+                  </p>
+                </>
+              }
+            />
             {recognised ? (
               <p className="text-sm">
                 {detail

@@ -62,6 +62,7 @@ export function StartupsMapView({
         center={bounds ? undefined : [20, 0]}
         zoom={bounds ? undefined : 2}
         scrollWheelZoom
+        className="hub-basemap"
         style={{ height, width: "100%" }}
       >
         <TileLayer

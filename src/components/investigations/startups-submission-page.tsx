@@ -1,6 +1,6 @@
 "use client";
 
-import { PageMain } from "@/components/page-main";
+import { HubExtrasFrame } from "@/components/hub-extras/hub-extras-frame";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
@@ -49,10 +49,19 @@ export function StartupsSubmissionPage({
   const claiming = mode === "claim";
 
   return (
-    <PageMain className="mx-auto max-w-6xl px-6 py-16 sm:px-12">
-      <SectionLabel as="div">{t("kicker")}</SectionLabel>
+    <HubExtrasFrame
+      as="page"
+      width="reading"
+      className="mx-auto max-w-6xl px-6 py-16 sm:px-12"
+    >
+      <SectionLabel as="div" data-hub-kicker="">
+        {t("kicker")}
+      </SectionLabel>
       <div className="mt-6 flex max-w-2xl flex-col gap-2">
-        <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">
+        <h1
+          data-hub-page-title=""
+          className="text-2xl font-semibold tracking-tight sm:text-3xl"
+        >
           {claiming ? t("claimTitle") : t("submitTitle")}
         </h1>
         <p className="text-muted-foreground text-base leading-relaxed">
@@ -130,6 +139,6 @@ export function StartupsSubmissionPage({
           }}
         />
       )}
-    </PageMain>
+    </HubExtrasFrame>
   );
 }

@@ -1,9 +1,14 @@
+"use client";
+
+import { useHubExtras } from "@/components/hub-extras/hub-extras-frame";
+import { RouteTabs } from "@/components/ui/route-tabs";
 import { Link } from "@/i18n/navigation";
 import {
   STARTUPS_INSIGHTS_PATH,
   STARTUPS_JOBS_PATH,
   STARTUPS_PATH,
 } from "@/lib/investigations/startups";
+import { useTranslations } from "next-intl";
 import { cn } from "@/lib/utils";
 
 export type StartupsTab = "directory" | "insights" | "jobs";
@@ -21,6 +26,22 @@ export function StartupsTabs({
   jobsLabel?: string;
   navLabel: string;
 }) {
+  const t = useTranslations("redesign.hubExtras.list");
+  if (useHubExtras()) {
+    return (
+      <RouteTabs
+        aria-label={navLabel}
+        activeTone="ink"
+        tabs={[
+          { href: STARTUPS_PATH, label: directoryLabel, match: "exact" },
+          { href: STARTUPS_INSIGHTS_PATH, label: insightsLabel },
+          ...(jobsLabel
+            ? [{ href: STARTUPS_JOBS_PATH, label: t("jobBoard") }]
+            : []),
+        ]}
+      />
+    );
+  }
   return (
     <nav
       aria-label={navLabel}

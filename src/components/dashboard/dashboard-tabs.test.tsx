@@ -24,10 +24,10 @@ vi.mock("@/i18n/navigation", () => ({
 
 import { DashboardTabs } from "./dashboard-tabs";
 
-function renderTabs() {
+function renderTabs(props: React.ComponentProps<typeof DashboardTabs> = {}) {
   return render(
     <NextIntlClientProvider locale="en" messages={en}>
-      <DashboardTabs />
+      <DashboardTabs {...props} />
     </NextIntlClientProvider>,
   );
 }
@@ -125,5 +125,14 @@ describe("DashboardTabs", () => {
       "aria-current",
       "page",
     );
+  });
+
+  it("allows the redesigned workspace to reserve orange for its primary action", () => {
+    pathname.current = "/dashboard/collectors/runs/example";
+    renderTabs({ activeTone: "ink" });
+    const link = screen.getByRole("link", { name: tabs.collectors });
+    expect(link).toHaveAttribute("href", "/dashboard/collectors");
+    expect(link).toHaveClass("border-foreground");
+    expect(screen.getByRole("navigation")).not.toHaveClass("flex-wrap");
   });
 });

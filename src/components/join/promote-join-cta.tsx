@@ -12,14 +12,38 @@ export function PromoteJoinCta({
   guestLabel,
   hubLabel,
   variant = "default",
+  quiet = false,
 }: {
   promoteJoin: boolean;
   guestHref: string;
   guestLabel: string;
   hubLabel: string;
   variant?: "default" | "outline";
+  quiet?: boolean;
 }) {
   const guestIsAbsolute = /^https?:\/\//.test(guestHref);
+
+  if (quiet) {
+    const className =
+      "text-muted-foreground hover:text-foreground inline-flex min-h-11 items-center text-sm underline-offset-4 hover:underline";
+    if (!promoteJoin)
+      return (
+        <Link href={HUB_OPEN_HREF} className={className}>
+          {hubLabel}
+        </Link>
+      );
+    if (guestIsAbsolute)
+      return (
+        <a href={guestHref} className={className}>
+          {guestLabel}
+        </a>
+      );
+    return (
+      <Link href={guestHref} className={className}>
+        {guestLabel}
+      </Link>
+    );
+  }
 
   return (
     <Button asChild variant={variant}>

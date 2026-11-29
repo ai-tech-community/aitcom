@@ -1,5 +1,7 @@
 "use client";
 
+import { HubExtrasHeading } from "@/components/hub-extras/hub-extras-frame";
+import { Button } from "@/components/ui/button";
 import { useTranslations } from "next-intl";
 import { api } from "@/trpc/react";
 import { Link } from "@/i18n/navigation";
@@ -76,14 +78,28 @@ export function MyArticlesList() {
   const canDelete = (status: string, reviewStatus?: string | null) =>
     status === "draft" || reviewStatus === "changes_requested";
 
+  const title = (
+    <h1 className="text-muted-foreground font-mono text-xs font-medium tracking-wider">
+      / {t("myArticles").toUpperCase()}
+    </h1>
+  );
+  const heading = (legacy: React.ReactNode) => (
+    <HubExtrasHeading
+      title={t("myArticles")}
+      description={t("manageDescription")}
+      actions={
+        <Button asChild>
+          <Link href="/blog/write">{t("write")}</Link>
+        </Button>
+      }
+      legacy={legacy}
+    />
+  );
+
   if (isLoading) {
     return (
       <>
-        <div className="border-border border-b pb-4">
-          <h1 className="text-muted-foreground font-mono text-xs font-medium tracking-wider">
-            / {t("myArticles").toUpperCase()}
-          </h1>
-        </div>
+        {heading(<div className="border-border border-b pb-4">{title}</div>)}
         <div className="divide-border divide-y">
           {Array.from({ length: 4 }).map((_, i) => (
             <div
@@ -106,11 +122,7 @@ export function MyArticlesList() {
   if (isError) {
     return (
       <>
-        <div className="border-border border-b pb-4">
-          <h1 className="text-muted-foreground font-mono text-xs font-medium tracking-wider">
-            / {t("myArticles").toUpperCase()}
-          </h1>
-        </div>
+        {heading(<div className="border-border border-b pb-4">{title}</div>)}
         <ErrorState onRetry={() => void refetch()} />
       </>
     );
@@ -118,23 +130,22 @@ export function MyArticlesList() {
 
   return (
     <>
-      {/* Header */}
-      <div className="border-border flex items-center justify-between border-b pb-4">
-        <div>
-          <h1 className="text-muted-foreground font-mono text-xs font-medium tracking-wider">
-            / {t("myArticles").toUpperCase()}
-          </h1>
-          <p className="text-muted-foreground mt-1 text-sm">
-            {t("manageDescription")}
-          </p>
-        </div>
-        <Link
-          href="/blog/write"
-          className="bg-foreground text-background hover:bg-foreground/90 rounded px-4 py-2 font-mono text-xs tracking-wider transition-colors"
-        >
-          + {t("write").toUpperCase()}
-        </Link>
-      </div>
+      {heading(
+        <div className="border-border flex items-center justify-between border-b pb-4">
+          <div>
+            {title}
+            <p className="text-muted-foreground mt-1 text-sm">
+              {t("manageDescription")}
+            </p>
+          </div>
+          <Link
+            href="/blog/write"
+            className="bg-foreground text-background hover:bg-foreground/90 rounded px-4 py-2 font-mono text-xs tracking-wider transition-colors"
+          >
+            + {t("write").toUpperCase()}
+          </Link>
+        </div>,
+      )}
 
       {!articles || articles.length === 0 ? (
         <div className="mt-12 text-center">
