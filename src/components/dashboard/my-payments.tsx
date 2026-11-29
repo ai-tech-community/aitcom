@@ -4,6 +4,11 @@ import { useLocale, useTranslations } from "next-intl";
 import { api } from "@/trpc/react";
 import { Button } from "@/components/ui/button";
 import { ErrorState } from "@/components/ui/error-state";
+import { Link } from "@/i18n/navigation";
+import { isOpenCommunitiesEnabled } from "@/lib/communities/redesign-flag";
+import { cn } from "@/lib/utils";
+import { SectionLabel } from "@/components/ui/section-label";
+import { Skeleton } from "@/components/ui/skeleton";
 import { Spinner } from "@/components/ui/spinner";
 import { formatPaymentAmount } from "@/lib/payments";
 import { useState } from "react";
@@ -11,17 +16,55 @@ import { useState } from "react";
 export function MyPayments() {
   const t = useTranslations("payments"),
     locale = useLocale();
+  const redesign = isOpenCommunitiesEnabled();
+  const entry = useTranslations("redesign.join.accountPayments");
+  const common = useTranslations("common");
   const query = api.communityPayments.mine.useQuery();
   const cancel = api.communityPayments.cancel.useMutation();
   const portal = api.communityPayments.portal.useMutation();
   const recover = api.communityPayments.recover.useMutation();
   const [error, setError] = useState(false);
-  if (query.isPending) return <Spinner className="size-6" />;
-  if (query.isError) return <ErrorState onRetry={() => void query.refetch()} />;
+  if (query.isPending)
+    return redesign ? (
+      <div role="status" aria-label={common("loading")} className="space-y-5">
+        <Skeleton className="h-12 w-44" />
+        <Skeleton className="h-32 w-full" />
+        <Skeleton className="h-32 w-full" />
+      </div>
+    ) : (
+      <Spinner className="size-6" />
+    );
+  if (query.isError)
+    return (
+      <ErrorState
+        className={redesign ? "[&_[data-slot=button]]:min-h-11" : undefined}
+        onRetry={() => void query.refetch()}
+      />
+    );
   return (
-    <div className="space-y-8">
-      <header className="space-y-2">
-        <h2 className="text-xl font-semibold">{t("myPayments")}</h2>
+    <div
+      className={cn(
+        "space-y-8",
+        redesign &&
+          "max-w-3xl [&_[data-slot=button]]:min-h-11 [&_[data-slot=button]]:whitespace-normal [&_[data-slot=button]]:shadow-none",
+      )}
+    >
+      <header
+        className={cn("space-y-2", redesign && "border-border border-b pb-5")}
+      >
+        {redesign && (
+          <SectionLabel as="p" bordered={false}>
+            {entry("label")}
+          </SectionLabel>
+        )}
+        <h2
+          className={cn(
+            "font-semibold",
+            redesign ? "text-3xl tracking-tight" : "text-xl",
+          )}
+        >
+          {t("myPayments")}
+        </h2>
         <p className="text-muted-foreground text-sm">{t("billingSummary")}</p>
       </header>
       {error && (
@@ -78,11 +121,19 @@ export function MyPayments() {
                         .catch(() => setError(true));
                     }}
                   >
-                    <label className="flex max-w-sm items-start gap-2 text-sm">
+                    <label
+                      className={cn(
+                        "flex max-w-sm items-start gap-2 text-sm",
+                        redesign && "min-h-11 cursor-pointer py-2",
+                      )}
+                    >
                       <input
                         type="checkbox"
                         required
-                        className="accent-primary mt-1 size-4"
+                        className={cn(
+                          "mt-1 size-4",
+                          redesign ? "accent-foreground" : "accent-primary",
+                        )}
                       />
                       <span>{t("recoveryConsent")}</span>
                     </label>
@@ -135,10 +186,19 @@ export function MyPayments() {
         ))}
       </section>
       <section className="space-y-4">
-        <h3 className="text-lg font-semibold">{t("sales")}</h3>
+        <h3 className="text-lg font-semibold">
+          {redesign ? entry("history") : t("sales")}
+        </h3>
         {!query.data.orders.length && (
           <p className="text-muted-foreground text-sm">{t("noPayments")}</p>
         )}
+        {redesign &&
+          !query.data.orders.length &&
+          !query.data.subscriptions.length && (
+            <Button asChild variant="outline" className="min-h-11 shadow-none">
+              <Link href="/communities">{entry("browse")}</Link>
+            </Button>
+          )}
         {query.data.orders.map((order) => (
           <div
             key={order.id}
@@ -159,9 +219,13 @@ export function MyPayments() {
                   href={order.receiptUrl}
                   target="_blank"
                   rel="noreferrer"
-                  className="text-sm underline underline-offset-4"
+                  className={cn(
+                    "text-sm underline underline-offset-4",
+                    redesign &&
+                      "focus-visible:ring-ring inline-flex min-h-11 items-center rounded-sm focus-visible:ring-2 focus-visible:outline-none",
+                  )}
                 >
-                  {t("manageBilling")}
+                  {redesign ? entry("receipt") : t("manageBilling")}
                 </a>
               )}
             </div>

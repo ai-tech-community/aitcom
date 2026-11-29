@@ -4,6 +4,7 @@ import { useEffect, useId, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import { SectionLabel } from "@/components/ui/section-label";
 import { Skeleton } from "@/components/ui/skeleton";
+import { Link } from "@/i18n/navigation";
 import { cn } from "@/lib/utils";
 import { isStackShown } from "@/server/communities/member-stack";
 import { api } from "@/trpc/react";
@@ -19,17 +20,24 @@ export function CommunityAbout({
   slug,
   className,
   showMemberCount = false,
+  showDescription = true,
+  canEditDescription = false,
 }: {
   slug: string;
   className?: string;
   showMemberCount?: boolean;
+  showDescription?: boolean;
+  canEditDescription?: boolean;
 }) {
   const t = useTranslations("communities.profile");
+  const entry = useTranslations("redesign.join.frontDoor");
   const headingId = useId();
   const { data: community } = api.communities.getBySlug.useQuery({ slug });
   const stack = api.communities.getMemberStack.useQuery({ slug });
 
-  const description = community?.description?.trim() ?? "";
+  const description = showDescription
+    ? (community?.description?.trim() ?? "")
+    : "";
   const faces =
     stack.data && isStackShown(stack.data.faces, stack.data.total)
       ? stack.data
@@ -37,7 +45,7 @@ export function CommunityAbout({
 
   // Wait for the stack before deciding a description-less section is empty,
   // so it never flashes a bare heading.
-  if (!description && !faces) return null;
+  if (!description && !faces && !canEditDescription) return null;
 
   return (
     <section
@@ -46,7 +54,16 @@ export function CommunityAbout({
       className={cn("flex flex-col gap-3", className)}
     >
       <SectionLabel id={headingId}>{t("about")}</SectionLabel>
-      {description ? <CommunityDescription text={description} /> : null}
+      {description ? (
+        <CommunityDescription text={description} />
+      ) : canEditDescription ? (
+        <Link
+          href={`/communities/${slug}/settings/general`}
+          className="focus-visible:ring-ring flex min-h-11 w-fit items-center rounded-sm text-sm font-medium underline underline-offset-4 outline-none focus-visible:ring-2"
+        >
+          {entry("addDescription")}
+        </Link>
+      ) : null}
       {stack.isLoading ? (
         <div className="flex items-center gap-3" aria-hidden="true">
           <div

@@ -5,6 +5,52 @@ import { OfferPurchaseView } from "./offer-purchase-view";
 import { samplePayments } from "./payments-preview";
 
 describe("member purchase screen", () => {
+  it("shows recurring price and submits an edited receipt address with explicit consent", async () => {
+    const offer = {
+      ...samplePayments.offers[0]!,
+      amount: 1200,
+      interval: "month" as const,
+    };
+    const checkout = vi.fn().mockResolvedValue(undefined);
+    const view = (receiptEmail?: string) => (
+      <OfferPurchaseView
+        offer={offer}
+        slug="example"
+        signedIn
+        admitted
+        appearance="primary"
+        receiptEmail={receiptEmail}
+        onCheckout={checkout}
+      />
+    );
+    const { rerender } = renderWithIntl(view());
+    const email = screen.getByLabelText("Email for your receipt");
+    expect(email).toHaveValue("");
+
+    rerender(view("buyer@example.com"));
+    expect(email).toHaveValue("buyer@example.com");
+    fireEvent.change(email, { target: { value: "receipts@example.com" } });
+    rerender(view("new-session-email@example.com"));
+    expect(email).toHaveValue("receipts@example.com");
+    expect(screen.getByText("€12.00")).toBeVisible();
+    expect(screen.getByText("per month")).toBeVisible();
+    const submit = screen.getByRole("button", {
+      name: "Continue to secure checkout",
+    });
+    fireEvent.click(submit);
+    expect(checkout).not.toHaveBeenCalled();
+
+    fireEvent.click(screen.getByRole("checkbox"));
+    fireEvent.click(submit);
+    await waitFor(() =>
+      expect(checkout).toHaveBeenCalledWith({
+        email: "receipts@example.com",
+        amount: undefined,
+        consent: true,
+      }),
+    );
+  });
+
   it("allows public one-off support without community admission", async () => {
     const checkout = vi.fn().mockResolvedValue(undefined);
     renderWithIntl(

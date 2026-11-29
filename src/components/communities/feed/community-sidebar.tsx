@@ -1,22 +1,16 @@
 "use client";
 
-import { useLocale, useTranslations } from "next-intl";
+import { useTranslations } from "next-intl";
 import { api } from "@/trpc/react";
 import { upcomingEvents } from "@/lib/event-time";
-import { MoreLink } from "@/components/ui/more-link";
-import { SectionLabel } from "@/components/ui/section-label";
-import { Skeleton } from "@/components/ui/skeleton";
 import { Link } from "@/i18n/navigation";
 import { ArrowUpRight, ChevronUp } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { CompactEventRow } from "@/components/events/rows/compact-event-row";
-import { presentEventRows } from "@/components/events/rows/event-rows";
-import { useEventRowLabels } from "@/components/events/rows/use-event-row-labels";
-import { toCommunityEventRowInput } from "@/components/communities/events/community-event-rows";
 import { CommunitySectorNews } from "./community-sector-news";
+import { CommunitySidebarHeading } from "./community-sidebar-heading";
+import { CommunityUpcomingEvents } from "./community-upcoming-events";
 
-/** How many upcoming events the sidebar lists. */
-export const SIDEBAR_EVENTS_SHOWN = 3;
+export { SIDEBAR_EVENTS_SHOWN } from "./community-upcoming-events";
 
 interface CommunitySidebarProps {
   slug: string;
@@ -24,6 +18,7 @@ interface CommunitySidebarProps {
   now?: Date;
   hideEmptyNews?: boolean;
   home?: boolean;
+  showEvents?: boolean;
 }
 
 /**
@@ -37,46 +32,33 @@ export function CommunitySidebar({
   now,
   hideEmptyNews = false,
   home = false,
+  showEvents = true,
 }: CommunitySidebarProps) {
   const t = useTranslations("communities.profile");
   const tCommon = useTranslations("common");
-  const locale = useLocale();
-  const labels = useEventRowLabels();
 
   const { data: eventsData, isLoading: eventsLoading } =
-    api.events.getCommunityEvents.useQuery({ communitySlug: slug });
+    api.events.getCommunityEvents.useQuery(
+      { communitySlug: slug },
+      showEvents ? undefined : { enabled: false },
+    );
   const { data: ideasData } = api.forum.getIdeas.useQuery({
     communitySlug: slug,
     sort: "votes",
   });
   const { data: links } = api.links.list.useQuery({ communitySlug: slug });
 
-  // Same rows as the community's events page, in their compact form.
-  const eventRows = presentEventRows(
-    upcomingEvents(eventsData ?? [], now)
-      .slice(0, SIDEBAR_EVENTS_SHOWN)
-      .map((event) =>
-        toCommunityEventRowInput(event, {
-          communitySlug: slug,
-          view: "published",
-          isAdminOrOwner: false,
-        }),
-      ),
-    { locale, labels, now },
-  );
   const ideas = (ideasData ?? [])
     .filter((idea) => (idea.voteCount ?? 0) > 0)
     .slice(0, 3);
 
   return (
     <div className={cn("flex flex-col gap-8", home && "gap-6")}>
-      {!home ? (
-        <CommunitySectorNews slug={slug} hideEmpty={hideEmptyNews} />
-      ) : null}
+      <CommunitySectorNews slug={slug} home={home} hideEmpty={hideEmptyNews} />
 
       {links && links.length > 0 ? (
         <section data-sidebar-section="links">
-          <SectionHeader title={t("links")} />
+          <CommunitySidebarHeading title={t("links")} />
           <div className={home ? "divide-border divide-y" : "mt-3 space-y-1"}>
             {links.map((link) => (
               <a
@@ -119,35 +101,18 @@ export function CommunitySidebar({
         </section>
       ) : null}
 
-      {eventsLoading ? (
-        <div className="space-y-2">
-          <Skeleton className="h-4 w-32" />
-          <Skeleton className="h-14 rounded-lg" />
-        </div>
-      ) : eventRows.length > 0 ? (
-        <section data-sidebar-section="events">
-          <SectionHeader
-            title={t("upcomingEvents")}
-            linkHref={`/communities/${slug}/events`}
-            linkLabel={tCommon("viewAll")}
-          />
-          <ol className="divide-border divide-y">
-            {eventRows.map((row) => (
-              <li key={row.key} className="min-w-0">
-                <CompactEventRow
-                  row={row}
-                  withTime
-                  where={[...row.placeParts, row.kind.label].join(" · ")}
-                />
-              </li>
-            ))}
-          </ol>
-        </section>
-      ) : null}
+      {showEvents && (
+        <CommunityUpcomingEvents
+          slug={slug}
+          events={upcomingEvents(eventsData ?? [], now)}
+          pending={eventsLoading}
+          now={now}
+        />
+      )}
 
       {ideas.length > 0 ? (
         <section data-sidebar-section="ideas">
-          <SectionHeader
+          <CommunitySidebarHeading
             title={t("topIdeas")}
             linkHref={`/communities/${slug}/ideas`}
             linkLabel={tCommon("viewAll")}
@@ -175,29 +140,6 @@ export function CommunitySidebar({
             ))}
           </div>
         </section>
-      ) : null}
-
-      {home ? (
-        <CommunitySectorNews slug={slug} home hideEmpty={hideEmptyNews} />
-      ) : null}
-    </div>
-  );
-}
-
-function SectionHeader({
-  title,
-  linkHref,
-  linkLabel,
-}: {
-  title: string;
-  linkHref?: string;
-  linkLabel?: string;
-}) {
-  return (
-    <div className="border-border flex flex-wrap items-center justify-between gap-x-3 border-b pb-2">
-      <SectionLabel bordered={false}>{title}</SectionLabel>
-      {linkHref && linkLabel ? (
-        <MoreLink href={linkHref}>{linkLabel}</MoreLink>
       ) : null}
     </div>
   );

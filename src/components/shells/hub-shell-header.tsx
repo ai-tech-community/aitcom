@@ -124,6 +124,7 @@ export function HubShellHeader({
   const fromCommunity = messagesPage
     ? messageCommunitySlug(search?.get("fromCommunity") ?? undefined)
     : undefined;
+  const isAuthPage = pathname.startsWith("/auth/");
   const publishedUser = useInitialAuthUser();
   const { data: session } = authClient.useSession();
   const user = documentAuthUser(initialUser, publishedUser, session?.user);
@@ -156,8 +157,10 @@ export function HubShellHeader({
     { href: "/join", label: t("join") },
     { href: "/invite", label: t("join") },
   ];
-  const section =
-    active?.label ?? activeDestination(pathname, contextualDestinations)?.label;
+  const contextual = activeDestination(pathname, contextualDestinations);
+  const section = isAuthPage
+    ? contextual?.label
+    : (active?.label ?? contextual?.label);
   const membershipHomes = usable.map((membership) => ({
     href: `/communities/${membership.slug}`,
     label: membership.name ?? membership.slug,
@@ -210,6 +213,7 @@ export function HubShellHeader({
         communityNames={searchCommunityNames(usable)}
         sectionInNavigation={sectionInNavigation}
         user={user}
+        showGuestJoin={!isAuthPage}
         destinations={[...pages, ...membershipHomes]}
         account={account}
         leading={

@@ -26,12 +26,13 @@ type NextStep =
   | "lapsed";
 
 /**
- * The next step the panel explains (its message key), from the one join
- * rule (`viewerJoinAction`). The join control itself stays in the
- * community rail; this only says what it leads to. An active member who
- * still may not read is one whose paid membership lapsed.
+ * The explanation for each join action, shared by both membership gates.
+ * Active members reach these gates when their paid membership has lapsed.
  */
-const NEXT_STEP: Record<ViewerJoinAction["kind"], NextStep> = {
+export const MEMBERS_ONLY_NEXT_STEP: Record<
+  ViewerJoinAction["kind"],
+  NextStep
+> = {
   join: "join",
   request: "request",
   pending: "pending",
@@ -68,7 +69,7 @@ export function CommunityMembersOnly({
   const headingId = useId();
   const description = community.description?.trim() ?? "";
   const step =
-    NEXT_STEP[
+    MEMBERS_ONLY_NEXT_STEP[
       viewerJoinAction({
         joinPolicy: community.joinPolicy,
         status: membershipStatus,

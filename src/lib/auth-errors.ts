@@ -38,6 +38,20 @@ export function isEmailNotVerifiedError(
   );
 }
 
+export function isExistingAccountError(error: unknown): boolean {
+  if (error && typeof error === "object" && "code" in error) {
+    if (
+      error.code === "USER_ALREADY_EXISTS" ||
+      error.code === "USER_ALREADY_EXISTS_USE_ANOTHER_EMAIL"
+    ) {
+      return true;
+    }
+  }
+  return /^user already exists(?:\.|$)/i.test(
+    getAuthClientErrorMessage(error, ""),
+  );
+}
+
 export type OAuthErrorMessageKey =
   | "oauthUnverifiedEmail"
   | "oauthAccountInUse"

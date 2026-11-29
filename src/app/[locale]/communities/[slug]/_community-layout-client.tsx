@@ -105,16 +105,24 @@ export function CommunityLayoutClient({
   // viewer may not read: right after an invite is accepted, the fresh
   // memberships already say "active" while this answer still says "may not
   // read", and mixing the two would flash "your paid membership has ended".
-  const page =
-    membersOnly && !isOutsiderRoute(segments) ? (
+  const offerRoute = isOutsiderRoute(segments);
+  const blocked = membersOnly && !offerRoute;
+  const frontDoor =
+    shell === "community" &&
+    (blocked ||
+      (isCommunityOverview(segments) &&
+        community.viewerMembershipStatus !== "active"));
+  const page = blocked ? (
+    frontDoor ? null : (
       <CommunityMembersOnly
         community={community}
         membershipStatus={community.viewerMembershipStatus}
         memberRole={memberRole}
       />
-    ) : (
-      children
-    );
+    )
+  ) : (
+    children
+  );
 
   return (
     <PageDocumentAuthProvider user={initialUser}>
@@ -146,6 +154,8 @@ export function CommunityLayoutClient({
               : undefined
           }
           showCover={membersOnly || isCommunityOverview(segments)}
+          frontDoor={frontDoor}
+          offerRoute={offerRoute}
         >
           {page}
         </CommunityShell>

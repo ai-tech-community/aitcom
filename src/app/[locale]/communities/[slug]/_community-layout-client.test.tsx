@@ -16,6 +16,7 @@ type Community = {
 
 const m = vi.hoisted(() => ({
   segments: [] as string[],
+  shell: null as "community" | null,
   myCommunities: undefined as
     | { slug: string; status: string; role: string }[]
     | undefined,
@@ -82,6 +83,23 @@ vi.mock("@/components/communities/community-identity", () => ({
 vi.mock("@/components/communities/community-nav", () => ({
   CommunityNav: () => <nav data-testid="nav" />,
 }));
+vi.mock("@/components/site-chrome-gate", () => ({
+  useSiteShell: () => m.shell,
+}));
+vi.mock("@/components/shells/community-shell", () => ({
+  CommunityShell: ({
+    frontDoor,
+    children,
+  }: {
+    frontDoor?: boolean;
+    children: React.ReactNode;
+  }) => (
+    <div>
+      {frontDoor && <div data-testid="front-door" />}
+      {children}
+    </div>
+  ),
+}));
 vi.mock("@/components/communities/community-members-only", () => ({
   CommunityMembersOnly: (props: {
     membershipStatus: string | null;
@@ -128,6 +146,7 @@ const readable: Community = {
 
 beforeEach(() => {
   m.segments = [];
+  m.shell = null;
   m.myCommunities = undefined;
   m.community = {
     data: { ...readable },
@@ -171,6 +190,25 @@ describe("CommunityLayoutClient frame", () => {
     await renderLayout();
     expect(screen.getByRole("status", { name: "Loading" })).toBeInTheDocument();
     expect(screen.queryByTestId("page")).toBeNull();
+  });
+
+  it("replaces inaccessible content with the front door in the redesigned shell", async () => {
+    m.shell = "community";
+    m.segments = ["forum"];
+    m.community.data = { ...readable, viewerCanReadContent: false };
+    await renderLayout();
+    expect(await screen.findByTestId("front-door")).toBeVisible();
+    expect(screen.queryByTestId("page")).toBeNull();
+    expect(screen.queryByTestId("members-only")).toBeNull();
+  });
+
+  it("lets the offer screen use its own access checks in the redesigned shell", async () => {
+    m.shell = "community";
+    m.segments = ["offers", "plan"];
+    m.community.data = { ...readable, viewerCanReadContent: false };
+    await renderLayout();
+    expect(await screen.findByTestId("page")).toBeVisible();
+    expect(screen.queryByTestId("front-door")).toBeNull();
   });
 
   it("draws no frame around a workspace route", async () => {

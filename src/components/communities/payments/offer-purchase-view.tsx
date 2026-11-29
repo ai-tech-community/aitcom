@@ -21,6 +21,7 @@ export function OfferPurchaseView({
   purchased = false,
   busy = false,
   appearance = "legacy",
+  receiptEmail,
   onCheckout,
 }: {
   offer: OfferInput & { id: string; published: boolean };
@@ -33,6 +34,7 @@ export function OfferPurchaseView({
   purchased?: boolean;
   busy?: boolean;
   appearance?: "legacy" | "primary" | "list";
+  receiptEmail?: string | null;
   onCheckout: (input: {
     email: string;
     amount?: number;
@@ -41,7 +43,9 @@ export function OfferPurchaseView({
 }) {
   const t = useTranslations("payments"),
     locale = useLocale();
+  const entry = useTranslations("redesign.join.checkout");
   const [error, setError] = useState(false);
+  const [editedEmail, setEditedEmail] = useState<string>();
   const redesign = appearance !== "legacy";
   const purchaseVariant = appearance === "list" ? "outline" : "default";
   return (
@@ -70,6 +74,11 @@ export function OfferPurchaseView({
         >
           {offer.description}
         </p>
+        {redesign && offer.kind !== "donation" && (
+          <p className="text-muted-foreground text-sm">
+            {entry(`includes.${offer.kind}`)}
+          </p>
+        )}
         <p
           className={
             redesign
@@ -85,7 +94,11 @@ export function OfferPurchaseView({
             formatPaymentAmount(offer.amount, locale)
           )}
           <span className="text-muted-foreground ml-1 text-sm font-normal">
-            {offer.interval === "once" ? t("once") : `/ ${t(offer.interval)}`}
+            {redesign
+              ? entry(`interval.${offer.interval}`)
+              : offer.interval === "once"
+                ? t("once")
+                : `/ ${t(offer.interval)}`}
           </span>
         </p>
       </div>
@@ -159,6 +172,16 @@ export function OfferPurchaseView({
               name="email"
               type="email"
               autoComplete="email"
+              value={
+                redesign
+                  ? (editedEmail ?? (signedIn ? receiptEmail : null) ?? "")
+                  : undefined
+              }
+              onChange={
+                redesign
+                  ? (event) => setEditedEmail(event.target.value)
+                  : undefined
+              }
               required
               className={redesign ? "min-h-11 sm:min-h-9" : undefined}
             />
@@ -199,11 +222,15 @@ export function OfferPurchaseView({
           )}
           {error && (
             <p role="alert" className="text-destructive text-sm">
-              {t("actionFailed")}
+              {redesign ? entry("tryAgain") : t("actionFailed")}
             </p>
           )}
-          <Button variant={purchaseVariant} disabled={busy || !offer.published}>
-            {t("buy")}
+          <Button
+            variant={purchaseVariant}
+            aria-busy={redesign && busy ? true : undefined}
+            disabled={busy || !offer.published}
+          >
+            {redesign && busy ? entry("opening") : t("buy")}
           </Button>
           <p className="text-muted-foreground text-xs">{t("checkoutHelp")}</p>
         </form>

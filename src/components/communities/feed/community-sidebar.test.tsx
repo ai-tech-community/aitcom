@@ -10,6 +10,7 @@ const m = vi.hoisted(() => ({
   events: [] as unknown[],
   eventsLoading: false,
   hasRealFeeds: true,
+  eventOptions: vi.fn(),
   stories: [] as unknown[],
 }));
 
@@ -17,10 +18,13 @@ vi.mock("@/trpc/react", () => ({
   api: {
     events: {
       getCommunityEvents: {
-        useQuery: () => ({
-          data: m.eventsLoading ? undefined : m.events,
-          isLoading: m.eventsLoading,
-        }),
+        useQuery: (input: unknown, options: unknown) => {
+          m.eventOptions(input, options);
+          return {
+            data: m.eventsLoading ? undefined : m.events,
+            isLoading: m.eventsLoading,
+          };
+        },
       },
     },
     forum: { getIdeas: { useQuery: () => ({ data: [] }) } },
@@ -89,7 +93,11 @@ function ev(id: number | string, overrides: Record<string, unknown> = {}) {
 
 function renderSidebar(
   locale: "en" | "nl" = "en",
-  options: { hideEmptyNews?: boolean; home?: boolean } = {},
+  options: {
+    hideEmptyNews?: boolean;
+    home?: boolean;
+    showEvents?: boolean;
+  } = {},
 ) {
   return render(
     <NextIntlClientProvider
@@ -108,6 +116,7 @@ function eventsSection() {
 }
 
 beforeEach(() => {
+  m.hasRealFeeds = true;
   m.stories = [];
   m.eventsLoading = false;
   m.events = [
@@ -160,6 +169,14 @@ it.each([{ hideEmptyNews: true }, { home: true, hideEmptyNews: true }])(
     ];
     renderSidebar("en", options);
     expect(screen.getByRole("link", { name: "Actual news" })).toBeVisible();
+    expect(
+      screen.getByRole("heading", {
+        name:
+          "home" in options
+            ? en.redesign.join.frontDoor.communityNews
+            : en.communities.profile.news,
+      }),
+    ).toBeVisible();
   },
 );
 
@@ -167,10 +184,13 @@ it.each([false, true])(
   "keeps the sector directory reachable from empty Home news (first week: %s)",
   (hideEmptyNews) => {
     renderSidebar("en", { home: true, hideEmptyNews });
-    expect(screen.getByRole("link", { name: /all .*news/i })).toHaveAttribute(
-      "href",
-      "/news?sector=ai",
-    );
+    const news = screen.getByRole("heading", {
+      name: en.redesign.join.frontDoor.communityNews,
+    });
+    const section = news.closest("section")!;
+    expect(
+      within(section).getByRole("link", { name: /all .*news/i }),
+    ).toHaveAttribute("href", "/news?sector=ai");
   },
 );
 
@@ -252,4 +272,13 @@ describe("CommunitySidebar — upcoming events", () => {
     );
     expect(source).not.toMatch(/typeLabels|function formatDate|new Date\(/);
   });
+});
+
+it("leaves visitor events to the front door, even with cached events", () => {
+  renderSidebar("en", { home: true, showEvents: false });
+  expect(eventsSection()).toBeNull();
+  expect(m.eventOptions).toHaveBeenLastCalledWith(
+    { communitySlug: "ai-amsterdam" },
+    { enabled: false },
+  );
 });

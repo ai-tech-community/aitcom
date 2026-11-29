@@ -36,11 +36,23 @@ vi.mock("./post-composer", () => ({
     canPost ? <button>Composer</button> : null,
 }));
 vi.mock("./community-sidebar", () => ({
-  CommunitySidebar: () => <div data-testid="community-sidebar" />,
+  CommunitySidebar: ({ showEvents }: { showEvents: boolean }) => (
+    <div data-testid="community-sidebar" data-show-events={showEvents} />
+  ),
 }));
 vi.mock("@/components/communities/community-about", () => ({
-  CommunityAbout: ({ className }: { className?: string }) => (
-    <section data-testid="community-about" className={className} />
+  CommunityAbout: ({
+    className,
+    canEditDescription,
+  }: {
+    className?: string;
+    canEditDescription: boolean;
+  }) => (
+    <section
+      data-testid="community-about"
+      data-can-edit={canEditDescription}
+      className={className}
+    />
   ),
 }));
 vi.mock("./community-activity-feed", () => ({
@@ -104,12 +116,12 @@ describe("FeedPage Reels entry", () => {
   });
 });
 
-function home(role: "member" | "moderator" | null) {
+function home(role: "owner" | "admin" | "member" | "moderator" | null) {
   render(
     <NextIntlClientProvider locale="en" messages={en}>
       <FeedPage
         slug="workbench"
-        home={{ communityName: "Workbench" }}
+        home={{ communityName: "Workbench", visitorPreview: !role }}
         feedPostPolicy="admins_only"
         memberRole={role}
         user={{ id: "user-1", name: "Test Member" }}
@@ -128,6 +140,17 @@ describe("Community home posting access", () => {
     ).not.toBeInTheDocument();
   });
 
+  it.each(["owner", "admin", "member", "moderator"] as const)(
+    "shows the description settings prompt to eligible roles (%s)",
+    (role) => {
+      home(role);
+      expect(screen.getByTestId("community-about")).toHaveAttribute(
+        "data-can-edit",
+        String(role === "owner" || role === "admin"),
+      );
+    },
+  );
+
   it("keeps moderator posting permissions", () => {
     home("moderator");
     expect(screen.getByRole("button", { name: "Composer" })).toBeVisible();
@@ -135,11 +158,17 @@ describe("Community home posting access", () => {
 
   it("keeps member-only feed queries out of the visitor view", () => {
     home(null);
-    expect(screen.getByText(en.communities.feed.joinTitle)).toBeVisible();
+    expect(
+      screen.queryByRole("heading", { name: en.redesign.homeFeed.title }),
+    ).not.toBeInTheDocument();
+    expect(screen.getByTestId("community-sidebar")).toHaveAttribute(
+      "data-show-events",
+      "false",
+    );
     expect(
       screen.queryByTestId("community-activity-feed"),
     ).not.toBeInTheDocument();
-    expect(screen.getByTestId("community-about")).toBeVisible();
+    expect(screen.queryByTestId("community-about")).not.toBeInTheDocument();
   });
 });
 

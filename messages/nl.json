@@ -8055,6 +8055,174 @@
         "contributionsUnit": "Bijdragen per dag",
         "growthUnit": "Lidmaatschapswijzigingen per dag"
       }
+    },
+    "join": {
+      "auth": {
+        "label": "Accounttoegang",
+        "signinTitle": "Log in op je account",
+        "signupTitle": "Maak je account aan",
+        "signinDescription": "Ga verder waar je gebleven was in AIT Community.",
+        "signupDescription": "Eén account voor de communities, evenementen en gesprekken waaraan je deelneemt.",
+        "passwordHelp": "Gebruik minstens 8 tekens.",
+        "showPassword": "Wachtwoord tonen",
+        "hidePassword": "Wachtwoord verbergen",
+        "signinError": "Inloggen is niet gelukt. Controleer je gegevens of vraag een nieuw wachtwoord aan.",
+        "signupError": "We konden je account niet aanmaken. Controleer je gegevens en probeer het opnieuw.",
+        "accountExists": "Er bestaat al een account met dit e-mailadres.",
+        "verifyTitle": "Controleer je e-mail",
+        "verifyBody": "Open de verificatielink die we naar {email} hebben gestuurd.",
+        "verifyNext": "Nadat je je e-mailadres hebt bevestigd, kun je communities ontdekken.",
+        "editEmail": "Een ander e-mailadres gebruiken",
+        "resetSentTitle": "Controleer je inbox",
+        "resetRequestError": "We konden geen link aanvragen. Probeer het over een ogenblik opnieuw.",
+        "resetInvalidTitle": "Deze link is niet meer geldig",
+        "requestNewLink": "Nieuwe link aanvragen",
+        "resetError": "We konden je wachtwoord niet wijzigen. Probeer het opnieuw of vraag een nieuwe link aan.",
+        "destination": {
+          "invitation": "Na het inloggen of bevestigen van je e-mailadres ga je terug naar je uitnodiging.",
+          "checkout": "Na het inloggen of bevestigen van je e-mailadres ga je terug naar het aanbod.",
+          "page": "Na het inloggen of bevestigen van je e-mailadres ga je terug naar de vorige pagina."
+        },
+        "signinCommunityTitle": "Meld je aan om lid te worden van {community}",
+        "signupCommunityTitle": "Maak een account aan voor {community}",
+        "signinContinueTitle": "Meld je aan om door te gaan naar {community}",
+        "signupContinueTitle": "Maak een account aan om door te gaan naar {community}",
+        "approvalContinuation": "Een organisator beoordeelt lidmaatschapsverzoeken. Ga terug naar de community om de status van je verzoek te bekijken.",
+        "communityBenefit": "Ontmoet leden en praat mee in de community.",
+        "communitySpaces": "Ontdek {spaces}.",
+        "or": "of",
+        "continuing": "Doorgaan…",
+        "signIn": "Aanmelden",
+        "signUp": "Registreren",
+        "fullName": "Volledige naam",
+        "forgotPassword": "Wachtwoord vergeten?",
+        "forgotPasswordTitle": "Stel je wachtwoord opnieuw in",
+        "resetPasswordTitle": "Kies een nieuw wachtwoord",
+        "sendResetLink": "Verstuur resetlink",
+        "sendingResetLink": "Versturen…",
+        "backToSignIn": "Terug naar aanmelden",
+        "newPassword": "Nieuw wachtwoord",
+        "resetPassword": "Wachtwoord opnieuw instellen",
+        "resettingPassword": "Opnieuw instellen…"
+      },
+      "frontDoor": {
+        "about": "Over",
+        "existingAccount": "Al lid? Log in",
+        "viewOffers": "Bekijk het lidmaatschapsaanbod",
+        "browse": "Ontdek communities",
+        "working": "Even geduld…",
+        "state": {
+          "join": {
+            "title": "Open voor nieuwe leden"
+          },
+          "request": {
+            "title": "Goedkeuring van een organisator vereist",
+            "body": "Een organisator beoordeelt je verzoek. Kijk hier later of het is goedgekeurd."
+          },
+          "pending": {
+            "title": "Je aanvraag is in behandeling"
+          },
+          "invited": {
+            "title": "Je hebt een uitnodiging"
+          },
+          "invite_only": {
+            "title": "Alleen op uitnodiging"
+          },
+          "unavailable": {
+            "title": "Lidmaatschap is niet beschikbaar"
+          },
+          "member": {
+            "title": "Je toegang als lid is verlopen"
+          }
+        },
+        "publicOpenBody": "Je bent meteen lid. Als lid kun je de communityfeed lezen.",
+        "addDescription": "Voeg een communitybeschrijving toe",
+        "members": "{count, plural, one {# lid} other {# leden}}",
+        "events": "{count, plural, one {# aankomend evenement} other {# aankomende evenementen}}",
+        "courses": "{count, plural, one {# cursus} other {# cursussen}}",
+        "coursesAtLeast": "{count}+ cursussen",
+        "spaces": "{count, plural, one {# ruimte} other {# ruimtes}}",
+        "publicPreview": "Een kijkje binnen",
+        "galleryPreview": "Uit de openbare galerij",
+        "exploreSpaces": "Ontdek de ruimtes",
+        "discussions": "Recente openbare discussies",
+        "memberFeed": "De communityfeed is beschikbaar voor leden.",
+        "communityNews": "Nieuws dat deze community volgt",
+        "join": "Word lid van de community",
+        "request": "Vraag lidmaatschap aan"
+      },
+      "invitation": {
+        "label": "Uitnodiging voor een community",
+        "inviter": "{name} heeft je deze uitnodiging gestuurd.",
+        "memberBody": "Je bent al lid van deze community.",
+        "communityLink": "Via deze link kun je verder met je aanmelding voor de community.",
+        "signedInBody": "Gebruik je AIT Community-account om verder te gaan met deze uitnodiging.",
+        "guestBody": "Ga verder met je bestaande account of maak een account aan.",
+        "continue": "Verder met de uitnodiging",
+        "createAccount": "Account aanmaken",
+        "existingAccount": "Inloggen met een bestaand account",
+        "unavailable": "Vraag de afzender om een nieuwe link of ontdek andere communities.",
+        "paymentTitle": "Kies een lidmaatschap",
+        "paymentBody": "Kies een betaald lidmaatschap om je aanmelding bij {community} af te ronden.",
+        "viewRequest": "Bekijk je aanvraag",
+        "accepting": "Je uitnodiging wordt geopend",
+        "joined": "Je bent lid geworden van {community}.",
+        "pending": "Een organisator van {community} beoordeelt je aanvraag. Ga terug naar de community om de status te bekijken.",
+        "browse": "Ontdek communities"
+      },
+      "questions": {
+        "title": "Maak AIT Community eigen",
+        "body": "Vertel ons in drie vragen wat je zoekt. Je kunt de vragen overslaan en naar je dashboard gaan.",
+        "progress": "Vraag {step} van {total}",
+        "back": "Terug",
+        "saving": "Opslaan…",
+        "saveError": "We konden je keuze niet opslaan. Probeer het opnieuw.",
+        "interest": {
+          "ai": "AI en machine learning",
+          "automation": "Automatisering en DevOps",
+          "web": "Webontwikkeling",
+          "data": "Data-engineering",
+          "cloud": "Cloudinfrastructuur"
+        }
+      },
+      "checklist": {
+        "label": "Aan de slag",
+        "title": "Welkom bij {community}",
+        "emptyBody": "Begin bij het communityoverzicht om te zien wat leden delen.",
+        "openFeed": "Naar het communityoverzicht",
+        "loadError": "We konden je welkomststappen niet laden.",
+        "saveError": "We konden de stap niet afvinken. Probeer het opnieuw."
+      },
+      "checkout": {
+        "label": "Communityaanbod",
+        "receipt": "We sturen je betalingsbewijs naar {email}.",
+        "opening": "Betaalpagina wordt geopend…",
+        "tryAgain": "We konden de betaalpagina niet openen. Controleer je gegevens en probeer het opnieuw.",
+        "statusUnavailable": "Betaalstatus niet beschikbaar",
+        "statusHelp": "Vernieuw de pagina om opnieuw te controleren, of ga terug naar de community.",
+        "paymentFailed": "Deze betaalpoging is beëindigd zonder bevestiging. Je kunt het hieronder opnieuw proberen.",
+        "refundPending": "Je betaalprovider verwerkt de terugbetaling.",
+        "openCommunity": "Ga naar de community",
+        "includes": {
+          "membership": "Je hebt toegang zolang je lidmaatschap actief is. De toegangsregels van de community blijven gelden.",
+          "course": "Met deze aankoop krijg je toegang tot de geselecteerde cursus.",
+          "event": "Met deze aankoop koop je een ticket voor het geselecteerde evenement."
+        },
+        "interval": {
+          "month": "per maand",
+          "year": "per jaar",
+          "once": "eenmalige betaling"
+        }
+      },
+      "accountPayments": {
+        "label": "Facturering en betalingsbewijzen",
+        "history": "Betaalgeschiedenis",
+        "receipt": "Bekijk betalingsbewijs",
+        "browse": "Ontdek communities"
+      },
+      "hub": {
+        "signIn": "Al een account? Log in"
+      }
     }
   }
 }

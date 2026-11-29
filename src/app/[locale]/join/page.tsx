@@ -3,6 +3,7 @@ import { getLocale, getTranslations } from "next-intl/server";
 
 import { HubJoin } from "@/components/join/hub-join";
 import { joinPageMetadata } from "@/lib/join-page-metadata";
+import { isOpenCommunitiesEnabled } from "@/lib/communities/redesign-flag";
 import { getJoinSignupHref } from "@/lib/join-path";
 import { localeAlternates } from "@/lib/metadata";
 import { shouldPromoteJoin } from "@/server/better-auth/hub-session";
@@ -46,8 +47,12 @@ export default async function JoinPage({
   ]);
   const search = searchFromRecord(await searchParams);
   const { initialUser } = await loadHubAuthSeed();
+  const entry = isOpenCommunitiesEnabled()
+    ? await getTranslations("redesign.join.hub")
+    : null;
   return (
     <HubJoin
+      signInLabel={entry?.("signIn")}
       t={t}
       signupHref={getJoinSignupHref(search, locale)}
       promoteJoin={shouldPromoteJoin(initialUser)}

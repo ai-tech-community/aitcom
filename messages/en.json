@@ -8055,6 +8055,174 @@
         "contributionsUnit": "Contributions per day",
         "growthUnit": "Membership changes per day"
       }
+    },
+    "join": {
+      "auth": {
+        "label": "Account access",
+        "signinTitle": "Sign in to your account",
+        "signupTitle": "Create your account",
+        "signinDescription": "Pick up where you left off in AIT Community.",
+        "signupDescription": "One account for the communities, events, and conversations you join.",
+        "passwordHelp": "Use at least 8 characters.",
+        "showPassword": "Show password",
+        "hidePassword": "Hide password",
+        "signinError": "We couldn’t sign you in. Check your details or request a password reset.",
+        "signupError": "We couldn’t create your account. Check your details and try again.",
+        "accountExists": "An account already exists with this email.",
+        "verifyTitle": "Check your email",
+        "verifyBody": "Open the verification link we sent to {email}.",
+        "verifyNext": "After verifying your email, you can explore communities.",
+        "editEmail": "Use a different email",
+        "resetSentTitle": "Check your inbox",
+        "resetRequestError": "We couldn’t request a reset link. Try again in a moment.",
+        "resetInvalidTitle": "That reset link is no longer valid",
+        "requestNewLink": "Request a new link",
+        "resetError": "We couldn’t change your password. Try again or request a new link.",
+        "destination": {
+          "invitation": "You’ll return to your invitation after signing in or verifying your email.",
+          "checkout": "You’ll return to the offer after signing in or verifying your email.",
+          "page": "You’ll return to the page you came from after signing in or verifying your email."
+        },
+        "signinCommunityTitle": "Sign in to join {community}",
+        "signupCommunityTitle": "Sign up to join {community}",
+        "signinContinueTitle": "Sign in to continue to {community}",
+        "signupContinueTitle": "Sign up to continue to {community}",
+        "approvalContinuation": "An organizer reviews requests to join. Return to the community to check your request’s status.",
+        "communityBenefit": "Meet members and take part in the conversation.",
+        "communitySpaces": "Explore {spaces}.",
+        "or": "or",
+        "continuing": "Continuing…",
+        "signIn": "Sign in",
+        "signUp": "Sign up",
+        "fullName": "Full name",
+        "forgotPassword": "Forgot password?",
+        "forgotPasswordTitle": "Reset your password",
+        "resetPasswordTitle": "Set a new password",
+        "sendResetLink": "Send reset link",
+        "sendingResetLink": "Sending…",
+        "backToSignIn": "Back to sign in",
+        "newPassword": "New password",
+        "resetPassword": "Reset password",
+        "resettingPassword": "Resetting…"
+      },
+      "frontDoor": {
+        "about": "About",
+        "existingAccount": "Already a member? Sign in",
+        "viewOffers": "View membership offers",
+        "browse": "Explore communities",
+        "working": "Working…",
+        "state": {
+          "join": {
+            "title": "Open to join"
+          },
+          "request": {
+            "title": "Organizer approval required",
+            "body": "An organizer will review your request. Check back here for the decision."
+          },
+          "pending": {
+            "title": "Your request is pending"
+          },
+          "invited": {
+            "title": "You have an invitation"
+          },
+          "invite_only": {
+            "title": "Invitation only"
+          },
+          "unavailable": {
+            "title": "Membership is unavailable"
+          },
+          "member": {
+            "title": "Membership access has ended"
+          }
+        },
+        "publicOpenBody": "You’re in right away. Members can read the community feed.",
+        "addDescription": "Add a community description",
+        "members": "{count, plural, one {# member} other {# members}}",
+        "events": "{count, plural, one {# upcoming event} other {# upcoming events}}",
+        "courses": "{count, plural, one {# course} other {# courses}}",
+        "coursesAtLeast": "{count}+ courses",
+        "spaces": "{count, plural, one {# space} other {# spaces}}",
+        "publicPreview": "A look inside",
+        "galleryPreview": "From the public gallery",
+        "exploreSpaces": "Explore the spaces",
+        "discussions": "Recent public discussions",
+        "memberFeed": "The community feed is available to members.",
+        "communityNews": "News this community follows",
+        "join": "Join community",
+        "request": "Request to join"
+      },
+      "invitation": {
+        "label": "Community invitation",
+        "inviter": "{name} sent you this invitation.",
+        "memberBody": "You’ve already joined this community.",
+        "communityLink": "This link takes you to the community’s membership process.",
+        "signedInBody": "Use your AIT Community account to continue with this invitation.",
+        "guestBody": "Continue with the account you already use, or create one to take the next step.",
+        "continue": "Continue with invitation",
+        "createAccount": "Create an account",
+        "existingAccount": "Sign in with an existing account",
+        "unavailable": "Ask the person who invited you for a fresh link, or explore other communities.",
+        "paymentTitle": "Choose a membership",
+        "paymentBody": "To finish joining {community}, choose a paid membership.",
+        "viewRequest": "View your request",
+        "accepting": "Opening your invitation",
+        "joined": "You joined {community}.",
+        "pending": "An organizer at {community} will review your request. Come back to the community to check on it.",
+        "browse": "Explore communities"
+      },
+      "questions": {
+        "title": "Make AIT Community yours",
+        "body": "Answer three questions to tell us what you’re looking for. You can skip them and go to your dashboard.",
+        "progress": "Question {step} of {total}",
+        "back": "Back",
+        "saving": "Saving…",
+        "saveError": "We couldn’t save your choice. Try again.",
+        "interest": {
+          "ai": "AI and machine learning",
+          "automation": "Automation and DevOps",
+          "web": "Web development",
+          "data": "Data engineering",
+          "cloud": "Cloud infrastructure"
+        }
+      },
+      "checklist": {
+        "label": "Getting started",
+        "title": "Welcome to {community}",
+        "emptyBody": "Start with the community feed to see what members are sharing.",
+        "openFeed": "Find the community feed",
+        "loadError": "We couldn’t load your welcome steps.",
+        "saveError": "We couldn’t mark the step done. Try again."
+      },
+      "checkout": {
+        "label": "Community offers",
+        "receipt": "We’ll send your receipt to {email}.",
+        "opening": "Opening checkout…",
+        "tryAgain": "We couldn’t open checkout. Check your details and try again.",
+        "statusUnavailable": "Payment status unavailable",
+        "statusHelp": "Refresh to check again, or return to the community.",
+        "paymentFailed": "This checkout ended without a confirmed payment. You can try again below.",
+        "refundPending": "Your payment provider is processing the refund.",
+        "openCommunity": "Go to the community",
+        "includes": {
+          "membership": "Membership gives you access while your subscription is active. The community’s joining rules still apply.",
+          "course": "This purchase gives you access to the selected course.",
+          "event": "This purchase is for a ticket to the selected event."
+        },
+        "interval": {
+          "month": "per month",
+          "year": "per year",
+          "once": "one-time payment"
+        }
+      },
+      "accountPayments": {
+        "label": "Billing and receipts",
+        "history": "Payment history",
+        "receipt": "View receipt",
+        "browse": "Explore communities"
+      },
+      "hub": {
+        "signIn": "Already have an account? Sign in"
+      }
     }
   }
 }

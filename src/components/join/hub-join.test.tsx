@@ -22,6 +22,10 @@ vi.mock("@/i18n/navigation", () => ({
 import en from "../../../messages/en.json";
 import nl from "../../../messages/nl.json";
 import { HUB_OPEN_HREF } from "@/lib/join-path";
+import {
+  authReturnContext,
+  readAuthContinuation,
+} from "@/lib/communities/join-auth-context";
 import { GUIDE_PATHS } from "@/lib/seo-guides";
 import { HubJoin } from "./hub-join";
 import type { ConsentedJoinMember } from "@/lib/join-page-proof";
@@ -110,6 +114,32 @@ describe("hub join door", () => {
     expect(
       screen.getByRole("link", { name: en.hubJoin.guideLabel }),
     ).toHaveAttribute("href", GUIDE_PATHS.registerAgentMcp);
+  });
+
+  it("carries Hub join intent on the redesigned signup CTA and keeps the sign-in return path", () => {
+    const target = "/en/communities/ait";
+    render(
+      <HubJoin
+        t={tFrom(en.hubJoin)}
+        signupHref={`/auth/signup?${new URLSearchParams({ redirect: target })}`}
+        signInLabel="Sign in"
+      />,
+    );
+    const getLink = (name: string) =>
+      new URL(
+        screen.getByRole("link", { name }).getAttribute("href") ?? "",
+        "http://localhost",
+      );
+    const signup = getLink(en.hubJoin.cta);
+    const signin = getLink("Sign in");
+    expect(signup.pathname).toBe("/auth/signup");
+    expect(signin.pathname).toBe("/auth/signin");
+    expect(readAuthContinuation(signup.searchParams)).toBe(target);
+    expect(readAuthContinuation(signin.searchParams)).toBe(target);
+    expect(authReturnContext(target, signup.searchParams).joining).toBe(true);
+    expect(
+      authReturnContext(target, signin.searchParams).joining,
+    ).toBeUndefined();
   });
 
   it("swaps the signup CTA to Open Hub for signed-in members", () => {

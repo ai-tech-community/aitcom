@@ -13,24 +13,46 @@ import {
 import { isOpenCommunitiesEnabled } from "@/lib/communities/redesign-flag";
 import { Button } from "@/components/ui/button";
 import { ErrorState } from "@/components/ui/error-state";
-import { SectionLabel } from "@/components/ui/section-label";
 import { Spinner } from "@/components/ui/spinner";
 import { cn } from "@/lib/utils";
+import { authClient } from "@/server/better-auth/client";
 import { OfferPurchaseView } from "./offer-purchase-view";
 
-export function CommunityOffers({
-  slug,
-  offerId,
-  orderId,
-}: {
+type CommunityOffersProps = {
   slug: string;
   offerId?: string;
   orderId?: string;
+};
+
+export function CommunityOffers(props: CommunityOffersProps) {
+  return isOpenCommunitiesEnabled() ? (
+    <OffersWithSession {...props} />
+  ) : (
+    <OfferCatalog {...props} />
+  );
+}
+
+function OffersWithSession(props: CommunityOffersProps) {
+  const { data: session } = authClient.useSession();
+  return (
+    <OfferCatalog {...props} redesign receiptEmail={session?.user.email} />
+  );
+}
+
+function OfferCatalog({
+  slug,
+  offerId,
+  orderId,
+  redesign = false,
+  receiptEmail,
+}: CommunityOffersProps & {
+  redesign?: boolean;
+  receiptEmail?: string;
 }) {
   const t = useTranslations("payments"),
     locale = useLocale();
   const extra = useTranslations("redesign.communityExtras");
-  const redesign = isOpenCommunitiesEnabled();
+  const entry = useTranslations("redesign.join.checkout");
   const signedIn = useViewerSignedIn();
   const query = api.communityPayments.publicOffers.useQuery({ slug });
   const status = api.communityPayments.orderStatus.useQuery(
@@ -51,6 +73,34 @@ export function CommunityOffers({
   if (!redesign && query.isError)
     return <ErrorState onRetry={() => void query.refetch()} />;
 
+  const paymentStatus = status.data?.status;
+  const refundRequired = status.data?.fulfillment === "refund_required";
+  const purchaseFulfilled =
+    paymentStatus === "paid" && status.data?.fulfillment === "fulfilled";
+  const paymentMessage = status.isError
+    ? t("loadFailed")
+    : paymentStatus
+      ? t(paymentStatus)
+      : redesign && !status.isPending
+        ? entry("statusUnavailable")
+        : t("pending");
+  const paymentHelp = refundRequired
+    ? t("refundRequired")
+    : redesign && (status.isError || (!status.isPending && !paymentStatus))
+      ? entry("statusHelp")
+      : redesign && (paymentStatus === "failed" || paymentStatus === "expired")
+        ? entry("paymentFailed")
+        : redesign && paymentStatus === "refund_pending"
+          ? entry("refundPending")
+          : paymentStatus === "paid"
+            ? t("thankYou")
+            : paymentStatus === "refunded"
+              ? t("refundComplete")
+              : t("fulfillmentPending");
+  const openCommunity =
+    redesign &&
+    purchaseFulfilled &&
+    offers.some((offer) => offer.kind === "membership");
   const communityHref = `/${locale}/communities/${encodeURIComponent(slug)}`;
   const browse = (
     <Button asChild variant="outline">
@@ -102,33 +152,17 @@ export function CommunityOffers({
           aria-live="polite"
           className="bg-muted space-y-2 rounded-xl p-5"
         >
-          {redesign ? (
-            <SectionLabel bordered={false}>
-              {t("purchaseComplete")}
-            </SectionLabel>
-          ) : (
-            <h2 className="font-semibold">{t("purchaseComplete")}</h2>
-          )}
-          <p className="text-sm">
-            {status.isError
-              ? t("loadFailed")
-              : status.data
-                ? t(status.data.status)
-                : t("pending")}
+          <h2 className="font-semibold">{t("purchaseComplete")}</h2>
+          <p className="text-sm">{paymentMessage}</p>
+          <p
+            className={
+              refundRequired
+                ? "text-destructive text-sm"
+                : "text-muted-foreground text-sm"
+            }
+          >
+            {paymentHelp}
           </p>
-          {status.data?.fulfillment === "refund_required" ? (
-            <p className="text-destructive text-sm">{t("refundRequired")}</p>
-          ) : (
-            <p className="text-muted-foreground text-sm">
-              {t(
-                status.data?.status === "paid"
-                  ? "thankYou"
-                  : status.data?.status === "refunded"
-                    ? "refundComplete"
-                    : "fulfillmentPending",
-              )}
-            </p>
-          )}
           <Button
             variant="outline"
             size="sm"
@@ -136,6 +170,11 @@ export function CommunityOffers({
           >
             {t("refresh")}
           </Button>
+          {openCommunity && (
+            <Button asChild variant="ink" size="sm" className="ms-2">
+              <a href={communityHref}>{entry("openCommunity")}</a>
+            </Button>
+          )}
         </section>
       )}
       {data &&
@@ -158,16 +197,14 @@ export function CommunityOffers({
           signedIn={signedIn}
           admitted={data?.admitted ?? false}
           membershipExists={data?.hasMembershipSubscription}
-          purchased={
-            status.data?.status === "paid" &&
-            status.data.fulfillment === "fulfilled"
-          }
+          purchased={purchaseFulfilled}
           eventSlug={offer.eventSlug}
           courseSlug={offer.courseSlug}
           busy={checkout.isPending}
           appearance={
             redesign ? (offers.length === 1 ? "primary" : "list") : "legacy"
           }
+          receiptEmail={receiptEmail}
           onCheckout={async (input) => {
             const quote = `${offer.id}:${input.amount ?? offer.amount}`;
             let requestKey = requestKeys.current.get(quote);

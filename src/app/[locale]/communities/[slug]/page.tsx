@@ -54,7 +54,10 @@ export default async function CommunityOverviewPage({
   const { slug } = await params;
   if (!memberRoleForSlug(initialMemberships, slug)) return page;
 
-  // Reserve the first paint for the real chips and first page of posts.
+  // Let the welcome panel hydrate independently of the first feed paint.
+  void api.activation.myStage.prefetch({ slug });
+  void api.onboardingSteps.listForMe.prefetch({ slug });
+
   await Promise.all([
     api.topics.list.prefetch({ communitySlug: slug }),
     api.feed.getActivity.prefetchInfinite({ communitySlug: slug }),

@@ -19,6 +19,7 @@ import {
   viewerJoinAction,
 } from "@/server/communities/invite-policy";
 import { CommunityActionsMenu } from "@/components/communities/community-actions-menu";
+import { CommunityFrontDoor } from "@/components/communities/community-front-door";
 import { JoinButton } from "@/components/communities/join-button";
 import {
   OnboardingReminderProvider,
@@ -64,6 +65,8 @@ type CommunityShellProps = React.ComponentProps<typeof CommunityIdentity> & {
   memberships: readonly HubMembershipSeed[];
   retryMemberships?: () => void;
   showCover: boolean;
+  frontDoor?: boolean;
+  offerRoute?: boolean;
   children: ReactNode;
 };
 
@@ -180,6 +183,8 @@ export function CommunityShell({
   memberships,
   retryMemberships,
   showCover,
+  frontDoor = false,
+  offerRoute,
   children,
 }: CommunityShellProps) {
   const t = useTranslations("redesign.shell");
@@ -231,7 +236,7 @@ export function CommunityShell({
   const homeActive = active === home;
   const firstSegment = pathname.slice(home.href.length).split("/")[1];
   const inSettings = firstSegment === "settings";
-  const offersPage = firstSegment === "offers";
+  const offersPage = offerRoute ?? firstSegment === "offers";
   const sectionLabels = {
     gallery: profile("gallery"),
     ideas: profile("ideas"),
@@ -261,7 +266,7 @@ export function CommunityShell({
   };
   const joinAction = viewerJoinAction({
     joinPolicy: community.joinPolicy,
-    status: membershipStatus,
+    status: frontDoor ? community.viewerMembershipStatus : membershipStatus,
     role: memberRole,
   });
   const hasJoinAction = offersMembership(joinAction);
@@ -457,12 +462,13 @@ export function CommunityShell({
                   retryMemberships={retryMemberships}
                 />
               ) : null}
-              {showsJoin ? (
+              {showsJoin && !frontDoor ? (
                 <div className="shrink-0 px-4 pt-3">
                   <JoinButton
                     {...membership}
                     actionVariant={joinVariant}
                     focusAfterChange={identityHeading}
+                    redesign
                   />
                 </div>
               ) : null}
@@ -478,12 +484,13 @@ export function CommunityShell({
               tabIndex={-1}
               className="min-h-[calc(100svh-var(--shell-top-offset)-var(--shell-header-border))] min-w-0 scroll-mt-14 px-4 py-4 focus:outline-none sm:px-6 lg:px-8 lg:py-6"
             >
-              {showsJoin ? (
+              {showsJoin && !frontDoor ? (
                 <div className="mb-4 lg:hidden [&_button]:min-h-11">
                   <JoinButton
                     {...membership}
                     actionVariant={joinVariant}
                     focusAfterChange={identityHeading}
+                    redesign
                   />
                 </div>
               ) : null}
@@ -497,6 +504,16 @@ export function CommunityShell({
               <CommunityShellJoinContext.Provider
                 value={{ showsJoin, hasJoinAccent }}
               >
+                {frontDoor && (
+                  <CommunityFrontDoor
+                    community={community}
+                    memberRole={memberRole}
+                    signedIn={!!user}
+                    publicSpaces={spaces}
+                    spacesPending={spacesPending}
+                    focusAfterChange={identityHeading}
+                  />
+                )}
                 {children}
               </CommunityShellJoinContext.Provider>
             </ShellMain>

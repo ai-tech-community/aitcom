@@ -1,8 +1,12 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { api } from "@/trpc/react";
 import { useTranslations } from "next-intl";
+import { SectionLabel } from "@/components/ui/section-label";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { ChevronRight, SkipForward } from "lucide-react";
 
@@ -10,36 +14,57 @@ type Intent = "learning" | "networking" | "expertise" | "hiring" | "all";
 type Experience = "junior" | "mid" | "senior" | "lead";
 
 const INTEREST_OPTIONS = [
-  "AI / Machine Learning",
-  "Automation / DevOps",
-  "Web Development",
-  "Data Engineering",
-  "Cloud Infrastructure",
+  ["ai", "AI / Machine Learning"],
+  ["automation", "Automation / DevOps"],
+  ["web", "Web Development"],
+  ["data", "Data Engineering"],
+  ["cloud", "Cloud Infrastructure"],
 ] as const;
 
 export function OnboardingQuestions({
   onComplete,
+  redesign = false,
 }: {
   onComplete: () => void;
+  redesign?: boolean;
 }) {
   const t = useTranslations("onboarding");
+  const entry = useTranslations("redesign.join.questions");
+  const questionRef = useRef<HTMLHeadingElement>(null);
+  const moved = useRef(false);
+  const [error, setError] = useState(false);
   const [step, setStep] = useState(0);
   const [intent, setIntent] = useState<Intent | null>(null);
   const [interests, setInterests] = useState<string[]>([]);
   const [customInterest, setCustomInterest] = useState("");
   const [experience, setExperience] = useState<Experience | null>(null);
 
+  useEffect(() => {
+    if (redesign && moved.current) questionRef.current?.focus();
+  }, [redesign, step]);
+
   const saveIntent = api.onboarding.saveIntent.useMutation({
     onSuccess: () => onComplete(),
+    onError: () => {
+      if (redesign) setError(true);
+    },
   });
   const skipIntent = api.onboarding.skipIntent.useMutation({
     onSuccess: () => onComplete(),
+    onError: () => {
+      if (redesign) setError(true);
+    },
   });
 
-  const handleSkip = () => skipIntent.mutate();
+  const handleSkip = () => {
+    if (redesign) setError(false);
+    skipIntent.mutate();
+  };
 
   const handleNext = () => {
+    if (redesign) setError(false);
     if (step < 2) {
+      moved.current = true;
       setStep((prev) => prev + 1);
     } else if (intent && experience) {
       const allInterests = customInterest.trim()
@@ -66,6 +91,157 @@ export function OnboardingQuestions({
     );
   };
 
+  const intentOptions = [
+    ["learning", t("intentLearning")],
+    ["networking", t("intentNetworking")],
+    ["expertise", t("intentExpertise")],
+    ["hiring", t("intentHiring")],
+    ["all", t("intentAll")],
+  ] as const;
+  const experienceOptions = [
+    ["junior", t("expJunior")],
+    ["mid", t("expMid")],
+    ["senior", t("expSenior")],
+    ["lead", t("expLead")],
+  ] as const;
+
+  if (redesign) {
+    const progress = entry("progress", { step: step + 1, total: 3 });
+    const busy = saveIntent.isPending || skipIntent.isPending;
+    const title = [t("q1Title"), t("q2Title"), t("q3Title")][step];
+    const description = [t("q1Subtitle"), t("q2Subtitle"), t("q3Subtitle")][
+      step
+    ];
+    return (
+      <div className="mx-auto max-w-lg space-y-5">
+        <div className="space-y-2">
+          <SectionLabel as="p" bordered={false}>
+            {progress}
+          </SectionLabel>
+          <progress
+            aria-label={progress}
+            max={3}
+            value={step + 1}
+            className="accent-foreground block h-1.5 w-full"
+          />
+        </div>
+        <div className="space-y-2">
+          <h2
+            ref={questionRef}
+            id="onboarding-question"
+            tabIndex={-1}
+            className="focus-visible:ring-ring rounded-sm text-xl font-semibold tracking-tight focus-visible:ring-2 focus-visible:outline-none sm:text-2xl"
+          >
+            {title}
+          </h2>
+          <p
+            id="onboarding-question-help"
+            className="text-muted-foreground text-sm leading-relaxed"
+          >
+            {description}
+          </p>
+        </div>
+        <fieldset
+          aria-labelledby="onboarding-question"
+          aria-describedby="onboarding-question-help"
+          disabled={busy}
+          className="min-w-0 space-y-2"
+        >
+          {step === 0 &&
+            intentOptions.map(([value, label]) => (
+              <QuestionChoice
+                key={value}
+                type="radio"
+                name="intent"
+                checked={intent === value}
+                label={label}
+                onChange={() => setIntent(value)}
+              />
+            ))}
+          {step === 1 && (
+            <>
+              {INTEREST_OPTIONS.map(([key, option]) => (
+                <QuestionChoice
+                  key={option}
+                  type="checkbox"
+                  name="interests"
+                  checked={interests.includes(option)}
+                  label={entry(`interest.${key}`)}
+                  onChange={() => toggleInterest(option)}
+                />
+              ))}
+              <div className="space-y-2 pt-2">
+                <Label htmlFor="onboarding-custom-interest">
+                  {t("otherInterest")}
+                </Label>
+                <Input
+                  id="onboarding-custom-interest"
+                  className="h-11"
+                  value={customInterest}
+                  onChange={(event) => setCustomInterest(event.target.value)}
+                />
+              </div>
+            </>
+          )}
+          {step === 2 &&
+            experienceOptions.map(([value, label]) => (
+              <QuestionChoice
+                key={value}
+                type="radio"
+                name="experience"
+                checked={experience === value}
+                label={label}
+                onChange={() => setExperience(value)}
+              />
+            ))}
+        </fieldset>
+        {error && (
+          <p role="alert" className="text-destructive text-sm">
+            {entry("saveError")}
+          </p>
+        )}
+        <div className="border-border flex flex-wrap items-center justify-between gap-2 border-t pt-4">
+          <div className="flex flex-wrap gap-x-2">
+            {step > 0 && (
+              <Button
+                type="button"
+                variant="outline"
+                className="min-h-11 shadow-none"
+                disabled={busy}
+                onClick={() => {
+                  setError(false);
+                  moved.current = true;
+                  setStep((value) => value - 1);
+                }}
+              >
+                {entry("back")}
+              </Button>
+            )}
+            <Button
+              type="button"
+              variant="ghost"
+              className="text-muted-foreground min-h-11"
+              disabled={busy}
+              onClick={handleSkip}
+            >
+              {t("skip")}
+            </Button>
+          </div>
+          <Button
+            type="button"
+            className="min-h-11 whitespace-normal"
+            aria-busy={busy}
+            disabled={!canProceed || busy}
+            onClick={handleNext}
+          >
+            {busy ? entry("saving") : step === 2 ? t("finish") : t("next")}
+            <ChevronRight aria-hidden="true" />
+          </Button>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div className="mx-auto max-w-lg">
       {/* Progress indicator */}
@@ -90,15 +266,7 @@ export function OnboardingQuestions({
             {t("q1Subtitle")}
           </p>
           <div className="mt-6 space-y-2">
-            {(
-              [
-                ["learning", t("intentLearning")],
-                ["networking", t("intentNetworking")],
-                ["expertise", t("intentExpertise")],
-                ["hiring", t("intentHiring")],
-                ["all", t("intentAll")],
-              ] as const
-            ).map(([value, label]) => (
+            {intentOptions.map(([value, label]) => (
               <button
                 key={value}
                 onClick={() => setIntent(value)}
@@ -125,7 +293,7 @@ export function OnboardingQuestions({
             {t("q2Subtitle")}
           </p>
           <div className="mt-6 flex flex-wrap gap-2">
-            {INTEREST_OPTIONS.map((option) => (
+            {INTEREST_OPTIONS.map(([, option]) => (
               <button
                 key={option}
                 onClick={() => toggleInterest(option)}
@@ -159,14 +327,7 @@ export function OnboardingQuestions({
             {t("q3Subtitle")}
           </p>
           <div className="mt-6 space-y-2">
-            {(
-              [
-                ["junior", t("expJunior")],
-                ["mid", t("expMid")],
-                ["senior", t("expSenior")],
-                ["lead", t("expLead")],
-              ] as const
-            ).map(([value, label]) => (
+            {experienceOptions.map(([value, label]) => (
               <button
                 key={value}
                 onClick={() => setExperience(value)}
@@ -203,5 +364,37 @@ export function OnboardingQuestions({
         </Button>
       </div>
     </div>
+  );
+}
+
+function QuestionChoice({
+  type,
+  name,
+  checked,
+  label,
+  onChange,
+}: {
+  type: "radio" | "checkbox";
+  name: string;
+  checked: boolean;
+  label: string;
+  onChange: () => void;
+}) {
+  return (
+    <label
+      className={cn(
+        "border-border hover:bg-muted/50 focus-within:ring-ring flex min-h-11 cursor-pointer items-center gap-3 rounded-md border px-3 py-2 text-sm focus-within:ring-2",
+        checked && "border-foreground bg-muted font-medium",
+      )}
+    >
+      <input
+        type={type}
+        name={name}
+        checked={checked}
+        onChange={onChange}
+        className="accent-foreground size-4 shrink-0"
+      />
+      <span>{label}</span>
+    </label>
   );
 }
