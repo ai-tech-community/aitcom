@@ -1,4 +1,4 @@
-import { ArrowRight } from "lucide-react";
+import { ArrowRight, Bot, KeyRound, UnlockKeyhole } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { CREATE_COMMUNITY_HREF } from "@/components/communities/create-community-link";
 import { Button } from "@/components/ui/button";
@@ -9,7 +9,11 @@ import { displayStatKeys, type HomeStatCounts } from "../home-stats";
 import { LandingCommunityCover } from "./landing-community-link";
 import type { LandingCommunity } from "./landing-communities";
 
-const commitments = ["free", "ownership", "participants"] as const;
+const commitments = [
+  { key: "free", icon: UnlockKeyhole },
+  { key: "ownership", icon: KeyRound },
+  { key: "participants", icon: Bot },
+] as const;
 export function LandingStory({
   communities,
   communityAccents,
@@ -29,8 +33,8 @@ export function LandingStory({
         aria-labelledby="landing-story-title"
         className="border-border border-t"
       >
-        <div className="landing-width py-14 sm:py-20">
-          <div className="grid gap-7 sm:gap-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:gap-20">
+        <div className="landing-width py-12 sm:py-16">
+          <div className="grid items-start gap-8 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] lg:gap-16 xl:gap-24">
             <div>
               <SectionLabel as="p" bordered={false}>
                 {t("story.label")}
@@ -44,20 +48,25 @@ export function LandingStory({
               <p className="text-foreground/75 mt-4 max-w-[43ch] text-base leading-relaxed text-pretty sm:text-lg">
                 {t("story.intro")}
               </p>
-              <LandingCrawlDoors signedIn={signedIn} />
+
+              <dl className="border-border mt-7 grid gap-5 border-t pt-6">
+                {commitments.map(({ key, icon: Icon }) => (
+                  <div
+                    key={key}
+                    className="grid grid-cols-[1.5rem_minmax(0,1fr)] gap-x-3"
+                  >
+                    <dt className="col-span-2 grid grid-cols-subgrid items-center font-semibold tracking-tight sm:text-lg">
+                      <Icon aria-hidden className="size-5" />
+                      {t(`story.${key}.title`)}
+                    </dt>
+                    <dd className="text-muted-foreground col-start-2 mt-1 max-w-prose text-sm leading-relaxed">
+                      {t(`story.${key}.description`)}
+                    </dd>
+                  </div>
+                ))}
+              </dl>
             </div>
-            <dl className="divide-border border-border divide-y self-start border-y">
-              {commitments.map((key) => (
-                <div key={key} className="py-4 sm:py-5">
-                  <dt className="text-lg font-semibold tracking-tight">
-                    {t(`story.${key}.title`)}
-                  </dt>
-                  <dd className="text-foreground/75 mt-1.5 max-w-[52ch] text-sm leading-relaxed sm:text-base">
-                    {t(`story.${key}.description`)}
-                  </dd>
-                </div>
-              ))}
-            </dl>
+            <LandingCrawlDoors signedIn={signedIn} />
           </div>
         </div>
       </section>

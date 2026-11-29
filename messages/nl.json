@@ -6855,7 +6855,7 @@
         "empty": "Er staan hier nog geen openbare edities. In het magazineoverzicht vind je alle publicaties."
       },
       "news": {
-        "title": "Volg het gesprek",
+        "title": "De AIT-nieuwsbrief",
         "intro": "Lees AI- en technieuws en verhalen uit de community.",
         "empty": "Er zijn geen recente koppen om te tonen. Kijk verder bij Nieuws of Verhalen."
       },
@@ -6891,6 +6891,7 @@
         "proof": "{count, plural, one {# community op AIT} other {# communities op AIT}}"
       },
       "proof": {
+        "heading": "AIT in cijfers",
         "label": "AIT Community in cijfers en feiten",
         "selfHost": "Zelf te hosten",
         "mcp": "Agenten verbinden via MCP",

@@ -1,14 +1,10 @@
-import { ArrowRight } from "lucide-react";
 import { useTranslations } from "next-intl";
 import type { EventRowInput } from "@/components/events/rows/event-rows";
 import { ShellMain } from "@/components/page-main";
-import { Link } from "@/i18n/navigation";
-import { cn } from "@/lib/utils";
 import { HomeMagazineShelf } from "../home-magazines";
 import type { HomeStatCounts } from "../home-stats";
 import type { HomeSectionsProps } from "../home-sections";
 import { HomeNewsList } from "../latest-news/latest-news";
-import { HomeSponsors } from "../sponsors/home-sponsors";
 import type { BoardLink } from "../town-square/home-hero-plaza";
 import type { NoticeBoardContent } from "../town-square/town-square-scene";
 import { LandingCommunityLink } from "./landing-community-link";
@@ -96,46 +92,31 @@ export function LandingPage({
           id="featured-communities"
           title={t("communities.title")}
           intro={t("communities.intro")}
-          links={
-            hero.featured
-              ? []
-              : [{ href: "/communities", label: featured("viewAll") }]
-          }
+          layout={gallery.length ? "rail" : "inline"}
+          links={[
+            {
+              href: "/communities",
+              label: hero.featured
+                ? t("communities.seeAll", { count: counts.communities })
+                : featured("viewAll"),
+            },
+          ]}
         >
-          {hero.featured ? (
-            <ul
-              className={cn(
-                "grid gap-4 sm:grid-cols-2 sm:gap-5",
-                gallery.length === 2 && "lg:grid-cols-3",
-                gallery.length === 3 && "lg:grid-cols-4",
-              )}
-            >
+          {gallery.length > 0 ? (
+            <ul className="border-border divide-border divide-y border-y">
               {gallery.map((item) => (
-                <li className="min-w-0" key={item.community.slug}>
+                <li key={item.community.slug}>
                   <LandingCommunityLink
                     item={item}
                     accent={accents.get(item.community.slug)}
-                    cover
+                    directory
                   />
                 </li>
               ))}
-              <li className="min-w-0">
-                <Link
-                  href="/communities"
-                  className="group border-border hover:bg-muted/40 focus-visible:ring-ring flex h-full min-h-24 items-center justify-between gap-4 rounded-xl border p-4 outline-none focus-visible:ring-2 sm:items-start sm:p-5 lg:flex-col lg:justify-center"
-                >
-                  <span className="max-w-[14ch] text-xl leading-tight font-semibold tracking-tight wrap-anywhere underline-offset-4 group-hover:underline sm:text-2xl">
-                    {t("communities.seeAll", {
-                      count: counts.communities,
-                    })}
-                  </span>
-                  <ArrowRight aria-hidden className="size-5 shrink-0" />
-                </Link>
-              </li>
             </ul>
-          ) : (
+          ) : !hero.featured ? (
             <EmptyMessage>{t("communities.empty")}</EmptyMessage>
-          )}
+          ) : null}
         </LandingSection>
         <LandingPreview
           community={product}
@@ -166,7 +147,6 @@ export function LandingPage({
         </LandingSection>
         <LandingSection
           id="latest-news"
-          layout="rail"
           title={t("news.title")}
           intro={t("news.intro")}
           links={[
@@ -175,7 +155,7 @@ export function LandingPage({
           ]}
         >
           {sections.news.length ? (
-            <div className="[&_a]:inline-flex [&_a]:min-h-11 [&_a]:items-center [&_a]:py-2">
+            <div className="border-foreground border-t-4 border-double [&_h3_a]:inline-block [&_h3_a]:min-h-11 [&_h3_a]:content-center">
               <HomeNewsList
                 items={sections.news}
                 embedded
@@ -187,12 +167,7 @@ export function LandingPage({
             <EmptyMessage>{t("news.empty")}</EmptyMessage>
           )}
         </LandingSection>
-        {sponsors.length > 0 && (
-          <div className="landing-width [&_a]:min-h-11">
-            <HomeSponsors sponsors={sponsors} />
-          </div>
-        )}
-        <LandingProof counts={counts} />
+        <LandingProof counts={counts} sponsors={sponsors} />
         <LandingStory
           communities={closing}
           communityAccents={accents}

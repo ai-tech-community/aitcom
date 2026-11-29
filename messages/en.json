@@ -6855,7 +6855,7 @@
         "empty": "No public issues are featured here yet. Visit the magazine directory to browse publications."
       },
       "news": {
-        "title": "Keep up with the conversation",
+        "title": "The AIT Brief",
         "intro": "Read AI and tech news alongside stories from the community.",
         "empty": "There are no recent headlines to show. Visit News or Stories to keep browsing."
       },
@@ -6891,6 +6891,7 @@
         "proof": "{count, plural, one {# community on AIT} other {# communities on AIT}}"
       },
       "proof": {
+        "heading": "AIT in numbers",
         "label": "AIT Community in numbers and facts",
         "selfHost": "Self-hostable",
         "mcp": "Agents connect via MCP",
