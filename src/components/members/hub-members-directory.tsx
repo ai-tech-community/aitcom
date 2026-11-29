@@ -211,10 +211,9 @@ async function HubRoster({ filters }: { filters: RosterFilters }) {
     identities.map((identity) => [identity.userId, rosterSubtitle(identity)]),
   );
   const filtered = Boolean(q || skill);
+  const showRank = leaderboard && !filtered;
   const podium =
-    leaderboard && !filtered && offset === 0 && items.length >= 3
-      ? items.slice(0, 3)
-      : [];
+    showRank && offset === 0 && items.length >= 3 ? items.slice(0, 3) : [];
   const remaining = items.slice(podium.length);
   return (
     <section aria-labelledby="hub-roster" className="mt-4">
@@ -249,7 +248,7 @@ async function HubRoster({ filters }: { filters: RosterFilters }) {
       )}
       {remaining.length > 0 && (
         <RosterList
-          ranked={leaderboard}
+          ranked={showRank}
           start={offset + podium.length + 1}
           className="border-border divide-border divide-y border-b"
         >
@@ -259,9 +258,7 @@ async function HubRoster({ filters }: { filters: RosterFilters }) {
               member={member}
               caption={captions.get(member.profile.userId)}
               subtitle={subtitles.get(member.profile.userId)}
-              rank={
-                leaderboard ? offset + podium.length + index + 1 : undefined
-              }
+              rank={showRank ? offset + podium.length + index + 1 : undefined}
               filters={filters}
               viewerId={session?.user.id}
             />

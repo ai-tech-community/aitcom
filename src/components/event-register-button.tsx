@@ -60,6 +60,8 @@ export function EventRegisterButton({
   const locale = useLocale();
   const tr = useTranslations("redesign.events");
   const redesign = isOpenCommunitiesEnabled();
+  const closedEvent = redesign && (cancelled || ended);
+  const rsvpVariant = closedEvent ? "outline" : "default";
   const actionClass = redesign
     ? "min-h-11 w-full whitespace-normal"
     : "w-full font-mono text-xs tracking-wider";
@@ -228,13 +230,12 @@ export function EventRegisterButton({
     },
   });
 
-  const eventNotice =
-    redesign && (cancelled || ended) ? (
-      <p className="text-muted-foreground flex items-center gap-2 text-sm font-medium">
-        <Clock3 aria-hidden="true" className="size-4 shrink-0" />
-        {tr(cancelled ? "cancelledRegistration" : "eventEnded")}
-      </p>
-    ) : null;
+  const eventNotice = closedEvent ? (
+    <p className="text-muted-foreground flex items-center gap-2 text-sm font-medium">
+      <Clock3 aria-hidden="true" className="size-4 shrink-0" />
+      {tr(cancelled ? "cancelledRegistration" : "eventEnded")}
+    </p>
+  ) : null;
 
   if (
     redesign &&
@@ -279,7 +280,7 @@ export function EventRegisterButton({
       <div className="space-y-3">
         {eventNotice}
         <Button
-          variant={redesign && !isExternal ? "default" : "outline"}
+          variant={redesign && !isExternal ? rsvpVariant : "outline"}
           className={actionClass}
           onClick={() => promptAuth(signInLabel)}
         >
@@ -483,6 +484,7 @@ export function EventRegisterButton({
     <div className="space-y-2">
       {eventNotice}
       <Button
+        variant={rsvpVariant}
         className={actionClass}
         onClick={() => register()}
         disabled={registerMutation.isPending}

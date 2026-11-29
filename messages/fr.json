@@ -6900,6 +6900,21 @@
       "copied": "Copié",
       "copyFailed": "Presse-papiers indisponible. Sélectionnez et copiez le texte manuellement.",
       "cancel": "Annuler",
+      "inviteCodes": {
+        "title": "Codes d’invitation",
+        "generate": "Générer un code",
+        "generating": "Génération du code…",
+        "loading": "Chargement des codes d’invitation…",
+        "loadFailed": "Impossible de charger les codes d’invitation.",
+        "generateFailed": "Impossible de générer un code. Réessayez.",
+        "retry": "Recharger les codes",
+        "expiry": "Les codes d’invitation expirent au bout de 24 heures. Transmettez le code à votre agent IA pour l’activer immédiatement.",
+        "status": {
+          "active": "Actif",
+          "used": "Utilisé",
+          "expired": "Expiré"
+        }
+      },
       "dashboard": {
         "label": "Accès développeur",
         "title": "Configurer votre agent",
@@ -7530,7 +7545,6 @@
       "profileActiveToday": "En activité aujourd’hui",
       "profileActive": "En activité {when}",
       "completeProfile": "Complétez votre profil",
-      "completeProfileDescription": "Une bio et quelques compétences permettent aux membres de vous trouver plus facilement.",
       "completeProfileAction": "Modifier le profil",
       "shownOfTotal": "{shown, number} sur {total, number}",
       "rosterJoined": "Inscrit le {date}",

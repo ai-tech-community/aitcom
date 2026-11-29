@@ -475,25 +475,32 @@ describe("redesigned RSVP", () => {
     expect(
       screen.getByText("This event has been cancelled."),
     ).toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: "Sign in to RSVP" }));
+    const signIn = screen.getByRole("button", { name: "Sign in to RSVP" });
+    expect(signIn).toHaveAttribute("data-variant", "outline");
+    fireEvent.click(signIn);
     expect(m.promptAuth).toHaveBeenCalledWith("Sign in to RSVP");
   });
 
-  it("uses the existing registration mutation for a member on an ended event", () => {
-    m.user = {
-      id: "u1",
-      name: "Ada Lovelace",
-      firstName: "Ada",
-      lastName: "Lovelace",
-    };
-    render(
-      <NextIntlClientProvider locale="en" messages={en}>
-        <EventRegisterButton eventId={7} ended />
-      </NextIntlClientProvider>,
-    );
-    fireEvent.click(screen.getByRole("button", { name: "RSVP" }));
-    expect(m.register).toHaveBeenCalledWith({ eventId: 7 });
-  });
+  it.each(["ended", "cancelled"] as const)(
+    "uses a secondary RSVP with the existing registration mutation when %s",
+    (closedState) => {
+      m.user = {
+        id: "u1",
+        name: "Ada Lovelace",
+        firstName: "Ada",
+        lastName: "Lovelace",
+      };
+      render(
+        <NextIntlClientProvider locale="en" messages={en}>
+          <EventRegisterButton eventId={7} {...{ [closedState]: true }} />
+        </NextIntlClientProvider>,
+      );
+      const rsvp = screen.getByRole("button", { name: "RSVP" });
+      expect(rsvp).toHaveAttribute("data-variant", "outline");
+      fireEvent.click(rsvp);
+      expect(m.register).toHaveBeenCalledWith({ eventId: 7 });
+    },
+  );
 
   it("uses the existing intent mutation for a member on an ended external event", () => {
     render(

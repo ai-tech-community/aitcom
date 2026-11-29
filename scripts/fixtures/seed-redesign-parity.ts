@@ -1,7 +1,6 @@
 import { and, eq, inArray, sql } from "drizzle-orm";
 import type { Payload, RequiredDataFromCollectionSlug } from "payload";
-import { auth } from "@/server/better-auth";
-import { db } from "@/server/db";
+import type { db } from "@/server/db";
 import {
   agentDrafts,
   agentProfiles,
@@ -32,8 +31,7 @@ import {
   type CellTemplate,
 } from "@/server/hackathon/cell-template";
 import { buildHackathonChallengeData } from "@/server/hackathon/create-defaults";
-import { MAGAZINE_ISSUE_DRAFT_TYPE } from "@/server/magazines/agent-magazine";
-import { getPayloadClient } from "@/server/payload";
+import { assertRedesignSeedTarget } from "./redesign-seed-target";
 
 const prefix = "redesign-parity";
 const title = "Redesign Parity Workshop";
@@ -163,14 +161,29 @@ async function seedHackathon(
       submittedAt: now,
     })
     .onConflictDoNothing();
+  const [registration] = await tx
+    .select({ id: eventRegistrations.id })
+    .from(eventRegistrations)
+    .where(
+      and(
+        eq(eventRegistrations.eventId, eventId),
+        eq(eventRegistrations.userId, participantId),
+      ),
+    )
+    .orderBy(eventRegistrations.id)
+    .limit(1);
   await tx
     .insert(eventRegistrations)
     .values({
+      id: registration?.id,
       eventId,
       userId: participantId,
       status: "registered",
     })
-    .onConflictDoNothing();
+    .onConflictDoUpdate({
+      target: eventRegistrations.id,
+      set: { status: "registered" },
+    });
   await tx
     .insert(hackathonStaff)
     .values({
@@ -218,6 +231,8 @@ async function seedDrafts(
   communityId: string,
   ownerId: string,
 ) {
+  const { MAGAZINE_ISSUE_DRAFT_TYPE } =
+    await import("@/server/magazines/agent-magazine");
   const agentId = fixtureId("agent");
   await tx
     .insert(agentProfiles)
@@ -464,11 +479,16 @@ async function seedDirectory(tx: Transaction) {
     .onConflictDoNothing();
 }
 
-async function fixtureAccount(email: string, name: string) {
-  const account = await db.query.user.findFirst({
+async function fixtureAccount(
+  database: typeof db,
+  email: string,
+  name: string,
+) {
+  const account = await database.query.user.findFirst({
     where: eq(user.email, email),
   });
   if (account) return account.id;
+  const { auth } = await import("@/server/better-auth");
   const { user: registered } = await auth.api.signUpEmail({
     body: {
       email,
@@ -480,12 +500,17 @@ async function fixtureAccount(email: string, name: string) {
 }
 
 export async function seedRedesignParity() {
+  assertRedesignSeedTarget();
+  delete process.env.RESEND_API_KEY;
+  const { db } = await import("@/server/db");
+  const { getPayloadClient } = await import("@/server/payload");
   const payload = await getPayloadClient();
   // Commit the community first, since Payload's local API uses another connection.
   const { ownerId, participantId } = await db.transaction(async (tx) => {
     await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${prefix}))`);
-    const ownerId = await fixtureAccount(ownerEmail, "Parity Organizer");
+    const ownerId = await fixtureAccount(db, ownerEmail, "Parity Organizer");
     const participantId = await fixtureAccount(
+      db,
       participantEmail,
       "Parity Participant",
     );

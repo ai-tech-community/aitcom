@@ -11,7 +11,7 @@ import {
 } from "lucide-react";
 import { LanguageSwitcher } from "@/components/language-switcher";
 import { MessagesNavLink } from "@/components/inbox/messages-nav-link";
-import { useInbox } from "@/components/inbox/inbox-provider";
+import { INBOX_LIST_ID, useInbox } from "@/components/inbox/inbox-provider";
 import { NotificationBell } from "@/components/notifications/notification-bell";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import {
@@ -36,17 +36,14 @@ const accountAction =
 
 function AccountInboxAction({ onOpen }: { onOpen: () => void }) {
   const t = useTranslations("inbox");
-  const { isListOpen, toggleList } = useInbox();
+  const { isListOpen } = useInbox();
 
   return (
     <button
       type="button"
       className={accountAction}
-      aria-expanded={isListOpen}
-      onClick={() => {
-        if (!isListOpen) toggleList();
-        onOpen();
-      }}
+      aria-controls={isListOpen ? INBOX_LIST_ID : undefined}
+      onClick={onOpen}
     >
       <MessageSquare className="size-4 shrink-0" aria-hidden />
       {t("title")}
@@ -63,7 +60,9 @@ function AccountMenu({
 }) {
   const t = useTranslations("redesign.shell");
   const pathname = usePathname();
+  const { openListWithFocus } = useInbox();
   const [open, setOpen] = useState(false);
+  const openingInbox = useRef(false);
   useEffect(() => setOpen(false), [pathname]);
   const name =
     [user?.name?.trim(), user?.email].find((value) => value?.length) ??
@@ -94,6 +93,12 @@ function AccountMenu({
         align="end"
         className="max-h-(--radix-popover-content-available-height) w-[min(17rem,calc(100vw-1.5rem))] overflow-y-auto p-2 motion-reduce:animate-none"
         aria-label={t("accountAndLanguage")}
+        onCloseAutoFocus={(event) => {
+          if (!openingInbox.current) return;
+          openingInbox.current = false;
+          event.preventDefault();
+          openListWithFocus();
+        }}
       >
         <SectionLabel bordered={false} className="px-3 pt-2 pb-1">
           {t("account")}
@@ -110,7 +115,14 @@ function AccountMenu({
             onNavigate={() => setOpen(false)}
           />
         ))}
-        {user ? <AccountInboxAction onOpen={() => setOpen(false)} /> : null}
+        {user && (
+          <AccountInboxAction
+            onOpen={() => {
+              openingInbox.current = true;
+              setOpen(false);
+            }}
+          />
+        )}
         <div className="border-border mt-2 flex min-h-11 items-center gap-2 border-t px-3 pt-2">
           <Globe className="text-muted-foreground size-4" aria-hidden />
           <LanguageSwitcher compact />

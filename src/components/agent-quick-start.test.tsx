@@ -2,6 +2,8 @@ import { act, fireEvent, render, screen } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import en from "../../messages/en.json";
+import fr from "../../messages/fr.json";
+import nl from "../../messages/nl.json";
 import { AgentQuickStart } from "./agent-quick-start";
 import { agentMcpConfig, builderMcpEndpoint } from "./builder/mcp-config";
 
@@ -50,7 +52,11 @@ vi.mock("@/trpc/react", () => ({
           },
         }),
       },
-      listInviteCodes: { useQuery: () => ({ data: [] }) },
+      listInviteCodes: {
+        useQuery: () => ({
+          data: [{ id: "invite", code: "fixture-code", status: "active" }],
+        }),
+      },
       generateInviteCode: {
         useMutation: () => ({ mutate: mocks.generateInviteCode }),
       },
@@ -62,9 +68,9 @@ vi.mock("@/trpc/react", () => ({
   },
 }));
 
-function openFirstConnection() {
+function openFirstConnection(locale = "en", messages = en) {
   render(
-    <NextIntlClientProvider locale="en" messages={en}>
+    <NextIntlClientProvider locale={locale} messages={messages}>
       <AgentQuickStart onSetupComplete={vi.fn()} />
     </NextIntlClientProvider>,
   );
@@ -73,28 +79,67 @@ function openFirstConnection() {
 describe("redesigned agent onboarding parity", () => {
   beforeEach(() => vi.clearAllMocks());
 
-  it("keeps invite generation on the Claude setup step after creating an agent", () => {
-    openFirstConnection();
-    expect(screen.queryByRole("button", { name: /generate code/i })).toBeNull();
-    fireEvent.click(screen.getByRole("button", { name: /Claude CLI/i }));
-    expect(mocks.quickSetup).toHaveBeenCalledWith({ tool: "claude-cli" });
-    fireEvent.click(screen.getByRole("button", { name: /generate code/i }));
-    expect(mocks.generateInviteCode).toHaveBeenCalledWith();
-  });
+  it.each([
+    {
+      locale: "en",
+      messages: en,
+      generate: "Generate code",
+      active: "Active",
+      copy: "Copy fixture-code",
+    },
+    {
+      locale: "nl",
+      messages: nl,
+      generate: "Code aanmaken",
+      active: "Actief",
+      copy: "fixture-code kopiëren",
+    },
+    {
+      locale: "fr",
+      messages: fr,
+      generate: "Générer un code",
+      active: "Actif",
+      copy: "Copier fixture-code",
+    },
+  ])(
+    "keeps invite generation and copy localized in $locale",
+    ({ locale, messages, generate, active, copy }) => {
+      openFirstConnection(locale, messages);
+      expect(screen.queryByRole("button", { name: generate })).toBeNull();
+      fireEvent.click(screen.getByRole("button", { name: /Claude CLI/i }));
+      expect(mocks.quickSetup).toHaveBeenCalledWith({ tool: "claude-cli" });
+      const generateButton = screen.getByRole("button", { name: generate });
+      expect(generateButton).not.toHaveClass("font-mono");
+      expect(screen.getByText(active)).toHaveClass("font-sans");
+      expect(screen.getByRole("button", { name: copy })).toBeEnabled();
+      fireEvent.click(generateButton);
+      expect(mocks.generateInviteCode).toHaveBeenCalledWith();
+    },
+  );
 
-  it("runs the existing account-level connection status query for the new owner", async () => {
-    openFirstConnection();
-    expect(
-      screen.queryByRole("button", { name: "Check assistant activity" }),
-    ).toBeNull();
-    fireEvent.click(screen.getByRole("button", { name: /Claude CLI/i }));
-    await act(async () =>
-      fireEvent.click(
-        screen.getByRole("button", { name: "Check assistant activity" }),
-      ),
-    );
-    expect(mocks.checkConnection).toHaveBeenCalledWith();
-  });
+  it.each([
+    [true, "Connected!"],
+    [false, "Connection failed"],
+  ])(
+    "announces the existing account-level connection check result (%s)",
+    async (ok, feedback) => {
+      mocks.checkConnection.mockResolvedValueOnce({ data: { ok } });
+      openFirstConnection();
+      expect(
+        screen.queryByRole("button", { name: "Check assistant activity" }),
+      ).toBeNull();
+      fireEvent.click(screen.getByRole("button", { name: /Claude CLI/i }));
+      await act(async () =>
+        fireEvent.click(
+          screen.getByRole("button", { name: "Check assistant activity" }),
+        ),
+      );
+      expect(mocks.checkConnection).toHaveBeenCalledWith();
+      const result = screen.getByText(feedback);
+      expect(result).toHaveAttribute("role", "status");
+      expect(result).toHaveClass("font-sans");
+    },
+  );
 
   it("copies the manual Claude configuration with the same server and credential", async () => {
     const clipboard = vi.fn().mockResolvedValue(undefined);

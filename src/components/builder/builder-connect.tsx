@@ -59,7 +59,7 @@ export function BuilderConnect({
         </div>
       </BuilderPanel>
 
-      <InviteCodes />
+      <InviteCodes redesigned />
     </div>
   );
 }

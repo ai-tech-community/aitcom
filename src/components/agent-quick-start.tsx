@@ -13,6 +13,7 @@ import { SegmentedControl } from "@/components/ui/segmented-control";
 import { RelativeTime } from "@/components/ui/relative-time";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { getInitials } from "@/lib/avatar";
+import { cn } from "@/lib/utils";
 import { generateN8nWorkflow } from "@/lib/n8n-workflow-generator";
 import {
   ArrowRightIcon,
@@ -626,7 +627,7 @@ function BuilderFirstConnection({
       {tool === "claude-cli" && (
         <>
           <SetupClaude apiKey={apiKey} />
-          <InviteCodes />
+          <InviteCodes redesigned />
         </>
       )}
       {tool === "openclaw" && <SetupOpenClaw apiKey={apiKey} />}
@@ -1359,7 +1360,7 @@ function TestConnectionButton({
   };
 
   return (
-    <div className="flex items-center gap-3">
+    <div className={cn("flex items-center gap-3", redesigned && "flex-wrap")}>
       <Button
         variant="outline"
         size="sm"
@@ -1375,12 +1376,24 @@ function TestConnectionButton({
             ? "..."
             : t("testConnection")}
       </Button>
-      {status === "ok" && (
+      {redesigned && (
+        <span
+          role="status"
+          className={cn(
+            "font-sans text-sm empty:sr-only",
+            status === "ok" ? "text-success" : "text-destructive",
+          )}
+        >
+          {status === "ok" && t("testSuccess")}
+          {status === "fail" && t("testFailed")}
+        </span>
+      )}
+      {!redesigned && status === "ok" && (
         <span className="text-success font-mono text-xs tracking-wider">
           {"\u2713"} {t("testSuccess")}
         </span>
       )}
-      {status === "fail" && (
+      {!redesigned && status === "fail" && (
         <span className="text-destructive font-mono text-xs tracking-wider">
           {"\u2717"} {t("testFailed")}
         </span>
