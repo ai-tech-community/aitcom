@@ -80,7 +80,7 @@ export default async function InvestigationsPage() {
       />
 
       <section
-        data-hub-directory=""
+        data-hub-directory={isOpenCommunitiesEnabled() ? "" : undefined}
         className="grid grid-cols-1 gap-4 md:grid-cols-2"
       >
         <Link

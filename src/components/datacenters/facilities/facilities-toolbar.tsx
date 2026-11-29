@@ -27,6 +27,7 @@ import {
 } from "@/components/ui/select";
 import {
   FACILITY_PARAM,
+  FACILITY_FILTER_PARAMS,
   FACILITY_SORT_KEYS,
   DEFAULT_FACILITY_SORT,
   defaultSortDir,
@@ -74,7 +75,14 @@ export function FacilitiesToolbar({
   const current = searchParams.toString();
   const redesigned = useHubExtras();
   const active = hasActiveFacilityFilters(current);
-  const disclosure = useHubFilterDisclosure({ count: resultTotal, active });
+  const activeCount = FACILITY_FILTER_PARAMS.filter(
+    (key) => key !== FACILITY_PARAM.q && searchParams.get(key)?.trim(),
+  ).length;
+  const disclosure = useHubFilterDisclosure({
+    count: resultTotal,
+    active,
+    activeCount,
+  });
 
   const apply = React.useCallback(
     (patch: ParamPatch, options?: { replace?: boolean }) =>
@@ -319,6 +327,7 @@ function SearchField({
   placeholder: string;
   onSearch: (q: string) => void;
 }) {
+  const redesigned = useHubExtras();
   const [draft, setDraft] = React.useState(value);
   const lastSent = React.useRef(value);
   const onSearchRef = React.useRef(onSearch);
@@ -346,7 +355,7 @@ function SearchField({
   return (
     <form
       role="search"
-      data-hub-list-search=""
+      data-hub-list-search={redesigned ? "" : undefined}
       className="relative min-w-0 grow basis-64"
       onSubmit={(event) => {
         event.preventDefault();
@@ -361,7 +370,7 @@ function SearchField({
       />
       <Input
         type="search"
-        data-hub-search=""
+        data-hub-search={redesigned ? "" : undefined}
         name={FACILITY_PARAM.q}
         aria-label={label}
         placeholder={placeholder}

@@ -61,7 +61,11 @@ export function StartupsRolePage({
         </Link>
       </nav>
 
-      <SectionLabel as="div" className="mt-8" data-hub-kicker="">
+      <SectionLabel
+        as="div"
+        className="mt-8"
+        data-hub-kicker={isOpenCommunitiesEnabled() ? "" : undefined}
+      >
         {t("kicker")}
       </SectionLabel>
 
@@ -75,7 +79,7 @@ export function StartupsRolePage({
           </Link>
         </p>
         <h1
-          data-hub-page-title=""
+          data-hub-page-title={isOpenCommunitiesEnabled() ? "" : undefined}
           className="text-2xl font-semibold tracking-tight sm:text-3xl"
         >
           {role.title}

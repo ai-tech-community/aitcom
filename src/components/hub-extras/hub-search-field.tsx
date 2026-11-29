@@ -49,6 +49,7 @@ export function HubSearchField({
 
   return (
     <form
+      method="get"
       role="search"
       data-hub-list-search=""
       className="min-w-0 flex-1"
@@ -57,6 +58,9 @@ export function HubSearchField({
         navigate(draft);
       }}
     >
+      {Object.entries(params ?? {}).map(([name, value]) => (
+        <input key={name} type="hidden" name={name} value={value} />
+      ))}
       <Input
         data-hub-search=""
         name="q"

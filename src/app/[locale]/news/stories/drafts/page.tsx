@@ -42,7 +42,7 @@ export default async function StorylineDraftQueuePage() {
         title={t("draftReview.section")}
         description={copy("queuePurpose")}
         legacy={
-          <h1 data-hub-page-title="" className="mt-8 text-3xl font-semibold">
+          <h1 className="mt-8 text-3xl font-semibold">
             {t("draftReview.section")}
           </h1>
         }

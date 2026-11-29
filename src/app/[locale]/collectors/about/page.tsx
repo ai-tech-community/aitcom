@@ -1,3 +1,4 @@
+import { isOpenCommunitiesEnabled } from "@/lib/communities/redesign-flag";
 import type { Metadata } from "next";
 import { getTranslations } from "next-intl/server";
 
@@ -44,7 +45,10 @@ export default async function CollectorAboutPage() {
       }
     >
       <ManPageSection id="name" title={t("name")}>
-        <p data-hub-prose="" className="font-mono">
+        <p
+          data-hub-prose={isOpenCommunitiesEnabled() ? "" : undefined}
+          className="font-mono"
+        >
           {t("nameText")}
         </p>
       </ManPageSection>
@@ -62,7 +66,10 @@ export default async function CollectorAboutPage() {
         </ul>
       </ManPageSection>
       <ManPageSection id="user-agent" title={t("userAgent")}>
-        <pre data-hub-wrap-code="" className={codeBlock}>
+        <pre
+          data-hub-wrap-code={isOpenCommunitiesEnabled() ? "" : undefined}
+          className={codeBlock}
+        >
           {COLLECTOR_USER_AGENT}
         </pre>
       </ManPageSection>

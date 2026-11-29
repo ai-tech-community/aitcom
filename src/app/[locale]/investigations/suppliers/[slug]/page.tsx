@@ -1,3 +1,4 @@
+import { isOpenCommunitiesEnabled } from "@/lib/communities/redesign-flag";
 import { HubExtrasFrame } from "@/components/hub-extras/hub-extras-frame";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
@@ -87,7 +88,7 @@ export default async function SupplierDetailPage({ params }: PageProps) {
       <header className="flex flex-col gap-2">
         <div className="flex flex-wrap items-center gap-2">
           <h1
-            data-hub-page-title=""
+            data-hub-page-title={isOpenCommunitiesEnabled() ? "" : undefined}
             className="text-3xl font-semibold tracking-tight"
           >
             {brand.canonicalName}

@@ -1,4 +1,5 @@
 import { act, fireEvent, render, screen, within } from "@testing-library/react";
+import { renderToString } from "react-dom/server";
 import { NextIntlClientProvider } from "next-intl";
 import { describe, expect, it, vi } from "vitest";
 import en from "../../../messages/en.json";
@@ -111,6 +112,26 @@ vi.mock("./shell-navigation", async (importOriginal) => {
 });
 
 describe("Hub shell header", () => {
+  it("renders direct links to every Hub destination before hydration", () => {
+    const html = renderToString(
+      <NextIntlClientProvider locale="en" messages={en}>
+        <HubShellHeader initialUser={null} initialMemberships={[]} />
+      </NextIntlClientProvider>,
+    );
+    const doc = new DOMParser().parseFromString(html, "text/html");
+    const nav = doc.querySelector("[data-hub-priority-nav]");
+    expect(nav).toBeTruthy();
+    for (const path of [
+      "/communities",
+      "/events",
+      "/jobs",
+      "/news",
+      "/investigations",
+    ]) {
+      expect(nav!.querySelector(`a[href="${path}"]`)).not.toBeNull();
+    }
+    expect(nav!.querySelector("a:not(.invisible)")).not.toBeNull();
+  });
   it("fits whole desktop links, keeps the active page visible and retains overflow in More", () => {
     const previousPath = data.path;
     data.path = "/investigations";
@@ -125,7 +146,7 @@ describe("Hub shell header", () => {
       .spyOn(HTMLElement.prototype, "getBoundingClientRect")
       .mockImplementation(function (this: HTMLElement) {
         if (
-          this.tagName !== "SPAN" ||
+          this.tagName !== "A" ||
           !isPrimary(this.parentElement!.closest("nav") ?? this)
         ) {
           return new DOMRect(0, 0, 0);
@@ -279,7 +300,7 @@ describe("Hub shell header", () => {
       .mockImplementation(function (this: HTMLElement) {
         return {
           left: 0,
-          right: this.textContent === "Discover" ? 90 : 120,
+          width: this.textContent === "Discover" ? 90 : 120,
         } as DOMRect;
       });
     try {

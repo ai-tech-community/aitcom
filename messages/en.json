@@ -6982,6 +6982,10 @@
         "next": "Next",
         "cancelInsert": "Cancel"
       },
+      "agentCatalog": {
+        "magazines": "Magazines",
+        "classroom": "Classroom"
+      },
       "investigations": {
         "purpose": "Explore community research on the companies, facilities and supply chains behind AI.",
         "mission": "Why this matters"
@@ -7000,6 +7004,7 @@
         "cancel": "Cancel"
       },
       "collectors": {
+        "startTitle": "Start a collection",
         "title": "Data collectors",
         "historyPurpose": "Review your runs, their status and the results they collected.",
         "runPurpose": "Check the status, review the results or download the data from this run.",
@@ -7007,25 +7012,6 @@
         "runNotFoundHelp": "Open My runs to find an available collection run."
       },
       "facilities": {
-        "add": "Add a facility",
-        "purpose": "Identify the operator and location, and include a source the community can check.",
-        "name": "Facility name",
-        "operator": "Operator company",
-        "operatorHint": "Type at least two characters, then select a company.",
-        "matches": "Matching companies",
-        "selected": "Selected: {name}",
-        "noOperators": "No matching companies. Try a different name.",
-        "retrySearch": "Retry company search",
-        "latitude": "Latitude",
-        "longitude": "Longitude",
-        "country": "Two-letter country code",
-        "source": "Source URL",
-        "submit": "Submit facility",
-        "submitting": "Submitting…",
-        "submitted": "Facility submitted for review.",
-        "invalidName": "Enter a name that can be used in the facility’s page address.",
-        "duplicate": "That facility name is already in use. Check the list or use a more specific name.",
-        "failed": "The facility could not be submitted. Check the details and try again.",
         "companies": "{count, plural, one {# company} other {# companies}}"
       },
       "verification": {

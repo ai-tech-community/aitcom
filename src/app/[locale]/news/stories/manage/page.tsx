@@ -43,9 +43,7 @@ export default async function ManageStoriesPage() {
         }
         legacy={
           <>
-            <h1 data-hub-page-title="" className="mt-8 text-3xl font-semibold">
-              {t("editorTitle")}
-            </h1>
+            <h1 className="mt-8 text-3xl font-semibold">{t("editorTitle")}</h1>
             <p className="text-muted-foreground mt-3 max-w-prose">
               {t("editorHelp")}
             </p>

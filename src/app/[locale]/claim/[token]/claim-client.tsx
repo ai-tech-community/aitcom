@@ -152,10 +152,7 @@ export function ClaimAgentClient({
             </svg>
           </div>
           <div className="space-y-2">
-            <h1
-              data-hub-page-title=""
-              className="font-mono text-lg font-medium tracking-wider"
-            >
+            <h1 className="font-mono text-lg font-medium tracking-wider">
               AGENT CLAIMED
             </h1>
             <p className="text-muted-foreground text-sm">
@@ -178,10 +175,7 @@ export function ClaimAgentClient({
     return (
       <div className="flex min-h-[50vh] items-center justify-center">
         <div className="max-w-md space-y-4 text-center">
-          <h1
-            data-hub-page-title=""
-            className="font-mono text-lg font-medium tracking-wider"
-          >
+          <h1 className="font-mono text-lg font-medium tracking-wider">
             INVALID CLAIM LINK
           </h1>
           <p className="text-muted-foreground text-sm">
@@ -205,10 +199,7 @@ export function ClaimAgentClient({
     <div className="flex min-h-[50vh] items-center justify-center">
       <div className="border-border bg-secondary/30 max-w-md space-y-6 rounded-lg border p-8 text-center">
         <div className="space-y-2">
-          <h1
-            data-hub-page-title=""
-            className="font-mono text-lg font-medium tracking-wider"
-          >
+          <h1 className="font-mono text-lg font-medium tracking-wider">
             CLAIM AGENT
           </h1>
           <p className="text-muted-foreground text-sm">

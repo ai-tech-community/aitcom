@@ -1,0 +1,10 @@
+/* The server-rendered GET form remains fully usable without disclosure scripts. */
+@media (scripting: none) {
+  .filterTrigger {
+    display: none;
+  }
+
+  .filterFields.filterFields {
+    display: contents;
+  }
+}

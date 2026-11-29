@@ -216,7 +216,10 @@ it("fills the redesigned reading rail from the existing article and related resu
   expect(within(rail).queryByAltText("")).not.toBeInTheDocument();
   expect(
     screen.getByRole("img", { name: "Our funding plans" }),
-  ).toHaveAttribute("src", "/photos/field-notes.jpg");
+  ).toHaveAttribute(
+    "src",
+    expect.stringContaining("/_next/image?url=%2Fphotos%2Ffield-notes.jpg"),
+  );
   const outline = within(rail).getByRole("navigation", {
     name: "In this article",
   });

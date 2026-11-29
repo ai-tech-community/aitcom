@@ -100,9 +100,11 @@ export function AwesomeAiOssDirectory({
     [filtered, query.page],
   );
   const visible = pagination.items;
+  const activeCount = Number(query.category !== "all");
   const disclosure = useHubFilterDisclosure({
     count: filtered.length,
-    active: Boolean(query.q) || query.category !== "all",
+    active: activeCount > 0 || Boolean(query.q),
+    activeCount,
   });
 
   function replaceQuery(next: Partial<AwesomeDirectoryQuery>) {
@@ -145,7 +147,7 @@ export function AwesomeAiOssDirectory({
           {disclosure.trigger}
           <div id={disclosure.panelId} className={disclosure.panelVisibility}>
             <HubFilterSelect
-              label={t("filterLabel")}
+              label={copy("category")}
               value={query.category}
               className="w-full lg:min-w-44"
               options={[
@@ -165,7 +167,6 @@ export function AwesomeAiOssDirectory({
         </>
       ) : (
         <>
-          {" "}
           <Label htmlFor="awesome-filter" className="sr-only">
             {t("filterLabel")}
           </Label>
@@ -190,7 +191,7 @@ export function AwesomeAiOssDirectory({
                 ))}
               </SelectGroup>
             </SelectContent>
-          </Select>{" "}
+          </Select>
         </>
       )}
     </div>
@@ -210,7 +211,6 @@ export function AwesomeAiOssDirectory({
         />
       ) : (
         <>
-          {" "}
           <Label htmlFor="awesome-sort" className="sr-only">
             {t("sortNewest")}
           </Label>
@@ -231,7 +231,7 @@ export function AwesomeAiOssDirectory({
                 ) : null}
               </SelectGroup>
             </SelectContent>
-          </Select>{" "}
+          </Select>
         </>
       )}
     </div>
@@ -245,7 +245,7 @@ export function AwesomeAiOssDirectory({
           className="flex flex-col gap-3 lg:flex-row lg:items-end"
         >
           <div
-            data-hub-list-search=""
+            data-hub-list-search={redesigned ? "" : undefined}
             className="flex min-w-0 flex-1 flex-col gap-2"
           >
             <Label htmlFor="awesome-search" className="sr-only">
@@ -253,7 +253,7 @@ export function AwesomeAiOssDirectory({
             </Label>
             <Input
               id="awesome-search"
-              data-hub-search=""
+              data-hub-search={redesigned ? "" : undefined}
               type={redesigned ? "search" : undefined}
               value={query.q}
               placeholder={t("searchPlaceholder")}

@@ -105,18 +105,9 @@ export function StartupsPage({
         actions={!isInsights ? <StartupsSubmitLink /> : null}
         legacy={
           <>
-            {" "}
-            <SectionLabel data-hub-kicker="" as="div">
-              {t("kicker")}
-            </SectionLabel>
-            <div
-              data-hub-intro=""
-              className="mt-6 flex max-w-2xl flex-col gap-2"
-            >
-              <h1
-                data-hub-page-title=""
-                className="text-2xl font-semibold tracking-tight sm:text-3xl"
-              >
+            <SectionLabel as="div">{t("kicker")}</SectionLabel>
+            <div className="mt-6 flex max-w-2xl flex-col gap-2">
+              <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">
                 {isInsights ? t("insightsTitle") : t("title")}
               </h1>
               <p className="text-muted-foreground text-base leading-relaxed">
@@ -131,8 +122,8 @@ export function StartupsPage({
       />
 
       <div
-        data-hub-controls=""
-        data-hub-subnav=""
+        data-hub-controls={isOpenCommunitiesEnabled() ? "" : undefined}
+        data-hub-subnav={isOpenCommunitiesEnabled() ? "" : undefined}
         className="mt-8 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between"
       >
         <StartupsTabs
@@ -152,7 +143,10 @@ export function StartupsPage({
         />
       </div>
 
-      <section data-hub-results="" className="mt-10">
+      <section
+        data-hub-results={isOpenCommunitiesEnabled() ? "" : undefined}
+        className="mt-10"
+      >
         {isInsights ? (
           <StartupsInsights stats={insightStats!} locale={copyLocale} t={t} />
         ) : (
@@ -166,7 +160,7 @@ export function StartupsPage({
       </section>
 
       <p
-        data-hub-legacy=""
+        data-hub-legacy={isOpenCommunitiesEnabled() ? "" : undefined}
         className="text-muted-foreground mt-16 text-sm leading-relaxed"
       >
         {t("howWeList")}

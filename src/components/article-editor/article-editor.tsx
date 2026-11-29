@@ -1223,7 +1223,11 @@ export function ArticleEditor({
           <LinkPlugin />
           <ArticlePastePlugin />
           <OnChangePlugin onChange={handleEditorChange} />
-          <BlockHandles editor={editorRef} anchorElem={editorAnchor} />
+          <BlockHandles
+            editor={editorRef}
+            anchorElem={editorAnchor}
+            showDock={redesigned}
+          />
         </LexicalComposer>
 
         <FloatingToolbar editor={editorRef} />

@@ -25,6 +25,7 @@ const state = vi.hoisted(() => ({
   staff: false,
   redesigned: false,
   tableFailed: false,
+  push: vi.fn(),
   items: [] as Array<{
     id: string;
     url: string;
@@ -203,7 +204,7 @@ vi.mock("@/i18n/navigation", () => ({
       {children}
     </a>
   ),
-  useRouter: () => ({ push: () => undefined, replace: () => undefined }),
+  useRouter: () => ({ push: state.push, replace: () => undefined }),
   usePathname: () => "/news",
 }));
 
@@ -232,6 +233,7 @@ import NewsPage, { generateMetadata } from "./page";
 
 describe("news page", () => {
   beforeEach(() => {
+    state.push.mockClear();
     state.locale = "en";
     state.signedIn = false;
     state.staff = false;
@@ -536,6 +538,69 @@ describe("news page", () => {
       "href",
       "/news",
     );
+  });
+
+  it("renders native GET fields and applies filters with the committed query", async () => {
+    state.redesigned = true;
+    render(
+      <NextIntlClientProvider locale="en" messages={en} timeZone="UTC">
+        <SiteShellContext.Provider value={{ shell: "hub", community: false }}>
+          {await NewsPage({ searchParams: Promise.resolve({ q: "saved" }) })}
+        </SiteShellContext.Provider>
+      </NextIntlClientProvider>,
+    );
+    const input = screen.getByRole("searchbox");
+    const form = input.closest("form")!;
+    expect(form.method).toBe("get");
+    const fields = new FormData(form);
+    for (const name of [
+      "q",
+      "type",
+      "source",
+      "company",
+      "writer",
+      "sector",
+      "sort",
+    ]) {
+      expect(fields.has(name)).toBe(true);
+    }
+    expect(
+      within(form).getByRole("button", { name: en.newsPage.apply }),
+    ).toHaveAttribute("type", "submit");
+    fireEvent.change(input, { target: { value: "unsubmitted" } });
+    fireEvent.change(screen.getByLabelText(en.newsPage.typeLabel), {
+      target: { value: "rumor" },
+    });
+    expect(state.push).toHaveBeenLastCalledWith("/news?q=saved&type=rumor");
+  });
+
+  it("keeps the date sort when all listed stories are undated", async () => {
+    state.redesigned = true;
+    state.items = [
+      {
+        id: "undated",
+        url: "https://example.com/undated",
+        title: "Undated story",
+        author: null,
+        publishedAt: null,
+        summary: "A story without a date.",
+      },
+    ];
+    render(
+      <NextIntlClientProvider locale="en" messages={en} timeZone="UTC">
+        <SiteShellContext.Provider value={{ shell: "hub", community: false }}>
+          {await NewsPage({ searchParams: Promise.resolve({}) })}
+        </SiteShellContext.Provider>
+      </NextIntlClientProvider>,
+    );
+    expect(
+      within(
+        screen.getByRole("columnheader", { name: en.newsPage.columnDate }),
+      ).getByRole("link"),
+    ).toHaveAttribute("href", expect.stringContaining("/news"));
+    expect(
+      screen.getByText(en.redesign.hubExtras.list.notListed),
+    ).toBeVisible();
   });
 
   it("keeps filtered search and a locale-specific retry when the query fails", async () => {

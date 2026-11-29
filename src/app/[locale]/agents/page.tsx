@@ -78,7 +78,7 @@ export default async function AgentsPage() {
             {t("endpointLabel")}
           </span>
           <code
-            data-hub-wrap-code=""
+            data-hub-wrap-code={redesigned ? "" : undefined}
             className="bg-foreground text-background mt-1 block w-fit rounded px-3 py-1.5 font-mono text-xs"
           >
             {MCP_ENDPOINT}
@@ -105,7 +105,7 @@ export default async function AgentsPage() {
 
       {/* Suggest CTA */}
       <section
-        data-hub-quiet-panel=""
+        data-hub-quiet-panel={redesigned ? "" : undefined}
         className="border-primary/30 bg-primary/5 mt-12 rounded-lg border p-6"
       >
         <h2 className="text-lg font-semibold">{t("suggestTitle")}</h2>

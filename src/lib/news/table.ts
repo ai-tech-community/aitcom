@@ -69,7 +69,6 @@ export type NewsTableRow = {
   /** Feed excerpt or member note, kept in full so search is not limited to the line. */
   text: string;
   writer: string;
-  authorName?: string;
   sourceKey: string;
   sourceLabel: string;
   at: number | null;
@@ -210,7 +209,6 @@ export function buildNewsTableRows(
       }),
       text: story.summary,
       writer: author || source.label,
-      authorName: author || undefined,
       sourceKey: source.key,
       sourceLabel: source.label,
       at: story.publishedAt ? story.publishedAt.getTime() : null,
@@ -241,7 +239,6 @@ export function buildNewsTableRows(
       blurb: newsTableBlurb({ excerpt: rumor.body }),
       text: rumor.body,
       writer: rumor.submitterName,
-      authorName: rumor.submitterName || undefined,
       sourceKey: NEWS_MEMBER_SOURCE,
       sourceLabel: labels.memberSource,
       at: rumor.createdAt.getTime(),

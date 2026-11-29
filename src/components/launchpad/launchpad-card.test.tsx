@@ -185,6 +185,6 @@ it("shows a project cover when the existing relationship already has a URL", () 
   );
   expect(screen.getByAltText("")).toHaveAttribute(
     "src",
-    "/covers/hardware.jpg",
+    expect.stringContaining("/_next/image?url=%2Fcovers%2Fhardware.jpg"),
   );
 });

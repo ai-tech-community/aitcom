@@ -290,7 +290,7 @@ export function LaunchpadForm({ mode, slug }: LaunchpadFormProps) {
                   onClick={() => removeTag(i)}
                   className="hover:bg-accent ml-0.5 rounded-full"
                   aria-label={`Remove tag ${tag}`}
-                  data-hub-square=""
+                  data-hub-square={redesigned ? "" : undefined}
                 >
                   <X className="h-3 w-3" />
                 </button>
@@ -334,7 +334,7 @@ export function LaunchpadForm({ mode, slug }: LaunchpadFormProps) {
                 onClick={() => removeLink(i)}
                 className="text-muted-foreground hover:text-foreground rounded p-1"
                 aria-label="Remove link"
-                data-hub-square=""
+                data-hub-square={redesigned ? "" : undefined}
               >
                 <X className="h-4 w-4" />
               </button>
@@ -362,7 +362,10 @@ export function LaunchpadForm({ mode, slug }: LaunchpadFormProps) {
         </div>
 
         {/* Submit buttons */}
-        <div data-hub-form-actions="" className="flex gap-3 pt-2">
+        <div
+          data-hub-form-actions={redesigned ? "" : undefined}
+          className="flex gap-3 pt-2"
+        >
           <Button
             type="button"
             variant="outline"

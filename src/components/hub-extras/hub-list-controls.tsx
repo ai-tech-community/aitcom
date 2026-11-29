@@ -14,18 +14,20 @@ const mobileBreakpoints = {
 export function useHubFilterDisclosure({
   count,
   active,
-  activeCount = 0,
+  activeCount,
   mobile,
+  triggerClassName,
 }: {
   count?: number;
   active: boolean;
-  activeCount?: number;
+  activeCount: number;
   mobile?: keyof typeof mobileBreakpoints;
+  triggerClassName?: string;
 }) {
   const id = useId();
   const [expanded, setExpanded] = useState<boolean>();
   const open = expanded ?? active;
-  const compact = count !== undefined && count <= 5 && !active;
+  const compact = count !== undefined && count <= 5;
   const responsive = mobile && mobileBreakpoints[mobile];
 
   return {
@@ -33,7 +35,11 @@ export function useHubFilterDisclosure({
       compact || responsive ? (
         <HubFiltersButton
           count={activeCount}
-          className={cn("shrink-0", !compact && responsive?.trigger)}
+          className={cn(
+            "shrink-0",
+            !compact && responsive?.trigger,
+            triggerClassName,
+          )}
           aria-controls={id}
           aria-expanded={open}
           onClick={() => setExpanded(!open)}

@@ -1,6 +1,9 @@
 "use client";
 
-import { HubExtrasFrame } from "@/components/hub-extras/hub-extras-frame";
+import {
+  HubExtrasFrame,
+  useHubExtras,
+} from "@/components/hub-extras/hub-extras-frame";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
@@ -42,6 +45,7 @@ export function StartupsSubmissionPage({
   signInHref: string;
   closeHref: string;
 }) {
+  const redesigned = useHubExtras();
   const t = useTranslations("investigationsStartups");
   const router = useRouter();
   const [open, setOpen] = useState(true);
@@ -54,12 +58,12 @@ export function StartupsSubmissionPage({
       width="reading"
       className="mx-auto max-w-6xl px-6 py-16 sm:px-12"
     >
-      <SectionLabel as="div" data-hub-kicker="">
+      <SectionLabel as="div" data-hub-kicker={redesigned ? "" : undefined}>
         {t("kicker")}
       </SectionLabel>
       <div className="mt-6 flex max-w-2xl flex-col gap-2">
         <h1
-          data-hub-page-title=""
+          data-hub-page-title={redesigned ? "" : undefined}
           className="text-2xl font-semibold tracking-tight sm:text-3xl"
         >
           {claiming ? t("claimTitle") : t("submitTitle")}

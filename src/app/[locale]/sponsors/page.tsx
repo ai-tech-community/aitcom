@@ -92,11 +92,8 @@ export default async function SponsorsPage() {
                 / {t("title").toUpperCase()}
               </span>
             </div>
-            <div data-hub-intro="" className="mt-8 max-w-2xl space-y-4">
-              <h1
-                data-hub-page-title=""
-                className="text-4xl font-semibold tracking-tight sm:text-5xl"
-              >
+            <div className="mt-8 max-w-2xl space-y-4">
+              <h1 className="text-4xl font-semibold tracking-tight sm:text-5xl">
                 {t("heroTitle")}
               </h1>
               <p className="text-muted-foreground text-lg leading-relaxed">
@@ -110,10 +107,10 @@ export default async function SponsorsPage() {
       {/* Tier Comparison Table */}
       <section
         aria-labelledby={redesigned ? "sponsorship-tiers-heading" : undefined}
-        id="sponsorship-tiers"
+        id={redesigned ? "sponsorship-tiers" : undefined}
         className="mt-16"
-        data-hub-comparison=""
-        data-hub-sans=""
+        data-hub-comparison={redesigned ? "" : undefined}
+        data-hub-sans={redesigned ? "" : undefined}
       >
         <div className="border-border border-b pb-4">
           <h2

@@ -1,6 +1,7 @@
 "use client";
 
 import "leaflet/dist/leaflet.css";
+import { useHubExtras } from "@/components/hub-extras/hub-extras-frame";
 import { useEffect, useMemo, useRef, useState } from "react";
 import L from "leaflet";
 import {
@@ -36,6 +37,7 @@ export type StartupsClusterMapProps = {
 
 /** Count bubbles for groups, dots for single companies. Orange = active. */
 export function StartupsClusterMapView(props: StartupsClusterMapProps) {
+  const redesigned = useHubExtras();
   // Fit the first render to the pins; after that the viewer owns the view.
   const [initial] = useState(() => initialView(props.pins));
 
@@ -48,7 +50,11 @@ export function StartupsClusterMapView(props: StartupsClusterMapProps) {
       scrollWheelZoom
       worldCopyJump
       // OSM's own sea colour, so a zoomed-out world has no grey bands.
-      className="hub-basemap bg-[var(--hub-map-background,#aad3df)]!"
+      className={
+        redesigned
+          ? "hub-basemap bg-[var(--hub-map-background,#aad3df)]!"
+          : "bg-[#aad3df]!"
+      }
       style={{ height: "100%", width: "100%" }}
     >
       <TileLayer

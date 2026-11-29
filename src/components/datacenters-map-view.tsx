@@ -68,7 +68,7 @@ export function DatacentersMapView({ datacenters }: DatacentersMapViewProps) {
         center={bounds ? undefined : [40, 0]}
         zoom={bounds ? undefined : 2}
         scrollWheelZoom
-        className="hub-basemap h-full w-full"
+        className={redesigned ? "hub-basemap h-full w-full" : "h-full w-full"}
       >
         <TileLayer
           attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
@@ -116,7 +116,6 @@ export function DatacentersMapView({ datacenters }: DatacentersMapViewProps) {
                       </span>
                     )}
                     {dc.capacityMwPlanned != null &&
-                      (!redesigned || dc.capacityMwPlanned > 0) &&
                       dc.capacityMwPlanned !== dc.capacityMw && (
                         <span className="bg-muted rounded px-1.5 py-0.5">
                           {dc.capacityMwPlanned} MW planned

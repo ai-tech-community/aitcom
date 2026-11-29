@@ -16,8 +16,8 @@ export default async function AgentDashboardLayout({
     <HubExtrasFrame className="mx-auto max-w-6xl px-6 py-8 sm:px-12">
       <Link
         href="/dashboard"
-        data-hub-prose=""
-        data-hub-touch=""
+        data-hub-prose={isOpenCommunitiesEnabled() ? "" : undefined}
+        data-hub-touch={isOpenCommunitiesEnabled() ? "" : undefined}
         className="text-muted-foreground hover:text-foreground inline-flex items-center gap-1.5 font-mono text-xs tracking-wider transition-colors"
       >
         <ArrowLeftIcon className="h-3 w-3" />

@@ -1,3 +1,4 @@
+import { isOpenCommunitiesEnabled } from "@/lib/communities/redesign-flag";
 import { HubExtrasFrame } from "@/components/hub-extras/hub-extras-frame";
 import { resolveLocale } from "@/i18n/messages";
 import { JsonLd } from "@/components/json-ld";
@@ -67,11 +68,14 @@ export function AiToolsListHub({
           page,
         )}
       />
-      <SectionLabel as="div" data-hub-kicker="">
+      <SectionLabel
+        as="div"
+        data-hub-kicker={isOpenCommunitiesEnabled() ? "" : undefined}
+      >
         {copy.kicker}
       </SectionLabel>
       <h1
-        data-hub-page-title=""
+        data-hub-page-title={isOpenCommunitiesEnabled() ? "" : undefined}
         className="mt-8 max-w-2xl text-4xl font-semibold tracking-tight sm:text-5xl"
       >
         {copy.heading}

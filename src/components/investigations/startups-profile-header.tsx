@@ -1,3 +1,4 @@
+import { isOpenCommunitiesEnabled } from "@/lib/communities/redesign-flag";
 import { ArrowUpRight } from "lucide-react";
 
 import { Link } from "@/i18n/navigation";
@@ -71,7 +72,7 @@ export function StartupsProfileHeader({
           ) : null}
         </div>
         <h1
-          data-hub-page-title=""
+          data-hub-page-title={isOpenCommunitiesEnabled() ? "" : undefined}
           className="text-[clamp(2rem,5vw,3.5rem)] leading-[1.05] font-semibold tracking-[-0.02em] text-balance break-words"
         >
           {card.name}

@@ -1,3 +1,4 @@
+import { isOpenCommunitiesEnabled } from "@/lib/communities/redesign-flag";
 import { HubExtrasFrame } from "@/components/hub-extras/hub-extras-frame";
 import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
@@ -53,7 +54,10 @@ export default async function StorylineDraftReviewPage({
         >
           {t("draftReview.backToQueue")}
         </Link>
-        <h1 data-hub-page-title="" className="mt-8 text-3xl font-semibold">
+        <h1
+          data-hub-page-title={isOpenCommunitiesEnabled() ? "" : undefined}
+          className="mt-8 text-3xl font-semibold"
+        >
           {kindReview.title}
         </h1>
         <p className="text-muted-foreground mt-3 text-sm">
@@ -95,7 +99,10 @@ export default async function StorylineDraftReviewPage({
       >
         {t("draftReview.backToQueue")}
       </Link>
-      <h1 data-hub-page-title="" className="mt-8 text-3xl font-semibold">
+      <h1
+        data-hub-page-title={isOpenCommunitiesEnabled() ? "" : undefined}
+        className="mt-8 text-3xl font-semibold"
+      >
         {draft.title}
       </h1>
       <p className="text-muted-foreground mt-3 text-sm">

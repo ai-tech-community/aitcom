@@ -130,15 +130,11 @@ export function AwesomeAiOssPage({
         }
         legacy={
           <>
-            {" "}
-            <SectionLabel data-hub-kicker="" as="div" className="mt-8">
+            <SectionLabel as="div" className="mt-8">
               {t("kicker")}
             </SectionLabel>
-            <div data-hub-intro="" className="mt-8 max-w-2xl space-y-3">
-              <h1
-                data-hub-page-title=""
-                className="text-4xl font-semibold tracking-tight sm:text-5xl"
-              >
+            <div className="mt-8 max-w-2xl space-y-3">
+              <h1 className="text-4xl font-semibold tracking-tight sm:text-5xl">
                 {isInsights ? t("insightsTitle") : t("title")}
               </h1>
               <p className="text-muted-foreground text-lg leading-relaxed">
@@ -150,8 +146,8 @@ export function AwesomeAiOssPage({
       />
 
       <div
-        data-hub-controls=""
-        data-hub-subnav=""
+        data-hub-controls={isOpenCommunitiesEnabled() ? "" : undefined}
+        data-hub-subnav={isOpenCommunitiesEnabled() ? "" : undefined}
         className="mt-8 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between"
       >
         <AwesomeAiOssTabs
@@ -170,7 +166,10 @@ export function AwesomeAiOssPage({
         />
       </div>
 
-      <section data-hub-results="" className="mt-10">
+      <section
+        data-hub-results={isOpenCommunitiesEnabled() ? "" : undefined}
+        className="mt-10"
+      >
         {isInsights ? (
           <AwesomeAiOssInsights
             stats={insightStats!}

@@ -106,10 +106,15 @@ describe("Launchpad listing", () => {
     state.shell = "hub";
     showListing();
     expect(
-      screen.getByRole("link", {
+      within(screen.getByRole("banner")).queryByRole("link", {
         name: en.redesign.hubExtras.launchpad.submitTitle,
       }),
-    ).toHaveAttribute("href", "/launchpad/new");
+    ).toBeNull();
+    expect(
+      screen.getByRole("link", {
+        name: en.redesign.hubExtras.launchpad.signIn,
+      }),
+    ).toHaveAttribute("href", "/auth/signin");
     fireEvent.keyDown(screen.getByRole("combobox", { name: "Sort" }), {
       key: "Enter",
     });
@@ -131,6 +136,11 @@ describe("Launchpad listing", () => {
     expect(state.list).toHaveBeenLastCalledWith(
       expect.objectContaining({ stage: "prototype", page: 1 }),
     );
+    expect(
+      screen.getByRole("button", {
+        name: /filters.*1|1.*filter/i,
+      }),
+    ).toHaveAttribute("aria-expanded", "true");
     fireEvent.click(screen.getByRole("button", { name: "Clear filters" }));
     expect(state.list).toHaveBeenLastCalledWith(
       expect.objectContaining({ stage: "all", page: 1 }),

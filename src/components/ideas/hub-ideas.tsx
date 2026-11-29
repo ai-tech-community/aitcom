@@ -68,6 +68,7 @@ export function HubIdeas({
   const disclosure = useHubFilterDisclosure({
     count: isLoading || isError ? undefined : ideas.length,
     active: categoryFilter !== "all",
+    activeCount: Number(categoryFilter !== "all"),
   });
 
   const submitMutation = api.forum.submitIdea.useMutation({
@@ -273,13 +274,10 @@ export function HubIdeas({
             <button
               key={s}
               onClick={() => setSort(s)}
-              data-hub-filter=""
               aria-pressed={sort === s}
               className={`rounded px-3 py-1 font-mono text-xs font-semibold tracking-widest uppercase transition-colors ${
                 sort === s
-                  ? redesigned
-                    ? "bg-secondary text-foreground"
-                    : "bg-primary/10 text-primary"
+                  ? "bg-primary/10 text-primary"
                   : "text-muted-foreground hover:text-foreground"
               }`}
             >
@@ -291,13 +289,10 @@ export function HubIdeas({
             <button
               key={c}
               onClick={() => setCategoryFilter(c)}
-              data-hub-filter=""
               aria-pressed={categoryFilter === c}
               className={`rounded px-3 py-1 font-mono text-xs font-semibold tracking-widest uppercase transition-colors ${
                 categoryFilter === c
-                  ? redesigned
-                    ? "bg-secondary text-foreground"
-                    : "bg-primary/10 text-primary"
+                  ? "bg-primary/10 text-primary"
                   : "text-muted-foreground hover:text-foreground"
               }`}
             >
@@ -361,7 +356,7 @@ export function HubIdeas({
                     : undefined
                 }
                 aria-pressed={redesigned ? idea.hasVoted : undefined}
-                data-hub-square=""
+                data-hub-square={redesigned ? "" : undefined}
                 onClick={() =>
                   requireAuth(
                     () => voteMutation.mutate({ ideaId: idea.id }),

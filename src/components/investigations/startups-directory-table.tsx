@@ -23,7 +23,6 @@ import {
   buildStartupJobsPath,
   buildStartupProfilePath,
   displayStartupFounders,
-  displayStartupSourceChips,
   formatStartupExitBadge,
   presentText,
   sanitizeStartupDescription,
@@ -67,11 +66,9 @@ function companyFacts(card: StartupPublicCard, locale: StartupLocale) {
       exitBadge != null ||
       card.openRoleCount > 0 ||
       card.listingStatus === "pending",
-    sources: displayStartupSourceChips(card.sources, locale).length > 0,
   };
 }
 
-const optionalColumns = ["region", "status", "sources"] as const;
 export function StartupsDirectoryTable({
   companies,
   locale,
@@ -92,9 +89,6 @@ export function StartupsDirectoryTable({
     card,
     facts: companyFacts(card, locale),
   }));
-  const columns = optionalColumns.filter(
-    (key) => !redesigned || rows.some(({ facts }) => Boolean(facts[key])),
-  );
   return (
     <div className="border-border overflow-hidden rounded-xl border">
       <Table className="border-separate border-spacing-0">
@@ -114,33 +108,27 @@ export function StartupsDirectoryTable({
             <TableHead scope="col" className={headingClass}>
               {copy.categoryColumn}
             </TableHead>
-            {columns.includes("region") ? (
-              <TableHead
-                scope="col"
-                className={headingClass}
-                title={redesigned ? list("regionMeaning") : undefined}
-              >
-                {copy.regionColumn}
-              </TableHead>
-            ) : null}
-            {columns.includes("status") ? (
-              <TableHead
-                scope="col"
-                className={headingClass}
-                title={redesigned ? list("statusMeaning") : undefined}
-              >
-                {copy.statusColumn}
-              </TableHead>
-            ) : null}
-            {columns.includes("sources") ? (
-              <TableHead
-                scope="col"
-                className={headingClass}
-                title={redesigned ? list("sourcesMeaning") : undefined}
-              >
-                {copy.sourcesColumn}
-              </TableHead>
-            ) : null}
+            <TableHead
+              scope="col"
+              className={headingClass}
+              title={redesigned ? list("regionMeaning") : undefined}
+            >
+              {copy.regionColumn}
+            </TableHead>
+            <TableHead
+              scope="col"
+              className={headingClass}
+              title={redesigned ? list("statusMeaning") : undefined}
+            >
+              {copy.statusColumn}
+            </TableHead>
+            <TableHead
+              scope="col"
+              className={headingClass}
+              title={redesigned ? list("sourcesMeaning") : undefined}
+            >
+              {copy.sourcesColumn}
+            </TableHead>
             <TableHead
               scope="col"
               className={redesigned ? headingClass : undefined}
@@ -155,7 +143,6 @@ export function StartupsDirectoryTable({
               key={card.id}
               card={card}
               facts={facts}
-              columns={columns}
               locale={locale}
               isModerator={isModerator}
               copy={copy}
@@ -171,7 +158,6 @@ export function StartupsDirectoryTable({
 function CompanyRow({
   card,
   facts,
-  columns,
   locale,
   isModerator,
   copy,
@@ -179,7 +165,6 @@ function CompanyRow({
 }: {
   card: StartupPublicCard;
   facts: ReturnType<typeof companyFacts>;
-  columns: readonly (typeof optionalColumns)[number][];
   locale: StartupLocale;
   isModerator: boolean;
   copy: StartupsDirectoryTableCopy;
@@ -187,12 +172,9 @@ function CompanyRow({
 }) {
   const redesigned = useHubExtras();
   const list = useTranslations("redesign.hubExtras.list");
-  const firstMissing = redesigned
-    ? columns.find((key) => !facts[key])
-    : undefined;
-  const missing = (
+  const missing = redesigned ? (
     <span className="text-muted-foreground">{list("notListed")}</span>
-  );
+  ) : null;
   const { region, stage, exitBadge } = facts;
   const founders = displayStartupFounders(card.founders);
   const description = sanitizeStartupDescription(card.description);
@@ -242,63 +224,50 @@ function CompanyRow({
           <StartupUsesAiBadge usesAi={card.usesAi} label={copy.usesAi} />
         </div>
       </TableCell>
-      {columns.includes("region") ? (
-        <TableCell className={cn(cell, "min-w-40 whitespace-normal")}>
-          {region ? (
-            <span data-startup-region={region}>{region}</span>
-          ) : firstMissing === "region" ? (
-            missing
+      <TableCell className={cn(cell, "min-w-40 whitespace-normal")}>
+        {region ? <span data-startup-region={region}>{region}</span> : missing}
+      </TableCell>
+      <TableCell className={cn(cell, "min-w-32 whitespace-normal")}>
+        <div className="flex flex-wrap items-center gap-1.5">
+          {card.listingStatus === "pending" ? (
+            <Badge variant="warning" data-startup-pending="">
+              {copy.pendingReview}
+            </Badge>
           ) : null}
-        </TableCell>
-      ) : null}
-      {columns.includes("status") ? (
-        <TableCell className={cn(cell, "min-w-32 whitespace-normal")}>
-          <div className="flex flex-wrap items-center gap-1.5">
-            {card.listingStatus === "pending" ? (
-              <Badge variant="warning" data-startup-pending="">
-                {copy.pendingReview}
-              </Badge>
-            ) : null}
-            {exitBadge ? (
-              <Badge
-                variant="outline"
-                data-startup-exit={card.exitStatus ?? ""}
+          {exitBadge ? (
+            <Badge variant="outline" data-startup-exit={card.exitStatus ?? ""}>
+              {exitBadge}
+            </Badge>
+          ) : null}
+          {card.openRoleCount > 0 ? (
+            <Badge asChild variant="outline">
+              <Link
+                href={buildStartupJobsPath({ company: card.slug })}
+                data-startup-jobs=""
+                data-hub-touch={redesigned ? "" : undefined}
               >
-                {exitBadge}
-              </Badge>
-            ) : null}
-            {card.openRoleCount > 0 ? (
-              <Badge asChild variant="outline">
-                <Link
-                  href={buildStartupJobsPath({ company: card.slug })}
-                  data-startup-jobs=""
-                  data-hub-touch=""
-                >
-                  {copy.openRoles(card.openRoleCount)}
-                </Link>
-              </Badge>
-            ) : null}
-            {firstMissing === "status" ? missing : null}
-            {stage ? (
-              <span
-                data-startup-stage={stage}
-                className="text-muted-foreground text-sm"
-              >
-                {stage}
-              </span>
-            ) : null}
-          </div>
-        </TableCell>
-      ) : null}
-      {columns.includes("sources") ? (
-        <TableCell className={cn(cell, "min-w-48 whitespace-normal")}>
-          <StartupsSourceChips
-            sources={card.sources}
-            locale={locale}
-            empty={firstMissing === "sources" ? missing : null}
-          />
-        </TableCell>
-      ) : null}
+                {copy.openRoles(card.openRoleCount)}
+              </Link>
+            </Badge>
+          ) : null}
+          {!facts.status ? missing : null}
+          {stage ? (
+            <span
+              data-startup-stage={stage}
+              className="text-muted-foreground text-sm"
+            >
+              {stage}
+            </span>
+          ) : null}
+        </div>
+      </TableCell>
+      <TableCell className={cn(cell, "min-w-48 whitespace-normal")}>
+        <StartupsSourceChips
+          sources={card.sources}
+          locale={locale}
+          empty={missing}
+        />
+      </TableCell>
       <TableCell className={cn(cell, "w-0")}>
         <div className="flex items-center justify-end gap-0.5">
           <Button asChild variant="ghost" size="icon-sm">

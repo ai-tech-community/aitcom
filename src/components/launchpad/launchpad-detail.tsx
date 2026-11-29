@@ -169,8 +169,8 @@ export function LaunchpadDetail({ slug }: { slug: string }) {
       {/* Back link */}
       <Link
         href="/launchpad"
-        data-hub-touch=""
-        data-hub-prose=""
+        data-hub-touch={redesigned ? "" : undefined}
+        data-hub-prose={redesigned ? "" : undefined}
         className="text-muted-foreground hover:text-foreground font-mono text-xs tracking-wider transition-colors"
       >
         &larr; {tDetail("backToLaunchpad")}
@@ -202,8 +202,8 @@ export function LaunchpadDetail({ slug }: { slug: string }) {
           {isAuthor && (
             <Link
               href={`/launchpad/${slug}/edit`}
-              data-hub-touch=""
-              data-hub-prose=""
+              data-hub-touch={redesigned ? "" : undefined}
+              data-hub-prose={redesigned ? "" : undefined}
               className="border-border text-muted-foreground hover:bg-accent flex items-center gap-1 rounded border px-2 py-1 font-mono text-xs font-semibold tracking-wider uppercase transition-colors"
             >
               <Edit className="h-3 w-3" />
@@ -214,7 +214,7 @@ export function LaunchpadDetail({ slug }: { slug: string }) {
 
         {/* Title */}
         <h1
-          data-hub-page-title=""
+          data-hub-page-title={redesigned ? "" : undefined}
           className="text-foreground text-2xl leading-snug font-semibold tracking-tight sm:text-3xl"
         >
           {project.title}
@@ -226,7 +226,7 @@ export function LaunchpadDetail({ slug }: { slug: string }) {
           {authorDisplayName && (
             <div className="flex items-center gap-1.5">
               <span
-                data-hub-prose=""
+                data-hub-prose={redesigned ? "" : undefined}
                 className="text-muted-foreground font-mono text-xs"
               >
                 {authorDisplayName}

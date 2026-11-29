@@ -189,217 +189,228 @@ export function CollectorRun({ runId }: { runId: string }) {
   const nextSeq = items.data?.nextSeq ?? null;
   const from = afterSeq + 2;
 
+  const status = untilNamed(statusFromQueries(run), namer);
+
   return (
-    <SectionBody status={untilNamed(statusFromQueries(run), namer)}>
-      {data && name ? (
-        <div className="flex flex-col gap-6">
-          <HubExtrasHeading
-            title={name.title}
-            description={copy("runPurpose")}
-          />
-          <div className="flex flex-col gap-2.5">
-            <div className="flex flex-wrap items-center gap-3">
-              {redesigned ? (
-                name.detail && (
-                  <span className="text-muted-foreground font-mono text-sm break-all">
-                    {name.detail}
+    <>
+      {status.kind !== "ready" ? (
+        <HubExtrasHeading title={copy("runTitle")} />
+      ) : null}
+      <SectionBody status={status}>
+        {data && name ? (
+          <div className="flex flex-col gap-6">
+            <HubExtrasHeading
+              title={name.title}
+              description={copy("runPurpose")}
+            />
+            <div className="flex flex-col gap-2.5">
+              <div className="flex flex-wrap items-center gap-3">
+                {redesigned ? (
+                  name.detail && (
+                    <span className="text-muted-foreground font-mono text-sm break-all">
+                      {name.detail}
+                    </span>
+                  )
+                ) : (
+                  <h2 className="min-w-0 text-2xl font-semibold tracking-tight break-words">
+                    {name.title}
+                    {name.detail ? (
+                      <>
+                        {" "}
+                        <span className="text-muted-foreground font-mono text-base font-normal break-all">
+                          {"· "}
+                          {name.detail}
+                        </span>
+                      </>
+                    ) : null}
+                  </h2>
+                )}
+                {data.origin === "mcp" ? (
+                  <span className="text-muted-foreground text-xs">
+                    {t("run.agentOrigin")}
                   </span>
-                )
-              ) : (
-                <h2 className="min-w-0 text-2xl font-semibold tracking-tight break-words">
-                  {name.title}
-                  {name.detail ? (
-                    <>
-                      {" "}
-                      <span className="text-muted-foreground font-mono text-base font-normal break-all">
-                        {"· "}
-                        {name.detail}
-                      </span>
-                    </>
-                  ) : null}
-                </h2>
-              )}
-              {data.origin === "mcp" ? (
-                <span className="text-muted-foreground text-xs">
-                  {t("run.agentOrigin")}
+                ) : null}
+                <span role="status">
+                  <RunStatusBadge
+                    status={data.status}
+                    stopReason={data.stopReason}
+                  />
                 </span>
-              ) : null}
-              <span role="status">
-                <RunStatusBadge
-                  status={data.status}
-                  stopReason={data.stopReason}
-                />
-              </span>
+              </div>
+              <p className="text-muted-foreground font-mono text-xs">
+                {t("run.started")} <RelativeTime date={data.createdAt} />
+                {data.durationMs !== null ? (
+                  <>
+                    {" · "}
+                    {t("run.took", {
+                      seconds: Math.max(1, Math.round(data.durationMs / 1000)),
+                    })}
+                  </>
+                ) : null}
+                {" · "}
+                {t("run.deletedOn")}{" "}
+                <time dateTime={data.expiresAt}>
+                  {new Intl.DateTimeFormat(locale, {
+                    dateStyle: "long",
+                    timeStyle: "short",
+                    timeZone: "UTC",
+                  }).format(new Date(data.expiresAt))}{" "}
+                  UTC
+                </time>
+              </p>
             </div>
-            <p className="text-muted-foreground font-mono text-xs">
-              {t("run.started")} <RelativeTime date={data.createdAt} />
-              {data.durationMs !== null ? (
-                <>
-                  {" · "}
-                  {t("run.took", {
-                    seconds: Math.max(1, Math.round(data.durationMs / 1000)),
-                  })}
-                </>
+
+            <div
+              data-hub-quiet-panel={redesigned ? "" : undefined}
+              className="border-border flex flex-col gap-1.5 rounded-xl border px-5 py-4"
+            >
+              <p className="text-base font-medium">{statusSentence(data)}</p>
+              {detail ? (
+                <p data-testid="failure-detail" className="text-sm">
+                  {detail}
+                </p>
               ) : null}
-              {" · "}
-              {t("run.deletedOn")}{" "}
-              <time dateTime={data.expiresAt}>
-                {new Intl.DateTimeFormat(locale, {
-                  dateStyle: "long",
-                  timeStyle: "short",
-                  timeZone: "UTC",
-                }).format(new Date(data.expiresAt))}{" "}
-                UTC
-              </time>
-            </p>
-          </div>
-
-          <div
-            data-hub-quiet-panel=""
-            className="border-border flex flex-col gap-1.5 rounded-xl border px-5 py-4"
-          >
-            <p className="text-base font-medium">{statusSentence(data)}</p>
-            {detail ? (
-              <p data-testid="failure-detail" className="text-sm">
-                {detail}
+              {active ? (
+                <p className="text-muted-foreground text-sm">
+                  {t("run.collectingHelp")}
+                </p>
+              ) : null}
+              <p className="text-muted-foreground mt-1 font-mono text-xs">
+                {t("run.counts", {
+                  rows: data.itemCount,
+                  pages: data.pagesFetched,
+                  skipped: data.invalidItemCount,
+                })}
               </p>
-            ) : null}
-            {active ? (
-              <p className="text-muted-foreground text-sm">
-                {t("run.collectingHelp")}
-              </p>
-            ) : null}
-            <p className="text-muted-foreground mt-1 font-mono text-xs">
-              {t("run.counts", {
-                rows: data.itemCount,
-                pages: data.pagesFetched,
-                skipped: data.invalidItemCount,
-              })}
-            </p>
-          </div>
+            </div>
 
-          {data.itemCount > 0 ? (
-            <div className="flex flex-col gap-3">
-              {/* A file of a half-finished run would mislead: offer the
+            {data.itemCount > 0 ? (
+              <div className="flex flex-col gap-3">
+                {/* A file of a half-finished run would mislead: offer the
                   downloads once the run has ended. Two equal peers, so both
                   are ink (DESIGN.md One Voice Rule). */}
-              {active ? null : (
-                <div
-                  className="flex flex-wrap justify-end gap-2"
-                  data-hub-exports=""
-                >
-                  <Button asChild variant="ink" size="sm">
-                    <a href={`/api/collectors/runs/${runId}/export?format=csv`}>
-                      {t("run.downloadCsv")}
-                    </a>
-                  </Button>
-                  <Button asChild variant="ink" size="sm">
-                    <a
-                      href={`/api/collectors/runs/${runId}/export?format=json`}
-                    >
-                      {t("run.downloadJson")}
-                    </a>
-                  </Button>
-                </div>
-              )}
-              <SectionBody status={statusFromQueries(items)}>
-                {data.collectorId === "job-board" ||
-                data.collectorId === "personio-jobs" ? (
-                  <JobResults key={afterSeq} rows={rows} />
-                ) : (
+                {active ? null : (
                   <div
-                    tabIndex={redesigned ? 0 : undefined}
-                    role={redesigned ? "region" : undefined}
-                    aria-label={redesigned ? name.title : undefined}
-                    className="border-border overflow-x-auto rounded-lg border"
+                    className="flex flex-wrap justify-end gap-2"
+                    data-hub-exports={redesigned ? "" : undefined}
                   >
-                    <table className="w-full min-w-[640px] border-collapse text-sm">
-                      <caption className="sr-only">{t("run.rows")}</caption>
-                      <thead>
-                        <tr>
-                          {columns.map((c) => (
-                            <th
-                              key={c}
-                              scope="col"
-                              className="text-muted-foreground border-border border-b px-3 py-2.5 text-left font-mono text-xs font-medium whitespace-nowrap"
-                            >
-                              {c}
-                            </th>
-                          ))}
-                        </tr>
-                      </thead>
-                      <tbody>
-                        {rows.map((row, i) => (
-                          <tr key={afterSeq + 1 + i}>
-                            {columns.map((c) => (
-                              <td
-                                key={c}
-                                className="border-border border-b px-3 py-2.5 align-top"
-                              >
-                                {cellText(row[c])}
-                              </td>
-                            ))}
-                          </tr>
-                        ))}
-                      </tbody>
-                    </table>
+                    <Button asChild variant="ink" size="sm">
+                      <a
+                        href={`/api/collectors/runs/${runId}/export?format=csv`}
+                      >
+                        {t("run.downloadCsv")}
+                      </a>
+                    </Button>
+                    <Button asChild variant="ink" size="sm">
+                      <a
+                        href={`/api/collectors/runs/${runId}/export?format=json`}
+                      >
+                        {t("run.downloadJson")}
+                      </a>
+                    </Button>
                   </div>
                 )}
-                <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
-                  <span className="text-muted-foreground font-mono text-xs">
-                    {t("run.showing", {
-                      from,
-                      to: from + rows.length - 1,
-                      total: data.itemCount,
-                    })}
-                  </span>
-                  <div className="flex gap-2">
-                    {pageStarts.length > 1 ? (
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        onClick={() => setPageStarts([-1])}
-                      >
-                        {t("run.firstRows")}
-                      </Button>
-                    ) : null}
-                    {nextSeq !== null ? (
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        onClick={() => setPageStarts((s) => [...s, nextSeq])}
-                      >
-                        {t("run.nextRows")}
-                      </Button>
-                    ) : null}
+                <SectionBody status={statusFromQueries(items)}>
+                  {data.collectorId === "job-board" ||
+                  data.collectorId === "personio-jobs" ? (
+                    <JobResults key={afterSeq} rows={rows} />
+                  ) : (
+                    <div
+                      tabIndex={redesigned ? 0 : undefined}
+                      role={redesigned ? "region" : undefined}
+                      aria-label={redesigned ? name.title : undefined}
+                      className="border-border overflow-x-auto rounded-lg border"
+                    >
+                      <table className="w-full min-w-[640px] border-collapse text-sm">
+                        <caption className="sr-only">{t("run.rows")}</caption>
+                        <thead>
+                          <tr>
+                            {columns.map((c) => (
+                              <th
+                                key={c}
+                                scope="col"
+                                className="text-muted-foreground border-border border-b px-3 py-2.5 text-left font-mono text-xs font-medium whitespace-nowrap"
+                              >
+                                {c}
+                              </th>
+                            ))}
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {rows.map((row, i) => (
+                            <tr key={afterSeq + 1 + i}>
+                              {columns.map((c) => (
+                                <td
+                                  key={c}
+                                  className="border-border border-b px-3 py-2.5 align-top"
+                                >
+                                  {cellText(row[c])}
+                                </td>
+                              ))}
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+                  )}
+                  <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
+                    <span className="text-muted-foreground font-mono text-xs">
+                      {t("run.showing", {
+                        from,
+                        to: from + rows.length - 1,
+                        total: data.itemCount,
+                      })}
+                    </span>
+                    <div className="flex gap-2">
+                      {pageStarts.length > 1 ? (
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          onClick={() => setPageStarts([-1])}
+                        >
+                          {t("run.firstRows")}
+                        </Button>
+                      ) : null}
+                      {nextSeq !== null ? (
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          onClick={() => setPageStarts((s) => [...s, nextSeq])}
+                        >
+                          {t("run.nextRows")}
+                        </Button>
+                      ) : null}
+                    </div>
                   </div>
-                </div>
-              </SectionBody>
-            </div>
-          ) : active ? (
-            <div
-              aria-hidden="true"
-              className="border-border flex flex-col gap-2.5 rounded-lg border p-4"
-            >
-              <Skeleton className="h-3.5 w-3/5" />
-              <Skeleton className="h-3.5 w-5/6" />
-              <Skeleton className="h-3.5 w-2/3" />
-            </div>
-          ) : (
-            <div className="flex max-w-prose flex-col gap-1.5 text-sm">
-              <p className="text-muted-foreground">{t("run.noRows")}</p>
-              {emptyHint ? <p>{t(emptyHint)}</p> : null}
-            </div>
-          )}
+                </SectionBody>
+              </div>
+            ) : active ? (
+              <div
+                aria-hidden="true"
+                className="border-border flex flex-col gap-2.5 rounded-lg border p-4"
+              >
+                <Skeleton className="h-3.5 w-3/5" />
+                <Skeleton className="h-3.5 w-5/6" />
+                <Skeleton className="h-3.5 w-2/3" />
+              </div>
+            ) : (
+              <div className="flex max-w-prose flex-col gap-1.5 text-sm">
+                <p className="text-muted-foreground">{t("run.noRows")}</p>
+                {emptyHint ? <p>{t(emptyHint)}</p> : null}
+              </div>
+            )}
 
-          <details className="border-border border-t pt-3">
-            <summary className="cursor-pointer text-sm">{t("run.log")}</summary>
-            <pre className="bg-sidebar border-border mt-2.5 rounded-lg border p-3 font-mono text-xs leading-relaxed whitespace-pre-wrap">
-              {data.log.length ? data.log.join("\n") : t("run.emptyLog")}
-            </pre>
-          </details>
-        </div>
-      ) : null}
-    </SectionBody>
+            <details className="border-border border-t pt-3">
+              <summary className="cursor-pointer text-sm">
+                {t("run.log")}
+              </summary>
+              <pre className="bg-sidebar border-border mt-2.5 rounded-lg border p-3 font-mono text-xs leading-relaxed whitespace-pre-wrap">
+                {data.log.length ? data.log.join("\n") : t("run.emptyLog")}
+              </pre>
+            </details>
+          </div>
+        ) : null}
+      </SectionBody>
+    </>
   );
 }

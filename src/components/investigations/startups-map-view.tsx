@@ -1,6 +1,7 @@
 "use client";
 
 import "leaflet/dist/leaflet.css";
+import { useHubExtras } from "@/components/hub-extras/hub-extras-frame";
 import { useMemo } from "react";
 import L from "leaflet";
 import { MapContainer, Marker, Popup, TileLayer } from "react-leaflet";
@@ -34,6 +35,7 @@ export function StartupsMapView({
   /** Map height in px. */
   height?: number;
 }) {
+  const redesigned = useHubExtras();
   const bounds = useMemo<L.LatLngBoundsLiteral | null>(() => {
     if (pins.length === 0) return null;
     const lats = pins.map((pin) => pin.lat);
@@ -62,7 +64,7 @@ export function StartupsMapView({
         center={bounds ? undefined : [20, 0]}
         zoom={bounds ? undefined : 2}
         scrollWheelZoom
-        className="hub-basemap"
+        className={redesigned ? "hub-basemap" : undefined}
         style={{ height, width: "100%" }}
       >
         <TileLayer

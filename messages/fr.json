@@ -6982,6 +6982,10 @@
         "next": "Suivant",
         "cancelInsert": "Annuler"
       },
+      "agentCatalog": {
+        "magazines": "Magazines",
+        "classroom": "Salle de cours"
+      },
       "investigations": {
         "purpose": "Explorez les recherches de la communauté sur les entreprises, les sites et les chaînes d’approvisionnement de l’IA.",
         "mission": "Pourquoi c’est important"
@@ -7000,6 +7004,7 @@
         "cancel": "Annuler"
       },
       "collectors": {
+        "startTitle": "Démarrer une collecte",
         "title": "Collecteurs de données",
         "historyPurpose": "Consultez vos exécutions, leur état et les résultats recueillis.",
         "runPurpose": "Consultez l’état et les résultats de cette collecte ou téléchargez ses données.",
@@ -7007,25 +7012,6 @@
         "runNotFoundHelp": "Ouvrez Mes collectes pour retrouver une collecte disponible."
       },
       "facilities": {
-        "add": "Ajouter un site",
-        "purpose": "Indiquez l’exploitant et le lieu, puis ajoutez une source que la communauté pourra vérifier.",
-        "name": "Nom du site",
-        "operator": "Entreprise exploitante",
-        "operatorHint": "Saisissez au moins deux caractères, puis sélectionnez une entreprise.",
-        "matches": "Entreprises correspondantes",
-        "selected": "Sélection : {name}",
-        "noOperators": "Aucune entreprise correspondante. Essayez un autre nom.",
-        "retrySearch": "Relancer la recherche d’entreprises",
-        "latitude": "Latitude",
-        "longitude": "Longitude",
-        "country": "Code pays à deux lettres",
-        "source": "URL de la source",
-        "submit": "Soumettre le site",
-        "submitting": "Envoi en cours…",
-        "submitted": "Site envoyé pour vérification.",
-        "invalidName": "Saisissez un nom utilisable dans l’adresse de la page du site.",
-        "duplicate": "Ce nom est déjà utilisé. Consultez la liste ou choisissez un nom plus précis.",
-        "failed": "L’envoi du site a échoué. Vérifiez les informations, puis réessayez.",
         "companies": "{count, plural, one {# entreprise} other {# entreprises}}"
       },
       "verification": {

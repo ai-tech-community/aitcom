@@ -46,11 +46,7 @@ export function NewsSection({
         ) : null}
       </div>
       <div className="mt-4 sm:mt-6">
-        {!redesigned && (
-          <h1 data-hub-page-title="" className="sr-only">
-            {title}
-          </h1>
-        )}
+        {!redesigned && <h1 className="sr-only">{title}</h1>}
         {children}
       </div>
     </HubExtrasFrame>

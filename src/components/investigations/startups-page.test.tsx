@@ -4,6 +4,7 @@ import { fileURLToPath } from "node:url";
 import { describe, expect, it, vi } from "vitest";
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import { StartupsDirectory } from "./startups-directory";
+import * as redesignFlag from "@/lib/communities/redesign-flag";
 import { SiteShellContext } from "@/components/shells/site-shell-context";
 import type * as NextIntl from "next-intl";
 import type { StartupsClusterMapProps } from "./startups-cluster-map-view";
@@ -1902,6 +1903,41 @@ describe("Startups profile page", () => {
 });
 
 describe("Startups open positions", () => {
+  it("clears an empty filtered list without dropping the selected order", () => {
+    const flag = vi
+      .spyOn(redesignFlag, "isOpenCommunitiesEnabled")
+      .mockReturnValue(true);
+    try {
+      const { container } = render(
+        <SiteShellContext.Provider value={{ shell: "hub", community: false }}>
+          <StartupsJobsPage
+            locale="en"
+            t={tFrom(en.investigationsStartups)}
+            roles={[FIXTURE_ROLE]}
+            query={{
+              company: "",
+              q: "",
+              location: "Unlisted location",
+              workType: "",
+              sort: "location",
+              page: 1,
+            }}
+          />
+        </SiteShellContext.Provider>,
+      );
+      const empty = container.querySelector<HTMLElement>(
+        '[data-slot="empty-state"]',
+      )!;
+      expect(
+        within(empty).getByRole("link", {
+          name: en.investigationsStartups.clearFilters,
+        }),
+      ).toHaveAttribute("href", `${STARTUPS_JOBS_PATH}?sort=location`);
+    } finally {
+      flag.mockRestore();
+    }
+  });
+
   it("renders an empty jobs table without inventing roles", () => {
     const { container } = render(
       <StartupsJobsPage
@@ -2663,7 +2699,7 @@ it("uses route tabs for the three existing company and job views", () => {
   );
 });
 
-it("omits empty optional columns and shows at most one missing value per company", () => {
+it("keeps empty columns and labels each missing value", () => {
   render(
     <SiteShellContext.Provider value={{ shell: "hub", community: false }}>
       <StartupsDirectory
@@ -2687,7 +2723,9 @@ it("omits empty optional columns and shows at most one missing value per company
       />
     </SiteShellContext.Provider>,
   );
-  expect(screen.queryByRole("columnheader", { name: "Sources" })).toBeNull();
+  expect(
+    screen.getByRole("columnheader", { name: "Sources" }),
+  ).toBeInTheDocument();
   const unlisted = screen.getByRole("row", { name: /Unlisted listing/ });
-  expect(within(unlisted).getAllByText("Not listed")).toHaveLength(1);
+  expect(within(unlisted).getAllByText("Not listed")).toHaveLength(3);
 });

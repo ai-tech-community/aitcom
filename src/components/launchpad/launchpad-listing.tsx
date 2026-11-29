@@ -106,6 +106,7 @@ export function LaunchpadListing({
   const disclosure = useHubFilterDisclosure({
     count: resultTotal,
     active: hasFilters,
+    activeCount: Number(stage !== "all"),
   });
 
   const submitInEmpty = isEmpty && !filtered && !isError;
@@ -134,13 +135,16 @@ export function LaunchpadListing({
     </Button>
   );
   const searchField = (
-    <div data-hub-list-search="" className="relative flex-1">
+    <div
+      data-hub-list-search={hubRedesign ? "" : undefined}
+      className="relative flex-1"
+    >
       <Search
         aria-hidden="true"
         className="text-muted-foreground absolute top-1/2 left-3 h-3.5 w-3.5 -translate-y-1/2"
       />
       <input
-        data-hub-search=""
+        data-hub-search={hubRedesign ? "" : undefined}
         type="search"
         value={search}
         onChange={(e) => handleSearchChange(e.target.value)}
@@ -164,7 +168,7 @@ export function LaunchpadListing({
         <HubExtrasHeading
           title={t("title")}
           description={t("subtitle")}
-          actions={hubSubmit}
+          actions={signedIn ? hubSubmit : undefined}
         />
       ) : communityRedesign ? (
         <ExtraHeading

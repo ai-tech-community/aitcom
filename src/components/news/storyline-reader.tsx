@@ -1,3 +1,4 @@
+import { isOpenCommunitiesEnabled } from "@/lib/communities/redesign-flag";
 import { HubExtrasFrame } from "@/components/hub-extras/hub-extras-frame";
 import { useLocale, useTranslations } from "next-intl";
 import { ArrowLeft, ArrowRight, ArrowUpRight } from "lucide-react";
@@ -147,7 +148,7 @@ function TimelineEntry({
       </p>
       <p className="mt-5 text-sm font-semibold">{t("adds")}</p>
       <p
-        data-hub-reading-measure=""
+        data-hub-reading-measure={isOpenCommunitiesEnabled() ? "" : undefined}
         className="mt-1 max-w-prose leading-relaxed"
         lang={fallback ? "en" : locale}
       >
@@ -161,7 +162,7 @@ function TimelineEntry({
           {t("evidence")}
         </summary>
         <blockquote
-          data-hub-reading-measure=""
+          data-hub-reading-measure={isOpenCommunitiesEnabled() ? "" : undefined}
           className="border-border text-muted-foreground mt-3 border-l pl-4 leading-relaxed"
         >
           {m.evidence}
@@ -204,9 +205,12 @@ export function StorylineReader({
         <ArrowLeft className="size-4" aria-hidden />
         {t("back")}
       </Link>
-      <header data-hub-intro="" className="mt-8 max-w-3xl">
+      <header
+        data-hub-intro={isOpenCommunitiesEnabled() ? "" : undefined}
+        className="mt-8 max-w-3xl"
+      >
         <h1
-          data-hub-page-title=""
+          data-hub-page-title={isOpenCommunitiesEnabled() ? "" : undefined}
           className="text-3xl leading-tight font-semibold tracking-tight text-balance sm:text-5xl"
           lang={
             locale !== "en" && (locale !== "nl" || !story.titleNl)
@@ -217,7 +221,7 @@ export function StorylineReader({
           {copy.title}
         </h1>
         <p
-          data-hub-reading-measure=""
+          data-hub-reading-measure={isOpenCommunitiesEnabled() ? "" : undefined}
           className="text-muted-foreground mt-6 text-lg leading-relaxed"
           lang={
             locale !== "en" && (locale !== "nl" || !story.overviewNl)
@@ -316,7 +320,9 @@ export function StorylineReader({
         <section className="border-border mt-14 max-w-3xl border-t pt-8">
           <h2 className="text-2xl font-semibold">{t("questions")}</h2>
           <ul
-            data-hub-reading-measure=""
+            data-hub-reading-measure={
+              isOpenCommunitiesEnabled() ? "" : undefined
+            }
             className="mt-4 list-disc space-y-3 pl-5 leading-relaxed"
             lang={
               locale !== "en" && (locale !== "nl" || !story.questionsNl.length)

@@ -395,24 +395,18 @@ export default async function NewsPage({
   const copy = await getTranslations("redesign.hubExtras.news");
   const redesigned = isOpenCommunitiesEnabled();
   const Header = redesigned ? TableHead : "th";
-  const showWriter = !redesigned || items.some((row) => row.writer.trim());
-  const showDate = !redesigned || items.some((row) => row.at != null);
   const listCopy = await getTranslations("redesign.hubExtras.list");
   const placeholder = (
-    <span className="text-muted-foreground">{listCopy("notListed")}</span>
+    <span className="text-muted-foreground font-sans">
+      {listCopy("notListed")}
+    </span>
   );
   const mobileLabel = redesigned
     ? "text-muted-foreground text-xs font-medium md:hidden"
     : "text-muted-foreground font-mono text-xs tracking-wider uppercase md:hidden";
 
   const common = await getTranslations("common");
-  const attribution = redesigned
-    ? items.some((row) => row.authorName)
-      ? items.some((row) => !row.authorName)
-        ? copy("attribution")
-        : t("columnWriter")
-      : t("sourceLabel")
-    : t("columnWriter");
+  const attribution = redesigned ? copy("attribution") : t("columnWriter");
   const loadFailure =
     redesigned && tableFailed && items.length === 0 ? (
       <ErrorState
@@ -563,7 +557,10 @@ export default async function NewsPage({
               </div>
             )))
           ) : (
-            <table data-hub-news-table="" className="mt-4 w-full text-sm">
+            <table
+              data-hub-news-table={redesigned ? "" : undefined}
+              className="mt-4 w-full text-sm"
+            >
               <caption className="sr-only">{t("tableCaption")}</caption>
               <thead
                 className={
@@ -589,18 +586,16 @@ export default async function NewsPage({
                     query={query}
                     redesigned={redesigned}
                   />
-                  {showWriter ? (
-                    <Header
-                      scope="col"
-                      className={
-                        redesigned
-                          ? "px-3"
-                          : "px-3 py-2 text-left font-medium tracking-wider"
-                      }
-                    >
-                      {attribution}
-                    </Header>
-                  ) : null}
+                  <Header
+                    scope="col"
+                    className={
+                      redesigned
+                        ? "px-3"
+                        : "px-3 py-2 text-left font-medium tracking-wider"
+                    }
+                  >
+                    {attribution}
+                  </Header>
                   <Header
                     scope="col"
                     className={
@@ -611,14 +606,12 @@ export default async function NewsPage({
                   >
                     {t("columnType")}
                   </Header>
-                  {showDate ? (
-                    <SortHeader
-                      label={t("columnDate")}
-                      sort="date"
-                      query={query}
-                      redesigned={redesigned}
-                    />
-                  ) : null}
+                  <SortHeader
+                    label={t("columnDate")}
+                    sort="date"
+                    query={query}
+                    redesigned={redesigned}
+                  />
                 </tr>
               </thead>
               <tbody>
@@ -679,16 +672,14 @@ export default async function NewsPage({
                           ) : null}
                         </div>
                       </td>
-                      {showWriter ? (
-                        <td className="grid grid-cols-[7rem_1fr] items-center gap-3 px-0 py-1 md:table-cell md:px-3 md:py-3">
-                          <span className={mobileLabel}>{attribution}</span>
-                          {redesigned && !row.writer.trim() ? (
-                            placeholder
-                          ) : (
-                            <WriterName row={row} query={query} />
-                          )}
-                        </td>
-                      ) : null}
+                      <td className="grid grid-cols-[7rem_1fr] items-center gap-3 px-0 py-1 md:table-cell md:px-3 md:py-3">
+                        <span className={mobileLabel}>{attribution}</span>
+                        {redesigned && !row.writer.trim() ? (
+                          placeholder
+                        ) : (
+                          <WriterName row={row} query={query} />
+                        )}
+                      </td>
                       <td className="grid grid-cols-[7rem_1fr] items-center gap-3 px-0 py-1 md:table-cell md:px-3 md:py-3">
                         <span className={mobileLabel}>{t("columnType")}</span>
                         <span className="flex flex-wrap items-center gap-2">
@@ -709,20 +700,16 @@ export default async function NewsPage({
                           ) : null}
                         </span>
                       </td>
-                      {showDate ? (
-                        <td className="grid grid-cols-[7rem_1fr] items-center gap-3 px-0 py-1 md:table-cell md:px-3 md:py-3">
-                          <span className={mobileLabel}>{t("columnDate")}</span>
-                          <span className="text-muted-foreground font-mono text-xs">
-                            {row.at != null
-                              ? formatWhen(new Date(row.at), locale)
-                              : redesigned
-                                ? showWriter && !row.writer.trim()
-                                  ? null
-                                  : placeholder
-                                : t("undated")}
-                          </span>
-                        </td>
-                      ) : null}
+                      <td className="grid grid-cols-[7rem_1fr] items-center gap-3 px-0 py-1 md:table-cell md:px-3 md:py-3">
+                        <span className={mobileLabel}>{t("columnDate")}</span>
+                        <span className="text-muted-foreground font-mono text-xs">
+                          {row.at != null
+                            ? formatWhen(new Date(row.at), locale)
+                            : redesigned
+                              ? placeholder
+                              : t("undated")}
+                        </span>
+                      </td>
                     </tr>
                   );
                 })}

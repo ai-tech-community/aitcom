@@ -190,7 +190,7 @@ export function StartupsJobsFilters({
       variant="outline"
       aria-pressed={remoteOn}
       data-jobs-remote=""
-      data-hub-list-control=""
+      data-hub-list-control={redesigned ? "" : undefined}
       onClick={() =>
         replaceQuery({ location: remoteOn ? "" : STARTUP_JOBS_REMOTE })
       }
@@ -283,7 +283,10 @@ export function StartupsJobsFilters({
         data-hub-list-row={redesigned ? "" : undefined}
         className="flex flex-col gap-3 sm:flex-row sm:items-center"
       >
-        <div data-hub-list-search="" className="relative min-w-0 flex-1">
+        <div
+          data-hub-list-search={redesigned ? "" : undefined}
+          className="relative min-w-0 flex-1"
+        >
           <Label htmlFor="jobs-search" className="sr-only">
             {labels.search}
           </Label>
@@ -292,7 +295,7 @@ export function StartupsJobsFilters({
             className="text-muted-foreground pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2"
           />
           <Input
-            data-hub-search=""
+            data-hub-search={redesigned ? "" : undefined}
             id="jobs-search"
             type="search"
             value={searchDraft}

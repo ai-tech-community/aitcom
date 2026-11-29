@@ -19,6 +19,18 @@ const gateStyles: Record<ToolGate, string> = {
   commission: "text-amber-700 border-amber-200 bg-amber-50",
 };
 
+const hubGateVariants = {
+  collect: "outline",
+  public: "success",
+  read: "secondary",
+  contribute: "info",
+  "self-profile": "outline",
+  commission: "warning",
+} as const satisfies Record<
+  ToolGate,
+  React.ComponentProps<typeof Badge>["variant"]
+>;
+
 export async function ToolCatalogList({
   groups,
   hubExtras = false,
@@ -27,6 +39,9 @@ export async function ToolCatalogList({
   hubExtras?: boolean;
 }) {
   const t = await getTranslations("agentsCatalog");
+  const hubCopy = hubExtras
+    ? await getTranslations("redesign.hubExtras.agentCatalog")
+    : null;
 
   return (
     <>
@@ -34,7 +49,10 @@ export async function ToolCatalogList({
         <div key={group.surface} className="mt-8">
           {hubExtras ? (
             <SectionLabel as="h3">
-              {t(`surfaces.${group.surface}`)}
+              {hubCopy &&
+              (group.surface === "magazines" || group.surface === "classroom")
+                ? hubCopy(group.surface)
+                : t(`surfaces.${group.surface}`)}
             </SectionLabel>
           ) : (
             <h3 className="text-muted-foreground border-b pb-2 font-mono text-xs font-semibold tracking-widest uppercase">
@@ -58,7 +76,9 @@ export async function ToolCatalogList({
                     {tool.name}
                   </code>
                   {hubExtras ? (
-                    <Badge variant="outline">{t(`gates.${tool.gate}`)}</Badge>
+                    <Badge variant={hubGateVariants[tool.gate]}>
+                      {t(`gates.${tool.gate}`)}
+                    </Badge>
                   ) : (
                     <span
                       className={`rounded border px-1.5 py-0.5 font-mono text-xs font-semibold tracking-wider uppercase ${gateStyles[tool.gate]}`}

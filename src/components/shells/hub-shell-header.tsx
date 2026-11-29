@@ -198,7 +198,10 @@ export function HubShellHeader({
         ) : null}
         {user ? (
           <CommunitySwitchList
-            className="border-border mb-4 border-b pb-3"
+            className={cn(
+              "border-border mb-4 border-b pb-3",
+              !messagesPage && "lg:hidden",
+            )}
             memberships={memberships}
             retryMemberships={
               membershipQuery.isError

@@ -262,7 +262,7 @@ export function ShellHeader({
           "flex items-center justify-between gap-1 px-2 sm:px-4",
           community ? "min-h-12 sm:gap-3" : "h-12 sm:gap-2 2xl:gap-3",
           compactHubIdentity &&
-            "lg:grid lg:grid-cols-[minmax(0,1fr)_min(41rem,calc(100%-28rem))_minmax(0,1fr)] lg:[&:has([data-hub-priority-nav]_[aria-current=page])_[data-hub-current-section]]:hidden",
+            "lg:grid lg:grid-cols-[minmax(0,1fr)_min(41rem,calc(100%-28rem))_minmax(0,1fr)] lg:[&:has([data-hub-priority-nav]_[data-hub-visible][aria-current=page])_[data-hub-current-section]]:hidden",
         )}
       >
         <div

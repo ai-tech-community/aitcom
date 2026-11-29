@@ -257,7 +257,10 @@ export function StartupsDirectory({
           data-hub-list-row={redesigned ? "" : undefined}
           className="flex flex-col gap-3 sm:flex-row sm:items-center"
         >
-          <div data-hub-list-search="" className="relative min-w-0 flex-1">
+          <div
+            data-hub-list-search={redesigned ? "" : undefined}
+            className="relative min-w-0 flex-1"
+          >
             <Label htmlFor="startup-search" className="sr-only">
               {t("searchPlaceholder")}
             </Label>
@@ -266,7 +269,7 @@ export function StartupsDirectory({
               className="text-muted-foreground pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2"
             />
             <Input
-              data-hub-search=""
+              data-hub-search={redesigned ? "" : undefined}
               id="startup-search"
               type="search"
               value={query.q}

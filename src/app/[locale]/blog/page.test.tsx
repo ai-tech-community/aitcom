@@ -67,10 +67,14 @@ it("shows blog covers and bylines from the existing listing read", async () => {
   const withCover = screen.getByRole("link", { name: /Field notes/ });
   expect(withCover).toHaveAttribute("href", "/blog/field-notes");
   expect(within(withCover).getByText("by Dana")).toBeVisible();
-  expect(within(withCover).getByAltText("")).toHaveAttribute(
+  const cover = within(withCover).getByAltText("");
+  expect(cover).toHaveAttribute(
     "src",
-    article.mediaUrl,
+    expect.stringContaining(
+      "/_next/image?url=" + encodeURIComponent(article.mediaUrl),
+    ),
   );
+  expect(cover).toHaveAttribute("sizes", "(min-width: 640px) 112px, 96px");
   const withoutCover = screen.getByRole("link", { name: /Reading notes/ });
   expect(within(withoutCover).queryByAltText("")).not.toBeInTheDocument();
   expect(find).toHaveBeenCalledExactlyOnceWith({
@@ -82,4 +86,47 @@ it("shows blog covers and bylines from the existing listing read", async () => {
     limit: 10,
     page: 1,
   });
+});
+
+it("keeps the tag in the native search submission", async () => {
+  find.mockResolvedValue({ docs: [], totalDocs: 0, totalPages: 1 });
+  render(
+    <NextIntlClientProvider locale="en" messages={en} timeZone="UTC">
+      <SiteShellContext.Provider value={{ shell: "hub", community: false }}>
+        {await BlogPage({ searchParams: Promise.resolve({ tag: "research" }) })}
+      </SiteShellContext.Provider>
+    </NextIntlClientProvider>,
+  );
+  const form = screen.getByRole("searchbox").closest("form")!;
+  expect(form.method).toBe("get");
+  expect(new FormData(form).get("tag")).toBe("research");
+});
+
+it("keeps a saved cover from a host outside the optimizer allowlist", async () => {
+  const coverUrl = "https://publisher.example/story-cover.jpg";
+  find.mockResolvedValue({
+    docs: [
+      {
+        id: 1,
+        slug: "offsite",
+        title: "Off-site cover",
+        type: "article",
+        mediaUrl: coverUrl,
+      },
+    ],
+    totalDocs: 1,
+    totalPages: 1,
+  });
+  render(
+    <NextIntlClientProvider locale="en" messages={en} timeZone="UTC">
+      <SiteShellContext.Provider value={{ shell: "hub", community: false }}>
+        {await BlogPage({ searchParams: Promise.resolve({}) })}
+      </SiteShellContext.Provider>
+    </NextIntlClientProvider>,
+  );
+  expect(
+    within(screen.getByRole("link", { name: /Off-site cover/ })).getByAltText(
+      "",
+    ),
+  ).toHaveAttribute("src", coverUrl);
 });

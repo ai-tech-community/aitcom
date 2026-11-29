@@ -1,3 +1,4 @@
+import { isOpenCommunitiesEnabled } from "@/lib/communities/redesign-flag";
 import { HubExtrasFrame } from "@/components/hub-extras/hub-extras-frame";
 import { Link } from "@/i18n/navigation";
 import { Button } from "@/components/ui/button";
@@ -58,13 +59,16 @@ export function AitCommunityRolesPage({
       width="standard"
       className="mx-auto flex max-w-6xl flex-col gap-8 px-6 py-16 sm:px-12"
     >
-      <SectionLabel as="div" data-hub-kicker="">
+      <SectionLabel
+        as="div"
+        data-hub-kicker={isOpenCommunitiesEnabled() ? "" : undefined}
+      >
         {t("kicker")}
       </SectionLabel>
 
       <div className="flex max-w-2xl flex-col gap-3">
         <h1
-          data-hub-page-title=""
+          data-hub-page-title={isOpenCommunitiesEnabled() ? "" : undefined}
           className="text-4xl font-semibold tracking-tight text-balance sm:text-5xl"
         >
           {t("title")}

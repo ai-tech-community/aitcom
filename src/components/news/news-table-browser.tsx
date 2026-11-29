@@ -14,6 +14,7 @@ import { HubFilterSelect } from "@/components/hub-extras/hub-filter-select";
 import { HubResultCount } from "@/components/hub-extras/hub-result-count";
 import { useHubFilterDisclosure } from "@/components/hub-extras/hub-list-controls";
 import { cn } from "@/lib/utils";
+import styles from "./news-table-browser.module.css";
 import { useHubExtras } from "@/components/hub-extras/hub-extras-frame";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -137,6 +138,7 @@ export function NewsTableBrowser({
   const activeFilterCount = chips.filter((chip) => chip.id !== "q").length;
   const disclosure = useHubFilterDisclosure({
     count: resultTotal,
+    triggerClassName: styles.filterTrigger,
     activeCount: activeFilterCount,
     active: filtered,
     mobile: "lg",
@@ -184,7 +186,6 @@ export function NewsTableBrowser({
   ) {
     go(
       newsTableHref(query, {
-        ...(redesigned ? { q: search } : {}),
         [key]: value,
         page: 1,
       }),
@@ -214,10 +215,6 @@ export function NewsTableBrowser({
         className="flex flex-wrap items-end gap-3"
         onSubmit={(event) => {
           event.preventDefault();
-          if (redesigned) {
-            go(newsTableHref(query, { q: search, page: 1 }));
-            return;
-          }
           const data = new FormData(event.currentTarget);
           const next = parseNewsTableQuery({
             q: search,
@@ -238,7 +235,7 @@ export function NewsTableBrowser({
           <input type="hidden" name="story" value={query.story} />
         ) : null}
         <div
-          data-hub-list-search=""
+          data-hub-list-search={redesigned ? "" : undefined}
           className="flex min-w-0 flex-1 flex-col gap-1.5 lg:min-w-56"
         >
           <label
@@ -254,7 +251,7 @@ export function NewsTableBrowser({
           <Input
             id="news-q"
             type={redesigned ? "search" : undefined}
-            data-hub-search=""
+            data-hub-search={redesigned ? "" : undefined}
             name="q"
             value={search}
             placeholder={labels.searchPlaceholder}
@@ -287,7 +284,7 @@ export function NewsTableBrowser({
           id={redesigned ? disclosure.panelId : "news-filter-fields"}
           className={
             redesigned
-              ? cn("contents", disclosure.panelVisibility)
+              ? cn("contents", disclosure.panelVisibility, styles.filterFields)
               : `${filtersOpen ? "flex" : "hidden"} border-border w-full flex-wrap items-end gap-3 border-b pb-4 lg:contents`
           }
         >
@@ -336,11 +333,13 @@ export function NewsTableBrowser({
             options={[{ value: "", label: labels.sectorAll }, ...sectors]}
           />
           {!redesigned ? sortField : null}
-          {!redesigned && (
-            <Button type="submit" variant="outline">
-              {applyLabel}
-            </Button>
-          )}
+          <Button
+            type="submit"
+            variant="outline"
+            data-hub-list-control={redesigned ? "" : undefined}
+          >
+            {applyLabel}
+          </Button>
           {filtered ? (
             <Link
               href={clearHref}
@@ -475,6 +474,7 @@ function SelectField({
     return (
       <HubFilterSelect
         id={id}
+        name={name}
         label={label}
         value={value}
         options={options}

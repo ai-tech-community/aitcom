@@ -1,3 +1,4 @@
+import { isOpenCommunitiesEnabled } from "@/lib/communities/redesign-flag";
 import { HubExtrasFrame } from "@/components/hub-extras/hub-extras-frame";
 import type { ReactNode } from "react";
 import { Link } from "@/i18n/navigation";
@@ -63,13 +64,17 @@ export function MethodGuide({
         </Link>
       </nav>
 
-      <SectionLabel as="div" className="mt-8" data-hub-kicker="">
+      <SectionLabel
+        as="div"
+        className="mt-8"
+        data-hub-kicker={isOpenCommunitiesEnabled() ? "" : undefined}
+      >
         {t("kicker")}
       </SectionLabel>
 
       <div className="mt-8 max-w-2xl space-y-4">
         <h1
-          data-hub-page-title=""
+          data-hub-page-title={isOpenCommunitiesEnabled() ? "" : undefined}
           className="text-4xl font-semibold tracking-tight sm:text-5xl"
         >
           {t("title")}

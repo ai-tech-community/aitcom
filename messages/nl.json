@@ -6982,6 +6982,10 @@
         "next": "Volgende",
         "cancelInsert": "Annuleren"
       },
+      "agentCatalog": {
+        "magazines": "Magazines",
+        "classroom": "Klaslokaal"
+      },
       "investigations": {
         "purpose": "Bekijk onderzoek van de community naar de bedrijven, faciliteiten en toeleveringsketens achter AI.",
         "mission": "Waarom dit belangrijk is"
@@ -7000,6 +7004,7 @@
         "cancel": "Annuleren"
       },
       "collectors": {
+        "startTitle": "Start een verzameling",
         "title": "Dataverzamelaars",
         "historyPurpose": "Bekijk je runs, hun status en de verzamelde resultaten.",
         "runPurpose": "Bekijk de status en resultaten of download de gegevens van deze run.",
@@ -7007,25 +7012,6 @@
         "runNotFoundHelp": "Open Mijn runs om een beschikbare verzamelrun te vinden."
       },
       "facilities": {
-        "add": "Voeg een datacenter toe",
-        "purpose": "Geef de exploitant en locatie op en voeg een bron toe die de community kan controleren.",
-        "name": "Naam van het datacenter",
-        "operator": "Exploitant",
-        "operatorHint": "Typ minimaal twee tekens en kies een bedrijf.",
-        "matches": "Overeenkomende bedrijven",
-        "selected": "Geselecteerd: {name}",
-        "noOperators": "Geen passende bedrijven. Probeer een andere naam.",
-        "retrySearch": "Zoek opnieuw naar bedrijven",
-        "latitude": "Breedtegraad",
-        "longitude": "Lengtegraad",
-        "country": "Landcode van twee letters",
-        "source": "Bron-URL",
-        "submit": "Datacenter indienen",
-        "submitting": "Wordt ingediend…",
-        "submitted": "Datacenter ingediend ter beoordeling.",
-        "invalidName": "Voer een naam in die in het pagina-adres van het datacenter kan staan.",
-        "duplicate": "Deze naam is al in gebruik. Controleer de lijst of gebruik een specifiekere naam.",
-        "failed": "Het datacenter kon niet worden ingediend. Controleer de gegevens en probeer het opnieuw.",
         "companies": "{count, plural, one {# bedrijf} other {# bedrijven}}"
       },
       "verification": {

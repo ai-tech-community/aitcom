@@ -8,9 +8,9 @@ import type { ShellDestination } from "./navigation";
 import { shellActiveTab } from "./shell-navigation";
 
 const tabClass =
-  "focus-visible:ring-ring inline-flex min-h-9 shrink-0 items-center rounded-md px-2 text-sm font-medium whitespace-nowrap outline-none focus-visible:ring-2 focus-visible:ring-inset xl:px-3";
+  "focus-visible:ring-ring inline-flex min-h-9 w-max shrink-0 items-center rounded-md px-2 text-sm font-medium whitespace-nowrap outline-none focus-visible:ring-2 focus-visible:ring-inset xl:px-3";
 
-/** Fit whole destinations in source order. All are also in the More drawer. */
+/** Keep every destination in the document and fit whole links in source order. */
 export function HubPriorityNav({
   items,
   active,
@@ -21,44 +21,54 @@ export function HubPriorityNav({
   label: string;
 }) {
   const nav = useRef<HTMLElement>(null);
-  const tabsMeasure = useRef<HTMLDivElement>(null);
-  const [visibleItems, setVisibleItems] = useState<readonly ShellDestination[]>(
-    [],
-  );
+  const [visible, setVisible] = useState<ReadonlySet<string>>();
 
   useLayoutEffect(() => {
     const container = nav.current;
-    const tabs = tabsMeasure.current;
-    if (!container || !tabs) return;
-    const fit = () => {
+    if (!container) return;
+    const links = Array.from(container.querySelectorAll("a"));
+    const activeIndex = active ? items.indexOf(active) : -1;
+
+    function fit() {
+      if (!container) return;
       const available = container.clientWidth;
-      const measurements = Array.from(tabs.children, (tab) =>
-        tab.getBoundingClientRect(),
-      );
-      const start = tabs.getBoundingClientRect().left;
-      const count = measurements.filter(
-        (tab) => tab.right - start <= available,
-      ).length;
-      const fitting = available ? items.slice(0, count) : [];
-      const activeIndex = active ? items.indexOf(active) : -1;
-      if (activeIndex >= count && available) {
-        const gap = Number.parseFloat(getComputedStyle(tabs).columnGap) || 0;
-        const activeWidth = measurements[activeIndex]!.width;
-        while (
-          fitting.length &&
-          measurements[fitting.length - 1]!.right - start + gap + activeWidth >
-            available
-        ) {
-          fitting.pop();
-        }
-        if (activeWidth <= available) fitting.push(items[activeIndex]!);
+      if (!available) return;
+      const gap = Number.parseFloat(getComputedStyle(container).columnGap) || 0;
+      const widths = links.map((link) => link.getBoundingClientRect().width);
+      let count = 0;
+      let used = 0;
+      for (const width of widths) {
+        const next = used + (count ? gap : 0) + width;
+        if (next > available) break;
+        used = next;
+        count++;
       }
-      setVisibleItems(fitting);
-    };
+
+      const activeWidth = widths[activeIndex];
+      const includeActive =
+        activeIndex >= count &&
+        activeWidth !== undefined &&
+        activeWidth <= available;
+      if (includeActive) {
+        while (count > 0 && used + gap + activeWidth > available) {
+          used -= widths[--count]! + (count ? gap : 0);
+        }
+      }
+
+      const next = new Set(items.slice(0, count).map(({ href }) => href));
+      if (includeActive && active) next.add(active.href);
+      setVisible((previous) =>
+        previous?.size === next.size &&
+        [...next].every((href) => previous.has(href))
+          ? previous
+          : next,
+      );
+    }
+
+    fit();
     const observer = new ResizeObserver(fit);
     observer.observe(container);
-    observer.observe(tabs);
-    fit();
+    links.forEach((link) => observer.observe(link));
     return () => observer.disconnect();
   }, [items, active]);
 
@@ -67,37 +77,30 @@ export function HubPriorityNav({
       ref={nav}
       aria-label={label}
       data-hub-priority-nav=""
-      className="relative hidden min-w-0 flex-1 items-center lg:flex"
+      className="relative hidden min-w-0 flex-1 items-center justify-center gap-1 overflow-clip lg:flex"
     >
-      <div
-        className="pointer-events-none invisible absolute inset-x-0 overflow-hidden"
-        aria-hidden
-      >
-        <div ref={tabsMeasure} className="flex w-max gap-1">
-          {items.map((item) => (
-            <span key={item.href} className={tabClass}>
-              {item.label}
-            </span>
-          ))}
-        </div>
-      </div>
-      <div className="flex min-w-0 flex-1 justify-center gap-1">
-        {visibleItems.map((item) => (
+      {items.map((item, index) => {
+        const show = visible ? visible.has(item.href) : index < 2;
+        return (
           <Link
             key={item.href}
             href={item.href}
             aria-current={active === item ? "page" : undefined}
+            data-hub-visible={show ? "" : undefined}
+            aria-hidden={show ? undefined : true}
+            tabIndex={show ? undefined : -1}
             className={cn(
               tabClass,
+              !show && "invisible absolute start-0",
               active === item
-                ? cn(shellActiveTab, "font-medium")
+                ? shellActiveTab
                 : "text-muted-foreground hover:bg-secondary hover:text-foreground",
             )}
           >
             {item.label}
           </Link>
-        ))}
-      </div>
+        );
+      })}
     </nav>
   );
 }

@@ -7,6 +7,7 @@ import type { AppLocale } from "@/i18n/messages";
 import { cache } from "react";
 import type { Metadata } from "next";
 import Image from "next/image";
+import { BlogCoverImage } from "@/components/blog/blog-cover-image";
 import { isOpenCommunitiesEnabled } from "@/lib/communities/redesign-flag";
 import { getLocale, getTranslations } from "next-intl/server";
 import { getPayloadClient } from "@/server/payload";
@@ -227,7 +228,7 @@ export default async function ArticleDetailPage({
               )}
             >
               <span
-                data-hub-prose=""
+                data-hub-prose={redesigned ? "" : undefined}
                 className="border-border rounded border px-1.5 py-0.5 font-medium"
               >
                 {typeLabels[related.type] ?? related.type}
@@ -247,6 +248,193 @@ export default async function ArticleDetailPage({
         ))}
       </div>
     </div>
+  );
+
+  const HeroImage = redesigned ? BlogCoverImage : Image;
+  const articleBody = (
+    <>
+      {!redesigned && (
+        <Link
+          href="/blog"
+          className="text-muted-foreground hover:text-foreground font-mono text-xs tracking-wider transition-colors"
+        >
+          {t("backToBlog")}
+        </Link>
+      )}
+
+      {/* Meta line */}
+      <div
+        className={
+          redesigned
+            ? "text-muted-foreground flex flex-wrap items-center gap-3 text-sm"
+            : "text-muted-foreground mt-6 flex flex-wrap items-center gap-3 font-mono text-xs tracking-wider"
+        }
+      >
+        {article.publishedAt && (
+          <>
+            <span className={redesigned ? "font-mono text-xs" : undefined}>
+              {formatDate(article.publishedAt)}
+            </span>
+            {!redesigned ? <span className="text-border">|</span> : null}
+          </>
+        )}
+        <span
+          data-hub-prose={redesigned ? "" : undefined}
+          className="border-border rounded border px-2.5 py-0.5 font-medium"
+        >
+          {typeLabels[article.type] ?? article.type}
+        </span>
+        {article.authorType === "member" && article.authorName && (
+          <>
+            {!redesigned ? <span className="text-border">|</span> : null}
+            <span
+              data-hub-prose={redesigned ? "" : undefined}
+              className={redesigned ? "lg:hidden" : undefined}
+            >
+              {redesigned ? (
+                copy("byAuthor", { name: article.authorName })
+              ) : (
+                <>by {article.authorName}</>
+              )}
+            </span>
+          </>
+        )}
+        {!redesigned ? <span className="text-border">|</span> : null}
+        <span className={redesigned ? hubListMeta : undefined}>
+          {redesigned
+            ? copy("comments", { count: commentCount })
+            : t("comments.count", { count: commentCount })}
+        </span>
+      </div>
+
+      {/* Title */}
+      <h1
+        data-hub-page-title={redesigned ? "" : undefined}
+        className="mt-4 text-4xl font-semibold tracking-tight"
+      >
+        {article.title}
+      </h1>
+
+      {/* Tags */}
+      {tags.length > 0 && (
+        <div className="mt-4 flex flex-wrap gap-1.5">
+          {tags.map((tag) => (
+            <Link
+              key={tag}
+              data-hub-prose={redesigned ? "" : undefined}
+              data-hub-touch={redesigned ? "" : undefined}
+              href={`/blog?tag=${encodeURIComponent(tag)}`}
+              className="border-border text-muted-foreground hover:text-foreground cursor-pointer rounded border border-dashed px-1.5 py-0.5 font-mono text-xs tracking-wider transition-colors"
+            >
+              {tag}
+            </Link>
+          ))}
+        </div>
+      )}
+
+      {/* Featured Image */}
+      {article.mediaUrl && (
+        <div
+          data-hub-reading-measure={redesigned ? "" : undefined}
+          className="mt-6 overflow-hidden rounded"
+        >
+          <HeroImage
+            src={article.mediaUrl}
+            sizes={
+              redesigned
+                ? "(min-width: 768px) 70ch, calc(100vw - 2rem)"
+                : undefined
+            }
+            alt={article.title}
+            width={800}
+            height={450}
+            className="w-full object-cover"
+            priority
+          />
+        </div>
+      )}
+
+      {redesigned && hasOutline ? (
+        <div className="mt-5 lg:hidden">
+          <BlogToc headings={headings} label={listCopy("outline")} redesigned />
+        </div>
+      ) : null}
+
+      {/* Content area */}
+      <div
+        className={`border-border mt-8 border-t pt-8 ${!redesigned && showToc ? "flex gap-8" : ""}`}
+      >
+        {/* Article content */}
+        <div
+          data-hub-reading-measure={redesigned ? "" : undefined}
+          className={!redesigned && showToc ? "min-w-0 flex-1" : ""}
+        >
+          <LexicalRenderer content={article.content} />
+        </div>
+
+        {/* Table of Contents sidebar */}
+        {!redesigned && showToc && (
+          <BlogToc headings={headings} label={t("tableOfContents")} />
+        )}
+      </div>
+
+      {/* Share */}
+      <div className="mt-8">
+        <h2 className="text-muted-foreground mb-3 font-mono text-xs font-medium tracking-wider">
+          / {t("share.title")}
+        </h2>
+        <div className="flex items-center gap-2">
+          <a
+            href={`https://twitter.com/intent/tweet?url=${encodeURIComponent(`https://aitcommunity.org/en/blog/${slug}`)}&text=${encodeURIComponent(article.title)}`}
+            target="_blank"
+            rel="noopener noreferrer"
+            data-hub-prose={redesigned ? "" : undefined}
+            data-hub-touch={redesigned ? "" : undefined}
+            className="border-border text-muted-foreground hover:text-foreground rounded border px-3 py-1 font-mono text-xs tracking-wider transition-colors"
+          >
+            {redesigned ? copy("shareTwitter") : t("share.twitter")}
+          </a>
+          <a
+            href={`https://www.linkedin.com/sharing/share-offsite/?url=${encodeURIComponent(`https://aitcommunity.org/en/blog/${slug}`)}`}
+            target="_blank"
+            rel="noopener noreferrer"
+            data-hub-prose={redesigned ? "" : undefined}
+            data-hub-touch={redesigned ? "" : undefined}
+            className="border-border text-muted-foreground hover:text-foreground rounded border px-3 py-1 font-mono text-xs tracking-wider transition-colors"
+          >
+            {redesigned ? copy("shareLinkedIn") : t("share.linkedin")}
+          </a>
+          <a
+            href={`https://aitcommunity.org/en/blog/${slug}`}
+            title={
+              redesigned ? copy("copyLinkHint") : "Right-click to copy link"
+            }
+            data-hub-prose={redesigned ? "" : undefined}
+            data-hub-touch={redesigned ? "" : undefined}
+            className="border-border text-muted-foreground hover:text-foreground rounded border px-3 py-1 font-mono text-xs tracking-wider transition-colors"
+          >
+            {redesigned ? copy("shareLink") : t("share.copyLink")}
+          </a>
+        </div>
+      </div>
+
+      {!redesigned ? related : null}
+
+      {/* Comments */}
+      <ArticleComments
+        editorial={redesigned}
+        articleId={article.id}
+        initialComments={comments.map((doc) => ({
+          id: doc.id,
+          content: doc.content,
+          parentId: doc.parentId ?? null,
+          createdAt: doc.createdAt,
+          authorId: doc.authorId,
+          authorName: doc.authorName ?? null,
+        }))}
+        currentUserId={session?.user?.id}
+      />
+    </>
   );
 
   return (
@@ -281,231 +469,50 @@ export default async function ArticleDetailPage({
         }}
       />
 
-      <div
-        className={
-          redesigned
-            ? cn(
-                "mx-auto grid max-w-[70ch] gap-8",
-                hasRail &&
-                  "lg:max-w-[70rem] lg:grid-cols-[minmax(0,70ch)_minmax(14rem,19rem)] lg:justify-center lg:gap-12",
-              )
-            : "contents"
-        }
-      >
-        <div className={redesigned ? "min-w-0" : "contents"}>
-          {!redesigned && (
-            <Link
-              href="/blog"
-              data-hub-prose=""
-              data-hub-touch=""
-              className="text-muted-foreground hover:text-foreground font-mono text-xs tracking-wider transition-colors"
-            >
-              {t("backToBlog")}
-            </Link>
+      {redesigned ? (
+        <div
+          className={cn(
+            "mx-auto grid max-w-[70ch] gap-8",
+            hasRail &&
+              "lg:max-w-[70rem] lg:grid-cols-[minmax(0,70ch)_minmax(14rem,19rem)] lg:justify-center lg:gap-12",
           )}
-
-          {/* Meta line */}
-          <div
-            className={cn(
-              "text-muted-foreground flex flex-wrap items-center gap-3",
-              redesigned ? "text-sm" : "mt-6 font-mono text-xs tracking-wider",
-            )}
-          >
-            {article.publishedAt && (
-              <>
-                <span className={redesigned ? "font-mono text-xs" : undefined}>
-                  {formatDate(article.publishedAt)}
-                </span>
-                {!redesigned ? <span className="text-border">|</span> : null}
-              </>
-            )}
-            <span
-              data-hub-prose=""
-              className="border-border rounded border px-2.5 py-0.5 font-medium"
-            >
-              {typeLabels[article.type] ?? article.type}
-            </span>
-            {article.authorType === "member" && article.authorName && (
-              <>
-                {!redesigned ? <span className="text-border">|</span> : null}
-                <span
-                  data-hub-prose=""
-                  className={redesigned ? "lg:hidden" : undefined}
-                >
-                  {redesigned
-                    ? copy("byAuthor", { name: article.authorName })
-                    : `by ${article.authorName}`}
-                </span>
-              </>
-            )}
-            {!redesigned ? <span className="text-border">|</span> : null}
-            <span className={redesigned ? hubListMeta : undefined}>
-              {redesigned
-                ? copy("comments", { count: commentCount })
-                : t("comments.count", { count: commentCount })}
-            </span>
-          </div>
-
-          {/* Title */}
-          <h1
-            data-hub-page-title=""
-            className="mt-4 text-4xl font-semibold tracking-tight"
-          >
-            {article.title}
-          </h1>
-
-          {/* Tags */}
-          {tags.length > 0 && (
-            <div className="mt-4 flex flex-wrap gap-1.5">
-              {tags.map((tag) => (
-                <Link
-                  key={tag}
-                  data-hub-prose=""
-                  data-hub-touch=""
-                  href={`/blog?tag=${encodeURIComponent(tag)}`}
-                  className="border-border text-muted-foreground hover:text-foreground cursor-pointer rounded border border-dashed px-1.5 py-0.5 font-mono text-xs tracking-wider transition-colors"
-                >
-                  {tag}
-                </Link>
-              ))}
-            </div>
-          )}
-
-          {/* Featured Image */}
-          {article.mediaUrl && (
-            <div
-              data-hub-reading-measure=""
-              className="mt-6 overflow-hidden rounded"
-            >
-              <Image
-                src={article.mediaUrl}
-                unoptimized={redesigned}
-                alt={article.title}
-                width={800}
-                height={450}
-                className="w-full object-cover"
-                priority
-              />
-            </div>
-          )}
-
-          {redesigned && hasOutline ? (
-            <div className="mt-5 lg:hidden">
-              <BlogToc
-                headings={headings}
-                label={listCopy("outline")}
-                redesigned
-              />
-            </div>
-          ) : null}
-
-          {/* Content area */}
-          <div
-            className={`border-border mt-8 border-t pt-8 ${!redesigned && showToc ? "flex gap-8" : ""}`}
-          >
-            {/* Article content */}
-            <div
-              data-hub-reading-measure=""
-              className={!redesigned && showToc ? "min-w-0 flex-1" : ""}
-            >
-              <LexicalRenderer content={article.content} />
-            </div>
-
-            {/* Table of Contents sidebar */}
-            {!redesigned && showToc && (
-              <BlogToc headings={headings} label={t("tableOfContents")} />
-            )}
-          </div>
-
-          {/* Share */}
-          <div className="mt-8">
-            <h2 className="text-muted-foreground mb-3 font-mono text-xs font-medium tracking-wider">
-              / {t("share.title")}
-            </h2>
-            <div className="flex items-center gap-2">
-              <a
-                href={`https://twitter.com/intent/tweet?url=${encodeURIComponent(`https://aitcommunity.org/en/blog/${slug}`)}&text=${encodeURIComponent(article.title)}`}
-                target="_blank"
-                rel="noopener noreferrer"
-                data-hub-prose=""
-                data-hub-touch=""
-                className="border-border text-muted-foreground hover:text-foreground rounded border px-3 py-1 font-mono text-xs tracking-wider transition-colors"
-              >
-                {redesigned ? copy("shareTwitter") : t("share.twitter")}
-              </a>
-              <a
-                href={`https://www.linkedin.com/sharing/share-offsite/?url=${encodeURIComponent(`https://aitcommunity.org/en/blog/${slug}`)}`}
-                target="_blank"
-                rel="noopener noreferrer"
-                data-hub-prose=""
-                data-hub-touch=""
-                className="border-border text-muted-foreground hover:text-foreground rounded border px-3 py-1 font-mono text-xs tracking-wider transition-colors"
-              >
-                {redesigned ? copy("shareLinkedIn") : t("share.linkedin")}
-              </a>
-              <a
-                href={`https://aitcommunity.org/en/blog/${slug}`}
-                title={
-                  redesigned ? copy("copyLinkHint") : "Right-click to copy link"
-                }
-                data-hub-prose=""
-                data-hub-touch=""
-                className="border-border text-muted-foreground hover:text-foreground rounded border px-3 py-1 font-mono text-xs tracking-wider transition-colors"
-              >
-                {redesigned ? copy("shareLink") : t("share.copyLink")}
-              </a>
-            </div>
-          </div>
-
-          {!redesigned ? related : null}
-
-          {/* Comments */}
-          <ArticleComments
-            editorial={redesigned}
-            articleId={article.id}
-            initialComments={comments.map((doc) => ({
-              id: doc.id,
-              content: doc.content,
-              parentId: doc.parentId ?? null,
-              createdAt: doc.createdAt,
-              authorId: doc.authorId,
-              authorName: doc.authorName ?? null,
-            }))}
-            currentUserId={session?.user?.id}
-          />
-        </div>
-        {redesigned && hasRail ? (
-          <aside className="min-w-0 space-y-6 lg:pt-1">
-            {author ? (
-              <div className="border-border bg-muted/30 flex min-w-0 items-center gap-3 rounded-lg border p-4">
-                <Avatar aria-hidden className="size-10">
-                  <AvatarFallback className="bg-background text-foreground">
-                    {getInitials(author)}
-                  </AvatarFallback>
-                </Avatar>
-                <div className="min-w-0">
-                  <p className="text-muted-foreground text-xs">
-                    {listCopy("author")}
-                  </p>
-                  <p className="text-sm font-medium wrap-break-word">
-                    {author}
-                  </p>
+        >
+          <div className="min-w-0">{articleBody}</div>
+          {hasRail ? (
+            <aside className="min-w-0 space-y-6 lg:pt-1">
+              {author ? (
+                <div className="border-border bg-muted/30 flex min-w-0 items-center gap-3 rounded-lg border p-4">
+                  <Avatar aria-hidden className="size-10">
+                    <AvatarFallback className="bg-background text-foreground">
+                      {getInitials(author)}
+                    </AvatarFallback>
+                  </Avatar>
+                  <div className="min-w-0">
+                    <p className="text-muted-foreground text-xs">
+                      {listCopy("author")}
+                    </p>
+                    <p className="text-sm font-medium wrap-break-word">
+                      {author}
+                    </p>
+                  </div>
                 </div>
-              </div>
-            ) : null}
-            {hasOutline ? (
-              <div className="hidden lg:block">
-                <BlogToc
-                  headings={headings}
-                  label={listCopy("outline")}
-                  redesigned
-                />
-              </div>
-            ) : null}
-            {related}
-          </aside>
-        ) : null}
-      </div>
+              ) : null}
+              {hasOutline ? (
+                <div className="hidden lg:block">
+                  <BlogToc
+                    headings={headings}
+                    label={listCopy("outline")}
+                    redesigned
+                  />
+                </div>
+              ) : null}
+              {related}
+            </aside>
+          ) : null}
+        </div>
+      ) : (
+        articleBody
+      )}
     </HubExtrasFrame>
   );
 }

@@ -297,11 +297,6 @@
   margin-block-start: 1.5rem;
 }
 
-.frame :where([data-hub-filter]) {
-  font-size: 0.8125rem;
-  text-transform: none;
-}
-
 @media (max-width: 767px) {
   .frame :where([data-hub-news-table] td) {
     grid-template-columns: minmax(5rem, 22%) minmax(0, 1fr);
@@ -363,7 +358,7 @@
 .frame [data-hub-list-row] {
   display: flex;
   flex-flow: row wrap;
-  align-items: center;
+  align-items: end;
   gap: 0.5rem;
 }
 

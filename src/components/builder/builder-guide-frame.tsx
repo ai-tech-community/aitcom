@@ -1,3 +1,6 @@
+import { cn } from "@/lib/utils";
+import { SectionLabel } from "@/components/ui/section-label";
+import { isOpenCommunitiesEnabled } from "@/lib/communities/redesign-flag";
 import type { ReactNode } from "react";
 import { getTranslations } from "next-intl/server";
 import { ArrowRightIcon, BookOpenIcon } from "lucide-react";
@@ -28,12 +31,39 @@ export async function BuilderGuideFrame({
   description?: string;
   children: ReactNode;
 }) {
+  const redesigned = isOpenCommunitiesEnabled();
   const t = await getTranslations("redesign.builder");
   return (
     <HubExtrasFrame className="mx-auto max-w-6xl px-4 py-8 sm:px-8 sm:py-12">
-      <HubExtrasHeading title={title} description={description} />
-      <div className="grid min-w-0 gap-10 md:grid-cols-[minmax(0,1fr)_14rem] lg:gap-16">
-        <div data-hub-reading-measure="" className="min-w-0">
+      <HubExtrasHeading
+        title={title}
+        description={description}
+        legacy={
+          <header className="border-border border-b pb-6 sm:pb-8">
+            <SectionLabel as="p" bordered={false}>
+              {t("guides.title")}
+            </SectionLabel>
+            <h1 className="mt-3 max-w-3xl text-3xl font-semibold tracking-tight text-balance sm:text-5xl">
+              {title}
+            </h1>
+            {description && (
+              <p className="text-muted-foreground mt-3 max-w-[65ch] leading-relaxed">
+                {description}
+              </p>
+            )}
+          </header>
+        }
+      />
+      <div
+        className={cn(
+          "grid min-w-0 gap-10 md:grid-cols-[minmax(0,1fr)_14rem] lg:gap-16",
+          !redesigned && "pt-6",
+        )}
+      >
+        <div
+          data-hub-reading-measure={redesigned ? "" : undefined}
+          className="min-w-0"
+        >
           {children}
         </div>
         <aside>

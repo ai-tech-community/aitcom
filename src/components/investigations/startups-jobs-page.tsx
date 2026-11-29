@@ -161,18 +161,9 @@ export function StartupsJobsPage({
         }
         legacy={
           <>
-            {" "}
-            <SectionLabel data-hub-kicker="" as="div">
-              {t("kicker")}
-            </SectionLabel>
-            <div
-              data-hub-intro=""
-              className="mt-6 flex max-w-2xl flex-col gap-2"
-            >
-              <h1
-                data-hub-page-title=""
-                className="text-2xl font-semibold tracking-tight sm:text-3xl"
-              >
+            <SectionLabel as="div">{t("kicker")}</SectionLabel>
+            <div className="mt-6 flex max-w-2xl flex-col gap-2">
+              <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">
                 {t("jobsTitle")}
               </h1>
               <p className="text-muted-foreground text-base leading-relaxed">
@@ -187,8 +178,8 @@ export function StartupsJobsPage({
       />
 
       <div
-        data-hub-controls=""
-        data-hub-subnav=""
+        data-hub-controls={isOpenCommunitiesEnabled() ? "" : undefined}
+        data-hub-subnav={isOpenCommunitiesEnabled() ? "" : undefined}
         className="mt-8 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between"
       >
         <StartupsTabs
@@ -208,7 +199,10 @@ export function StartupsJobsPage({
         />
       </div>
 
-      <div data-hub-results="" className="mt-10">
+      <div
+        data-hub-results={isOpenCommunitiesEnabled() ? "" : undefined}
+        className="mt-10"
+      >
         <StartupsJobsFilters
           query={query}
           totals={{ roles: filtered.length, companies: companyTotals.size }}
@@ -295,7 +289,13 @@ export function StartupsJobsPage({
             action={
               isOpenCommunitiesEnabled() ? (
                 <Button asChild variant="outline">
-                  <Link href={roles.length === 0 ? "/startups" : "/jobs"}>
+                  <Link
+                    href={
+                      roles.length === 0
+                        ? STARTUPS_PATH
+                        : buildStartupJobsPath({ sort: query.sort })
+                    }
+                  >
                     {roles.length === 0 ? t("tabDirectory") : t("clearFilters")}
                   </Link>
                 </Button>
@@ -362,7 +362,7 @@ export function StartupsJobsPage({
       </section>
 
       <p
-        data-hub-legacy=""
+        data-hub-legacy={isOpenCommunitiesEnabled() ? "" : undefined}
         className="text-muted-foreground mt-16 text-sm leading-relaxed"
       >
         {methodology}

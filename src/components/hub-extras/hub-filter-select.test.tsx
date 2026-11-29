@@ -18,7 +18,7 @@ describe("HubFilterSelect", () => {
         onChange={vi.fn()}
       />,
     );
-    expect(html).toContain('aria-label="Source"');
+    expect(html).toMatch(/<label for="[^"]+"[^>]*>Source<\/label>/);
     expect(html).toContain(">Any source</span>");
   });
 
@@ -32,6 +32,7 @@ describe("HubFilterSelect", () => {
         onChange={onChange}
       />,
     );
+    expect(screen.getByText("Source")).toBeVisible();
     const trigger = screen.getByRole("combobox", { name: "Source" });
     expect(trigger).toHaveTextContent("Primary source");
     fireEvent.keyDown(trigger, { key: "Enter" });

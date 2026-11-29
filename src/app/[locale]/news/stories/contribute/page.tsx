@@ -52,10 +52,7 @@ export default async function ContributeStoriesPage() {
         description={t("intro")}
         legacy={
           <>
-            <h1
-              data-hub-page-title=""
-              className="mt-8 text-4xl font-semibold tracking-tight"
-            >
+            <h1 className="mt-8 text-4xl font-semibold tracking-tight">
               {t("title")}
             </h1>
             <p className="text-muted-foreground mt-3 max-w-prose text-lg">

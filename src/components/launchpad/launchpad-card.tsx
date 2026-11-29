@@ -127,11 +127,14 @@ export function LaunchpadCard({
           >
             <Image
               src={coverUrl}
-              unoptimized={hubRedesign || undefined}
               alt={hubRedesign ? "" : project.title}
               fill
               className="object-cover"
-              sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
+              sizes={
+                hubRedesign
+                  ? "(min-width: 1344px) 416px, (min-width: 960px) calc((94vw - 2rem) / 3), (min-width: 640px) calc((94vw - 1rem) / 2), calc(100vw - clamp(1rem, 3vw, 2rem) * 2)"
+                  : "(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
+              }
             />
           </div>
         ) : !redesign ? (

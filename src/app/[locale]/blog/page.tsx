@@ -1,4 +1,4 @@
-import Image from "next/image";
+import { BlogCoverImage } from "@/components/blog/blog-cover-image";
 import {
   HubResultCount,
   hubListMeta,
@@ -165,7 +165,7 @@ export default async function BlogPage({
 
       {/* Search + Filter Bar */}
       <div className="mt-4 space-y-2">
-        {isOpenCommunitiesEnabled() ? (
+        {redesigned ? (
           <div data-hub-list-row="" className="flex items-center gap-3">
             <HubSearchField
               query={q}
@@ -186,9 +186,6 @@ export default async function BlogPage({
           <form method="get" className="flex items-center gap-2">
             {tag && <input type="hidden" name="tag" value={tag} />}
             <input
-              aria-label={
-                isOpenCommunitiesEnabled() ? t("search.placeholder") : undefined
-              }
               name="q"
               type="text"
               defaultValue={q}
@@ -210,13 +207,13 @@ export default async function BlogPage({
         {tag && (
           <div className="flex items-center gap-2">
             <span
-              data-hub-prose=""
+              data-hub-prose={redesigned ? "" : undefined}
               className="text-muted-foreground font-mono text-xs tracking-wider"
             >
               {redesigned ? copy("filterTag") : t("filter.activeTag")}
             </span>
             <span
-              data-hub-prose=""
+              data-hub-prose={redesigned ? "" : undefined}
               className="bg-foreground/10 border-border text-muted-foreground rounded border border-dashed px-1.5 py-0.5 font-mono text-xs tracking-wider"
             >
               {tag}
@@ -224,7 +221,7 @@ export default async function BlogPage({
             <Link
               href={buildBlogUrl({ q: q || undefined })}
               aria-label={redesigned ? copy("clearTag") : undefined}
-              data-hub-touch=""
+              data-hub-touch={redesigned ? "" : undefined}
               className="text-muted-foreground hover:text-foreground font-mono text-xs transition-colors"
             >
               ×
@@ -263,25 +260,25 @@ export default async function BlogPage({
           {/* Table Header - desktop only */}
           <div className="border-border hidden items-center border-b px-4 py-2.5 sm:flex">
             <span
-              data-hub-prose=""
+              data-hub-prose={redesigned ? "" : undefined}
               className="text-muted-foreground w-32 font-mono text-xs font-medium tracking-wider"
             >
               {redesigned ? copy("dateColumn") : "/ DATE"}
             </span>
             <span
-              data-hub-prose=""
+              data-hub-prose={redesigned ? "" : undefined}
               className="text-muted-foreground flex-1 font-mono text-xs font-medium tracking-wider"
             >
               {redesigned ? copy("titleColumn") : "/ TITLE"}
             </span>
             <span
-              data-hub-prose=""
+              data-hub-prose={redesigned ? "" : undefined}
               className="text-muted-foreground w-20 font-mono text-xs font-medium tracking-wider"
             >
               {redesigned ? copy("readColumn") : "/ READ"}
             </span>
             <span
-              data-hub-prose=""
+              data-hub-prose={redesigned ? "" : undefined}
               className="text-muted-foreground font-mono text-xs font-medium tracking-wider"
             >
               {redesigned ? copy("typeColumn") : "/ TYPE"}
@@ -299,9 +296,8 @@ export default async function BlogPage({
                 <div className="flex min-w-0 items-center gap-3 sm:order-2 sm:flex-1 sm:pr-3">
                   {article.mediaUrl ? (
                     <div className="bg-muted relative aspect-video w-24 shrink-0 overflow-hidden rounded-md sm:w-28">
-                      <Image
+                      <BlogCoverImage
                         src={article.mediaUrl}
-                        unoptimized
                         alt=""
                         fill
                         sizes="(min-width: 640px) 112px, 96px"
@@ -325,10 +321,10 @@ export default async function BlogPage({
                   {article.title}
                   {article.authorType === "member" && article.authorName && (
                     <span
-                      data-hub-prose=""
+                      data-hub-prose={redesigned ? "" : undefined}
                       className="text-muted-foreground ml-2 font-mono text-xs font-normal tracking-wider"
                     >
-                      {`by ${article.authorName}`}
+                      by {article.authorName}
                     </span>
                   )}
                 </span>
@@ -342,7 +338,7 @@ export default async function BlogPage({
                 </span>
                 {/* Type badge - inline on mobile */}
                 <span
-                  data-hub-prose=""
+                  data-hub-prose={redesigned ? "" : undefined}
                   className="border-border text-muted-foreground rounded border px-2 py-0.5 font-mono text-xs font-medium tracking-wider sm:hidden"
                 >
                   {typeLabels[article.type] ?? article.type}
@@ -364,7 +360,7 @@ export default async function BlogPage({
 
               {/* Type badge - desktop only */}
               <span
-                data-hub-prose=""
+                data-hub-prose={redesigned ? "" : undefined}
                 className="border-border text-muted-foreground hidden rounded border px-2.5 py-0.5 font-mono text-xs font-medium tracking-wider sm:order-4 sm:inline"
               >
                 {typeLabels[article.type] ?? article.type}
@@ -389,14 +385,17 @@ export default async function BlogPage({
                     tag: tag || undefined,
                     page: page - 1,
                   })}
-                  data-hub-prose=""
-                  data-hub-touch=""
+                  data-hub-prose={redesigned ? "" : undefined}
+                  data-hub-touch={redesigned ? "" : undefined}
                   className="text-muted-foreground hover:text-foreground transition-colors"
                 >
                   ← {redesigned ? copy("previous") : t("pagination.prev")}
                 </Link>
               ) : (
-                <span data-hub-prose="" className="text-muted-foreground/40">
+                <span
+                  data-hub-prose={redesigned ? "" : undefined}
+                  className="text-muted-foreground/40"
+                >
                   ← {redesigned ? copy("previous") : t("pagination.prev")}
                 </span>
               )}
@@ -416,14 +415,17 @@ export default async function BlogPage({
                     tag: tag || undefined,
                     page: page + 1,
                   })}
-                  data-hub-prose=""
-                  data-hub-touch=""
+                  data-hub-prose={redesigned ? "" : undefined}
+                  data-hub-touch={redesigned ? "" : undefined}
                   className="text-muted-foreground hover:text-foreground transition-colors"
                 >
                   {redesigned ? copy("next") : t("pagination.next")} →
                 </Link>
               ) : (
-                <span data-hub-prose="" className="text-muted-foreground/40">
+                <span
+                  data-hub-prose={redesigned ? "" : undefined}
+                  className="text-muted-foreground/40"
+                >
                   {redesigned ? copy("next") : t("pagination.next")} →
                 </span>
               )}

@@ -125,7 +125,7 @@ export function StartupsProfilePage({
         marker={false}
         className="flex items-center justify-between gap-4"
       >
-        <span data-hub-kicker="">
+        <span data-hub-kicker={isOpenCommunitiesEnabled() ? "" : undefined}>
           <span aria-hidden="true">/ </span>
           {t("kicker")}
         </span>

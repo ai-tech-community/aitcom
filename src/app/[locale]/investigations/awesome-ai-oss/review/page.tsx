@@ -1,3 +1,4 @@
+import { isOpenCommunitiesEnabled } from "@/lib/communities/redesign-flag";
 import { HubExtrasFrame } from "@/components/hub-extras/hub-extras-frame";
 import { resolveLocale } from "@/i18n/messages";
 import type { Metadata } from "next";
@@ -47,11 +48,15 @@ export default async function AwesomeAiOssReviewPage() {
           ← {t("title")}
         </Link>
       </nav>
-      <SectionLabel as="div" data-hub-kicker="" className="mt-8">
+      <SectionLabel
+        as="div"
+        data-hub-kicker={isOpenCommunitiesEnabled() ? "" : undefined}
+        className="mt-8"
+      >
         {t("kicker")}
       </SectionLabel>
       <h1
-        data-hub-page-title=""
+        data-hub-page-title={isOpenCommunitiesEnabled() ? "" : undefined}
         className="mt-8 text-3xl font-semibold tracking-tight"
       >
         {t("queueTitle")}
