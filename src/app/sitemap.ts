@@ -1,5 +1,4 @@
 import type { MetadataRoute } from "next";
-import { unstable_noStore as noStore } from "next/cache";
 import type { Where } from "payload";
 import { awesomeDirectorySitemapPaths } from "@/lib/investigations/awesome-ai-oss";
 import {
@@ -241,7 +240,6 @@ async function defaultAwesomePagePaths(): Promise<string[]> {
 }
 
 async function defaultStartupPagePaths(): Promise<string[]> {
-  noStore();
   try {
     const {
       listedPublicStartupCount,
