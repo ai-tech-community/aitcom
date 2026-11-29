@@ -262,12 +262,28 @@ describe("redesigned Classroom", () => {
     renderView(false);
   }
 
+  it("keeps preview progress and opens the same lesson without marking completion", async () => {
+    setUp({ viewer: AUTHOR });
+    fireEvent.keyDown(screen.getByRole("button", { name: "Course actions" }), {
+      key: "Enter",
+    });
+    fireEvent.click(await screen.findByRole("menuitem", { name: "Preview" }));
+    expect(screen.getByText("1 of 3 lessons complete")).toBeVisible();
+    const lesson = screen.getByRole("link", { name: /First steps/ });
+    expect(lesson).toHaveAttribute(
+      "href",
+      "/communities/hub/classroom/intro-1?lesson=1",
+    );
+    expect(fixture.markComplete).not.toHaveBeenCalled();
+  });
+
   it("resumes at the next incomplete lesson using existing completions", () => {
     setUp();
     expect(
       screen.getByRole("heading", { level: 1, name: "Intro to agents" }),
     ).toBeVisible();
     expect(screen.getByText("1 of 3 lessons complete")).toBeVisible();
+    expect(screen.getByText("Members only")).toBeVisible();
     const nextTag = screen.getByText("Next", { exact: true });
     expect(nextTag).toBeVisible();
     const next = nextTag.closest("a");
@@ -280,7 +296,6 @@ describe("redesigned Classroom", () => {
       "href",
       "/communities/hub/classroom",
     );
-    expect(screen.queryByText("Members only", { exact: true })).toBeNull();
     expect(
       screen.getByRole("link", { name: "Resume: Make a plan" }),
     ).toHaveAttribute("href", "/communities/hub/classroom/intro-1?lesson=2");

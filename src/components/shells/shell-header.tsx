@@ -1,6 +1,12 @@
 "use client";
 
-import { useEffect, useState, type KeyboardEvent, type ReactNode } from "react";
+import {
+  useEffect,
+  useRef,
+  useState,
+  type KeyboardEvent,
+  type ReactNode,
+} from "react";
 import { useTranslations } from "next-intl";
 import {
   ChevronRight,
@@ -11,6 +17,7 @@ import {
 } from "lucide-react";
 import { LanguageSwitcher } from "@/components/language-switcher";
 import { MessagesNavLink } from "@/components/inbox/messages-nav-link";
+import { INBOX_LIST_ID, useInbox } from "@/components/inbox/inbox-provider";
 import { NotificationBell } from "@/components/notifications/notification-bell";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import {
@@ -30,6 +37,26 @@ import type { ShellDestination } from "./navigation";
 import { shellIconButton, ShellNavLink } from "./shell-navigation";
 import { PageFinder } from "./page-finder";
 
+const accountAction =
+  "hover:bg-secondary focus-visible:ring-ring flex min-h-11 w-full items-center gap-2.5 rounded-md px-3 text-left text-sm outline-none focus-visible:ring-2 focus-visible:ring-inset";
+
+function AccountInboxAction({ onOpen }: { onOpen: () => void }) {
+  const t = useTranslations("inbox");
+  const { isListOpen } = useInbox();
+
+  return (
+    <button
+      type="button"
+      className={accountAction}
+      aria-controls={isListOpen ? INBOX_LIST_ID : undefined}
+      onClick={onOpen}
+    >
+      <MessageSquare className="size-4 shrink-0" aria-hidden />
+      {t("title")}
+    </button>
+  );
+}
+
 function AccountMenu({
   user,
   links,
@@ -39,7 +66,9 @@ function AccountMenu({
 }) {
   const t = useTranslations("redesign.shell");
   const pathname = usePathname();
+  const { openListWithFocus } = useInbox();
   const [open, setOpen] = useState(false);
+  const openingInbox = useRef(false);
   useEffect(() => setOpen(false), [pathname]);
   const name =
     [user?.name?.trim(), user?.email].find((value) => value?.length) ??
@@ -70,6 +99,12 @@ function AccountMenu({
         align="end"
         className="max-h-(--radix-popover-content-available-height) w-[min(17rem,calc(100vw-1.5rem))] overflow-y-auto p-2 motion-reduce:animate-none"
         aria-label={t("accountAndLanguage")}
+        onCloseAutoFocus={(event) => {
+          if (!openingInbox.current) return;
+          openingInbox.current = false;
+          event.preventDefault();
+          openListWithFocus();
+        }}
       >
         <SectionLabel bordered={false} className="px-3 pt-2 pb-1">
           {t("account")}
@@ -86,6 +121,14 @@ function AccountMenu({
             onNavigate={() => setOpen(false)}
           />
         ))}
+        {user && (
+          <AccountInboxAction
+            onOpen={() => {
+              openingInbox.current = true;
+              setOpen(false);
+            }}
+          />
+        )}
         <div className="border-border mt-2 flex min-h-11 items-center gap-2 border-t px-3 pt-2">
           <Globe className="text-muted-foreground size-4" aria-hidden />
           <LanguageSwitcher compact />
@@ -93,7 +136,7 @@ function AccountMenu({
         {user ? (
           <button
             type="button"
-            className="hover:bg-secondary focus-visible:ring-ring flex min-h-11 w-full items-center gap-2.5 rounded-md px-3 text-left text-sm outline-none focus-visible:ring-2 focus-visible:ring-inset"
+            className={accountAction}
             onClick={() =>
               void authClient.signOut().then(() => {
                 clearAllPostDrafts();

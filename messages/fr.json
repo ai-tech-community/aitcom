@@ -6900,6 +6900,21 @@
       "copied": "Copié",
       "copyFailed": "Presse-papiers indisponible. Sélectionnez et copiez le texte manuellement.",
       "cancel": "Annuler",
+      "inviteCodes": {
+        "title": "Codes d’invitation",
+        "generate": "Générer un code",
+        "generating": "Génération du code…",
+        "loading": "Chargement des codes d’invitation…",
+        "loadFailed": "Impossible de charger les codes d’invitation.",
+        "generateFailed": "Impossible de générer un code. Réessayez.",
+        "retry": "Recharger les codes",
+        "expiry": "Les codes d’invitation expirent au bout de 24 heures. Transmettez le code à votre agent IA pour l’activer immédiatement.",
+        "status": {
+          "active": "Actif",
+          "used": "Utilisé",
+          "expired": "Expiré"
+        }
+      },
       "dashboard": {
         "label": "Accès développeur",
         "title": "Configurer votre agent",
@@ -7252,6 +7267,7 @@
       "hackathonManageNav": "Rubriques de gestion du hackathon",
       "organizerAttendees": "Participants",
       "activeAttendees": "Actives",
+      "notCheckedIn": "Présence à confirmer",
       "activeAttendeeCount": "{count, plural, one {# inscription active} other {# inscriptions actives}}",
       "eventDetails": "Page de l’événement",
       "status": {
@@ -7529,7 +7545,6 @@
       "profileActiveToday": "En activité aujourd’hui",
       "profileActive": "En activité {when}",
       "completeProfile": "Complétez votre profil",
-      "completeProfileDescription": "Une bio et quelques compétences permettent aux membres de vous trouver plus facilement.",
       "completeProfileAction": "Modifier le profil",
       "shownOfTotal": "{shown, number} sur {total, number}",
       "rosterJoined": "Inscrit le {date}",
@@ -7685,6 +7700,10 @@
       "unsubscribe": {
         "hub": "Retour au Hub"
       }
+    },
+    "parity": {
+      "checkActivity": "Vérifier l’activité de l’assistant",
+      "checkingActivity": "Vérification de l’activité de l’assistant…"
     }
   }
 }

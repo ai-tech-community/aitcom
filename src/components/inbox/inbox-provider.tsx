@@ -17,13 +17,16 @@ type Breakpoint = "desktop" | "tablet" | "mobile";
 
 type InboxState = {
   isListOpen: boolean;
+  listFocusRequest: number;
   openChats: string[];
   minimizedChats: string[];
   activeChat: string | null;
+  activeChatFromList: boolean;
 };
 
 type InboxActions = {
   toggleList: () => void;
+  openListWithFocus: () => void;
   openChat: (conversationId: string) => void;
   closeChat: (conversationId: string) => void;
   minimizeChat: (conversationId: string) => void;
@@ -39,6 +42,7 @@ type InboxContextValue = InboxState & InboxActions & { breakpoint: Breakpoint };
 
 const DESKTOP_MIN = 1024;
 const TABLET_MIN = 768;
+export const INBOX_LIST_ID = "inbox-conversation-list";
 
 function getBreakpoint(width: number): Breakpoint {
   if (width >= DESKTOP_MIN) return "desktop";
@@ -93,9 +97,11 @@ const InboxContext = createContext<InboxContextValue | null>(null);
 
 const INITIAL_STATE: InboxState = {
   isListOpen: false,
+  listFocusRequest: 0,
   openChats: [],
   minimizedChats: [],
   activeChat: null,
+  activeChatFromList: false,
 };
 
 export function InboxProvider({ children }: { children: ReactNode }) {
@@ -130,8 +136,17 @@ export function InboxProvider({ children }: { children: ReactNode }) {
     setState((prev) => ({
       ...prev,
       isListOpen: !prev.isListOpen,
+      listFocusRequest: 0,
       // When closing the list, also clear activeChat
       activeChat: prev.isListOpen ? null : prev.activeChat,
+    }));
+  }, []);
+
+  const openListWithFocus = useCallback(() => {
+    setState((prev) => ({
+      ...prev,
+      isListOpen: true,
+      listFocusRequest: prev.listFocusRequest + 1,
     }));
   }, []);
 
@@ -143,7 +158,9 @@ export function InboxProvider({ children }: { children: ReactNode }) {
           return {
             ...prev,
             activeChat: conversationId,
+            activeChatFromList: prev.isListOpen,
             isListOpen: false,
+            listFocusRequest: 0,
             // Remove from minimized if it was there
             minimizedChats: prev.minimizedChats.filter(
               (id) => id !== conversationId,
@@ -216,6 +233,7 @@ export function InboxProvider({ children }: { children: ReactNode }) {
     setState((prev) => ({
       ...prev,
       activeChat: conversationId,
+      activeChatFromList: false,
     }));
   }, []);
 
@@ -227,6 +245,7 @@ export function InboxProvider({ children }: { children: ReactNode }) {
     ...state,
     breakpoint,
     toggleList,
+    openListWithFocus,
     openChat,
     closeChat,
     minimizeChat,

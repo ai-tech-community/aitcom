@@ -9,8 +9,13 @@ import { describe, expect, it } from "vitest";
 const ROOT = join(__dirname, "..", "..", "..");
 
 /** Each file that calls `payload.create({ collection: "events" })`, with the
- *  organizer decision for it and how many create calls it holds. */
-const DECISIONS: Record<string, { creates: number; organizer: string }> = {
+ *  organizer decision for it and how many create calls it holds.
+ *  `organizerFrom` names the variable each create passes as organizerId
+ *  (default `userId`, the acting member). */
+const DECISIONS: Record<
+  string,
+  { creates: number; organizer: string; organizerFrom?: string }
+> = {
   "src/server/api/routers/events.ts": {
     creates: 2,
     organizer: "createEvent: the admin; submitEvent: the submitting member",
@@ -18,6 +23,11 @@ const DECISIONS: Record<string, { creates: number; organizer: string }> = {
   "src/server/api/routers/hackathon.ts": {
     creates: 1,
     organizer: "createHackathon: the admin",
+  },
+  "scripts/fixtures/seed-redesign-parity.ts": {
+    creates: 1,
+    organizer: "local parity fixture: the fixture community's owner",
+    organizerFrom: "ownerId",
   },
   "src/server/events/discovery/ingest.ts": {
     creates: 1,
@@ -78,7 +88,9 @@ describe("event create paths", () => {
     for (const [file, decision] of Object.entries(DECISIONS)) {
       if (decision.organizer.startsWith("none")) continue;
       const source = readFileSync(join(ROOT, file), "utf-8");
-      const organizerSets = source.match(/organizerId:\s*userId/g) ?? [];
+      const from = decision.organizerFrom ?? "userId";
+      const organizerSets =
+        source.match(new RegExp(`organizerId:\\s*${from}\\b`, "g")) ?? [];
       expect(organizerSets.length, file).toBeGreaterThanOrEqual(
         decision.creates,
       );

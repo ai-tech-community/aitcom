@@ -2,38 +2,17 @@
  * Seed the Workbench Notes redesign preview. Run through test-env.sh.
  * Use --forum-only, --feed-timestamps-only, --feed-topics-only or --module-titles-only for
  * targeted updates of the local aitcom_test preview.
+ * Pass --parity-fixtures to create isolated accounts and route fixtures.
  */
 import { createHash } from "node:crypto";
 import { isDeepStrictEqual } from "node:util";
 import type { RequiredDataFromCollectionSlug, Where } from "payload";
 
 import fixture from "./fixtures/redesign-demo-content.json";
+import { assertRedesignSeedTarget } from "./fixtures/redesign-seed-target";
 
 // Guard before importing anything that can initialize Payload, auth or the DB.
-const databaseUrl = process.env.DATABASE_URL ?? "";
-const target = URL.canParse(databaseUrl) ? new URL(databaseUrl) : undefined;
-if (
-  !target ||
-  !["postgres:", "postgresql:"].includes(target.protocol) ||
-  target.host !== "127.0.0.1:55432" ||
-  target.pathname !== "/aitcom_test" ||
-  target.search ||
-  target.hash
-) {
-  throw new Error(
-    "Refusing to seed: DATABASE_URL must point to 127.0.0.1:55432/aitcom_test.",
-  );
-}
-if (process.env.PAYLOAD_PUSH === "true") {
-  throw new Error("Refusing to seed with PAYLOAD_PUSH=true.");
-}
-const localProxy = "127.0.0.1:5434";
-process.env.NEON_LOCAL_PROXY ??= localProxy;
-if (process.env.NEON_LOCAL_PROXY !== localProxy) {
-  throw new Error(
-    "Refusing to seed through a proxy other than the local test proxy.",
-  );
-}
+assertRedesignSeedTarget();
 // Better Auth's normal signup hooks must not send email for synthetic users.
 delete process.env.RESEND_API_KEY;
 
@@ -303,6 +282,13 @@ async function seedForumOnly() {
 }
 
 async function main() {
+  if (process.argv.includes("--parity-fixtures")) {
+    const { seedRedesignParity } =
+      await import("./fixtures/seed-redesign-parity");
+    await seedRedesignParity();
+    return;
+  }
+
   if (process.argv.includes("--forum-only")) {
     await seedForumOnly();
     return;

@@ -6,6 +6,7 @@ import { CodeBlock } from "@/components/agent/shared";
 import { isOpenCommunitiesEnabled } from "@/lib/communities/redesign-flag";
 import { AGENT_REGISTER_URL, MCP_ENDPOINT } from "@/lib/setup-guide";
 import { BuilderCode } from "@/components/builder/builder-code";
+import { BuilderDisclosure } from "@/components/builder/builder-ui";
 import {
   agentMcpConfig,
   builderMcpEndpoint,
@@ -39,6 +40,19 @@ export function SetupClaude({ apiKey }: { apiKey: string }) {
           label="Claude CLI"
           value={`claude mcp add --transport http ait-community ${builderMcpEndpoint} --header "Authorization: Bearer $AIT_AGENT_KEY"`}
         />
+        <BuilderDisclosure title={t("manualSetup")}>
+          <p className="text-muted-foreground mb-2 text-sm">
+            {t("pasteInstructions", {
+              file: "~/.claude/mcp.json",
+              tool: "Claude CLI",
+            })}
+          </p>
+          <BuilderCode
+            label="~/.claude/mcp.json"
+            value={agentMcpConfig(builderMcpEndpoint, apiKey)}
+            maskKey={apiKey}
+          />
+        </BuilderDisclosure>
       </>
     );
   }

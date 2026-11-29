@@ -7,6 +7,7 @@ const inboxState = vi.hoisted(() => ({
   openChats: [] as string[],
   minimizedChats: [] as string[],
   activeChat: null as string | null,
+  activeChatFromList: false,
 }));
 
 vi.mock("@/server/better-auth/client", () => ({
@@ -38,15 +39,21 @@ vi.mock("./inbox-mobile-view", async () => {
   return {
     InboxMobileView: ({
       chatInfo,
+      restoreListOnClose,
     }: {
       chatInfo: { conversationId: string };
+      restoreListOnClose: boolean;
     }) => {
       useEffect(() => {
         mobileMounts(chatInfo.conversationId);
         // Mount-only on purpose: a re-render with new props is not a remount.
         // eslint-disable-next-line react-hooks/exhaustive-deps
       }, []);
-      return <div data-testid="mobile-view">{chatInfo.conversationId}</div>;
+      return (
+        <div data-testid="mobile-view" data-restore-list={restoreListOnClose}>
+          {chatInfo.conversationId}
+        </div>
+      );
     },
   };
 });
@@ -62,6 +69,7 @@ beforeEach(() => {
   inboxState.openChats = [];
   inboxState.minimizedChats = [];
   inboxState.activeChat = null;
+  inboxState.activeChatFromList = false;
   listed.data = undefined;
   mobileMounts.mockReset();
 });
@@ -164,6 +172,20 @@ function dmWithBob(id: string) {
 }
 
 describe("InboxRoot mobile conversation", () => {
+  it.each([true, false])(
+    "returns to the redesigned inbox only for chats opened from its list (%s)",
+    (fromList) => {
+      listed.data = { conversations: [dmWithBob("a")] };
+      inboxState.activeChat = "a";
+      inboxState.activeChatFromList = fromList;
+      render(<InboxRoot showLauncher={false} />);
+      expect(screen.getByTestId("mobile-view")).toHaveAttribute(
+        "data-restore-list",
+        String(fromList),
+      );
+    },
+  );
+
   it("starts a fresh conversation view when the open conversation changes", () => {
     listed.data = { conversations: [dmWithBob("a"), dmWithBob("b")] };
     inboxState.activeChat = "a";

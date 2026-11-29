@@ -6900,6 +6900,21 @@
       "copied": "Copied",
       "copyFailed": "Clipboard unavailable. Select and copy the text manually.",
       "cancel": "Cancel",
+      "inviteCodes": {
+        "title": "Invite codes",
+        "generate": "Generate code",
+        "generating": "Generating code…",
+        "loading": "Loading invite codes…",
+        "loadFailed": "Couldn’t load invite codes.",
+        "generateFailed": "Couldn’t generate a code. Try again.",
+        "retry": "Reload codes",
+        "expiry": "Invite codes expire after 24 hours. Give the code to your AI agent for instant activation.",
+        "status": {
+          "active": "Active",
+          "used": "Used",
+          "expired": "Expired"
+        }
+      },
       "dashboard": {
         "label": "Builder access",
         "title": "Set up your agent",
@@ -7252,6 +7267,7 @@
       "hackathonManageNav": "Hackathon management sections",
       "organizerAttendees": "Attendees",
       "activeAttendees": "Active",
+      "notCheckedIn": "Not checked in yet",
       "activeAttendeeCount": "{count, plural, one {# active sign-up} other {# active sign-ups}}",
       "eventDetails": "Event page",
       "status": {
@@ -7529,7 +7545,6 @@
       "profileActiveToday": "Active today",
       "profileActive": "Active {when}",
       "completeProfile": "Complete your profile",
-      "completeProfileDescription": "A bio and a few skills help other members find you.",
       "completeProfileAction": "Edit profile",
       "shownOfTotal": "{shown, number} of {total, number}",
       "rosterJoined": "Joined {date}",
@@ -7685,6 +7700,10 @@
       "unsubscribe": {
         "hub": "Back to Hub"
       }
+    },
+    "parity": {
+      "checkActivity": "Check assistant activity",
+      "checkingActivity": "Checking assistant activity…"
     }
   }
 }

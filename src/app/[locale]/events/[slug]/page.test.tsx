@@ -392,50 +392,41 @@ describe("redesigned event detail", () => {
     expect(links).not.toContain(`/events/${(await params()).slug}`);
   });
 
-  it("offers upcoming events in place of the calendar link when a past event has no recap", async () => {
+  it("keeps the calendar destination alongside the recap fallback for a past event", async () => {
     state.userId = "member-1";
     state.member = true;
     state.date = "2020-10-18";
     const tree = elements(await EventDetailPage({ params: params() }));
     const rail = tree.find((node) => node.type === EventReservationRail);
-    expect(rail?.props).toMatchObject({ ended: true });
+    expect(rail).toBeDefined();
     const rendered = elements(
       await EventReservationRail(
         rail?.props as Parameters<typeof EventReservationRail>[0],
       ),
     );
     expect(rendered.some((node) => node.props.href === "/events")).toBe(true);
-    expect(
-      rendered.some(
-        (node) =>
-          typeof node.props.href === "string" &&
-          node.props.href.endsWith("/ics"),
-      ),
-    ).toBe(false);
+    expect(rendered.map((node) => node.props.href)).toContain(
+      `/api/events/${(await params()).slug}/ics`,
+    );
   });
 
-  it.each([
-    ["published", true],
-    ["cancelled", false],
-  ])(
-    "shows the calendar link for an upcoming %s event: %s",
-    async (status, calendarVisible) => {
+  it.each(["published", "cancelled"])(
+    "keeps the calendar link for an upcoming %s event",
+    async (status) => {
       state.userId = "member-1";
       state.member = true;
       state.date = "2099-12-12";
       state.status = status;
       const tree = elements(await EventDetailPage({ params: params() }));
       const rail = tree.find((node) => node.type === EventReservationRail);
-      expect(rail?.props).toMatchObject({ ended: false });
+      expect(rail).toBeDefined();
       const rendered = elements(
         await EventReservationRail(
           rail?.props as Parameters<typeof EventReservationRail>[0],
         ),
       );
       const calendarHref = `/api/events/${(await params()).slug}/ics`;
-      expect(rendered.some((node) => node.props.href === calendarHref)).toBe(
-        calendarVisible,
-      );
+      expect(rendered.map((node) => node.props.href)).toContain(calendarHref);
     },
   );
 

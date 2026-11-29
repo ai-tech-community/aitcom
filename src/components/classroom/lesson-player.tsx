@@ -81,7 +81,7 @@ export function LessonPlayer({
           <p className="text-sm font-semibold [overflow-wrap:anywhere]">
             {courseTitle}
           </p>
-          {tracking ? progress : null}
+          {progress}
           <SectionLabel>{t("curriculum")}</SectionLabel>
         </div>
         <nav
@@ -131,7 +131,7 @@ export function LessonPlayer({
               <SheetDescription className="[overflow-wrap:anywhere]">
                 {courseTitle}
               </SheetDescription>
-              {tracking ? <div className="pt-2">{progress}</div> : null}
+              <div className="pt-2">{progress}</div>
             </SheetHeader>
             <nav
               aria-label={t("curriculum")}
@@ -141,7 +141,7 @@ export function LessonPlayer({
             </nav>
           </SheetContent>
         </Sheet>
-        {tracking ? <div className="mt-3">{progress}</div> : null}
+        <div className="mt-3">{progress}</div>
       </div>
 
       <article aria-labelledby="classroom-lesson-title" className="min-w-0">
@@ -160,7 +160,7 @@ export function LessonPlayer({
               role="status"
               className="text-foreground inline-flex items-center gap-1.5 empty:hidden"
             >
-              {done && tracking ? (
+              {done ? (
                 <>
                   <Check aria-hidden="true" className="size-4" />
                   {t("lessonCompleted")}

@@ -400,7 +400,6 @@ export function CourseView({
         accent={accent}
         previewing={previewing}
         enrolled={enrolled}
-        member={role !== null}
         memberId={session?.user.id}
         editHref={isAuthor && !embedded ? `${courseHref}/edit` : undefined}
         onPreview={

@@ -63,6 +63,19 @@ const DATA = {
   ],
 };
 
+const DATA_WITH_CHECK_IN = {
+  ...DATA,
+  rows: [
+    ...DATA.rows,
+    row({
+      registrationId: "r4",
+      displayName: "Katherine Johnson",
+      status: "attended",
+      checkedInAt: new Date("2026-10-02T09:00:00Z"),
+    }),
+  ],
+};
+
 function get(query = "") {
   return GET(
     new Request(
@@ -126,6 +139,25 @@ describe("GET /api/events/[slug]/attendees.csv", () => {
     expect(rest[0]).toMatch(/^Carl Cancel,.*,Cancelled,/);
   });
 
+  it.each([false, true])(
+    "exports only registrations awaiting check-in with redesign=%s",
+    async (redesign) => {
+      m.redesign = redesign;
+      m.read.mockResolvedValue(DATA_WITH_CHECK_IN);
+
+      const res = await get("?view=notCheckedIn");
+
+      expect(res.status).toBe(200);
+      expect(res.headers.get("Content-Disposition")).toBe(
+        'attachment; filename="builders-night-attendees-notCheckedIn.csv"',
+      );
+      const [, ...registrations] = await lines(res);
+      expect(registrations.map((value) => value.split(",")[0])).toEqual([
+        "Ada Lovelace",
+      ]);
+    },
+  );
+
   it("writes Dutch headers and statuses when asked", async () => {
     const [header, ada] = await lines(await get("?locale=nl"));
     expect(header).toMatch(
@@ -170,18 +202,7 @@ it("exports only the chosen source and search, with a translated source column",
 });
 
 it("matches the redesigned Active and Registered views in CSV downloads", async () => {
-  m.read.mockResolvedValue({
-    ...DATA,
-    rows: [
-      ...DATA.rows,
-      row({
-        registrationId: "r4",
-        displayName: "Katherine Johnson",
-        status: "attended",
-        checkedInAt: new Date("2026-10-02T09:00:00Z"),
-      }),
-    ],
-  });
+  m.read.mockResolvedValue(DATA_WITH_CHECK_IN);
   const [, ...legacyRows] = await lines(await get("?view=registered"));
   expect(legacyRows.map((value) => value.split(",")[0])).toEqual([
     "Ada Lovelace",

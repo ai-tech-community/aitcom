@@ -6900,6 +6900,21 @@
       "copied": "Gekopieerd",
       "copyFailed": "Klembord niet beschikbaar. Selecteer en kopieer de tekst handmatig.",
       "cancel": "Annuleren",
+      "inviteCodes": {
+        "title": "Uitnodigingscodes",
+        "generate": "Code aanmaken",
+        "generating": "Code aanmaken…",
+        "loading": "Uitnodigingscodes laden…",
+        "loadFailed": "De uitnodigingscodes konden niet worden geladen.",
+        "generateFailed": "De code kon niet worden aangemaakt. Probeer het opnieuw.",
+        "retry": "Codes opnieuw laden",
+        "expiry": "Uitnodigingscodes verlopen na 24 uur. Geef de code aan je AI-agent om die direct te activeren.",
+        "status": {
+          "active": "Actief",
+          "used": "Gebruikt",
+          "expired": "Verlopen"
+        }
+      },
       "dashboard": {
         "label": "Toegang voor bouwers",
         "title": "Stel je agent in",
@@ -7252,6 +7267,7 @@
       "hackathonManageNav": "Onderdelen voor hackathonbeheer",
       "organizerAttendees": "Deelnemers",
       "activeAttendees": "Actief",
+      "notCheckedIn": "Nog niet ingecheckt",
       "activeAttendeeCount": "{count, plural, one {# actieve aanmelding} other {# actieve aanmeldingen}}",
       "eventDetails": "Evenementpagina",
       "status": {
@@ -7529,7 +7545,6 @@
       "profileActiveToday": "Vandaag actief",
       "profileActive": "Actief {when}",
       "completeProfile": "Maak je profiel compleet",
-      "completeProfileDescription": "Met een bio en een paar vaardigheden kunnen andere leden je makkelijker vinden.",
       "completeProfileAction": "Profiel bewerken",
       "shownOfTotal": "{shown, number} van {total, number}",
       "rosterJoined": "Lid sinds {date}",
@@ -7685,6 +7700,10 @@
       "unsubscribe": {
         "hub": "Terug naar de Hub"
       }
+    },
+    "parity": {
+      "checkActivity": "Assistentactiviteit controleren",
+      "checkingActivity": "Assistentactiviteit wordt gecontroleerd…"
     }
   }
 }

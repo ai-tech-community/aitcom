@@ -47,6 +47,7 @@ import {
   ShellNavLink,
   ShellMobileNav,
   ShellMobileLabel,
+  shellIconButton,
   shellMobileButton,
   shellActiveTab,
 } from "./shell-navigation";
@@ -279,6 +280,14 @@ export function CommunityShell({
     ? t("spaces")
     : t("spacesCurrent", { section });
 
+  function renderHubNavigation(close: () => void) {
+    return (
+      <ShellNavGroups groups={hubGroups} onNavigate={close}>
+        {user ? <OnboardingReminderRow /> : null}
+      </ShellNavGroups>
+    );
+  }
+
   return (
     <CommunityThemePreviewProvider>
       <CommunityThemeScope themeId={community.themeId} className="min-h-svh">
@@ -329,6 +338,23 @@ export function CommunityShell({
                 >
                   <AitLogo className="h-4 w-auto" aria-hidden />
                 </Link>
+              }
+              trailing={
+                <ShellDrawer
+                  side="right"
+                  title={t("hubNavigation")}
+                  trigger={
+                    <button
+                      type="button"
+                      className={cn(shellIconButton, "hidden lg:inline-flex")}
+                      aria-label={t("hubNavigation")}
+                    >
+                      <Ellipsis className="size-5" aria-hidden />
+                    </button>
+                  }
+                >
+                  {renderHubNavigation}
+                </ShellDrawer>
               }
             />
             <aside
@@ -455,11 +481,7 @@ export function CommunityShell({
                   </button>
                 }
               >
-                {(close) => (
-                  <ShellNavGroups groups={hubGroups} onNavigate={close}>
-                    {user ? <OnboardingReminderRow /> : null}
-                  </ShellNavGroups>
-                )}
+                {renderHubNavigation}
               </ShellDrawer>
             </ShellMobileNav>
           </div>

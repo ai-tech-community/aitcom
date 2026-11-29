@@ -131,6 +131,17 @@ const ROWS = [
   },
 ];
 
+const ROWS_WITH_CHECK_IN = [
+  ROWS[0]!,
+  ROWS[1]!,
+  {
+    ...ROWS[2]!,
+    status: "attended",
+    checkedInAt: new Date("2026-10-05T18:04:00Z"),
+  },
+  ROWS[3]!,
+];
+
 function data(rows = ROWS) {
   const counts = {
     registered: 0,
@@ -236,6 +247,23 @@ describe("OrganizerAttendeeList", () => {
     expect(
       screen.queryByRole("radio", { name: /Awaiting payment/ }),
     ).toBeNull();
+  });
+
+  it("keeps the legacy views and exports only people awaiting check-in from Registered", () => {
+    m.data = data(ROWS_WITH_CHECK_IN);
+    renderList();
+
+    const views = screen.getByRole("radiogroup");
+    expect(within(views).getAllByRole("radio")).toHaveLength(5);
+    expect(
+      within(views).queryByRole("radio", { name: /Not checked in yet/ }),
+    ).not.toBeInTheDocument();
+    fireEvent.click(within(views).getByRole("radio", { name: "Registered 1" }));
+    expect(names()).toEqual(["Ada Lovelace"]);
+    expect(screen.getByRole("link", { name: "Download CSV" })).toHaveAttribute(
+      "href",
+      "/api/events/builders-night/attendees.csv?view=registered&locale=en&source=all&search=",
+    );
   });
 
   it("downloads the view on screen, in the page's language", () => {
@@ -418,16 +446,7 @@ it("shows one check-in signal and folds secondary details under the attendee", (
 
 it("separates active and cancelled sign-ups and counts checked-in people as registered", () => {
   m.redesign = true;
-  m.data = data([
-    ROWS[0]!,
-    ROWS[1]!,
-    {
-      ...ROWS[2]!,
-      status: "attended",
-      checkedInAt: new Date("2026-10-05T18:04:00Z"),
-    },
-    ROWS[3]!,
-  ]);
+  m.data = data(ROWS_WITH_CHECK_IN);
   renderList();
 
   expect(screen.getByText("3 active sign-ups", { exact: true })).toBeVisible();
@@ -448,6 +467,18 @@ it("separates active and cancelled sign-ups and counts checked-in people as regi
   expect(screen.getByRole("link", { name: "Download CSV" })).toHaveAttribute(
     "href",
     expect.stringContaining("?view=registered&"),
+  );
+
+  const notCheckedIn = screen.getByRole("radio", {
+    name: "Not checked in yet 1",
+  });
+  fireEvent.click(notCheckedIn);
+  expect(notCheckedIn).toBeChecked();
+  expect(screen.getByText("Ada Lovelace")).toBeVisible();
+  expect(screen.queryByText("Old Registrant")).not.toBeInTheDocument();
+  expect(screen.getByRole("link", { name: "Download CSV" })).toHaveAttribute(
+    "href",
+    "/api/events/builders-night/attendees.csv?view=notCheckedIn&locale=en&source=all&search=",
   );
 
   fireEvent.click(screen.getByRole("radio", { name: "Waitlist 1" }));

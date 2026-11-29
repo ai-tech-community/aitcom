@@ -13,6 +13,31 @@ import { LearningProgress } from "./learning-progress";
 
 type Course = RouterOutputs["classrooms"]["list"][number];
 
+function CourseStatus({ status }: { status: Course["status"] }) {
+  const t = useTranslations("classroom");
+  return status === "published" ? null : (
+    <span className="text-muted-foreground text-xs">
+      {status === "draft" ? t("draft") : t("archivedBadge")}
+    </span>
+  );
+}
+
+function CourseCatalogMetadata({ course }: { course: Course }) {
+  const t = useTranslations("redesign.classroom");
+  const existing = useTranslations("classroom");
+  return (
+    <div className="text-muted-foreground flex flex-wrap items-center gap-x-4 gap-y-1 text-sm">
+      {course.authorName ? (
+        <span>{existing("byAuthor", { name: course.authorName })}</span>
+      ) : null}
+      <span className="inline-flex items-center gap-1.5">
+        <Users className="size-3.5 shrink-0" aria-hidden="true" />
+        {t("learnerCount", { count: course.enrollmentCount ?? 0 })}
+      </span>
+    </div>
+  );
+}
+
 export function CourseCatalog({
   slug,
   courses,
@@ -160,10 +185,15 @@ function FeaturedCourse({
                 {course.summary}
               </p>
             ) : null}
-            {course.authorName ? (
-              <p className="text-muted-foreground text-sm">
-                {existing("byAuthor", { name: course.authorName })}
-              </p>
+            <CourseStatus status={course.status} />
+            <CourseCatalogMetadata course={course} />
+            {course.coverImageUrl ? (
+              // eslint-disable-next-line @next/next/no-img-element -- author cover hosts are unrestricted
+              <img
+                src={course.coverImageUrl}
+                alt=""
+                className="bg-muted aspect-[3/2] w-28 rounded-md object-cover"
+              />
             ) : null}
           </div>
         </div>
@@ -208,9 +238,6 @@ function CatalogSection({
   featured?: Course;
   member?: boolean;
 }) {
-  const t = useTranslations("redesign.classroom");
-  const existing = useTranslations("classroom");
-
   return (
     <section>
       {featured ? (
@@ -256,37 +283,17 @@ function CatalogSection({
                     <h3 className="text-lg font-semibold tracking-tight [overflow-wrap:anywhere] @xl:text-2xl">
                       {course.title}
                     </h3>
-                    {course.status !== "published" ? (
-                      <span className="text-muted-foreground text-xs">
-                        {course.status === "draft"
-                          ? existing("draft")
-                          : existing("archivedBadge")}
-                      </span>
-                    ) : null}
+                    <CourseStatus status={course.status} />
                   </div>
                   {course.summary ? (
                     <p className="text-muted-foreground line-clamp-2 text-sm [overflow-wrap:anywhere]">
                       {course.summary}
                     </p>
                   ) : null}
-                  <div className="text-muted-foreground flex flex-wrap items-center gap-x-4 gap-y-1 text-sm">
-                    {course.authorName ? (
-                      <span>
-                        {existing("byAuthor", { name: course.authorName })}
-                      </span>
-                    ) : null}
-                    <span className="inline-flex items-center gap-1.5">
-                      <Users className="size-3.5 shrink-0" aria-hidden="true" />
-                      {t("learnerCount", {
-                        count: course.enrollmentCount ?? 0,
-                      })}
-                    </span>
+                  <CourseCatalogMetadata course={course} />
+                  <div className="max-w-56 pt-1">
+                    <LearningProgress percent={course.progressPercent ?? 0} />
                   </div>
-                  {course.progressPercent > 0 ? (
-                    <div className="max-w-56 pt-1">
-                      <LearningProgress percent={course.progressPercent} />
-                    </div>
-                  ) : null}
                 </div>
                 <ArrowUpRight
                   aria-hidden="true"

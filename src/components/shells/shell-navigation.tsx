@@ -1,6 +1,13 @@
 "use client";
 
-import { useEffect, useState, type ReactElement, type ReactNode } from "react";
+import {
+  useEffect,
+  useId,
+  useState,
+  type KeyboardEvent,
+  type ReactElement,
+  type ReactNode,
+} from "react";
 import { useTranslations } from "next-intl";
 import { ArrowUpRight, Lock, X, type LucideIcon } from "lucide-react";
 import { Link, usePathname } from "@/i18n/navigation";
@@ -82,6 +89,7 @@ export function ShellNavLink({
 }) {
   const t = useTranslations("redesign.shell");
   const Icon = item.icon;
+  const descriptionId = useId();
   const unread = item.unread ?? 0;
   const unreadLabel = unread > 0 ? t("unreadPosts", { count: unread }) : null;
   const status = [item.locked ? t("lockedRoom") : null, unreadLabel].filter(
@@ -93,8 +101,11 @@ export function ShellNavLink({
       href={item.href}
       onNavigate={onNavigate}
       aria-label={
-        status.length ? [item.label, ...status].join(", ") : undefined
+        status.length || item.description
+          ? [item.label, ...status].join(", ")
+          : undefined
       }
+      aria-describedby={item.description ? descriptionId : undefined}
       aria-current={active ? "page" : undefined}
       className={cn(
         "focus-visible:ring-ring relative flex min-h-11 items-center gap-2.5 rounded-md px-3 py-1.5 text-sm leading-snug outline-none focus-visible:ring-2 focus-visible:ring-inset lg:min-h-9",
@@ -105,13 +116,51 @@ export function ShellNavLink({
       )}
     >
       {Icon ? <Icon className="size-4 shrink-0" aria-hidden /> : null}
-      <span className="min-w-0 flex-1 wrap-break-word">{item.label}</span>
+      <span className="min-w-0 flex-1 wrap-break-word">
+        {item.label}
+        {item.description ? (
+          <span
+            id={descriptionId}
+            className="text-muted-foreground block text-xs"
+          >
+            {item.description}
+          </span>
+        ) : null}
+      </span>
       {item.locked ? <Lock className="size-3.5 shrink-0" aria-hidden /> : null}
       {unreadLabel ? (
         <ShellUnreadBadge count={unread} label={unreadLabel} />
       ) : null}
     </Link>
   );
+}
+
+function moveGroupFocus(event: KeyboardEvent<HTMLDivElement>) {
+  const links = Array.from(
+    event.currentTarget.querySelectorAll<HTMLAnchorElement>("a[href]"),
+  );
+  const current = links.findIndex((link) => link === event.target);
+  if (current < 0) return;
+
+  let next: number;
+  switch (event.key) {
+    case "ArrowDown":
+      next = (current + 1) % links.length;
+      break;
+    case "ArrowUp":
+      next = (current - 1 + links.length) % links.length;
+      break;
+    case "Home":
+      next = 0;
+      break;
+    case "End":
+      next = links.length - 1;
+      break;
+    default:
+      return;
+  }
+  event.preventDefault();
+  links[next]?.focus();
 }
 
 export function ShellNavGroups({
@@ -136,7 +185,11 @@ export function ShellNavGroups({
       {groups
         .filter((group) => group.items.length > 0)
         .map((group) => (
-          <div key={group.label} className="space-y-1">
+          <div
+            key={group.label}
+            className="space-y-1"
+            onKeyDown={moveGroupFocus}
+          >
             <SectionLabel as="h3" bordered={false} className="px-3 pb-1">
               {group.label}
             </SectionLabel>

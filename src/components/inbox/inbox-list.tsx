@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   ChevronDownIcon,
   PenSquareIcon,
@@ -13,17 +13,53 @@ import { useTranslations } from "next-intl";
 import { api } from "@/trpc/react";
 import { authClient } from "@/server/better-auth/client";
 import { Spinner } from "@/components/ui/spinner";
+import { Skeleton } from "@/components/ui/skeleton";
 import { Avatar, AvatarImage, AvatarFallback } from "@/components/ui/avatar";
 import { SectionLabel } from "@/components/ui/section-label";
 import { getInitials } from "@/lib/avatar";
+import { isOpenCommunitiesEnabled } from "@/lib/communities/redesign-flag";
 import { InboxConversationItem } from "./inbox-conversation-item";
-import { useInbox } from "./inbox-provider";
+import { INBOX_LIST_ID, useInbox } from "./inbox-provider";
+
+function InboxListLoading({ redesigned }: { redesigned: boolean }) {
+  const t = useTranslations("common");
+  if (!redesigned) {
+    return (
+      <div className="flex items-center justify-center py-12">
+        <Spinner className="text-muted-foreground h-5 w-5" />
+      </div>
+    );
+  }
+  return (
+    <div role="status" className="space-y-2 px-3 py-2.5">
+      <span className="sr-only">{t("loading")}</span>
+      <Skeleton
+        aria-hidden
+        className="h-11 w-full motion-reduce:animate-none"
+      />
+      <Skeleton
+        aria-hidden
+        className="h-11 w-full motion-reduce:animate-none"
+      />
+      <Skeleton
+        aria-hidden
+        className="h-11 w-full motion-reduce:animate-none"
+      />
+    </div>
+  );
+}
 
 export function InboxList() {
   const { data: session } = authClient.useSession();
-  const { isListOpen, toggleList, openChat } = useInbox();
+  const { isListOpen, listFocusRequest, toggleList, openChat } = useInbox();
   const t = useTranslations("inbox");
   const utils = api.useUtils();
+  const redesigned = isOpenCommunitiesEnabled();
+  const list = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (redesigned && listFocusRequest > 0) list.current?.focus();
+  }, [redesigned, listFocusRequest]);
 
   const [mode, setMode] = useState<"list" | "new">("list");
   const [search, setSearch] = useState("");
@@ -89,13 +125,22 @@ export function InboxList() {
 
   return (
     <div
+      ref={list}
+      id={redesigned ? INBOX_LIST_ID : undefined}
+      role={redesigned ? "region" : undefined}
+      aria-label={redesigned ? t("title") : undefined}
+      tabIndex={redesigned ? -1 : undefined}
       className={[
         "border-border bg-background flex flex-col overflow-hidden rounded-lg border shadow-lg",
         // Desktop / tablet: fixed size
         "max-h-125 w-80",
         // Mobile: fullscreen overlay (z-60 to sit above the sticky navbar at z-50)
         "max-sm:fixed max-sm:inset-0 max-sm:z-60 max-sm:h-full max-sm:max-h-none max-sm:w-full max-sm:rounded-none max-sm:border-0",
-      ].join(" ")}
+        redesigned &&
+          "focus-visible:ring-ring focus-visible:ring-2 focus-visible:ring-inset",
+      ]
+        .filter(Boolean)
+        .join(" ")}
     >
       {/* ── Header ──────────────────────────────────────────────────────── */}
       <div className="border-border flex items-center justify-between border-b px-4 py-3">
@@ -164,9 +209,7 @@ export function InboxList() {
         {mode === "list" ? (
           // ── Conversation list ────────────────────────────────────────
           conversationsQuery.isLoading ? (
-            <div className="flex items-center justify-center py-12">
-              <Spinner className="text-muted-foreground h-5 w-5" />
-            </div>
+            <InboxListLoading redesigned={redesigned} />
           ) : filteredConversations.length === 0 ? (
             <div className="flex flex-col items-center justify-center gap-2 px-6 py-12 text-center">
               <BotIcon className="text-muted-foreground h-8 w-8" />
@@ -224,9 +267,7 @@ export function InboxList() {
                 </p>
               </div>
             ) : membersQuery.isLoading ? (
-              <div className="flex items-center justify-center py-12">
-                <Spinner className="text-muted-foreground h-5 w-5" />
-              </div>
+              <InboxListLoading redesigned={redesigned} />
             ) : members.length === 0 ? (
               <div className="flex items-center justify-center py-12">
                 <p className="text-muted-foreground text-xs">

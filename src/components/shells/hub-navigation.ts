@@ -19,7 +19,13 @@ import {
   UserRound,
   Workflow,
 } from "lucide-react";
-import { JOIN_HREF, keyboardNavItems } from "@/components/site-nav";
+import {
+  JOIN_HREF,
+  NAV_BAR,
+  SPONSORS_LINK,
+  keyboardNavItems,
+  type NavItem,
+} from "@/components/site-nav";
 import type { ShellDestination, ShellNavGroup } from "./navigation";
 
 const primary = [
@@ -81,8 +87,35 @@ export function useHubNavigation(signedIn: boolean) {
         { href: JOIN_HREF, label: nav("join"), icon: UserRound },
       ];
   const pages = [hubHome, ...main, ...other];
+  const drawerDestination = (item: NavItem) => ({
+    href: item.href,
+    label: nav(item.key),
+    description: nav(`descriptions.${item.key}`),
+    exact: item.href === "/communities",
+  });
   const groups: ShellNavGroup[] = [
-    { label: t("hub"), items: pages },
+    {
+      label: t("hub"),
+      items: [
+        hubHome,
+        ...NAV_BAR.flatMap((entry) =>
+          entry.type === "link"
+            ? [{ href: entry.href, label: nav(entry.key) }]
+            : [],
+        ),
+        { href: SPONSORS_LINK.href, label: nav(SPONSORS_LINK.key) },
+      ],
+    },
+    ...NAV_BAR.flatMap((entry) =>
+      entry.type === "group"
+        ? [
+            {
+              label: nav(`groups.${entry.key}`),
+              items: entry.items.map(drawerDestination),
+            },
+          ]
+        : [],
+    ),
     { label: t("account"), items: account },
   ];
 

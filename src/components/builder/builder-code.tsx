@@ -7,7 +7,13 @@ import { Button } from "@/components/ui/button";
 import type { ReactNode } from "react";
 import { builderControl } from "./builder-ui";
 
-function BuilderCopy({ value, label }: { value: string; label: string }) {
+export function BuilderCopy({
+  value,
+  label,
+}: {
+  value: string;
+  label: string;
+}) {
   const t = useTranslations("redesign.builder");
   const [feedback, setFeedback] = useState<{
     value: string;

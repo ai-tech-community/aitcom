@@ -25,6 +25,10 @@ const m = vi.hoisted(() => ({
   redesign: false,
   sessionPending: false,
   register: vi.fn(),
+  cancel: vi.fn(),
+  markIntent: vi.fn(),
+  removeIntent: vi.fn(),
+  promptAuth: vi.fn(),
   updateAnswers: vi.fn(),
   status: null as null | { status: string; answers?: Record<string, unknown> },
   refresh: vi.fn(),
@@ -45,7 +49,7 @@ vi.mock("@/server/better-auth/client", () => ({
   },
 }));
 vi.mock("@/components/auth/auth-required-dialog", () => ({
-  useRequireAuth: () => ({ promptAuth: vi.fn() }),
+  useRequireAuth: () => ({ promptAuth: m.promptAuth }),
 }));
 vi.mock("@/i18n/navigation", () => ({
   useRouter: () => ({ refresh: m.refresh }),
@@ -71,9 +75,9 @@ vi.mock("@/trpc/react", () => ({
       },
       updateMyAnswers: mutation("answers", m.updateAnswers),
       register: mutation("register", m.register),
-      cancelRegistration: mutation("cancel"),
-      markIntent: mutation("markIntent"),
-      removeIntent: mutation("removeIntent"),
+      cancelRegistration: mutation("cancel", m.cancel),
+      markIntent: mutation("markIntent", m.markIntent),
+      removeIntent: mutation("removeIntent", m.removeIntent),
     },
     useUtils: () => ({
       events: {
@@ -103,6 +107,10 @@ beforeEach(() => {
   m.redesign = false;
   m.sessionPending = false;
   m.register.mockReset();
+  m.cancel.mockReset();
+  m.markIntent.mockReset();
+  m.removeIntent.mockReset();
+  m.promptAuth.mockReset();
   m.updateAnswers.mockReset();
   m.refresh.mockReset();
   m.status = null;
@@ -431,7 +439,7 @@ describe("redesigned RSVP", () => {
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
   });
 
-  it("shows the ended state without offering a new RSVP or changes to a past registration", () => {
+  it("keeps a past attendee's registration status and cancellation mutation", () => {
     m.status = { status: "registered" };
     render(
       <NextIntlClientProvider locale="en" messages={en}>
@@ -444,11 +452,21 @@ describe("redesigned RSVP", () => {
       </NextIntlClientProvider>,
     );
     expect(screen.getByText("This event has ended")).toBeVisible();
-    expect(screen.queryByRole("button")).not.toBeInTheDocument();
-    expect(screen.queryByText("Manage RSVP")).not.toBeInTheDocument();
+    expect(screen.getByRole("status")).toHaveTextContent(
+      en.events.attendeeList.status.registered,
+    );
+    fireEvent.click(screen.getByText("Manage RSVP"));
+    fireEvent.click(
+      screen.getByRole("button", { name: "Cancel registration" }),
+    );
+    expect(m.cancel).toHaveBeenCalledWith({ eventId: 7 });
+    expect(
+      screen.queryByRole("button", { name: "Edit my answers" }),
+    ).toBeNull();
   });
 
-  it("shows a cancelled event without a registration prompt", () => {
+  it("keeps a guest's registration entry point alongside the cancelled status", () => {
+    m.user = null;
     render(
       <NextIntlClientProvider locale="en" messages={en}>
         <EventRegisterButton eventId={7} cancelled />
@@ -457,7 +475,69 @@ describe("redesigned RSVP", () => {
     expect(
       screen.getByText("This event has been cancelled."),
     ).toBeInTheDocument();
-    expect(screen.queryByRole("button")).not.toBeInTheDocument();
+    const signIn = screen.getByRole("button", { name: "Sign in to RSVP" });
+    expect(signIn).toHaveAttribute("data-variant", "outline");
+    fireEvent.click(signIn);
+    expect(m.promptAuth).toHaveBeenCalledWith("Sign in to RSVP");
+  });
+
+  it.each(["ended", "cancelled"] as const)(
+    "uses a secondary RSVP with the existing registration mutation when %s",
+    (closedState) => {
+      m.user = {
+        id: "u1",
+        name: "Ada Lovelace",
+        firstName: "Ada",
+        lastName: "Lovelace",
+      };
+      render(
+        <NextIntlClientProvider locale="en" messages={en}>
+          <EventRegisterButton eventId={7} {...{ [closedState]: true }} />
+        </NextIntlClientProvider>,
+      );
+      const rsvp = screen.getByRole("button", { name: "RSVP" });
+      expect(rsvp).toHaveAttribute("data-variant", "outline");
+      fireEvent.click(rsvp);
+      expect(m.register).toHaveBeenCalledWith({ eventId: 7 });
+    },
+  );
+
+  it("uses the existing intent mutation for a member on an ended external event", () => {
+    render(
+      <NextIntlClientProvider locale="en" messages={en}>
+        <EventRegisterButton
+          eventId={7}
+          ended
+          isExternal
+          sourceUrl="https://example.test/event"
+        />
+      </NextIntlClientProvider>,
+    );
+    fireEvent.click(
+      screen.getByRole("button", { name: en.redesign.events.markGoing }),
+    );
+    expect(m.markIntent).toHaveBeenCalledWith({ eventId: 7 });
+  });
+
+  it("keeps removal and the external registration link on a past event", () => {
+    m.status = { status: "intent" };
+    render(
+      <NextIntlClientProvider locale="en" messages={en}>
+        <EventRegisterButton
+          eventId={7}
+          ended
+          isExternal
+          sourceUrl="https://example.test/event"
+        />
+      </NextIntlClientProvider>,
+    );
+    expect(
+      screen.getByRole("link", { name: "Register on event site" }),
+    ).toHaveAttribute("href", "https://example.test/event");
+    fireEvent.click(
+      screen.getByRole("button", { name: "Remove from My Events" }),
+    );
+    expect(m.removeIntent).toHaveBeenCalledWith({ eventId: 7 });
   });
 
   it("allows withdrawal of an external intent after the event is cancelled", () => {
@@ -479,8 +559,8 @@ describe("redesigned RSVP", () => {
       screen.getByRole("button", { name: "Remove from My Events" }),
     ).toBeInTheDocument();
     expect(
-      screen.queryByRole("link", { name: "Register on event site" }),
-    ).not.toBeInTheDocument();
+      screen.getByRole("link", { name: "Register on event site" }),
+    ).toHaveAttribute("href", "https://example.org/event");
   });
 
   it("preserves the external registration link for guests", () => {

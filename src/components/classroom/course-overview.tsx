@@ -29,7 +29,6 @@ export function CourseOverview({
   allDone,
   tracking,
   canLearn,
-  member,
   accent,
   embedded,
   certificate,
@@ -50,7 +49,6 @@ export function CourseOverview({
   allDone: boolean;
   tracking: boolean;
   canLearn: boolean;
-  member: boolean;
   accent: boolean;
   embedded: boolean;
   certificate: ReactNode;
@@ -80,11 +78,9 @@ export function CourseOverview({
               <Users aria-hidden="true" className="size-4 shrink-0" />
               {t("learnerCount", { count: course.enrollmentCount ?? 0 })}
             </span>
-            {course.isPublic || !member ? (
-              <span>
-                {course.isPublic ? existing("public") : existing("membersOnly")}
-              </span>
-            ) : null}
+            <span>
+              {course.isPublic ? existing("public") : existing("membersOnly")}
+            </span>
             {course.status !== "published" ? (
               <span>
                 {course.status === "draft"
@@ -96,7 +92,7 @@ export function CourseOverview({
         </div>
 
         <div className="border-border min-w-0 space-y-4 border-t pt-4 @3xl:border-t-0 @3xl:border-l @3xl:pt-1 @3xl:pl-6">
-          {tracking ? (
+          {canLearn ? (
             <div aria-live="polite">{progress}</div>
           ) : (
             <div className="text-muted-foreground space-y-2 text-sm">
@@ -170,7 +166,7 @@ export function CourseOverview({
             <CourseCurriculum
               groups={groups}
               completed={completed}
-              tracking={tracking}
+              tracking={canLearn}
               nextLessonId={tracking && !allDone ? resume?.id : undefined}
               renderLink={renderCurriculumLink}
             />

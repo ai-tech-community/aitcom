@@ -9,8 +9,6 @@ import type { EventDetailDay } from "./event-detail-when";
 
 export async function EventReservationRail({
   slug,
-  ended,
-  cancelled,
   day,
   date,
   startTime,
@@ -28,8 +26,6 @@ export async function EventReservationRail({
   sourceUrl,
 }: {
   slug: string;
-  ended: boolean;
-  cancelled: boolean;
   day: EventDetailDay;
   date: string;
   startTime: string | null;
@@ -122,15 +118,13 @@ export async function EventReservationRail({
             </div>
           ) : null}
           {registration}
+          <Button asChild variant="outline" className="min-h-11 w-full">
+            <a href={`/api/events/${encodeURIComponent(slug)}/ics`}>
+              <CalendarPlus aria-hidden="true" />
+              {t("addCalendar")}
+            </a>
+          </Button>
           {followUp}
-          {!ended && !cancelled ? (
-            <Button asChild variant="outline" className="min-h-11 w-full">
-              <a href={`/api/events/${encodeURIComponent(slug)}/ics`}>
-                <CalendarPlus aria-hidden="true" />
-                {t("addCalendar")}
-              </a>
-            </Button>
-          ) : null}
           {tools}
           {sourceUrl ? (
             <Button asChild variant="ghost" className="min-h-11 w-full">
