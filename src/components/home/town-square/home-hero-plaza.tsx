@@ -4,6 +4,7 @@ import { useCallback, useMemo, useRef, useState, type ReactNode } from "react";
 import { useTranslations } from "next-intl";
 import { Link } from "@/i18n/navigation";
 import { Button } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
 import {
   gridSizeFor,
   measureCharCell,
@@ -81,10 +82,12 @@ export function HomeHeroPlaza({
   board,
   boardLink,
   children,
+  redesigned = false,
 }: {
   board: NoticeBoardContent;
   boardLink: BoardLink;
   children: ReactNode;
+  redesigned?: boolean;
 }) {
   const sectionRef = useRef<HTMLElement>(null);
   const copyRef = useRef<HTMLDivElement>(null);
@@ -173,11 +176,17 @@ export function HomeHeroPlaza({
   return (
     <section
       ref={sectionRef}
-      className="relative isolate overflow-hidden sm:min-h-[26rem] lg:min-h-[28rem]"
+      className={cn(
+        "relative isolate overflow-hidden sm:min-h-[26rem] lg:min-h-[28rem]",
+        redesigned && "sm:min-h-[23rem] lg:min-h-[25rem]",
+      )}
     >
       <div
         ref={copyRef}
-        className="relative z-10 px-6 pt-10 pb-6 sm:max-w-[44rem] sm:px-12 sm:pt-10 sm:pb-8"
+        className={cn(
+          "relative z-10 px-6 pt-10 pb-6 sm:max-w-[44rem] sm:px-12 sm:pt-10 sm:pb-8",
+          redesigned && "pt-8 pb-4 sm:max-w-[39rem] sm:pt-14",
+        )}
       >
         {children}
       </div>
@@ -186,7 +195,10 @@ export function HomeHeroPlaza({
         aria-hidden="true"
         data-testid="town-square-scene"
         {...pointer}
-        className="relative h-32 font-mono text-[10px] leading-3 select-none sm:absolute sm:inset-0 sm:h-auto sm:[mask-image:linear-gradient(to_right,transparent,black_28%)] sm:text-xs sm:leading-[14px]"
+        className={cn(
+          "relative h-32 font-mono text-[10px] leading-3 select-none sm:absolute sm:inset-0 sm:h-auto sm:[mask-image:linear-gradient(to_right,transparent,black_28%)] sm:text-xs sm:leading-[14px]",
+          redesigned && "h-38",
+        )}
       >
         {/* Night sky: only above the street and right of the copy's
             keep-clear zone (never under the hero text), soft on its left
@@ -234,7 +246,10 @@ export function HomeHeroPlaza({
           role="group"
           aria-label={t("group")}
           data-testid="town-square-play"
-          className="focus-within:bg-background focus-within:border-border sr-only focus-within:not-sr-only focus-within:absolute focus-within:bottom-4 focus-within:left-4 focus-within:z-30 focus-within:flex focus-within:max-w-[calc(100%-2rem)] focus-within:flex-wrap focus-within:gap-2 focus-within:rounded-lg focus-within:border focus-within:p-2 sm:focus-within:left-12"
+          className={cn(
+            "focus-within:bg-background focus-within:border-border sr-only focus-within:not-sr-only focus-within:absolute focus-within:bottom-4 focus-within:left-4 focus-within:z-30 focus-within:flex focus-within:max-w-[calc(100%-2rem)] focus-within:flex-wrap focus-within:gap-2 focus-within:rounded-lg focus-within:border focus-within:p-2 sm:focus-within:left-12",
+            redesigned && "max-sm:[&_button]:min-h-11",
+          )}
         >
           {playable.agent ? (
             <Button

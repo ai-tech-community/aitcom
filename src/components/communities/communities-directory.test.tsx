@@ -1,5 +1,5 @@
 import { afterEach, describe, it, expect, vi } from "vitest";
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import type { DirectoryParams } from "./discover/directory-params";
 
 const nav = vi.hoisted(() => ({
@@ -7,6 +7,8 @@ const nav = vi.hoisted(() => ({
   onParamsChange: null as null | ((p: Partial<DirectoryParams>) => void),
   params: null as null | DirectoryParams,
   rooms: { talking: [] as unknown[], quiet: [{ spaceId: "q" }] as unknown[] },
+  roomsError: false,
+  retryRooms: vi.fn(),
   deepLink: vi.fn(),
 }));
 
@@ -22,7 +24,11 @@ vi.mock("./discover/square-hero", () => ({
 }));
 
 vi.mock("./discover/square-rooms", () => ({
-  useSquareRooms: () => ({ data: nav.rooms }),
+  useSquareRooms: () => ({
+    data: nav.rooms,
+    isError: nav.roomsError,
+    refetch: nav.retryRooms,
+  }),
   RoomsPanel: () => <div data-testid="rooms-panel" />,
   RoomsStrip: ({ part }: { part: string }) => (
     <div data-testid={`rooms-strip-${part}`} />
@@ -64,6 +70,8 @@ import { CommunitiesDirectory } from "./communities-directory";
 afterEach(() => {
   nav.search = "";
   nav.rooms = { talking: [], quiet: [{ spaceId: "q" }] };
+  nav.roomsError = false;
+  nav.retryRooms.mockClear();
   vi.restoreAllMocks();
   window.history.replaceState(null, "", "/");
 });
@@ -144,6 +152,72 @@ describe("CommunitiesDirectory", () => {
     );
     nav.onParamsChange!({ q: "", place: null });
     expect(replace).toHaveBeenLastCalledWith(null, "", "/en/communities");
+  });
+
+  it("keeps the section and sign-in continuation when filters change in succession", () => {
+    window.history.replaceState(
+      null,
+      "",
+      "/en/communities?q=ml&join=acme#discovery-square",
+    );
+    nav.search = "q=ml&join=acme";
+    render(<CommunitiesDirectory redesigned />);
+    nav.onParamsChange!({ place: "online" });
+    nav.onParamsChange!({ sort: "largest" });
+    expect(location.pathname + location.search + location.hash).toBe(
+      "/en/communities?q=ml&join=acme&place=online&sort=largest#discovery-square",
+    );
+  });
+
+  it("leads with discovery and keeps the street and both rooms layouts", () => {
+    render(<CommunitiesDirectory redesigned />);
+    expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent(
+      "title",
+    );
+    for (const link of screen.getAllByRole("link", { name: "explore" })) {
+      expect(link).toHaveAttribute("href", "#discovery-square");
+    }
+    expect(screen.getByTestId("rooms-panel")).toBeInTheDocument();
+    expect(screen.getByTestId("rooms-strip-talking")).toBeInTheDocument();
+    expect(screen.getByTestId("rooms-strip-open")).toBeInTheDocument();
+    expect(
+      screen.getAllByRole("heading", { name: "headline", level: 2 }),
+    ).toHaveLength(1);
+  });
+
+  it("starts without a rooms rail and keeps a sticky rail for the rest of a visit once rooms appear", () => {
+    nav.rooms = { talking: [], quiet: [] };
+    const { rerender } = render(<CommunitiesDirectory redesigned />);
+    expect(screen.queryByTestId("rooms-panel")).toBeNull();
+    expect(screen.getByRole("link", { name: "explore" })).toHaveAttribute(
+      "href",
+      "#discovery-square",
+    );
+    nav.rooms = { talking: [{ spaceId: "talk" }], quiet: [] };
+    rerender(<CommunitiesDirectory redesigned />);
+    const rail = screen.getByTestId("rooms-panel").parentElement;
+    expect(rail).toHaveClass(
+      "xl:sticky",
+      "xl:top-20",
+      "xl:max-h-[calc(100dvh-6rem)]",
+    );
+    const talking = screen.getByTestId("rooms-strip-talking");
+    const list = screen.getByText("communities");
+    expect(
+      talking.compareDocumentPosition(list) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+    nav.rooms = { talking: [], quiet: [] };
+    rerender(<CommunitiesDirectory redesigned />);
+    expect(screen.getByTestId("rooms-panel").parentElement).toBe(rail);
+    expect(rail).toHaveTextContent("explore");
+    expect(rail).not.toHaveTextContent("noRooms");
+
+    nav.roomsError = true;
+    rerender(<CommunitiesDirectory redesigned />);
+    const retry = screen.getByRole("button", { name: "retry" });
+    expect(retry.closest("[class~='mt-8']")).not.toHaveClass("xl:hidden");
+    fireEvent.click(retry);
+    expect(nav.retryRooms).toHaveBeenCalledOnce();
   });
 
   it("offers organizers a quiet way to start, not an orange primary", () => {

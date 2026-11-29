@@ -29,7 +29,13 @@ const LAYERS: readonly AsciiSceneLayer<CommunityLayer>[] = [
  * The directory's close: an invitation to organizers, with a new house on
  * the square and its first two people waiting out front.
  */
-export function OrganizerInvite({ className }: { className?: string }) {
+export function OrganizerInvite({
+  className,
+  redesigned = false,
+}: {
+  className?: string;
+  redesigned?: boolean;
+}) {
   const t = useTranslations("communities.discover");
   const frame = useCallback(
     (tick: number, cols: number, rows: number) =>
@@ -54,7 +60,11 @@ export function OrganizerInvite({ className }: { className?: string }) {
         <p className="text-muted-foreground max-w-prose text-base leading-relaxed text-pretty">
           {t("inviteBody")}
         </p>
-        <CreateCommunityButton variant="ink" size="lg" className="mt-2">
+        <CreateCommunityButton
+          variant={redesigned ? "outline" : "ink"}
+          size="lg"
+          className={cn("mt-2", redesigned && "min-h-11 shadow-none")}
+        >
           {t("inviteAction")}
         </CreateCommunityButton>
       </div>

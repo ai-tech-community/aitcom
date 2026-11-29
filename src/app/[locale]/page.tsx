@@ -2,6 +2,8 @@ import type { AppLocale } from "@/i18n/messages";
 import { getLocale, getTranslations } from "next-intl/server";
 import { Link } from "@/i18n/navigation";
 import { HeroTitle } from "@/components/hero-title";
+import { ArrowRight } from "lucide-react";
+import { isOpenCommunitiesEnabled } from "@/lib/communities/redesign-flag";
 import { Button } from "@/components/ui/button";
 import { HomeHeroPlaza } from "@/components/home/town-square/home-hero-plaza";
 import type { NoticeBoardContent } from "@/components/home/town-square/town-square-scene";
@@ -252,20 +254,43 @@ export default async function Home() {
     })
     .then((r) => r.totalDocs);
 
+  const redesigned = isOpenCommunitiesEnabled();
+
   return (
     <>
       <JsonLd data={organizationJsonLd(locale)} />
       {/* Hero: the town square */}
-      <HomeHeroPlaza board={noticeBoard} boardLink={boardLink}>
-        <HeroTitle title={t("hero.title")} tagline={t("hero.subtitle")} />
+      <HomeHeroPlaza
+        board={noticeBoard}
+        boardLink={boardLink}
+        redesigned={redesigned}
+      >
+        <HeroTitle
+          title={t("hero.title")}
+          tagline={t("hero.subtitle")}
+          redesigned={redesigned}
+        />
         <p className="text-muted-foreground mt-4 max-w-xl text-base leading-relaxed text-pretty sm:text-lg">
           {t("hero.description")}
         </p>
         <div className="mt-6 grid grid-cols-1 gap-3 sm:flex sm:flex-wrap">
-          <Button asChild variant="ink" size="lg">
-            <Link href="/communities">{t("hero.cta")}</Link>
+          <Button
+            asChild
+            variant="ink"
+            size="lg"
+            className={redesigned ? "min-h-11" : undefined}
+          >
+            <Link href="/communities">
+              {t("hero.cta")}
+              {redesigned ? <ArrowRight aria-hidden /> : null}
+            </Link>
           </Button>
-          <Button asChild variant="ink" size="lg">
+          <Button
+            asChild
+            variant={redesigned ? "outline" : "ink"}
+            size="lg"
+            className={redesigned ? "min-h-11 shadow-none" : undefined}
+          >
             <Link href={CREATE_COMMUNITY_HREF}>{t("hero.host")}</Link>
           </Button>
         </div>
@@ -290,6 +315,7 @@ export default async function Home() {
         sponsors={featuredSponsors.map(toHomeSponsor)}
         magazines={magazines}
         signedIn={!!session?.user}
+        redesigned={redesigned}
         now={now}
       />
     </>

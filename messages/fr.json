@@ -7915,6 +7915,28 @@
     "parity": {
       "checkActivity": "Vérifier l’activité de l’assistant",
       "checkingActivity": "Vérification de l’activité de l’assistant…"
+    },
+    "discovery": {
+      "noRooms": "Aucun salon public à visiter pour le moment.",
+      "updating": "Mise à jour…",
+      "activeFilters": "Filtres actifs",
+      "removeFilter": "Supprimer le filtre {filter}",
+      "approval_required": "Approbation requise",
+      "invite_only": "Sur invitation uniquement",
+      "joined": "Membre",
+      "open": "Ouvrir",
+      "openJoined": "Ouvrir {name}",
+      "requested": "Demande envoyée",
+      "unread": "Messages non lus",
+      "title": "Découvrez des communautés",
+      "intro": "Trouvez des personnes avec qui créer, apprendre et échanger, sur place ou en ligne.",
+      "create": "Créer une communauté",
+      "explore": "Explorer la place",
+      "squareIntro": "Parcourez la rue, voyez qui est là et entrez dans un salon ouvert.",
+      "place": "Lieu",
+      "noMatches": "Aucune communauté ne correspond",
+      "noMatchesHint": "Essayez une autre recherche ou effacez les filtres pour voir toutes les communautés.",
+      "reset": "Effacer la recherche et les filtres"
     }
   }
 }

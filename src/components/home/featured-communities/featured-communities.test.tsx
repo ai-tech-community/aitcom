@@ -186,6 +186,9 @@ describe("FeaturedCommunities", () => {
     expect(classes).toEqual(expect.arrayContaining(["px-6", "sm:px-12"]));
     expect(classes.some((c) => c.startsWith("max-w-"))).toBe(false);
     expect(classes).not.toContain("mx-auto");
+    expect(shell.firstElementChild).toBe(
+      screen.getByRole("heading", { level: 2 }),
+    );
   });
 
   it("uses the system card surface: full border without a resting shadow", () => {

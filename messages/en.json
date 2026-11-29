@@ -7915,6 +7915,28 @@
     "parity": {
       "checkActivity": "Check assistant activity",
       "checkingActivity": "Checking assistant activity…"
+    },
+    "discovery": {
+      "noRooms": "No public rooms to visit right now.",
+      "updating": "Updating…",
+      "activeFilters": "Active filters",
+      "removeFilter": "Remove filter {filter}",
+      "approval_required": "Approval required",
+      "invite_only": "Invite only",
+      "joined": "Joined",
+      "open": "Open",
+      "openJoined": "Open {name}",
+      "requested": "Requested",
+      "unread": "Unread messages",
+      "title": "Discover communities",
+      "intro": "Find people to build with, learn from, and meet in person or online.",
+      "create": "Start a community",
+      "explore": "Explore the square",
+      "squareIntro": "Walk the street, see who’s around, and drop into an open room.",
+      "place": "Location",
+      "noMatches": "No communities match",
+      "noMatchesHint": "Try a different search or clear the filters to see all communities.",
+      "reset": "Clear search and filters"
     }
   }
 }

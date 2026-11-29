@@ -1,8 +1,15 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
-import { ArrowUpRight, Check, X } from "lucide-react";
+import {
+  ArrowUpRight,
+  Check,
+  ChevronDown,
+  Compass,
+  LayoutGrid,
+  X,
+} from "lucide-react";
 import { AitLogo } from "@/components/ait-logo";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
@@ -33,6 +40,9 @@ import type { HubMembershipSeed } from "@/server/better-auth/hub-session";
 import { useShellUnread } from "./shell-unread";
 import { shellIconButton } from "./shell-navigation";
 
+const switchLink =
+  "hover:bg-secondary focus-visible:ring-ring flex min-h-11 min-w-0 items-center gap-2 rounded-md px-3 py-2 text-sm font-medium outline-none focus-visible:ring-2 focus-visible:ring-inset";
+
 export function usableMemberships(memberships: readonly HubMembershipSeed[]) {
   // The existing memberships reader demotes lapsed paid memberships.
   return memberships.filter((membership) => membership.status === "active");
@@ -52,11 +62,14 @@ function CommunitySwitcher({
   onNavigate?: () => void;
 }) {
   const t = useTranslations("redesign.shell");
+  const discovery = useTranslations("redesign.discovery");
+  const roles = useTranslations("communities.roles");
   const common = useTranslations("common");
   const pathname = usePathname();
   const router = useRouter();
   const [open, setOpen] = useState(false);
   const input = useRef<HTMLInputElement>(null);
+  const descriptionId = useId();
   const communities = usableMemberships(memberships);
   const ordered = [
     ...communities.filter(({ slug }) => slug !== activeSlug),
@@ -71,9 +84,10 @@ function CommunitySwitcher({
         <button
           type="button"
           aria-label={t("seeAllCommunities")}
-          className="text-muted-foreground hover:bg-secondary hover:text-foreground focus-visible:ring-ring inline-flex min-h-11 shrink-0 items-center rounded-md px-2 text-xs font-medium outline-none focus-visible:ring-2 focus-visible:ring-inset lg:min-h-8"
+          className="text-muted-foreground hover:bg-secondary hover:text-foreground focus-visible:ring-ring inline-flex min-h-11 shrink-0 items-center gap-1 rounded-md px-2 text-xs font-medium outline-none focus-visible:ring-2 focus-visible:ring-inset lg:min-h-8"
         >
           {t("seeAll")}
+          <ChevronDown aria-hidden className="size-3.5" />
         </button>
       </DialogTrigger>
       <DialogContent
@@ -110,10 +124,12 @@ function CommunitySwitcher({
             </Button>
           </div>
         ) : (
-          <Command className="bg-background h-auto rounded-none">
+          <Command
+            label={t("searchCommunities")}
+            className="bg-background h-auto rounded-none"
+          >
             <CommandInput
               ref={input}
-              aria-label={t("searchCommunities")}
               placeholder={t("searchCommunities")}
               className="h-11 text-base sm:text-sm"
             />
@@ -126,6 +142,8 @@ function CommunitySwitcher({
                   key={item.slug}
                   value={item.slug}
                   keywords={[item.name ?? item.slug]}
+                  aria-label={item.name ?? item.slug}
+                  aria-describedby={`${descriptionId}-${item.slug}`}
                   onSelect={() => {
                     setOpen(false);
                     onNavigate?.();
@@ -140,7 +158,15 @@ function CommunitySwitcher({
                   <span className="min-w-0 flex-1 wrap-break-word">
                     {item.name ?? item.slug}
                   </span>
-                  <span className="flex shrink-0 items-center gap-2">
+                  <span
+                    id={`${descriptionId}-${item.slug}`}
+                    className="flex shrink-0 items-center gap-2"
+                  >
+                    {item.role !== "member" ? (
+                      <span className="text-muted-foreground text-xs">
+                        {roles(item.role)}
+                      </span>
+                    ) : null}
                     {item.slug !== activeSlug &&
                     unreadCommunities.has(item.slug) ? (
                       <>
@@ -160,7 +186,7 @@ function CommunitySwitcher({
             </CommandList>
           </Command>
         )}
-        <div className="border-border border-t p-2">
+        <div className="border-border space-y-1 border-t p-2">
           <DialogClose asChild>
             <Link
               href="/"
@@ -168,7 +194,10 @@ function CommunitySwitcher({
               aria-current={
                 !activeSlug && pathname === "/" ? "page" : undefined
               }
-              className="border-border hover:bg-secondary focus-visible:ring-ring flex min-h-11 items-center gap-3 rounded-md border px-3 text-sm font-semibold outline-none focus-visible:ring-2 focus-visible:ring-inset"
+              className={cn(
+                switchLink,
+                "border-border gap-3 border font-semibold",
+              )}
             >
               <AitLogo className="h-3.5 w-8" aria-hidden />
               <span className="flex-1">{t("hub")}</span>
@@ -178,6 +207,38 @@ function CommunitySwitcher({
               />
             </Link>
           </DialogClose>
+          <div className="grid gap-1 sm:grid-cols-2">
+            <DialogClose asChild>
+              <Link
+                href="/communities"
+                onNavigate={onNavigate}
+                aria-current={pathname === "/communities" ? "page" : undefined}
+                className={switchLink}
+              >
+                <Compass
+                  className="text-muted-foreground size-4 shrink-0"
+                  aria-hidden
+                />
+                {discovery("title")}
+              </Link>
+            </DialogClose>
+            <DialogClose asChild>
+              <Link
+                href="/dashboard/communities"
+                onNavigate={onNavigate}
+                aria-current={
+                  pathname === "/dashboard/communities" ? "page" : undefined
+                }
+                className={switchLink}
+              >
+                <LayoutGrid
+                  className="text-muted-foreground size-4 shrink-0"
+                  aria-hidden
+                />
+                {t("myCommunities")}
+              </Link>
+            </DialogClose>
+          </div>
         </div>
       </DialogContent>
     </Dialog>
@@ -249,9 +310,14 @@ export function CommunitySwitchList({
     />
   );
 
+  if (inline && usable.length === 0) {
+    return <div className={cn(className, "hidden lg:block")}>{seeAll}</div>;
+  }
+
+  const Container = shortcuts.length ? "nav" : "div";
   return (
-    <nav
-      aria-label={t("myCommunities")}
+    <Container
+      aria-label={shortcuts.length ? t("myCommunities") : undefined}
       className={cn(
         inline ? "flex min-w-0 items-center gap-0.5" : "space-y-0.5",
         className,
@@ -265,7 +331,7 @@ export function CommunitySwitchList({
           {seeAll}
         </div>
       )}
-      {shortcuts.map(({ slug, name }) => {
+      {shortcuts.map(({ slug, name, logoUrl }) => {
         const label = name ?? slug;
         const selected = slug === activeSlug;
         const unread = !selected && communities.has(slug);
@@ -278,12 +344,22 @@ export function CommunitySwitchList({
             }
             aria-current={selected ? "location" : undefined}
             onNavigate={onNavigate}
-            className="hover:bg-secondary focus-visible:ring-ring flex min-h-11 min-w-0 items-center gap-2 rounded-md px-2 text-sm font-medium outline-none focus-visible:ring-2 focus-visible:ring-inset lg:min-h-9"
+            className={cn(
+              "hover:bg-secondary focus-visible:ring-ring flex min-h-11 min-w-0 items-center gap-2 rounded-md px-2 text-sm font-medium outline-none focus-visible:ring-2 focus-visible:ring-inset lg:min-h-9",
+              inline && "relative max-lg:min-w-11 max-lg:justify-center",
+            )}
           >
+            {inline ? (
+              <span className="lg:hidden">
+                <CommunityMark name={label} logoUrl={logoUrl} />
+              </span>
+            ) : null}
             <span
               className={cn(
                 "min-w-0 flex-1",
-                inline ? "truncate" : "wrap-break-word",
+                inline
+                  ? "sr-only lg:not-sr-only lg:truncate"
+                  : "wrap-break-word",
               )}
             >
               {label}
@@ -291,7 +367,17 @@ export function CommunitySwitchList({
             {selected ? (
               <Check className="size-4 shrink-0" aria-hidden />
             ) : null}
-            {unread ? <CommunityUnreadDot /> : null}
+            {unread ? (
+              <span
+                className={
+                  inline
+                    ? "max-lg:absolute max-lg:top-1 max-lg:right-1"
+                    : "contents"
+                }
+              >
+                <CommunityUnreadDot />
+              </span>
+            ) : null}
           </Link>
         );
         return inline ? (
@@ -310,7 +396,7 @@ export function CommunitySwitchList({
           shortcut
         );
       })}
-      {inline ? seeAll : null}
-    </nav>
+      {inline ? <div className="hidden lg:contents">{seeAll}</div> : null}
+    </Container>
   );
 }

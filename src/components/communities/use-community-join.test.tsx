@@ -130,6 +130,38 @@ describe("useCommunityJoin", () => {
     expect(s.join).not.toHaveBeenCalled();
   });
 
+  it.each([
+    ["open", "member"],
+    ["approval_required", "pending"],
+  ] as const)(
+    "shows a confirmed %s action while membership refetches",
+    async (joinPolicy, kind) => {
+      const { result, rerender } = renderHook(() =>
+        useCommunityJoin({ slug: "acme", joinPolicy, showConfirmedJoin: true }),
+      );
+      await act(() => result.current.run());
+      expect(
+        joinPolicy === "open" ? s.join : s.request,
+      ).toHaveBeenCalledExactlyOnceWith({ slug: "acme" });
+      expect(result.current.action.kind).toBe(kind);
+
+      s.mine = [
+        {
+          slug: "acme",
+          role: "member",
+          status: kind === "member" ? "active" : "pending_approval",
+        },
+      ];
+      rerender();
+      expect(result.current.action.kind).toBe(kind);
+      s.mine = [];
+      rerender();
+      expect(result.current.action.kind).toBe(
+        joinPolicy === "open" ? "join" : "request",
+      );
+    },
+  );
+
   it("sends a guest to sign in and back with ?join=", async () => {
     s.authStatus = "guest";
     window.history.replaceState(null, "", "/en/communities?q=ml");
@@ -144,6 +176,26 @@ describe("useCommunityJoin", () => {
         returnTo: "/en/communities?q=ml&join=acme",
         description: 'signInToJoinBody:{"community":"ACME"}',
       },
+    );
+  });
+
+  it("returns a guest to the redesigned card or square with filters intact", async () => {
+    s.authStatus = "guest";
+    window.history.replaceState(null, "", "/en/communities?q=ml&want=learn");
+    const { result } = renderHook(() =>
+      useCommunityJoin({
+        slug: "acme",
+        joinPolicy: "open",
+        returnAnchor: "discovery-square",
+      }),
+    );
+    await act(() => result.current.run());
+    expect(s.join).not.toHaveBeenCalled();
+    expect(s.promptAuth).toHaveBeenCalledWith(
+      expect.any(String),
+      expect.objectContaining({
+        returnTo: "/en/communities?q=ml&want=learn&join=acme#discovery-square",
+      }),
     );
   });
 

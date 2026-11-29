@@ -42,10 +42,7 @@ export default async function NotificationsPage({
   }
   return (
     <HydrateClient>
-      <div
-        className="space-y-10"
-        data-hub-header-layout={redesigned ? "wrap" : undefined}
-      >
+      <div className="space-y-10">
         <IntroductionConsent redesigned={redesigned} />
         <NotificationsList redesigned={redesigned} noticeId={noticeId} />
       </div>

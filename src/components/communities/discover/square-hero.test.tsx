@@ -1,7 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { act } from "react";
 import { useEffect } from "react";
-import { fireEvent, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen } from "@testing-library/react";
 import type { DirectoryItem } from "./community-signals";
 
 const state = vi.hoisted(() => ({
@@ -192,6 +191,64 @@ describe("SquareHero", () => {
     fireEvent.pointerLeave(container.querySelector("section")!);
     expect(screen.queryByRole("button", { name: "join b" })).toBeNull();
     expect(screen.getByText(/legendWindows/)).toBeInTheDocument();
+  });
+
+  it("places the focused house's controls in the redesigned street caption", () => {
+    state.items = [item("a", "Alpha")];
+    const { container } = render(<SquareHero headline={HEADLINE} compact />);
+    const house = screen.getByRole("link", { name: "Alpha" });
+    act(() => house.focus());
+    const caption = container.querySelector("figure > figcaption");
+    expect(caption).toContainElement(
+      screen.getByRole("button", { name: "join a" }),
+    );
+    const visit = screen.getByRole("link", { name: "visit" });
+    expect(caption).toContainElement(visit);
+    expect(visit).toHaveAttribute("href", "/communities/a");
+    fireEvent.click(screen.getByRole("button", { name: "lotSign" }));
+    expect(state.startCreate).toHaveBeenCalledOnce();
+  });
+
+  it("keeps Enter native and only announces the caption on ArrowDown", () => {
+    vi.useFakeTimers();
+    try {
+      state.items = [item("a", "Alpha"), item("b", "Beta")];
+      const { container } = render(<SquareHero headline={HEADLINE} compact />);
+      const alpha = screen.getByRole("link", { name: "Alpha" });
+      const beta = screen.getByRole("link", { name: "Beta" });
+      const caption = container.querySelector("figcaption");
+      const announcement = screen.getByRole("status");
+      expect(caption).not.toHaveAttribute("aria-live");
+      expect(announcement).toHaveAttribute("aria-live", "polite");
+      fireEvent.pointerEnter(beta);
+      act(() => {
+        vi.runOnlyPendingTimers();
+      });
+      expect(caption).toHaveTextContent("Beta");
+      expect(announcement).toBeEmptyDOMElement();
+      act(() => alpha.focus());
+      expect(caption).toHaveTextContent("Alpha");
+      expect(announcement).toBeEmptyDOMElement();
+      expect(fireEvent.keyDown(alpha, { key: "Tab" })).toBe(true);
+      expect(fireEvent.keyDown(alpha, { key: "Enter" })).toBe(true);
+      expect(alpha).toHaveAttribute("href", "/communities/a");
+      expect(alpha).toHaveFocus();
+      expect(announcement).toBeEmptyDOMElement();
+      act(() => beta.focus());
+      expect(caption).toHaveTextContent("Beta");
+      expect(fireEvent.keyDown(beta, { key: "ArrowDown" })).toBe(false);
+      const join = screen.getByRole("button", { name: "join b" });
+      expect(join).toHaveFocus();
+      expect(announcement).toHaveTextContent("Beta");
+      fireEvent.pointerEnter(alpha);
+      expect(caption).toHaveTextContent("Beta");
+      fireEvent.keyDown(join, { key: "Escape" });
+      expect(beta).toHaveFocus();
+      expect(announcement).toBeEmptyDOMElement();
+      expect(screen.getByRole("status")).toBe(announcement);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it("puts an empty lot at the end of the street that starts a community", () => {

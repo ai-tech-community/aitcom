@@ -236,6 +236,47 @@ describe("CommunityShell", () => {
     checkRail(true);
   });
 
+  it("links the themed switcher to Hub, discovery and membership management", () => {
+    // cmdk scrolls the selected option; jsdom has no layout API for this.
+    Object.defineProperty(Element.prototype, "scrollIntoView", {
+      configurable: true,
+      value: vi.fn(),
+    });
+    renderShell(true, "owner");
+    fireEvent.click(
+      screen.getByRole("button", { name: "See all communities" }),
+    );
+    const switcher = within(
+      screen.getByRole("dialog", { name: "Switch community" }),
+    );
+    expect(
+      switcher.getByRole("combobox", { name: "Search your communities" }),
+    ).toHaveFocus();
+    expect(switcher.getByRole("link", { name: "AIT Hub" })).toHaveAttribute(
+      "href",
+      "/",
+    );
+    expect(
+      switcher.getByRole("link", { name: "Discover communities" }),
+    ).toHaveAttribute("href", "/communities");
+    expect(
+      switcher.getByRole("link", { name: "My communities" }),
+    ).toHaveAttribute("href", "/dashboard/communities");
+    expect(
+      switcher.getByRole("option", {
+        name: "Neighbor Community",
+      }),
+    ).toHaveAccessibleDescription("Unread messages");
+    expect(
+      within(
+        switcher.getByRole("option", { name: "Workbench Notes" }),
+      ).getByText("Owner"),
+    ).toBeVisible();
+    expect(
+      switcher.queryByRole("option", { name: /Restricted Community/ }),
+    ).toBeNull();
+  });
+
   it("puts the header, rail and bottom navigation alongside the page landmark", () => {
     renderShell(true, "member");
     const [main] = screen.getAllByRole("main");

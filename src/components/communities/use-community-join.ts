@@ -192,6 +192,8 @@ export function useCommunityJoin({
   source,
   onChange,
   returnFocusAfterLeave,
+  returnAnchor,
+  showConfirmedJoin = false,
 }: {
   slug: string;
   /** For messages ("You're in …"); generic wording when absent. */
@@ -202,6 +204,10 @@ export function useCommunityJoin({
   /** After a successful join, request or leave (e.g. refresh server data). */
   onChange?: () => void;
   returnFocusAfterLeave?: () => HTMLElement | null;
+  /** Scroll target inside the current page after a guest signs in. */
+  returnAnchor?: string;
+  /** Keep a completed card action visible while memberships refetch. */
+  showConfirmedJoin?: boolean;
 }): CommunityJoin {
   const t = useTranslations("communities.discover");
   const { promptAuth } = useRequireAuth();
@@ -211,12 +217,20 @@ export function useCommunityJoin({
   const finishing = useFinishingSlug();
   const confirm = useConfirm();
   const [busy, setBusy] = useState(false);
+  const [confirmed, setConfirmed] = useState<{
+    slug: string;
+    previous: Membership | null;
+    status: "active" | "pending_approval";
+  } | null>(null);
 
   const current =
     membership !== undefined ? membership : (mine.get(slug) ?? null);
+  const hasConfirmation =
+    confirmed?.slug === slug && signedIn && confirmed.previous === current;
+  if (confirmed && !hasConfirmation) setConfirmed(null);
   const action = viewerJoinAction({
     joinPolicy,
-    status: current?.status ?? null,
+    status: hasConfirmation ? confirmed.status : (current?.status ?? null),
     role: current?.role ?? null,
     isHub: slug === HUB_SLUG,
   });
@@ -225,7 +239,15 @@ export function useCommunityJoin({
     setBusy(true);
     const ok = await runMembership(verb, slug, name, source);
     setBusy(false);
-    if (ok) onChange?.();
+    if (!ok) return;
+    if (showConfirmedJoin && (verb === "join" || verb === "request")) {
+      setConfirmed({
+        slug,
+        previous: current,
+        status: verb === "join" ? "active" : "pending_approval",
+      });
+    }
+    onChange?.();
   };
 
   const run = async () => {
@@ -238,7 +260,7 @@ export function useCommunityJoin({
           ? t("signInToJoin", { community: name })
           : t("signInToJoinGeneric"),
         {
-          returnTo: joinReturnPath(here, slug),
+          returnTo: joinReturnPath(here, slug, returnAnchor),
           description: name
             ? t("signInToJoinBody", { community: name })
             : t("signInToJoinBodyGeneric"),

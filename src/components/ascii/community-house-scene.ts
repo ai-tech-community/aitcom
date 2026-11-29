@@ -18,6 +18,7 @@
  * `far` (rooftops behind), `scenery` (house, tree, paving), `people`.
  */
 
+import { textCells, textWidth } from "@/components/ascii/cells";
 import { FIGURE_H, figure, type FigureKind } from "@/components/ascii/figures";
 import {
   communityFigurePose,
@@ -85,17 +86,18 @@ function layout(
   memberCount: number,
   cols: number,
   rows: number,
+  lotWidth = 0,
 ): CommunityLayout {
   const seed = seedFromString(slug);
   const front = rows - 2;
   const street = front - FLOOR_DEPTH;
-  const lane = { x: 0, width: cols };
+  const lane = { x: lotWidth, width: cols - lotWidth };
   const house = street >= 0 ? layoutCommunityHouse(seed, lane, street) : null;
   return {
     street,
     front,
     house,
-    tree: layoutTree(cols, street, house),
+    tree: lotWidth === 0 ? layoutTree(cols, street, house) : null,
     figures: layoutCommunityFigures(seed, memberCount, lane, house),
   };
 }
@@ -123,16 +125,47 @@ export function communityHouseFrame(
   cols: number,
   rows: number,
   tick: number = COMMUNITY_STILL_TICK,
+  {
+    signName,
+    landmark,
+    skyline,
+  }: {
+    /** Display name for the optional sign. The slug still seeds the art. */
+    signName?: string;
+    /** A street-level prop in the lot alongside the house. */
+    landmark?: readonly string[];
+    /** Distant setting drawn behind the street. */
+    skyline?: readonly string[];
+  } = {},
 ): CommunityFrame {
   const w = Math.max(0, Math.floor(cols));
   const h = Math.max(0, Math.floor(rows));
   const c = new LayeredCanvas<CommunityLayer>(w, h, COMMUNITY_LAYERS);
   const t = Math.max(0, Math.floor(tick));
-  const plan = layout(slug, memberCount, w, h);
+  const lotWidth = landmark && w >= 36 ? 16 : 0;
+  const plan = layout(slug, memberCount, w, h, lotWidth);
 
+  if (skyline) c.sprite(1, 1, skyline, "far");
   if (plan.street >= 0) drawPaving(c, plan.street, plan.front);
+  if (lotWidth && landmark) {
+    c.sprite(2, plan.street - landmark.length + 1, landmark, "scenery");
+  }
   if (plan.tree) c.sprite(plan.tree.x, plan.tree.y, TREE, "scenery");
-  if (plan.house) drawHouse(c, plan.house, plan.street);
+  if (plan.house) {
+    const house = plan.house;
+    drawHouse(c, house, plan.street);
+    if (signName) {
+      const [firstWord = ""] = signName.trim().split(/\s+/);
+      const width = house.w - 4;
+      const word = textCells(0, firstWord.toUpperCase(), width)
+        .slice(0, width)
+        .map(([, glyph]) => glyph)
+        .join("");
+      const sign = `[${word}]`;
+      const left = house.x + Math.floor((house.w - textWidth(sign)) / 2);
+      c.text(left, house.y + 1 + 2 * house.steps, sign, "scenery");
+    }
+  }
 
   const feetTop = plan.front - FIGURE_H + 1;
   plan.figures.forEach((f, i) => {

@@ -4,7 +4,7 @@ import type { AppLocale } from "@/i18n/messages";
 
 import { useEffect, useRef, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
-import { Check, MapPin, X } from "lucide-react";
+import { Check, ChevronDown, MapPin, Search, X } from "lucide-react";
 import { api } from "@/trpc/react";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
@@ -35,15 +35,22 @@ export const ALL_COMMUNITIES_ID = "all-communities-title";
  * screen's: from `xl` the side panel takes part of the screen.
  */
 const GRID = "grid gap-4 @xl:grid-cols-2 @5xl:grid-cols-3 @[96rem]:grid-cols-4";
+const DISCOVERY_GRID = "grid gap-4 @xl:grid-cols-2 @3xl:grid-cols-3";
 
-function GridSkeleton() {
+function GridSkeleton({ redesigned }: { redesigned: boolean }) {
   return (
-    <div className={GRID} aria-hidden="true">
+    <div className={redesigned ? DISCOVERY_GRID : GRID} aria-hidden="true">
       {[0, 1, 2].map((i) => (
         <div
           key={i}
-          className="border-border flex flex-col gap-4 rounded-xl border p-6"
+          className={cn(
+            "border-border flex flex-col gap-4 rounded-xl border p-6",
+            redesigned && "overflow-hidden p-4",
+          )}
         >
+          {redesigned ? (
+            <Skeleton className="-mx-4 -mt-4 h-28 rounded-none sm:h-32" />
+          ) : null}
           <div className="flex gap-3">
             <Skeleton className="size-10 rounded-md" />
             <div className="flex-1 space-y-2">
@@ -71,12 +78,14 @@ function ChipFilter<K extends string>({
   options,
   value,
   onChange,
+  redesigned = false,
 }: {
   id: string;
   question: string;
   options: { key: K | null; label: string }[];
   value: K | null;
   onChange: (key: K | null) => void;
+  redesigned?: boolean;
 }) {
   return (
     <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:gap-3">
@@ -86,7 +95,11 @@ function ChipFilter<K extends string>({
       <div
         role="group"
         aria-labelledby={id}
-        className="-mx-6 -my-1 flex gap-2 overflow-x-auto px-6 py-1 sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0"
+        className={
+          redesigned
+            ? "flex flex-wrap gap-2"
+            : "-mx-6 -my-1 flex gap-2 overflow-x-auto px-6 py-1 sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0"
+        }
       >
         {options.map((o) => {
           const pressed = o.key === value;
@@ -98,6 +111,8 @@ function ChipFilter<K extends string>({
               onClick={() => onChange(o.key)}
               className={cn(
                 "focus-visible:ring-ring/50 inline-flex h-8 shrink-0 items-center gap-1.5 rounded-full border px-3 text-sm whitespace-nowrap transition-colors outline-none focus-visible:ring-[3px]",
+                redesigned &&
+                  "h-11 px-3.5 motion-reduce:transition-none sm:h-9",
                 pressed
                   ? "border-foreground bg-secondary text-foreground font-medium"
                   : "border-border text-foreground hover:bg-muted",
@@ -112,6 +127,41 @@ function ChipFilter<K extends string>({
         })}
       </div>
     </div>
+  );
+}
+
+function DirectorySelect<T extends string>({
+  label,
+  value,
+  options,
+  onChange,
+}: {
+  label: string;
+  value: T;
+  options: { value: T; label: string }[];
+  onChange: (value: T) => void;
+}) {
+  return (
+    <label className="flex min-w-0 flex-col gap-1 text-sm sm:flex-row sm:items-center sm:gap-2">
+      <span className="text-muted-foreground">{label}</span>
+      <span className="relative min-w-0">
+        <select
+          value={value}
+          onChange={(event) => onChange(event.target.value as T)}
+          className="border-input bg-background focus-visible:ring-ring block h-11 w-full max-w-full cursor-pointer appearance-none rounded-md border px-3 pr-8 text-sm font-medium outline-none focus-visible:ring-2"
+        >
+          {options.map((option) => (
+            <option key={option.value} value={option.value}>
+              {option.label}
+            </option>
+          ))}
+        </select>
+        <ChevronDown
+          aria-hidden
+          className="text-muted-foreground pointer-events-none absolute top-1/2 right-2.5 size-4 -translate-y-1/2"
+        />
+      </span>
+    </label>
   );
 }
 
@@ -169,6 +219,7 @@ function NearNote({
   state,
   onAsk,
   onForget,
+  redesigned,
 }: {
   active: boolean;
   origin: { precise: boolean; city: string | null } | null;
@@ -180,6 +231,7 @@ function NearNote({
   state: Locating;
   onAsk: () => void;
   onForget: () => void;
+  redesigned: boolean;
 }) {
   const t = useTranslations("communities.discover");
   let message: string | null = null;
@@ -225,7 +277,10 @@ function NearNote({
                 disabled={state === "locating"}
                 aria-busy={state === "locating" || undefined}
                 onClick={action.run}
-                className="text-foreground focus-visible:ring-ring/50 rounded-sm font-medium underline underline-offset-4 outline-none hover:no-underline focus-visible:ring-[3px] disabled:opacity-60"
+                className={cn(
+                  "text-foreground focus-visible:ring-ring/50 rounded-sm font-medium underline underline-offset-4 outline-none hover:no-underline focus-visible:ring-[3px] disabled:opacity-60",
+                  redesigned && "min-h-11",
+                )}
               >
                 {state === "locating" ? t("locating") : action.label}
               </button>
@@ -248,12 +303,15 @@ export function DiscoverCommunities({
   params,
   onParamsChange,
   className,
+  redesigned = false,
 }: {
   params: DirectoryParams;
   onParamsChange: (patch: Partial<DirectoryParams>) => void;
   className?: string;
+  redesigned?: boolean;
 }) {
   const t = useTranslations("communities.discover");
+  const td = useTranslations("redesign.discovery");
   const locale = useLocale() as AppLocale;
   const placeLabel = usePlaceLabel();
 
@@ -263,6 +321,7 @@ export function DiscoverCommunities({
   // resets the box. The timer calls the latest `onParamsChange`, so a sort
   // picked during the pause is not undone by stale params.
   const [search, setSearch] = useState(params.q);
+  const searchInput = useRef<HTMLInputElement>(null);
   const sent = useRef(params.q);
   const latestChange = useRef(onParamsChange);
   useEffect(() => {
@@ -281,19 +340,20 @@ export function DiscoverCommunities({
     },
     [],
   );
-  const commitSearch = (value: string) => {
+  const commitSearch = (value: string, patch?: Partial<DirectoryParams>) => {
     if (timer.current) clearTimeout(timer.current);
     sent.current = value;
-    latestChange.current({ q: value });
+    latestChange.current({ ...patch, q: value });
   };
   const onSearch = (value: string) => {
     setSearch(value);
     if (timer.current) clearTimeout(timer.current);
     timer.current = setTimeout(() => commitSearch(value), DEBOUNCE_MS);
   };
-  const clearSearch = () => {
+  const clearSearch = (patch?: Partial<DirectoryParams>) => {
     setSearch("");
-    commitSearch("");
+    commitSearch("", patch);
+    if (redesigned) searchInput.current?.focus();
   };
 
   const position = useSharedPosition();
@@ -304,6 +364,9 @@ export function DiscoverCommunities({
       placeholderData: (prev) => prev,
     },
   );
+  // Placeholder data keeps the filter options stable across query keys.
+  // The redesigned result region only presents rows and counts for this key.
+  const updating = redesigned && (query.isLoading || query.isPlaceholderData);
   const pages = query.data?.pages ?? [];
   // Pages are offsets into a snapshot that can be rebuilt between them; a
   // community that moved up shows once, where it was first seen.
@@ -332,6 +395,8 @@ export function DiscoverCommunities({
     work: t("wantWork"),
   };
   const near = params.sort === "near";
+  const filtered =
+    params.q !== "" || params.place !== null || params.want !== null;
 
   const sortOptions: { value: DirectorySort; label: string }[] = [
     { value: "active", label: t("sortActive") },
@@ -340,50 +405,163 @@ export function DiscoverCommunities({
     { value: "largest", label: t("sortLargest") },
   ];
 
+  const resultsTitle = useRef<HTMLHeadingElement>(null);
+  const focusResults = () =>
+    resultsTitle.current?.focus({ preventScroll: true });
+  const activeFilters = [
+    ...(params.q
+      ? [{ id: "search", label: params.q, remove: () => clearSearch() }]
+      : []),
+    ...(params.want
+      ? [
+          {
+            id: "intent",
+            label: wantLabel[params.want],
+            remove: () => {
+              onParamsChange({ want: null });
+              focusResults();
+            },
+          },
+        ]
+      : []),
+    ...(selectedPlace
+      ? [
+          {
+            id: "place",
+            label: placeLabel(selectedPlace),
+            remove: () => {
+              onParamsChange({ place: null });
+              focusResults();
+            },
+          },
+        ]
+      : []),
+  ];
+
+  const heading = (
+    <div
+      className={cn(
+        "border-border flex items-baseline justify-between gap-4 border-b pb-2",
+        redesigned && "mt-5 flex-wrap items-center gap-y-2",
+      )}
+    >
+      <SectionLabel
+        ref={redesigned ? resultsTitle : undefined}
+        as="h2"
+        id={ALL_COMMUNITIES_ID}
+        bordered={false}
+        className="scroll-mt-24"
+        tabIndex={redesigned ? -1 : undefined}
+      >
+        {t("allCommunities")}
+      </SectionLabel>
+      {redesigned ? (
+        <span
+          role="status"
+          className="text-muted-foreground ml-auto font-mono text-xs tabular-nums sm:order-last"
+        >
+          {updating
+            ? td("updating")
+            : query.data && !query.isError
+              ? t("resultsCount", { count: total })
+              : null}
+        </span>
+      ) : query.data ? (
+        <span
+          aria-live="polite"
+          className="text-muted-foreground font-mono text-xs tabular-nums"
+        >
+          {t("resultsCount", { count: total })}
+        </span>
+      ) : null}
+      {redesigned && activeFilters.length ? (
+        <ul
+          aria-label={td("activeFilters")}
+          className="order-last flex w-full flex-wrap gap-2 sm:order-none sm:w-auto sm:flex-1"
+        >
+          {activeFilters.map(({ id, label, remove }) => (
+            <li key={id} className="max-w-full min-w-0">
+              <Button
+                variant="secondary"
+                size="sm"
+                onClick={remove}
+                aria-label={td("removeFilter", { filter: label })}
+                className="max-w-full rounded-full max-sm:min-h-11"
+              >
+                <span className="truncate">{label}</span>
+                <X aria-hidden />
+              </Button>
+            </li>
+          ))}
+        </ul>
+      ) : null}
+    </div>
+  );
+
+  const createCommunity = (
+    <CreateCommunityButton variant="outline">
+      {t("inviteAction")}
+    </CreateCommunityButton>
+  );
   return (
     <section
       aria-labelledby={ALL_COMMUNITIES_ID}
-      className={cn("@container", className)}
+      className={cn(
+        "@container",
+        redesigned && "min-w-0 max-sm:[&_button]:min-h-11",
+        className,
+      )}
     >
-      <div className="border-border flex items-baseline justify-between gap-4 border-b pb-2">
-        <SectionLabel
-          as="h2"
-          id={ALL_COMMUNITIES_ID}
-          bordered={false}
-          className="scroll-mt-24"
+      {redesigned ? null : heading}
+      <div
+        className={cn(
+          "mt-5 flex flex-col gap-3 md:flex-row md:items-center md:justify-between",
+          redesigned && "mt-0",
+        )}
+      >
+        <div
+          className={cn(
+            "flex max-w-md flex-1 items-center gap-2",
+            redesigned && "max-w-none",
+          )}
         >
-          {t("allCommunities")}
-        </SectionLabel>
-        {query.data ? (
-          <span
-            aria-live="polite"
-            className="text-muted-foreground font-mono text-xs tabular-nums"
-          >
-            {t("resultsCount", { count: total })}
-          </span>
-        ) : null}
-      </div>
-
-      <div className="mt-5 flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
-        <div className="flex max-w-md flex-1 items-center gap-2">
-          <span aria-hidden="true" className="text-muted-foreground font-mono">
-            &gt;
-          </span>
+          {redesigned ? null : (
+            <span
+              aria-hidden="true"
+              className="text-muted-foreground font-mono"
+            >
+              &gt;
+            </span>
+          )}
           <div className="relative flex-1">
+            {redesigned ? (
+              <Search
+                aria-hidden
+                className="text-muted-foreground pointer-events-none absolute top-1/2 left-4 size-5 -translate-y-1/2"
+              />
+            ) : null}
             <Input
+              ref={searchInput}
               type="search"
               value={search}
               onChange={(e) => onSearch(e.target.value)}
               placeholder={t("searchPlaceholder")}
               aria-label={t("searchLabel")}
-              className="pr-9 text-sm [&::-webkit-search-cancel-button]:hidden"
+              className={cn(
+                "pr-9 text-sm [&::-webkit-search-cancel-button]:hidden",
+                redesigned &&
+                  "h-13 rounded-lg pr-13 pl-12 text-base shadow-none md:text-base",
+              )}
             />
             {search ? (
               <button
                 type="button"
-                onClick={clearSearch}
+                onClick={() => clearSearch()}
                 aria-label={t("clearSearch")}
-                className="text-muted-foreground hover:text-foreground focus-visible:ring-ring/50 absolute top-1/2 right-1.5 flex size-7 -translate-y-1/2 items-center justify-center rounded-md outline-none focus-visible:ring-[3px]"
+                className={cn(
+                  "text-muted-foreground hover:text-foreground focus-visible:ring-ring/50 absolute top-1/2 right-1.5 flex size-7 -translate-y-1/2 items-center justify-center rounded-md outline-none focus-visible:ring-[3px]",
+                  redesigned && "right-1 size-11",
+                )}
               >
                 <X aria-hidden="true" className="size-4" />
               </button>
@@ -392,19 +570,45 @@ export function DiscoverCommunities({
         </div>
         {/* Four sorts can be wider than a small phone: scroll, never
             push the page sideways. */}
-        <div className="-mx-6 max-w-[calc(100%+3rem)] self-start overflow-x-auto px-6 py-1 sm:mx-0 sm:max-w-full sm:px-0 md:self-auto">
-          <SegmentedControl
-            aria-label={t("sortLabel")}
-            options={sortOptions}
-            value={params.sort}
-            onValueChange={(sort) => onParamsChange({ sort })}
-          />
-        </div>
+        {redesigned ? (
+          <div className="grid grid-cols-2 gap-3 sm:flex sm:flex-wrap sm:gap-4 md:flex-nowrap">
+            <DirectorySelect
+              label={t("sortLabel")}
+              options={sortOptions}
+              value={params.sort}
+              onChange={(sort) => onParamsChange({ sort })}
+            />
+            {showPlaces ? (
+              <DirectorySelect
+                label={td("place")}
+                value={selectedPlace ?? ""}
+                options={[
+                  { value: "", label: t("placeAll") },
+                  ...places.map((place) => ({
+                    value: place,
+                    label: placeLabel(place),
+                  })),
+                ]}
+                onChange={(place) => onParamsChange({ place: place || null })}
+              />
+            ) : null}
+          </div>
+        ) : (
+          <div className="-mx-6 max-w-[calc(100%+3rem)] self-start overflow-x-auto px-6 py-1 sm:mx-0 sm:max-w-full sm:px-0 md:self-auto">
+            <SegmentedControl
+              aria-label={t("sortLabel")}
+              options={sortOptions}
+              value={params.sort}
+              onValueChange={(sort) => onParamsChange({ sort })}
+            />
+          </div>
+        )}
       </div>
 
       {wants.length > 0 ? (
         <div className="mt-4">
           <ChipFilter<DirectoryWant>
+            redesigned={redesigned}
             id="directory-want-label"
             question={t("wantLabel")}
             options={[
@@ -417,7 +621,7 @@ export function DiscoverCommunities({
         </div>
       ) : null}
 
-      {showPlaces ? (
+      {showPlaces && !redesigned ? (
         <div className="mt-3">
           <ChipFilter<string>
             id="directory-place-label"
@@ -437,47 +641,75 @@ export function DiscoverCommunities({
           active={near && !!query.data}
           origin={pages[0]?.origin ?? null}
           anyLocated={items.some((c) => c.distanceKm !== null)}
-          filtered={
-            params.q !== "" || params.place !== null || params.want !== null
-          }
+          filtered={filtered}
           showPlaces={showPlaces}
           state={position.state}
           onAsk={position.ask}
           onForget={position.forget}
+          redesigned={redesigned}
         />
       </div>
 
-      <div className="mt-6">
-        {query.isLoading ? (
-          <GridSkeleton />
+      {redesigned ? heading : null}
+      <div
+        className={redesigned ? "mt-4" : "mt-6"}
+        role={redesigned ? "group" : undefined}
+        aria-labelledby={redesigned ? ALL_COMMUNITIES_ID : undefined}
+        aria-busy={updating || undefined}
+      >
+        {query.isLoading || updating ? (
+          <GridSkeleton redesigned={redesigned} />
         ) : query.isError ? (
           <ErrorState onRetry={() => void query.refetch()} />
         ) : items.length === 0 ? (
           <EmptyState
             className="border-border rounded-xl border"
-            title={t("emptyTitle")}
-            description={t("emptyDescription")}
+            title={redesigned && filtered ? td("noMatches") : t("emptyTitle")}
+            description={
+              redesigned && filtered
+                ? td("noMatchesHint")
+                : t("emptyDescription")
+            }
             action={
-              <CreateCommunityButton variant="outline">
-                {t("inviteAction")}
-              </CreateCommunityButton>
+              redesigned && filtered ? (
+                <div className="flex flex-wrap justify-center gap-2">
+                  <Button
+                    variant="ink"
+                    onClick={() =>
+                      clearSearch({ want: null, place: null, sort: "active" })
+                    }
+                  >
+                    {td("reset")}
+                  </Button>
+                  {createCommunity}
+                </div>
+              ) : (
+                createCommunity
+              )
             }
           />
         ) : (
           <ul
-            className={cn(GRID, query.isPlaceholderData && "opacity-60")}
+            className={cn(
+              redesigned ? DISCOVERY_GRID : GRID,
+              query.isPlaceholderData && "opacity-60",
+            )}
             aria-busy={query.isFetching || undefined}
           >
             {items.map((c) => (
               <li key={c.id} className="min-w-0">
-                <CommunityCard community={c} showDistance={near} />
+                <CommunityCard
+                  community={c}
+                  showDistance={near}
+                  redesigned={redesigned}
+                />
               </li>
             ))}
           </ul>
         )}
       </div>
 
-      {query.hasNextPage ? (
+      {!updating && query.hasNextPage ? (
         <div className="mt-6 flex justify-center">
           <Button
             variant="outline"
