@@ -11,6 +11,7 @@ import { cn } from "@/lib/utils";
 
 function scrollPageFromLink(event: KeyboardEvent<HTMLDivElement>) {
   if (
+    !event.currentTarget.contains(event.target as Node) ||
     event.defaultPrevented ||
     !(event.target instanceof HTMLAnchorElement) ||
     event.altKey ||

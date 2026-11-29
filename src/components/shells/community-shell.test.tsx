@@ -7,9 +7,10 @@ import {
   within,
 } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import en from "../../../messages/en.json";
 import { CommunityShell } from "./community-shell";
+import { Footer } from "@/components/footer";
 import { PageMain } from "@/components/page-main";
 import { Link } from "@/i18n/navigation";
 import type { HubMembershipSeed } from "@/server/better-auth/hub-session";
@@ -140,7 +141,15 @@ vi.mock("@/trpc/react", () => ({
   },
 }));
 
+let desktopMedia: EventTarget & { matches: boolean };
+
 beforeEach(() => {
+  desktopMedia = Object.assign(new EventTarget(), { matches: true });
+  vi.stubGlobal("matchMedia", (query: string) =>
+    query === "(min-width: 64rem)"
+      ? desktopMedia
+      : Object.assign(new EventTarget(), { matches: false }),
+  );
   m.pathname = "/communities/workbench-notes/spaces/workshop";
   m.linkProps.mockClear();
   m.listSpaces.mockReset().mockReturnValue({ data: m.spaces });
@@ -151,10 +160,13 @@ beforeEach(() => {
   ]);
 });
 
+afterEach(() => vi.unstubAllGlobals());
+
 function renderShell(
   canRead: boolean,
   role: "owner" | "member" | null,
   memberships?: HubMembershipSeed[],
+  membershipState?: { retry?: () => void },
 ) {
   const community = {
     slug: "workbench-notes",
@@ -194,6 +206,7 @@ function renderShell(
               ])
             : []
         }
+        retryMemberships={membershipState?.retry}
         showCover
       >
         <PageMain>Child page</PageMain>
@@ -329,6 +342,70 @@ describe("CommunityShell", () => {
     ).toBeNull();
   });
 
+  it("leaves keyboard events in the settings switcher dialog to the dialog", () => {
+    const scrollBy = vi
+      .spyOn(window, "scrollBy")
+      .mockImplementation(() => undefined);
+    m.pathname = "/communities/workbench-notes/settings/links";
+    try {
+      renderShell(true, "owner");
+      const sidebar = screen.getByRole("complementary");
+      fireEvent.click(
+        within(sidebar).getByRole("button", { name: "See all communities" }),
+      );
+      const dialog = screen.getByRole("dialog", { name: "Switch community" });
+      const hub = within(dialog).getByRole("link", { name: "AIT Hub" });
+      expect(sidebar).not.toContainElement(dialog);
+      act(() => hub.focus());
+      expect(fireEvent.keyDown(hub, { key: " " })).toBe(true);
+      expect(fireEvent.keyDown(hub, { key: "ArrowDown" })).toBe(true);
+      expect(scrollBy).not.toHaveBeenCalled();
+    } finally {
+      scrollBy.mockRestore();
+    }
+  });
+
+  it("keeps the mobile rail unmounted and only loads membership images at lg", () => {
+    const logo = "/neighbor-membership-test.png";
+    const imageSrc = vi.spyOn(HTMLImageElement.prototype, "src", "set");
+    desktopMedia.matches = false;
+    const setDesktop = (matches: boolean) => {
+      act(() => {
+        desktopMedia.matches = matches;
+        desktopMedia.dispatchEvent(new Event("change"));
+      });
+    };
+
+    try {
+      renderShell(true, "member", [
+        {
+          slug: "neighbor",
+          name: "Neighbor Community",
+          logoUrl: logo,
+          status: "active",
+          role: "member",
+        },
+      ]);
+      const rail = () =>
+        screen.queryByRole("navigation", { name: "Communities" });
+      expect(rail()).not.toBeInTheDocument();
+      expect(imageSrc).not.toHaveBeenCalledWith(logo);
+
+      setDesktop(true);
+      expect(rail()).toBeInTheDocument();
+      expect(imageSrc).toHaveBeenCalledWith(logo);
+      expect(within(rail()!).getAllByRole("link")[0]).toHaveAttribute(
+        "tabindex",
+        "0",
+      );
+
+      setDesktop(false);
+      expect(rail()).not.toBeInTheDocument();
+    } finally {
+      imageSrc.mockRestore();
+    }
+  });
+
   it("keeps main in document flow with sticky rails and fixed mobile navigation", () => {
     renderShell(true, "member");
     const [main] = screen.getAllByRole("main");
@@ -435,6 +512,65 @@ describe("CommunityShell", () => {
     }
   });
 
+  it("roves through memberships and pinned actions from a single Tab stop", () => {
+    const scrollBy = vi
+      .spyOn(window, "scrollBy")
+      .mockImplementation(() => undefined);
+    try {
+      renderShell(true, "member");
+      const rail = screen.getByRole("navigation", { name: "Communities" });
+      const [neighbor, current, create, discover] =
+        within(rail).getAllByRole("link");
+      const tabStops = () => rail.querySelectorAll('[tabindex="0"]');
+      expect(Array.from(tabStops())).toEqual([current]);
+      act(() => current!.focus());
+      for (const [key, tile] of [
+        ["ArrowDown", create],
+        ["ArrowDown", discover],
+        ["ArrowDown", neighbor],
+        ["ArrowUp", discover],
+        ["Home", neighbor],
+        ["End", discover],
+      ] as const) {
+        expect(fireEvent.keyDown(document.activeElement!, { key })).toBe(false);
+        expect(tile).toHaveFocus();
+        expect(Array.from(tabStops())).toEqual([tile]);
+      }
+      expect(fireEvent.keyDown(discover!, { key: "Enter" })).toBe(true);
+      expect(scrollBy).not.toHaveBeenCalled();
+
+      act(() => screen.getByRole("link", { name: "Forum" }).focus());
+      expect(Array.from(tabStops())).toEqual([current]);
+    } finally {
+      scrollBy.mockRestore();
+    }
+  });
+
+  it("reuses the memberships retry, keeping the pinned actions available", async () => {
+    const membershipState = { retry: vi.fn() as (() => void) | undefined };
+    const { update } = renderShell(true, "owner", [], membershipState);
+    const rail = screen.getByRole("navigation", { name: "Communities" });
+    const label = "Couldn't load your communities — retry";
+    const retry = within(rail).getByRole("button", { name: label });
+    const create = within(rail).getByRole("link", {
+      name: "Create a community",
+    });
+    expect(retry).toHaveAttribute("tabindex", "0");
+    act(() => retry.focus());
+    expect(await screen.findByRole("tooltip", { name: label })).toBeVisible();
+    fireEvent.keyDown(retry, { key: "ArrowDown" });
+    expect(create).toHaveFocus();
+    fireEvent.keyDown(create, { key: "ArrowUp" });
+    expect(retry).toHaveFocus();
+    fireEvent.click(retry);
+    expect(membershipState.retry).toHaveBeenCalledOnce();
+
+    membershipState.retry = undefined;
+    update();
+    expect(retry).not.toBeInTheDocument();
+    expect(create).toHaveFocus();
+  });
+
   it("keeps 30 memberships in the scrollport and reveals the current tile on navigation", () => {
     const memberships: HubMembershipSeed[] = Array.from(
       { length: 29 },
@@ -499,6 +635,13 @@ describe("CommunityShell", () => {
       expect(discover.parentElement).toBe(create.parentElement);
       expect(list.nextElementSibling).toBe(create.parentElement);
       expect(list.scrollTop).toBe(75);
+
+      act(() => links[28]!.focus());
+      list.scrollTop = 0;
+      fireEvent.keyDown(links[28]!, { key: "ArrowDown" });
+      expect(current).toHaveFocus();
+      expect(list.scrollTop).toBe(75);
+      act(() => current.blur());
 
       list.scrollTop = 0;
       m.pathname = "/communities/workbench-notes/forum";
@@ -704,6 +847,50 @@ describe("CommunityShell", () => {
     );
     expect(screen.queryByRole("link", { name: "Settings" })).toBeNull();
   });
+});
+
+it("shares footer destinations and labels with the drawer's Legal and Connect landmarks", () => {
+  const footer = render(
+    <NextIntlClientProvider locale="en" messages={en}>
+      <Footer />
+    </NextIntlClientProvider>,
+  );
+  const footerLinks = (name: string) =>
+    within(footer.getByRole("navigation", { name }))
+      .getAllByRole("link")
+      .map((link) => [link.textContent, link.getAttribute("href")]);
+  const legalLinks = footerLinks("Legal");
+  const socialLinks = footerLinks("Connect");
+  const studio = footer
+    .getByRole("link", { name: "KLEVOX STUDIO" })
+    .getAttribute("href");
+  footer.unmount();
+
+  renderShell(true, "member");
+  fireEvent.click(screen.getByRole("button", { name: "Hub navigation" }));
+  const drawer = within(screen.getByRole("dialog", { name: "Hub navigation" }));
+  for (const [name, expected] of [
+    ["Legal", legalLinks],
+    ["Connect", [...socialLinks, ["Built by Klevox Studio", studio]]],
+  ] as const) {
+    const links = within(drawer.getByRole("navigation", { name })).getAllByRole(
+      "link",
+    );
+    expect(
+      links.map((link) => [link.textContent, link.getAttribute("href")]),
+    ).toEqual(expected);
+    const first = links[0]!;
+    const last = links.at(-1)!;
+    act(() => first.focus());
+    fireEvent.keyDown(first, { key: "ArrowDown" });
+    expect(links[1]).toHaveFocus();
+    fireEvent.keyDown(links[1]!, { key: "End" });
+    expect(last).toHaveFocus();
+    fireEvent.keyDown(last, { key: "Home" });
+    expect(first).toHaveFocus();
+    fireEvent.keyDown(first, { key: "ArrowUp" });
+    expect(last).toHaveFocus();
+  }
 });
 
 describe("community switcher", () => {

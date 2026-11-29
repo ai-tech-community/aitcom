@@ -3,6 +3,7 @@
 import { useTranslations } from "next-intl";
 import { Link } from "@/i18n/navigation";
 import { AitLogo } from "@/components/ait-logo";
+import { SITE_SOCIAL_LINKS, SITE_STUDIO_LINK } from "@/components/site-links";
 import { SectionLabel } from "@/components/ui/section-label";
 
 /**
@@ -103,38 +104,17 @@ export function Footer() {
                 aria-labelledby="footer-connect"
                 className="flex flex-col gap-2"
               >
-                <a
-                  href="https://github.com/ai-tech-community"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="hover:text-primary text-sm transition-colors"
-                >
-                  GitHub
-                </a>
-                <a
-                  href="https://discord.gg"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="hover:text-primary text-sm transition-colors"
-                >
-                  Discord
-                </a>
-                <a
-                  href="https://x.com"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="hover:text-primary text-sm transition-colors"
-                >
-                  X (Twitter)
-                </a>
-                <a
-                  href="https://linkedin.com"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="hover:text-primary text-sm transition-colors"
-                >
-                  LinkedIn
-                </a>
+                {SITE_SOCIAL_LINKS.map(({ href, label }) => (
+                  <a
+                    key={href}
+                    href={href}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="hover:text-primary text-sm transition-colors"
+                  >
+                    {t(label)}
+                  </a>
+                ))}
               </nav>
             </div>
 
@@ -179,12 +159,12 @@ export function Footer() {
             <p>BUILT WITH &#9829; BY &#29;</p>
             <p> </p>
             <a
-              href="https://klevox.com"
+              href={SITE_STUDIO_LINK.href}
               className="hover:text-primary"
               target="_blank"
             >
               {" "}
-              KLEVOX STUDIO
+              {t(SITE_STUDIO_LINK.label).toUpperCase()}
             </a>
           </div>
         </div>

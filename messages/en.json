@@ -815,6 +815,12 @@
     "navigation": "Navigation",
     "connect": "Connect",
     "legal": "Legal",
+    "github": "GitHub",
+    "discord": "Discord",
+    "x": "X (Twitter)",
+    "linkedin": "LinkedIn",
+    "studioName": "Klevox Studio",
+    "studio": "Built by {name}",
     "privacy": "Privacy Policy",
     "terms": "Terms of Service",
     "newsletter": "Subscribe to our newsletter",
@@ -6809,11 +6815,7 @@
       "navigation": "Communities",
       "create": "Create a community",
       "discover": "Discover communities",
-      "github": "GitHub",
-      "discord": "Discord",
-      "x": "X (Twitter)",
-      "linkedin": "LinkedIn",
-      "studio": "Built by Klevox Studio"
+      "retryMemberships": "Couldn't load your communities — retry"
     },
     "hubExtras": {
       "breadcrumb": {

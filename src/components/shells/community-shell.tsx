@@ -439,6 +439,7 @@ export function CommunityShell({
             <CommunityRail
               memberships={user ? memberships : []}
               activeSlug={community.slug}
+              retryMemberships={user ? retryMemberships : undefined}
             />
             <aside
               data-community-rail=""

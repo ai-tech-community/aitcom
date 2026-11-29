@@ -2,11 +2,11 @@
 
 import { ArrowUpRight } from "lucide-react";
 import { useTranslations } from "next-intl";
+import { SITE_SOCIAL_LINKS, SITE_STUDIO_LINK } from "@/components/site-links";
 import { SectionLabel } from "@/components/ui/section-label";
-import { ShellNavLink } from "./shell-navigation";
+import { moveGroupFocus, ShellNavLink } from "./shell-navigation";
 
 export function CommunitySiteLinks({ onNavigate }: { onNavigate: () => void }) {
-  const t = useTranslations("redesign.communityRail");
   const footer = useTranslations("footer");
   const legal = [
     { href: "/privacy", label: footer("privacy") },
@@ -14,24 +14,27 @@ export function CommunitySiteLinks({ onNavigate }: { onNavigate: () => void }) {
     { href: "/security", label: footer("security") },
   ];
   const links = [
-    { href: "https://github.com/ai-tech-community", label: t("github") },
-    { href: "https://discord.gg", label: t("discord") },
-    { href: "https://x.com", label: t("x") },
-    { href: "https://linkedin.com", label: t("linkedin") },
-    { href: "https://klevox.com", label: t("studio") },
+    ...SITE_SOCIAL_LINKS.map(({ href, label }) => ({
+      href,
+      label: footer(label),
+    })),
+    {
+      href: SITE_STUDIO_LINK.href,
+      label: footer("studio", { name: footer(SITE_STUDIO_LINK.label) }),
+    },
   ];
 
   return (
     <div className="border-border mt-4 space-y-4 border-t pt-4">
-      <section>
+      <nav aria-label={footer("legal")} onKeyDown={moveGroupFocus}>
         <SectionLabel as="h3" bordered={false} className="px-3 pb-1">
           {footer("legal")}
         </SectionLabel>
         {legal.map((item) => (
           <ShellNavLink key={item.href} item={item} onNavigate={onNavigate} />
         ))}
-      </section>
-      <section>
+      </nav>
+      <nav aria-label={footer("connect")} onKeyDown={moveGroupFocus}>
         <SectionLabel as="h3" bordered={false} className="px-3 pb-1">
           {footer("connect")}
         </SectionLabel>
@@ -47,7 +50,7 @@ export function CommunitySiteLinks({ onNavigate }: { onNavigate: () => void }) {
             <ArrowUpRight className="size-4 shrink-0" aria-hidden />
           </a>
         ))}
-      </section>
+      </nav>
       <div className="text-muted-foreground space-y-2 px-3 pb-2 text-xs">
         <p>{footer("description")}</p>
         <p>{footer("copyright", { year: new Date().getFullYear() })}</p>
