@@ -301,7 +301,7 @@ function SettingsRail({
   return (
     <nav
       aria-label={t("title")}
-      className="min-w-0 @3xl:sticky @3xl:top-16 @3xl:flex @3xl:h-[calc(100dvh-5rem)] @3xl:w-40 @3xl:shrink-0 @3xl:flex-col @3xl:self-start"
+      className="min-w-0 @3xl:sticky @3xl:top-4 @3xl:flex @3xl:h-[calc(100dvh-5rem)] @3xl:w-40 @3xl:shrink-0 @3xl:flex-col @3xl:self-start"
     >
       <div className="border-border flex shrink-0 items-center justify-between gap-3 border-b @3xl:border-b-0">
         <Link

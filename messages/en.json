@@ -6805,6 +6805,16 @@
     }
   },
   "redesign": {
+    "communityRail": {
+      "navigation": "Communities",
+      "create": "Create a community",
+      "discover": "Discover communities",
+      "github": "GitHub",
+      "discord": "Discord",
+      "x": "X (Twitter)",
+      "linkedin": "LinkedIn",
+      "studio": "Built by Klevox Studio"
+    },
     "hubExtras": {
       "breadcrumb": {
         "label": "Breadcrumb",

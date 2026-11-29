@@ -6805,6 +6805,16 @@
     }
   },
   "redesign": {
+    "communityRail": {
+      "navigation": "Communautés",
+      "create": "Créer une communauté",
+      "discover": "Découvrir les communautés",
+      "github": "GitHub",
+      "discord": "Discord",
+      "x": "X (Twitter)",
+      "linkedin": "LinkedIn",
+      "studio": "Réalisé par Klevox Studio"
+    },
     "hubExtras": {
       "breadcrumb": {
         "label": "Fil d’Ariane",

@@ -76,7 +76,7 @@ export function LessonPlayer({
   const common = useTranslations("common");
   return (
     <div className="grid items-start gap-x-8 gap-y-5 @3xl:grid-cols-[minmax(13rem,1fr)_minmax(0,2.6fr)] @5xl:gap-x-12">
-      <aside className="border-border hidden min-w-0 @3xl:sticky @3xl:top-[calc(var(--shell-top-offset)+1.25rem)] @3xl:flex @3xl:max-h-[calc(100dvh-var(--shell-top-offset)-2.5rem)] @3xl:flex-col @3xl:gap-4 @3xl:border-r @3xl:pr-4">
+      <aside className="border-border hidden min-w-0 @3xl:sticky @3xl:top-[calc(var(--shell-top-offset)+1.25rem)] @3xl:flex @3xl:max-h-[calc(100dvh-var(--shell-viewport-top-offset,var(--shell-top-offset))-var(--shell-viewport-bottom-offset,0px)-2.5rem)] @3xl:flex-col @3xl:gap-4 @3xl:border-r @3xl:pr-4">
         <div className="space-y-3">
           <p className="text-sm font-semibold [overflow-wrap:anywhere]">
             {courseTitle}

@@ -1,6 +1,8 @@
 import { Suspense } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { act, render, screen } from "@testing-library/react";
+import { NextIntlClientProvider } from "next-intl";
+import en from "../../../../../messages/en.json";
 
 import type { CommunityThemeId } from "@/lib/communities/themes";
 
@@ -120,15 +122,17 @@ async function renderLayout(initialMemberships: HubMembershipSeed[] = []) {
   let result!: ReturnType<typeof render>;
   await act(async () => {
     result = render(
-      <Suspense fallback={null}>
-        <CommunityLayoutClient
-          params={params}
-          initialUser={null}
-          initialMemberships={initialMemberships}
-        >
-          <p data-testid="page">page</p>
-        </CommunityLayoutClient>
-      </Suspense>,
+      <NextIntlClientProvider locale="en" messages={en}>
+        <Suspense fallback={null}>
+          <CommunityLayoutClient
+            params={params}
+            initialUser={null}
+            initialMemberships={initialMemberships}
+          >
+            <p data-testid="page">page</p>
+          </CommunityLayoutClient>
+        </Suspense>
+      </NextIntlClientProvider>,
     );
     await params;
   });
@@ -190,6 +194,23 @@ describe("CommunityLayoutClient frame", () => {
     await renderLayout();
     expect(screen.getByRole("status", { name: "Loading" })).toBeInTheDocument();
     expect(screen.queryByTestId("page")).toBeNull();
+  });
+
+  it("reserves the viewport grid for pending Community settings", async () => {
+    m.shell = "community";
+    m.segments = ["settings", "general"];
+    m.community = {
+      data: undefined,
+      isPending: true,
+      isLoading: true,
+      isError: false,
+    };
+    await renderLayout();
+    expect(screen.getByRole("status", { name: en.common.loading })).toHaveClass(
+      "h-dvh",
+      "grid-rows-[auto_minmax(0,1fr)_auto]",
+      "lg:grid-cols-[var(--community-rail-width)_14rem_minmax(0,1fr)]",
+    );
   });
 
   it("replaces inaccessible content with the front door in the redesigned shell", async () => {

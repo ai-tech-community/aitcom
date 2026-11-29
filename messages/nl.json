@@ -6805,6 +6805,16 @@
     }
   },
   "redesign": {
+    "communityRail": {
+      "navigation": "Community’s",
+      "create": "Een community maken",
+      "discover": "Community’s ontdekken",
+      "github": "GitHub",
+      "discord": "Discord",
+      "x": "X (Twitter)",
+      "linkedin": "LinkedIn",
+      "studio": "Gebouwd door Klevox Studio"
+    },
     "hubExtras": {
       "breadcrumb": {
         "label": "Broodkruimelpad",

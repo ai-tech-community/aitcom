@@ -20,6 +20,7 @@ import { CommunityMembersOnly } from "@/components/communities/community-members
 import { CommunityNav } from "@/components/communities/community-nav";
 import { useSiteShell } from "@/components/site-chrome-gate";
 import { ShellMain } from "@/components/page-main";
+import { CommunityFrameSkeleton } from "@/components/shells/community-frame";
 import { CommunityThemeCover } from "@/components/communities/theme/community-theme-cover";
 import { CommunityThemePreviewProvider } from "@/components/communities/theme/community-theme-preview";
 import { CommunityThemeScope } from "@/components/communities/theme/community-theme-scope";
@@ -80,7 +81,14 @@ export function CommunityLayoutClient({
       <PageDocumentAuthProvider user={initialUser}>
         {shell ? (
           <ShellMain data-site-shell={shell}>
-            <CommunityShellSkeleton />
+            {shell === "community" ? (
+              <CommunityFrameSkeleton
+                compact={segments[0] === "settings"}
+                showCover={isCommunityOverview(segments)}
+              />
+            ) : (
+              <CommunityShellSkeleton />
+            )}
           </ShellMain>
         ) : (
           <div className="flex min-h-[50vh] items-center justify-center">
