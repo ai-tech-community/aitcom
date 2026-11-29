@@ -17,6 +17,7 @@ import { usableMemberships } from "./community-switcher";
 
 const m = vi.hoisted(() => ({
   pathname: "/communities/workbench-notes/spaces/workshop",
+  linkProps: vi.fn(),
   spaces: [
     {
       id: "events",
@@ -58,10 +59,15 @@ vi.mock("@/i18n/navigation", () => ({
   Link: ({
     href,
     onNavigate: _,
+    prefetch,
     ...props
-  }: React.ComponentProps<"a"> & { onNavigate?: () => void }) => (
-    <a href={href} {...props} />
-  ),
+  }: React.ComponentProps<"a"> & {
+    onNavigate?: () => void;
+    prefetch?: boolean;
+  }) => {
+    m.linkProps({ href, prefetch });
+    return <a href={href} {...props} />;
+  },
   usePathname: () => m.pathname,
   useRouter: () => ({ push: vi.fn() }),
 }));
@@ -122,7 +128,7 @@ vi.mock("@/components/inbox/messages-nav-link", () => ({
 vi.mock("./shell-unread", () => ({
   useShellUnread: () => ({
     rooms: m.unreadRooms,
-    communities: new Set(["neighbor"]),
+    communities: new Set(["neighbor", "workbench-notes"]),
   }),
 }));
 vi.mock("@/trpc/react", () => ({
@@ -136,6 +142,7 @@ vi.mock("@/trpc/react", () => ({
 
 beforeEach(() => {
   m.pathname = "/communities/workbench-notes/spaces/workshop";
+  m.linkProps.mockClear();
   m.listSpaces.mockReset().mockReturnValue({ data: m.spaces });
   m.listRooms.mockReset().mockReturnValue({ data: m.rooms });
   m.unreadRooms = new Map([
@@ -322,28 +329,26 @@ describe("CommunityShell", () => {
     ).toBeNull();
   });
 
-  it("puts the header, rail and bottom navigation alongside the page landmark", () => {
+  it("keeps main in document flow with sticky rails and fixed mobile navigation", () => {
     renderShell(true, "member");
     const [main] = screen.getAllByRole("main");
     expect(screen.getAllByRole("main")).toHaveLength(1);
     expect(main).toContainElement(screen.getByText("Child page"));
-    expect(main).toHaveClass(
-      "relative",
-      "min-h-0",
-      "overflow-y-auto",
-      "overscroll-contain",
-    );
-    expect(main!.parentElement).toHaveClass(
-      "h-dvh",
-      "grid-rows-[auto_minmax(0,1fr)_auto]",
-      "overflow-clip",
-    );
+    expect(main).toHaveClass("relative");
+    expect(main).not.toHaveClass("overflow-y-auto");
+    expect(main!.parentElement).toHaveClass("min-h-dvh");
+    expect(main!.parentElement).not.toHaveClass("h-dvh", "overflow-clip");
     const bar = screen.getByRole("navigation", { name: "Community shortcuts" });
-    expect(bar).not.toHaveClass("fixed");
+    expect(bar).toHaveClass("fixed");
+    const spaces = screen.getByRole("complementary");
+    const memberships = screen.getByRole("navigation", { name: "Communities" });
+    for (const rail of [spaces, memberships]) {
+      expect(rail).toHaveClass("lg:sticky", "lg:self-start", "print:hidden");
+    }
     for (const chrome of [
       screen.getByRole("banner"),
-      screen.getByRole("complementary"),
-      screen.getByRole("navigation", { name: "Communities" }),
+      spaces,
+      memberships,
       bar,
     ]) {
       expect(chrome.parentElement).toBe(main!.parentElement);
@@ -368,6 +373,10 @@ describe("CommunityShell", () => {
       current,
     ]);
     expect(neighbor).toHaveAttribute("href", "/communities/neighbor");
+    expect(m.linkProps).toHaveBeenCalledWith({
+      href: "/communities/neighbor",
+      prefetch: false,
+    });
     expect(current).toHaveAttribute("href", "/communities/workbench-notes");
     expect(current).toHaveAttribute("aria-current", "location");
     expect(neighbor).not.toHaveAttribute("aria-current");
@@ -380,12 +389,50 @@ describe("CommunityShell", () => {
     });
     expect(create).toHaveAttribute("href", "/communities?create=1");
     expect(discover).toHaveAttribute("href", "/communities");
+    expect(discover.querySelector(".lucide-compass")).toBeInTheDocument();
     expect(scrollport).not.toContainElement(create);
     expect(scrollport).not.toContainElement(discover);
     act(() => neighbor.focus());
     expect(
       await screen.findByRole("tooltip", { name: "Neighbor Community" }),
     ).toBeInTheDocument();
+  });
+
+  it("scrolls the document from desktop rail links without handling button or modified keys", () => {
+    const scrollBy = vi
+      .spyOn(window, "scrollBy")
+      .mockImplementation(() => undefined);
+    m.pathname = "/communities/workbench-notes/settings/links";
+    renderShell(true, "owner");
+    const membership = screen.getByRole("link", { name: "Workbench Notes" });
+    const sidebar = screen.getByRole("complementary");
+    const forum = within(sidebar).getByRole("link", { name: "Forum" });
+    const switcher = within(sidebar).getByRole("button", {
+      name: "See all communities",
+    });
+
+    try {
+      const page = window.innerHeight * 0.875;
+      expect(fireEvent.keyDown(membership, { key: " " })).toBe(false);
+      expect(fireEvent.keyDown(membership, { key: " ", shiftKey: true })).toBe(
+        false,
+      );
+      expect(fireEvent.keyDown(forum, { key: "PageDown" })).toBe(false);
+      expect(fireEvent.keyDown(forum, { key: "ArrowUp" })).toBe(false);
+      expect(fireEvent.keyDown(forum, { key: "PageDown", ctrlKey: true })).toBe(
+        true,
+      );
+      expect(fireEvent.keyDown(forum, { key: "Enter" })).toBe(true);
+      expect(fireEvent.keyDown(switcher, { key: " " })).toBe(true);
+      expect(scrollBy.mock.calls).toEqual([
+        [0, page],
+        [0, -page],
+        [0, page],
+        [0, -40],
+      ]);
+    } finally {
+      scrollBy.mockRestore();
+    }
   });
 
   it("keeps 30 memberships in the scrollport and reveals the current tile on navigation", () => {
@@ -404,15 +451,28 @@ describe("CommunityShell", () => {
       status: "active",
       role: "owner",
     });
-    const scrollIntoView = vi.fn();
-    const previous = Object.getOwnPropertyDescriptor(
-      Element.prototype,
-      "scrollIntoView",
-    );
-    Object.defineProperty(Element.prototype, "scrollIntoView", {
-      configurable: true,
-      value: scrollIntoView,
-    });
+    const bounds = vi
+      .spyOn(Element.prototype, "getBoundingClientRect")
+      .mockImplementation(function (this: HTMLElement) {
+        if (this.hasAttribute("data-community-switch-scroll")) {
+          return new DOMRect(0, 49, 72, 500);
+        }
+        if (this.getAttribute("aria-current") === "location") {
+          return new DOMRect(
+            12,
+            580 -
+              (this.closest("[data-community-switch-scroll]")?.scrollTop ?? 0),
+            44,
+            44,
+          );
+        }
+        return new DOMRect();
+      });
+    const height = vi
+      .spyOn(Element.prototype, "clientHeight", "get")
+      .mockImplementation(function (this: Element) {
+        return this.hasAttribute("data-community-switch-scroll") ? 500 : 0;
+      });
 
     try {
       const { container, update } = renderShell(true, "owner", memberships);
@@ -424,12 +484,6 @@ describe("CommunityShell", () => {
       const current = within(list).getByRole("link", {
         name: "Workbench Notes",
       });
-      const revealOptions = {
-        block: "nearest",
-        inline: "nearest",
-        behavior: "instant",
-      };
-
       expect(list).toHaveClass("flex-1", "min-h-0", "overflow-y-auto");
       expect(links.map((link) => link.getAttribute("href"))).toEqual(
         memberships.map(({ slug }) => `/communities/${slug}`),
@@ -444,19 +498,20 @@ describe("CommunityShell", () => {
       expect(create.parentElement).toHaveClass("shrink-0");
       expect(discover.parentElement).toBe(create.parentElement);
       expect(list.nextElementSibling).toBe(create.parentElement);
-      expect(scrollIntoView).toHaveBeenCalledExactlyOnceWith(revealOptions);
-      expect(scrollIntoView.mock.contexts[0]).toBe(current);
+      expect(list.scrollTop).toBe(75);
 
+      list.scrollTop = 0;
       m.pathname = "/communities/workbench-notes/forum";
       update();
-      expect(scrollIntoView).toHaveBeenNthCalledWith(2, revealOptions);
-      expect(scrollIntoView.mock.contexts[1]).toBe(current);
+      expect(list.scrollTop).toBe(75);
+
+      list.scrollTop = 100;
+      m.pathname = "/communities/workbench-notes/events";
+      update();
+      expect(list.scrollTop).toBe(100);
     } finally {
-      if (previous) {
-        Object.defineProperty(Element.prototype, "scrollIntoView", previous);
-      } else {
-        Reflect.deleteProperty(Element.prototype, "scrollIntoView");
-      }
+      bounds.mockRestore();
+      height.mockRestore();
     }
   });
 

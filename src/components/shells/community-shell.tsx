@@ -45,7 +45,11 @@ import type {
   HubAuthUser,
   HubMembershipSeed,
 } from "@/server/better-auth/hub-session";
-import { CommunityFrame, communityContentPadding } from "./community-frame";
+import {
+  CommunityFrame,
+  communityContentPadding,
+  communityRailPosition,
+} from "./community-frame";
 import { CommunityRail } from "./community-rail";
 import { CommunityRailScroll } from "./community-rail-scroll";
 import { CommunitySiteLinks } from "./community-site-links";
@@ -372,7 +376,7 @@ export function CommunityShell({
         <OnboardingReminderProvider enabled={!!user}>
           <CommunityFrame compact={inSettings}>
             <ShellHeader
-              className="col-span-full"
+              className="col-span-full print:static"
               location={identity.name}
               section={section}
               destinations={destinations}
@@ -438,7 +442,10 @@ export function CommunityShell({
             />
             <aside
               data-community-rail=""
-              className="border-border bg-muted/20 hidden min-h-0 min-w-0 flex-col border-e lg:flex"
+              className={cn(
+                "border-border bg-muted/20 hidden min-w-0 flex-col border-e lg:flex",
+                communityRailPosition,
+              )}
             >
               {showsJoin && !frontDoor ? (
                 <div className="shrink-0 px-4 pt-3">
@@ -464,8 +471,8 @@ export function CommunityShell({
               id="shell-content"
               tabIndex={-1}
               className={cn(
-                // Keep positioned page controls inside the content scrollport.
-                "focus-visible:ring-ring relative min-h-0 min-w-0 scroll-pt-4 overflow-y-auto overscroll-contain outline-none focus-visible:ring-2 focus-visible:ring-inset lg:scroll-pt-6",
+                // Anchor absolutely positioned page controls to the content.
+                "focus-visible:ring-ring relative min-w-0 outline-none focus-visible:ring-2 focus-visible:ring-inset",
                 communityContentPadding,
               )}
             >
@@ -502,7 +509,7 @@ export function CommunityShell({
                 {children}
               </CommunityShellJoinContext.Provider>
             </ShellMain>
-            <ShellMobileNav label={t("mobileNavigation")} inFrame>
+            <ShellMobileNav label={t("mobileNavigation")}>
               <Link
                 href={home.href}
                 aria-current={homeActive ? "page" : undefined}

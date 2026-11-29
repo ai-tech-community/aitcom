@@ -314,31 +314,38 @@
   :is([data-site-frame="community"], [data-site-frame="hub"]) {
     --shell-bottom-offset: var(--community-mobile-bar-height);
   }
+
+  html:has([data-community-shell]) {
+    scroll-padding-block-end: var(--community-mobile-bar-height);
+  }
 }
 
 [data-site-frame] > footer {
   padding-bottom: var(--shell-bottom-offset);
 }
 
-/* The mounted Community frame owns the viewport. Hub recovery and legacy
-   pages still use the document's scrollport. */
-body:has([data-community-shell]) {
-  min-height: 100dvh;
-  overflow: clip;
+html:has([data-community-shell]) {
+  --community-header-offset: calc(
+    var(--shell-top-offset) + var(--shell-header-border)
+  );
+  scroll-padding-block-start: var(--community-header-offset);
+}
+
+@media screen {
+  body:has([data-community-shell]) {
+    min-height: 100dvh;
+  }
 }
 
 [data-community-shell] {
   --community-rail-width: 4.5rem;
   --community-rail-icon-size: 2.75rem;
-  --shell-viewport-top-offset: var(--shell-top-offset);
-  --shell-viewport-bottom-offset: var(--shell-bottom-offset);
 }
 
-[data-community-shell] > main {
-  /* Sticky page controls are relative to the inner scrollport. */
-  --shell-top-offset: 0px;
-  --shell-header-border: 0px;
-  --shell-bottom-offset: 0px;
+@media print {
+  [data-community-shell] > [data-shell-mobile-nav] {
+    display: none;
+  }
 }
 
 /* In the redesigned frames, pair machine text and initials with their quiet fills. */

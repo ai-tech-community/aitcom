@@ -1,11 +1,44 @@
 "use client";
 
-import { useEffect, useRef, useState, type ComponentProps } from "react";
+import {
+  useEffect,
+  useRef,
+  useState,
+  type ComponentProps,
+  type KeyboardEvent,
+} from "react";
 import { cn } from "@/lib/utils";
+
+function scrollPageFromLink(event: KeyboardEvent<HTMLDivElement>) {
+  if (
+    event.defaultPrevented ||
+    !(event.target instanceof HTMLAnchorElement) ||
+    event.altKey ||
+    event.ctrlKey ||
+    event.metaKey
+  ) {
+    return;
+  }
+
+  // Leave some of the previous viewport visible so readers keep their place.
+  const page = window.innerHeight * 0.875;
+  const distance: Record<string, number | undefined> = {
+    " ": event.shiftKey ? -page : page,
+    PageUp: -page,
+    PageDown: page,
+    ArrowUp: -40,
+    ArrowDown: 40,
+  };
+  const amount = distance[event.key];
+  if (typeof amount !== "number") return;
+  event.preventDefault();
+  window.scrollBy(0, amount);
+}
 
 export function CommunityRailScroll({
   children,
   className,
+  onKeyDown,
   ...props
 }: ComponentProps<"div">) {
   const end = useRef<HTMLDivElement>(null);
@@ -26,9 +59,14 @@ export function CommunityRailScroll({
   return (
     <div
       {...props}
+      onKeyDown={(event) => {
+        onKeyDown?.(event);
+        scrollPageFromLink(event);
+      }}
       className={cn(
         "min-h-0 flex-1 overflow-y-auto overscroll-contain [scrollbar-width:thin]",
-        hasMore && "mask-b-from-[calc(100%-0.75rem)] mask-b-to-100%",
+        hasMore &&
+          "mask-b-from-[calc(100%-0.75rem)] mask-b-to-100% has-focus-visible:mask-none",
         className,
       )}
     >

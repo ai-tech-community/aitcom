@@ -61,20 +61,15 @@ export function ShellMobileLabel({
 export function ShellMobileNav({
   label,
   children,
-  inFrame = false,
 }: {
   label: string;
   children: ReactNode;
-  inFrame?: boolean;
 }) {
   return (
     <nav
       aria-label={label}
       data-shell-mobile-nav=""
-      className={cn(
-        "border-border bg-background z-40 grid grid-cols-4 gap-1 border-t px-2 pb-[env(safe-area-inset-bottom)] lg:hidden",
-        !inFrame && "fixed inset-x-0 bottom-0",
-      )}
+      className="border-border bg-background fixed inset-x-0 bottom-0 z-40 grid grid-cols-4 gap-1 border-t px-2 pb-[env(safe-area-inset-bottom)] lg:hidden"
     >
       {children}
     </nav>

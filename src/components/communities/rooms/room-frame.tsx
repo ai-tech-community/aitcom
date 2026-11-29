@@ -36,7 +36,7 @@ const detailsToggle =
   "border border-transparent aria-expanded:border-border aria-expanded:bg-secondary aria-expanded:text-foreground";
 
 export const roomFrameHeight =
-  "h-[calc(100dvh-5rem-var(--shell-viewport-bottom-offset,var(--shell-bottom-offset))-1px)] min-h-80 lg:h-[calc(100dvh-6rem-1px)]";
+  "h-[calc(100dvh-var(--shell-top-offset)-var(--shell-header-border)-var(--shell-bottom-offset)-2rem)] min-h-80 lg:h-[calc(100dvh-var(--shell-top-offset)-var(--shell-header-border)-3rem)]";
 
 function RoomDetails({
   room,

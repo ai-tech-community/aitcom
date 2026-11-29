@@ -9,8 +9,7 @@ import {
   type ReactNode,
 } from "react";
 import { useTranslations } from "next-intl";
-import { Plus } from "lucide-react";
-import { AitLogo } from "@/components/ait-logo";
+import { Compass, Plus } from "lucide-react";
 import { CREATE_COMMUNITY_HREF } from "@/components/communities/create-community-link";
 import {
   Tooltip,
@@ -21,6 +20,7 @@ import {
 import { Link, usePathname } from "@/i18n/navigation";
 import { cn } from "@/lib/utils";
 import type { HubMembershipSeed } from "@/server/better-auth/hub-session";
+import { communityRailPosition } from "./community-frame";
 import { CommunityRailScroll } from "./community-rail-scroll";
 import {
   CommunityMark,
@@ -76,6 +76,7 @@ function RailLink({
         <Link
           ref={trigger}
           href={href}
+          prefetch={false}
           aria-label={accessibleName}
           aria-current={current ? "location" : undefined}
           onPointerLeave={dismissOnPointerLeave}
@@ -126,21 +127,20 @@ export function CommunityRail({
     if (!list || !current) return;
 
     const reveal = () => {
-      current.scrollIntoView?.({
-        block: "nearest",
-        inline: "nearest",
-        behavior: "instant",
-      });
+      if (!list.clientHeight) return;
+      const viewport = list.getBoundingClientRect();
+      const tile = current.getBoundingClientRect();
+      const { scrollPaddingTop, scrollPaddingBottom } = getComputedStyle(list);
+      const top = viewport.top + (parseFloat(scrollPaddingTop) || 0);
+      const bottom = viewport.bottom - (parseFloat(scrollPaddingBottom) || 0);
+
+      // Keep route changes and history restoration independent of the rail.
+      if (tile.top < top) list.scrollTop += tile.top - top;
+      else if (tile.bottom > bottom) list.scrollTop += tile.bottom - bottom;
     };
     reveal();
 
-    // The rail stays mounted when mobile navigation is in use.
-    let wasVisible = list.clientHeight > 0;
-    const observer = new ResizeObserver(() => {
-      const visible = list.clientHeight > 0;
-      if (visible && !wasVisible) reveal();
-      wasVisible = visible;
-    });
+    const observer = new ResizeObserver(reveal);
     observer.observe(list);
     return () => observer.disconnect();
   }, [activeSlug, currentIndex, pathname]);
@@ -149,18 +149,22 @@ export function CommunityRail({
     <nav
       aria-label={t("navigation")}
       data-community-switch-rail=""
-      className="border-border bg-muted/35 hidden min-h-0 flex-col border-e lg:flex"
+      className={cn(
+        "border-border bg-muted/35 hidden flex-col border-e lg:flex",
+        communityRailPosition,
+      )}
     >
       <TooltipProvider>
         <CommunityRailScroll
           ref={scrollport}
           data-community-switch-scroll=""
-          className="scroll-py-3 [scrollbar-gutter:stable_both-edges]"
+          className="scroll-py-3 [scrollbar-gutter:stable]"
         >
-          <div className="grid justify-items-center gap-2 py-3">
+          <div className="grid justify-items-center gap-2 px-1.5 py-3">
             {activeMemberships.map(({ slug, name, logoUrl }, index) => {
               const label = name ?? slug;
-              const hasUnread = unread.has(slug);
+              const current = index === currentIndex;
+              const hasUnread = !current && unread.has(slug);
               return (
                 <RailLink
                   key={slug}
@@ -171,7 +175,7 @@ export function CommunityRail({
                       ? shell("communityUnread", { name: label })
                       : label
                   }
-                  current={index === currentIndex}
+                  current={current}
                 >
                   <CommunityMark
                     name={label}
@@ -193,10 +197,7 @@ export function CommunityRail({
             <Plus className="size-5" aria-hidden />
           </RailLink>
           <RailLink href="/communities" label={t("discover")}>
-            <AitLogo
-              className="h-auto w-7 [&_circle]:fill-current"
-              aria-hidden
-            />
+            <Compass className="size-5" aria-hidden />
           </RailLink>
         </div>
       </TooltipProvider>

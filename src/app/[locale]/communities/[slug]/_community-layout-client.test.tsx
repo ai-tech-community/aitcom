@@ -196,7 +196,7 @@ describe("CommunityLayoutClient frame", () => {
     expect(screen.queryByTestId("page")).toBeNull();
   });
 
-  it("reserves the viewport grid for pending Community settings", async () => {
+  it("reserves the Community frame and mobile bar space while Settings loads", async () => {
     m.shell = "community";
     m.segments = ["settings", "general"];
     m.community = {
@@ -207,8 +207,9 @@ describe("CommunityLayoutClient frame", () => {
     };
     await renderLayout();
     expect(screen.getByRole("status", { name: en.common.loading })).toHaveClass(
-      "h-dvh",
-      "grid-rows-[auto_minmax(0,1fr)_auto]",
+      "min-h-dvh",
+      "grid-rows-[auto_1fr]",
+      "pb-(--shell-bottom-offset)",
       "lg:grid-cols-[var(--community-rail-width)_14rem_minmax(0,1fr)]",
     );
   });
