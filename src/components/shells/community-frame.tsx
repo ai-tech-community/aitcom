@@ -13,16 +13,14 @@ export const communitySidebarClassName = cn(
 
 export function CommunityFrame({
   compact = false,
-  hub = false,
   className,
   ...props
-}: ComponentPropsWithoutRef<"div"> & { compact?: boolean; hub?: boolean }) {
+}: ComponentPropsWithoutRef<"div"> & { compact?: boolean }) {
   return (
     <div
       {...props}
       data-app-frame=""
-      data-community-shell={hub ? undefined : ""}
-      data-hub-frame={hub ? "" : undefined}
+      data-community-shell=""
       className={cn(
         "grid min-h-dvh grid-cols-1 grid-rows-[auto_1fr] pb-(--shell-bottom-offset) print:block print:min-h-0 print:pb-0",
         compact

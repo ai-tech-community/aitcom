@@ -6811,6 +6811,24 @@
     }
   },
   "redesign": {
+    "hubSlim": {
+      "footerNavigation": "Links onderaan de hub",
+      "avatarLegal": "Juridische links in het accountmenu",
+      "avatarConnect": "Sociale links in het accountmenu",
+      "retryMemberships": "Je communities konden niet worden geladen. Probeer opnieuw",
+      "appliedFilters": "Toegepaste filters",
+      "removeFilter": "Verwijder {label}: {value}",
+      "searchFilter": "Zoekterm",
+      "yourCommunities": "Jouw communities",
+      "createCommunity": "Een community aanmaken",
+      "collectorsDescription": "Stel automatische verzameling in en bekijk de uitvoeringen.",
+      "sponsorsDescription": "Ontmoet de organisaties die de Hub ondersteunen.",
+      "filters": "Filters",
+      "activeFilters": "{count, plural, one {Filters (# actief)} other {Filters (# actief)}}",
+      "clearAll": "Alles wissen",
+      "apply": "Toepassen",
+      "jobsPurpose": "Openstaande vacatures bij geverifieerde bedrijven"
+    },
     "hubFrame": {
       "explore": "Ontdekken",
       "work": "Werk",

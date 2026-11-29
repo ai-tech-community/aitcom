@@ -10,11 +10,16 @@ import {
   type ReactNode,
 } from "react";
 import { Globe, Search, SlidersHorizontal, X } from "lucide-react";
+import { useTranslations } from "next-intl";
 
 import { usePathname, useRouter } from "@/i18n/navigation";
 import { HubSortSelect } from "@/components/hub-extras/hub-filter-select";
 import { HubResultCount } from "@/components/hub-extras/hub-result-count";
-import { useHubFilterDisclosure } from "@/components/hub-extras/hub-list-controls";
+import { HubFilterBar } from "@/components/hub-extras/hub-filter-bar";
+import {
+  hubFilterChips,
+  type HubFilterField,
+} from "@/components/hub-extras/hub-filter-chips";
 import { useHubExtras } from "@/components/hub-extras/hub-extras-frame";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -99,6 +104,7 @@ export function StartupsJobsFilters({
   totals?: { roles: number; companies: number };
 }) {
   const redesigned = useHubExtras();
+  const slim = useTranslations("redesign.hubSlim");
   const router = useRouter();
   const pathname = usePathname();
   const ai = query.ai ?? "all";
@@ -108,12 +114,12 @@ export function StartupsJobsFilters({
     query.workType,
     ai !== "all" ? ai : "",
   ].filter(Boolean).length;
-  const disclosure = useHubFilterDisclosure({
-    count: totals?.roles,
-    activeCount: activeFilters,
-    active: activeFilters > 0 || Boolean(query.q),
-    mobile: "md",
-  });
+  const resetFilters = {
+    company: "",
+    location: "",
+    workType: "",
+    ai: "all",
+  } satisfies Partial<StartupJobsQuery>;
   const [filtersOpen, setFiltersOpen] = useState(activeFilters > 0);
   const remoteOn = query.location === STARTUP_JOBS_REMOTE;
   const [, startTransition] = useTransition();
@@ -185,16 +191,18 @@ export function StartupsJobsFilters({
   };
 
   const remote = (
+    remoteOn: boolean,
+    change: (changes: Partial<StartupJobsQuery>) => void,
+  ) => (
     <Button
       type="button"
       variant="outline"
       aria-pressed={remoteOn}
       data-jobs-remote=""
-      data-hub-list-control={redesigned ? "" : undefined}
-      onClick={() =>
-        replaceQuery({ location: remoteOn ? "" : STARTUP_JOBS_REMOTE })
-      }
+      onClick={() => change({ location: remoteOn ? "" : STARTUP_JOBS_REMOTE })}
       className={cn(
+        redesigned &&
+          "justify-self-start shadow-none max-sm:col-span-2 max-sm:min-h-11",
         remoteOn &&
           "border-foreground bg-foreground text-background hover:bg-foreground/90 hover:text-background",
       )}
@@ -204,109 +212,138 @@ export function StartupsJobsFilters({
     </Button>
   );
 
+  const filters: HubFilterField<StartupJobsQuery>[] = [
+    {
+      name: "company",
+      id: "jobs-company",
+      label: labels.company,
+      allLabel: labels.companyAll,
+      options: companies.map((company) => ({
+        value: company.slug,
+        label: company.name,
+      })),
+      change: (company) => ({ company: company === "all" ? "" : company }),
+    },
+    {
+      name: "location",
+      id: "jobs-location",
+      label: labels.location,
+      allLabel: labels.locationAll,
+      options: [
+        { value: STARTUP_JOBS_REMOTE, label: labels.locationRemote },
+        ...locations.map((location) => ({ value: location, label: location })),
+      ],
+      change: (location) => ({ location: location === "all" ? "" : location }),
+    },
+    {
+      name: "workType",
+      id: "jobs-work-type",
+      label: labels.workType,
+      allLabel: labels.workTypeAll,
+      options: workTypes.map((id) => ({
+        value: id,
+        label: STARTUP_WORK_TYPE_LABELS[id][locale],
+      })),
+      change: (workType) => ({ workType: workType === "all" ? "" : workType }),
+    },
+    {
+      name: "ai",
+      id: "jobs-ai",
+      label: labels.ai,
+      allLabel: labels.aiAll,
+      options: [
+        { value: "yes", label: labels.aiYes },
+        { value: "no", label: labels.aiNo },
+      ],
+      change: (value) => ({
+        ai: value === "yes" || value === "no" ? value : "all",
+      }),
+    },
+  ];
   const filterFields = (
+    values: StartupJobsQuery,
+    change: (changes: Partial<StartupJobsQuery>) => void,
+  ) => (
+    <>
+      {filters.map(({ name, id, label, allLabel, options, change: update }) => (
+        <FilterSelect
+          key={id}
+          id={id}
+          label={label}
+          allLabel={allLabel}
+          value={values[name]?.length ? values[name] : "all"}
+          options={options}
+          onChange={(value) => change(update(value))}
+        />
+      ))}
+      {redesigned
+        ? remote(values.location === STARTUP_JOBS_REMOTE, change)
+        : null}
+    </>
+  );
+  const chips = redesigned ? hubFilterChips(query, filters) : [];
+  if (redesigned && query.q) {
+    chips.unshift({
+      id: "jobs-search",
+      label: slim("searchFilter"),
+      value: query.q,
+      clear: { q: "" },
+    });
+  }
+
+  const searchField = (
     <div
-      id={redesigned ? disclosure.panelId : "jobs-filters"}
-      className={
-        redesigned
-          ? cn("contents", disclosure.panelVisibility)
-          : cn(
-              "grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-4",
-              !filtersOpen && "max-md:hidden",
-            )
-      }
+      data-hub-list-search={redesigned ? "" : undefined}
+      className="relative min-w-0 flex-1"
     >
-      <FilterSelect
-        id="jobs-company"
-        label={labels.company}
-        allLabel={labels.companyAll}
-        value={query.company || "all"}
-        options={companies.map((company) => ({
-          value: company.slug,
-          label: company.name,
-        }))}
-        onChange={(value) =>
-          replaceQuery({ company: value === "all" ? "" : value })
-        }
+      <Label htmlFor="jobs-search" className="sr-only">
+        {labels.search}
+      </Label>
+      <Search
+        aria-hidden="true"
+        className="text-muted-foreground pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2"
       />
-      <FilterSelect
-        id="jobs-location"
-        label={labels.location}
-        allLabel={labels.locationAll}
-        value={query.location || "all"}
-        options={[
-          { value: STARTUP_JOBS_REMOTE, label: labels.locationRemote },
-          ...locations.map((location) => ({
-            value: location,
-            label: location,
-          })),
-        ]}
-        onChange={(value) =>
-          replaceQuery({ location: value === "all" ? "" : value })
-        }
+      <Input
+        data-hub-search={redesigned ? "" : undefined}
+        id="jobs-search"
+        type="search"
+        value={searchDraft}
+        placeholder={labels.search}
+        onChange={(event) => onSearchChange(event.target.value)}
+        className="pl-9"
       />
-      <FilterSelect
-        id="jobs-work-type"
-        label={labels.workType}
-        allLabel={labels.workTypeAll}
-        value={query.workType || "all"}
-        options={workTypes.map((id) => ({
-          value: id,
-          label: STARTUP_WORK_TYPE_LABELS[id][locale],
-        }))}
-        onChange={(value) =>
-          replaceQuery({ workType: value === "all" ? "" : value })
-        }
-      />
-      <FilterSelect
-        id="jobs-ai"
-        label={labels.ai}
-        allLabel={labels.aiAll}
-        value={ai}
-        options={[
-          { value: "yes", label: labels.aiYes },
-          { value: "no", label: labels.aiNo },
-        ]}
-        onChange={(value) =>
-          replaceQuery({
-            ai: value === "yes" || value === "no" ? value : "all",
-          })
-        }
-      />
-      {redesigned ? remote : null}
     </div>
   );
-
+  const sortField = (
+    <HubSortSelect
+      value={query.sort}
+      options={sortOptions.map((value) => ({
+        value,
+        label: sortLabel[value],
+      }))}
+      className="[&_[data-slot=select-trigger]]:w-full"
+      onChange={(value) => replaceQuery({ sort: value as StartupJobsSort })}
+    />
+  );
   return (
     <div className={cn("flex flex-col", redesigned ? "gap-3" : "gap-4")}>
-      <div
-        data-hub-list-row={redesigned ? "" : undefined}
-        className="flex flex-col gap-3 sm:flex-row sm:items-center"
-      >
-        <div
-          data-hub-list-search={redesigned ? "" : undefined}
-          className="relative min-w-0 flex-1"
-        >
-          <Label htmlFor="jobs-search" className="sr-only">
-            {labels.search}
-          </Label>
-          <Search
-            aria-hidden="true"
-            className="text-muted-foreground pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2"
-          />
-          <Input
-            data-hub-search={redesigned ? "" : undefined}
-            id="jobs-search"
-            type="search"
-            value={searchDraft}
-            placeholder={labels.search}
-            onChange={(event) => onSearchChange(event.target.value)}
-            className="pl-9"
-          />
-        </div>
-        <div className="flex items-center gap-2">
-          {!redesigned ? remote : null}
-          {!redesigned ? (
+      {redesigned ? (
+        <HubFilterBar
+          search={searchField}
+          sort={sortField}
+          values={query}
+          reset={resetFilters}
+          activeCount={activeFilters}
+          searchActive={Boolean(query.q)}
+          chips={chips}
+          onChange={replaceQuery}
+          fields={filterFields}
+        />
+      ) : (
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
+          {searchField}
+          <div className="flex items-center gap-2">
+            {remote(remoteOn, replaceQuery)}
             <Button
               type="button"
               variant="outline"
@@ -323,20 +360,6 @@ export function StartupsJobsFilters({
                 </span>
               ) : null}
             </Button>
-          ) : null}
-          {redesigned ? (
-            <HubSortSelect
-              value={query.sort}
-              options={sortOptions.map((value) => ({
-                value,
-                label: sortLabel[value],
-              }))}
-              className="min-w-0 flex-1 sm:w-44 sm:flex-none"
-              onChange={(value) =>
-                replaceQuery({ sort: value as StartupJobsSort })
-              }
-            />
-          ) : (
             <>
               <Label htmlFor="jobs-sort" className="sr-only">
                 {labels.sortCompany}
@@ -364,11 +387,9 @@ export function StartupsJobsFilters({
                 </SelectContent>
               </Select>
             </>
-          )}
-          {redesigned ? disclosure.trigger : null}
+          </div>
         </div>
-        {redesigned ? filterFields : null}
-      </div>
+      )}
 
       {searchDraft.trim() ? null : (
         <div className="flex flex-wrap items-center gap-2">
@@ -389,7 +410,17 @@ export function StartupsJobsFilters({
         </div>
       )}
 
-      {!redesigned ? filterFields : null}
+      {!redesigned ? (
+        <div
+          id="jobs-filters"
+          className={cn(
+            "grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-4",
+            !filtersOpen && "max-md:hidden",
+          )}
+        >
+          {filterFields(query, replaceQuery)}
+        </div>
+      ) : null}
 
       <div
         data-jobs-results=""
@@ -418,10 +449,7 @@ export function StartupsJobsFilters({
               onClick={() =>
                 replaceQuery({
                   q: "",
-                  company: "",
-                  location: "",
-                  workType: "",
-                  ai: "all",
+                  ...resetFilters,
                 })
               }
             >

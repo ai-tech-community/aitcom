@@ -28,13 +28,22 @@ export function FeaturedIssue({
   const t = useTranslations("magazines");
   const dateline = useIssueDateline(issue);
   const community = variant === "community";
+  const flat = !community && isOpenCommunitiesEnabled();
   return (
-    <div className="bg-card text-card-foreground @container rounded-xl border">
+    <div
+      className={
+        flat
+          ? "@container"
+          : "bg-card text-card-foreground @container rounded-xl border"
+      }
+    >
       <div
         className={
           community
             ? "grid items-center gap-4 p-4 @xs:grid-cols-[minmax(0,1fr)_minmax(5rem,24%)] @lg:gap-7 @lg:p-6 @2xl:grid-cols-[minmax(0,14rem)_minmax(0,1fr)] @2xl:gap-8"
-            : "grid gap-6 p-5 @xl:grid-cols-[minmax(0,15rem)_minmax(0,1fr)] @xl:p-6"
+            : flat
+              ? "grid items-start gap-5 @md:grid-cols-[minmax(0,10rem)_minmax(0,1fr)] @2xl:grid-cols-[minmax(0,14rem)_minmax(0,1fr)] @2xl:gap-7"
+              : "grid gap-6 p-5 @xl:grid-cols-[minmax(0,15rem)_minmax(0,1fr)] @xl:p-6"
         }
       >
         {/* The button below is the one way in for keyboards and screen readers. */}

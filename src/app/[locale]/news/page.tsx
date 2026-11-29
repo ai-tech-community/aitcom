@@ -153,6 +153,7 @@ function CompanyMarks({
                   src={company.logoUrl}
                   name={company.name}
                   decorative
+                  className="text-foreground"
                 />
               ) : null}
               {company.name}
@@ -179,7 +180,12 @@ function CompanyMarks({
   return redesigned ? (
     <Badge variant="outline" className="w-fit max-w-full whitespace-normal">
       {row.fallbackLogo ? (
-        <NewsLogo src={row.fallbackLogo} name={row.sourceLabel} decorative />
+        <NewsLogo
+          src={row.fallbackLogo}
+          name={row.sourceLabel}
+          decorative
+          className="text-foreground"
+        />
       ) : null}
       {row.sourceLabel}
     </Badge>

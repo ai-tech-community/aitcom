@@ -1,6 +1,7 @@
 import type { AppLocale } from "@/i18n/messages";
 import { ArrowUpRight } from "lucide-react";
 
+import { isOpenCommunitiesEnabled } from "@/lib/communities/redesign-flag";
 import { Link } from "@/i18n/navigation";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -61,6 +62,7 @@ export function StartupsJobsList({
   canTrack: boolean;
   copy: StartupsJobsListCopy;
 }) {
+  const redesigned = isOpenCommunitiesEnabled();
   const rowProps = { locale, newSlugs, trackedIds, canTrack, copy };
 
   if (!grouped) {
@@ -102,9 +104,19 @@ export function StartupsJobsList({
           key={group.slug}
           aria-labelledby={`jobs-company-${group.slug}`}
           data-jobs-company={group.slug}
-          className="border-border overflow-hidden rounded-xl border"
+          className={
+            redesigned
+              ? "border-border border-y"
+              : "border-border overflow-hidden rounded-xl border"
+          }
         >
-          <header className="bg-muted/40 border-border flex items-center gap-3 border-b px-4 py-2.5">
+          <header
+            className={
+              redesigned
+                ? "border-border flex items-center gap-3 border-b px-4 py-2.5"
+                : "bg-muted/40 border-border flex items-center gap-3 border-b px-4 py-2.5"
+            }
+          >
             <StartupLogo card={group} size="xs" />
             <h2
               id={`jobs-company-${group.slug}`}
@@ -112,7 +124,11 @@ export function StartupsJobsList({
             >
               <Link
                 href={buildStartupProfilePath(group.slug)}
-                className="underline-offset-4 hover:underline"
+                className={
+                  redesigned
+                    ? "inline-flex items-center underline-offset-4 hover:underline max-sm:min-h-11"
+                    : "underline-offset-4 hover:underline"
+                }
               >
                 {group.name}
               </Link>

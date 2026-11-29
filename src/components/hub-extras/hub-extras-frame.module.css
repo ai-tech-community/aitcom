@@ -163,7 +163,7 @@
 }
 
 .frame :where([data-hub-intro] > p) {
-  max-inline-size: 68ch;
+  max-inline-size: 62ch;
   font-family: var(--font-sans);
   font-size: 0.9375rem;
   line-height: 1.6;
@@ -261,7 +261,7 @@
 }
 
 .frame :where([data-hub-reading-measure]) {
-  max-inline-size: min(100%, 70ch);
+  max-inline-size: min(100%, 64ch);
   overflow-wrap: anywhere;
 }
 

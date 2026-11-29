@@ -1,3 +1,4 @@
+import { useTranslations } from "next-intl";
 import { isOpenCommunitiesEnabled } from "@/lib/communities/redesign-flag";
 import {
   HubExtrasFrame,
@@ -113,6 +114,9 @@ export function StartupsJobsPage({
   newRoles?: StartupJobsNewRole[];
   trackedRoleIds?: readonly string[];
 }) {
+  const nav = useTranslations("nav");
+  const hub = useTranslations("redesign.hubSlim");
+  const redesigned = isOpenCommunitiesEnabled();
   const copyLocale = resolveLocale(locale);
   const filtered = applyStartupJobsQuery(roles, query, textMatches);
   const pagination = paginateStartupRoles(filtered, query.page);
@@ -150,12 +154,12 @@ export function StartupsJobsPage({
       className="mx-auto max-w-6xl px-6 py-16 sm:px-12"
     >
       <HubExtrasHeading
-        title={t("jobsTitle")}
+        title={nav("jobs")}
         description={
           <>
-            <p>{t("jobsLead")}</p>
+            <p>{hub("jobsPurpose")}</p>
             <HubExtrasVerification kind="jobs">
-              {methodology}
+              {t("jobsLead")} {methodology}
             </HubExtrasVerification>
           </>
         }
@@ -178,8 +182,8 @@ export function StartupsJobsPage({
       />
 
       <div
-        data-hub-controls={isOpenCommunitiesEnabled() ? "" : undefined}
-        data-hub-subnav={isOpenCommunitiesEnabled() ? "" : undefined}
+        data-hub-controls={redesigned ? "" : undefined}
+        data-hub-subnav={redesigned ? "" : undefined}
         className="mt-8 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between"
       >
         <StartupsTabs
@@ -189,10 +193,10 @@ export function StartupsJobsPage({
           jobsLabel={t("tabJobs")}
           navLabel={t("tabNav")}
         />
-        {(!isOpenCommunitiesEnabled() || promoteJoin) && (
+        {(!redesigned || promoteJoin) && (
           <PromoteJoinCta
             promoteJoin={promoteJoin}
-            quiet={isOpenCommunitiesEnabled()}
+            quiet={redesigned}
             guestHref={STARTUPS_JOIN_HREF}
             guestLabel={t("joinCta")}
             hubLabel={t("hubCta")}
@@ -201,10 +205,7 @@ export function StartupsJobsPage({
         )}
       </div>
 
-      <div
-        data-hub-results={isOpenCommunitiesEnabled() ? "" : undefined}
-        className="mt-10"
-      >
+      <div data-hub-results={redesigned ? "" : undefined} className="mt-10">
         <StartupsJobsFilters
           query={query}
           totals={{ roles: filtered.length, companies: companyTotals.size }}
@@ -318,7 +319,7 @@ export function StartupsJobsPage({
             trackedIds={new Set(trackedRoleIds)}
             canTrack={!promoteJoin}
             copy={{
-              caption: t("jobsTitle"),
+              caption: redesigned ? nav("jobs") : t("jobsTitle"),
               remote: t("jobsRemote"),
               aiBadge: t("jobsAiBadge"),
               newBadge: t("jobsNewBadge"),
@@ -364,7 +365,7 @@ export function StartupsJobsPage({
       </section>
 
       <p
-        data-hub-legacy={isOpenCommunitiesEnabled() ? "" : undefined}
+        data-hub-legacy={redesigned ? "" : undefined}
         className="text-muted-foreground mt-16 text-sm leading-relaxed"
       >
         {methodology}

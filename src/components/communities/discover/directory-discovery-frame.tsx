@@ -1,5 +1,7 @@
 import type { ReactNode } from "react";
 import { ArrowDown, ArrowRight, Compass } from "lucide-react";
+import { useInitialAuthUser } from "@/components/auth/session-provider";
+import { Link } from "@/i18n/navigation";
 import { useTranslations } from "next-intl";
 import { HubPageHeader } from "@/components/shells/hub-page-header";
 import { Button } from "@/components/ui/button";
@@ -50,6 +52,8 @@ export function DirectoryDiscoveryFrame({
 }) {
   const t = useTranslations("redesign.discovery");
   const discover = useTranslations("communities.discover");
+  const hub = useTranslations("redesign.hubSlim");
+  const viewer = useInitialAuthUser();
   return (
     <>
       <div>
@@ -58,6 +62,13 @@ export function DirectoryDiscoveryFrame({
           description={t("intro")}
           actions={
             <>
+              {viewer && (
+                <Button asChild variant="ghost" className="min-h-11">
+                  <Link href="/dashboard/communities">
+                    {hub("yourCommunities")}
+                  </Link>
+                </Button>
+              )}
               <Button
                 asChild
                 variant="ghost"

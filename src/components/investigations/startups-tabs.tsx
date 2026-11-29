@@ -26,7 +26,7 @@ export function StartupsTabs({
   jobsLabel?: string;
   navLabel: string;
 }) {
-  const t = useTranslations("redesign.hubExtras.list");
+  const t = useTranslations("nav");
   if (useHubExtras()) {
     return (
       <RouteTabs
@@ -36,7 +36,7 @@ export function StartupsTabs({
           { href: STARTUPS_PATH, label: directoryLabel, match: "exact" },
           { href: STARTUPS_INSIGHTS_PATH, label: insightsLabel },
           ...(jobsLabel
-            ? [{ href: STARTUPS_JOBS_PATH, label: t("jobBoard") }]
+            ? [{ href: STARTUPS_JOBS_PATH, label: t("jobs") }]
             : []),
         ]}
       />

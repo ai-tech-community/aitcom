@@ -1,10 +1,6 @@
-/* The server-rendered GET form remains fully usable without disclosure scripts. */
+/* With scripting disabled, the form inside noscript handles the existing GET URL. */
 @media (scripting: none) {
-  .filterTrigger {
+  .interactive {
     display: none;
-  }
-
-  .filterFields.filterFields {
-    display: contents;
   }
 }

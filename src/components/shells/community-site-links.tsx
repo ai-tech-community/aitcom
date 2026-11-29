@@ -3,7 +3,11 @@
 import { ArrowUpRight, Globe } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { LanguageSwitcher } from "@/components/language-switcher";
-import { SITE_SOCIAL_LINKS, SITE_STUDIO_LINK } from "@/components/site-links";
+import {
+  SITE_LEGAL_LINKS,
+  SITE_SOCIAL_LINKS,
+  SITE_STUDIO_LINK,
+} from "@/components/site-links";
 import { SectionLabel } from "@/components/ui/section-label";
 import { moveGroupFocus, ShellNavLink } from "./shell-navigation";
 
@@ -19,11 +23,6 @@ export function CommunitySiteLinks({
   connectLabel?: string;
 }) {
   const footer = useTranslations("footer");
-  const legal = [
-    { href: "/privacy", label: footer("privacy") },
-    { href: "/terms", label: footer("terms") },
-    { href: "/security", label: footer("security") },
-  ];
   const links = [
     ...SITE_SOCIAL_LINKS.map(({ href, label }) => ({
       href,
@@ -44,8 +43,12 @@ export function CommunitySiteLinks({
         <SectionLabel as="h3" bordered={false} className="px-3 pb-1">
           {footer("legal")}
         </SectionLabel>
-        {legal.map((item) => (
-          <ShellNavLink key={item.href} item={item} onNavigate={onNavigate} />
+        {SITE_LEGAL_LINKS.map(({ href, label }) => (
+          <ShellNavLink
+            key={href}
+            item={{ href, label: footer(label) }}
+            onNavigate={onNavigate}
+          />
         ))}
       </nav>
       <nav

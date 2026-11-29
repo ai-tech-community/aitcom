@@ -14,7 +14,11 @@ import { useTranslations } from "next-intl";
 
 import { HubFilterSelect } from "@/components/hub-extras/hub-filter-select";
 import { HubResultCount } from "@/components/hub-extras/hub-result-count";
-import { useHubFilterDisclosure } from "@/components/hub-extras/hub-list-controls";
+import { HubFilterBar } from "@/components/hub-extras/hub-filter-bar";
+import {
+  hubFilterChips,
+  type HubFilterField,
+} from "@/components/hub-extras/hub-filter-chips";
 import { useHubExtras } from "@/components/hub-extras/hub-extras-frame";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
@@ -70,6 +74,7 @@ export function StartupsDirectory({
 }) {
   const t = useTranslations("investigationsStartups");
   const redesigned = useHubExtras();
+  const slim = useTranslations("redesign.hubSlim");
   const hubCopy = useTranslations("redesign.hubExtras.startups");
   const copy = useTranslations("redesign.hubExtras.filters");
   const router = useRouter();
@@ -137,16 +142,15 @@ export function StartupsDirectory({
     router.replace(qs ? `${pathname}?${qs}` : pathname, { scroll: false });
   }
 
-  const clearFilters = () =>
-    replaceQuery({
-      q: "",
-      category: "all",
-      region: "all",
-      stage: "all",
-      status: "all",
-      hiring: "all",
-      ai: "all",
-    });
+  const resetFilters = {
+    category: "all",
+    region: "all",
+    stage: "all",
+    status: "all",
+    hiring: "all",
+    ai: "all",
+  } satisfies Partial<StartupDirectoryQuery>;
+  const clearFilters = () => replaceQuery({ q: "", ...resetFilters });
   const emptyCatalog = companies.length === 0;
   const emptyFiltered = pagination.items.length === 0;
   const activeFilters = [
@@ -157,131 +161,202 @@ export function StartupsDirectory({
     query.hiring === "hiring",
     query.ai === "yes" || query.ai === "no",
   ].filter(Boolean).length;
-  const disclosure = useHubFilterDisclosure({
-    count: filtered.length,
-    activeCount: activeFilters,
-    active: activeFilters > 0 || Boolean(query.q),
-    mobile: "md",
-  });
   const [filtersOpen, setFiltersOpen] = useState(activeFilters > 0);
   const isMap = query.view === "map";
 
+  const filters: HubFilterField<StartupDirectoryQuery>[] = [
+    {
+      name: "ai",
+      id: "startup-ai",
+      label: t("filterAi"),
+      allLabel: t("filterAiAll"),
+      options: [
+        { value: "yes", label: t("filterAiYes") },
+        { value: "no", label: t("filterAiNo") },
+      ],
+      change: (value) => ({ ai: value as StartupAiFilter }),
+    },
+    {
+      name: "category",
+      id: "startup-filter",
+      label: t("filterLabel"),
+      allLabel: redesigned ? copy("category") : t("filterLabel"),
+      options: STARTUP_CATEGORY_IDS.map((id) => ({
+        value: id,
+        label: STARTUP_CATEGORY_LABELS[id][locale],
+      })),
+      change: (value) => ({ category: value as StartupCategoryId | "all" }),
+    },
+    {
+      name: "region",
+      id: "startup-region",
+      label: t("filterRegion"),
+      allLabel: redesigned ? copy("region") : t("filterRegion"),
+      options: regionOptions.map((region) => ({
+        value: region,
+        label: region,
+      })),
+      change: (region) => ({ region }),
+    },
+    {
+      name: "stage",
+      id: "startup-stage",
+      label: t("filterStage"),
+      allLabel: redesigned ? copy("stage") : t("filterStage"),
+      options: stageOptions.map((stage) => ({ value: stage, label: stage })),
+      change: (stage) => ({ stage }),
+    },
+    {
+      name: "status",
+      id: "startup-status",
+      label: t("filterExit"),
+      allLabel: t("filterExitAll"),
+      options: STARTUP_EXIT_FILTER_IDS.map((id) => ({
+        value: id,
+        label: STARTUP_EXIT_FILTER_LABELS[id][locale],
+      })),
+      change: (value) => ({ status: value as StartupExitFilter | "all" }),
+    },
+    {
+      name: "hiring",
+      id: "startup-hiring",
+      label: t("filterHiring"),
+      allLabel: t("filterHiringAll"),
+      options: [{ value: "hiring", label: t("filterHiringOpen") }],
+      change: (value) => ({ hiring: value as StartupHiringFilter }),
+    },
+  ];
   const filterFields = (
+    values: StartupDirectoryQuery,
+    change: (changes: Partial<StartupDirectoryQuery>) => void,
+  ) =>
+    filters.map(({ name, id, label, allLabel, options, change: update }) => (
+      <FilterSelect
+        key={id}
+        id={id}
+        label={label}
+        allLabel={allLabel}
+        value={values[name] ?? "all"}
+        options={options}
+        onChange={(value) => change(update(value))}
+      />
+    ));
+  const chips = redesigned ? hubFilterChips(query, filters) : [];
+  if (redesigned && query.q) {
+    chips.unshift({
+      id: "startup-search",
+      label: slim("searchFilter"),
+      value: query.q,
+      clear: { q: "" },
+    });
+  }
+
+  const search = (
     <div
-      id={redesigned ? disclosure.panelId : "startup-filters"}
-      className={
-        redesigned
-          ? cn("contents", disclosure.panelVisibility)
-          : cn(
-              "grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6",
-              !filtersOpen && "max-md:hidden",
-            )
-      }
+      data-hub-list-search={redesigned ? "" : undefined}
+      className="relative min-w-0 flex-1"
     >
-      <FilterSelect
-        id="startup-ai"
-        label={t("filterAi")}
-        allLabel={t("filterAiAll")}
-        value={query.ai ?? "all"}
-        options={[
-          { value: "yes", label: t("filterAiYes") },
-          { value: "no", label: t("filterAiNo") },
-        ]}
-        onChange={(value) => replaceQuery({ ai: value as StartupAiFilter })}
+      <Label htmlFor="startup-search" className="sr-only">
+        {t("searchPlaceholder")}
+      </Label>
+      <Search
+        aria-hidden="true"
+        className="text-muted-foreground pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2"
       />
-      <FilterSelect
-        id="startup-filter"
-        label={t("filterLabel")}
-        allLabel={redesigned ? copy("category") : t("filterLabel")}
-        value={query.category}
-        options={STARTUP_CATEGORY_IDS.map((id) => ({
-          value: id,
-          label: STARTUP_CATEGORY_LABELS[id][locale],
-        }))}
-        onChange={(value) =>
-          replaceQuery({ category: value as StartupCategoryId | "all" })
-        }
-      />
-      <FilterSelect
-        id="startup-region"
-        label={t("filterRegion")}
-        allLabel={redesigned ? copy("region") : t("filterRegion")}
-        value={query.region ?? "all"}
-        options={regionOptions.map((region) => ({
-          value: region,
-          label: region,
-        }))}
-        onChange={(value) => replaceQuery({ region: value })}
-      />
-      <FilterSelect
-        id="startup-stage"
-        label={t("filterStage")}
-        allLabel={redesigned ? copy("stage") : t("filterStage")}
-        value={query.stage ?? "all"}
-        options={stageOptions.map((stage) => ({
-          value: stage,
-          label: stage,
-        }))}
-        onChange={(value) => replaceQuery({ stage: value })}
-      />
-      <FilterSelect
-        id="startup-status"
-        label={t("filterExit")}
-        allLabel={t("filterExitAll")}
-        value={query.status ?? "all"}
-        options={STARTUP_EXIT_FILTER_IDS.map((id) => ({
-          value: id,
-          label: STARTUP_EXIT_FILTER_LABELS[id][locale],
-        }))}
-        onChange={(value) =>
-          replaceQuery({ status: value as StartupExitFilter | "all" })
-        }
-      />
-      <FilterSelect
-        id="startup-hiring"
-        label={t("filterHiring")}
-        allLabel={t("filterHiringAll")}
-        value={query.hiring ?? "all"}
-        options={[{ value: "hiring", label: t("filterHiringOpen") }]}
-        onChange={(value) =>
-          replaceQuery({ hiring: value as StartupHiringFilter })
-        }
+      <Input
+        data-hub-search={redesigned ? "" : undefined}
+        id="startup-search"
+        type="search"
+        value={query.q}
+        placeholder={t("searchPlaceholder")}
+        onChange={(event) => replaceQuery({ q: event.target.value })}
+        className="pl-9"
       />
     </div>
   );
-
+  const sort = (
+    <HubFilterSelect
+      label={copy("sort")}
+      value={query.sort ?? "newest"}
+      options={STARTUP_SORT_IDS.map((value) => ({
+        value,
+        label:
+          value === "newest"
+            ? t("sortNewest")
+            : value === "name"
+              ? t("sortName")
+              : t("sortCategory"),
+      }))}
+      className="[&_[data-slot=select-trigger]]:w-full"
+      onChange={(value) => replaceQuery({ sort: value as StartupSort })}
+    />
+  );
+  const actions = (
+    <>
+      <SegmentedControl<StartupDirectoryView>
+        aria-label={t("viewToggle")}
+        value={isMap ? "map" : "table"}
+        onValueChange={(view) => replaceQuery({ view })}
+        className={
+          redesigned
+            ? "h-10 shrink-0 max-sm:h-12 max-sm:[&_[data-slot=segmented-control-item]]:min-w-11"
+            : "h-9 shrink-0"
+        }
+        options={[
+          {
+            value: "table",
+            label: (
+              <>
+                <List aria-hidden="true" className="size-4" />
+                <span className="max-sm:sr-only">{t("viewTable")}</span>
+              </>
+            ),
+          },
+          {
+            value: "map",
+            label: (
+              <>
+                <MapIcon aria-hidden="true" className="size-4" />
+                <span className="max-sm:sr-only">{t("viewMap")}</span>
+              </>
+            ),
+          },
+        ]}
+      />
+      {isModerator ? (
+        <Button
+          type="button"
+          variant={redesigned ? "outline" : "default"}
+          onClick={() => {
+            setEditing(null);
+            setSubmitOpen(true);
+          }}
+        >
+          {t("addCompany")}
+        </Button>
+      ) : null}
+    </>
+  );
   return (
     <div className="flex flex-col gap-5">
-      <div className="flex flex-col gap-3">
-        <div
-          data-hub-list-row={redesigned ? "" : undefined}
-          className="flex flex-col gap-3 sm:flex-row sm:items-center"
-        >
-          <div
-            data-hub-list-search={redesigned ? "" : undefined}
-            className="relative min-w-0 flex-1"
-          >
-            <Label htmlFor="startup-search" className="sr-only">
-              {t("searchPlaceholder")}
-            </Label>
-            <Search
-              aria-hidden="true"
-              className="text-muted-foreground pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2"
-            />
-            <Input
-              data-hub-search={redesigned ? "" : undefined}
-              id="startup-search"
-              type="search"
-              value={query.q}
-              placeholder={t("searchPlaceholder")}
-              onChange={(event) => replaceQuery({ q: event.target.value })}
-              className="pl-9"
-            />
-          </div>
-          <div
-            className={cn("flex items-center gap-2", redesigned && "flex-wrap")}
-          >
-            {!redesigned ? (
+      {redesigned ? (
+        <HubFilterBar
+          search={search}
+          sort={sort}
+          actions={actions}
+          values={query}
+          reset={resetFilters}
+          activeCount={activeFilters}
+          searchActive={Boolean(query.q)}
+          chips={chips}
+          onChange={replaceQuery}
+          fields={filterFields}
+        />
+      ) : (
+        <div className="flex flex-col gap-3">
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
+            {search}
+            <div className="flex items-center gap-2">
               <Button
                 type="button"
                 variant="outline"
@@ -298,26 +373,6 @@ export function StartupsDirectory({
                   </span>
                 ) : null}
               </Button>
-            ) : null}
-            {redesigned ? (
-              <HubFilterSelect
-                label={copy("sort")}
-                value={query.sort ?? "newest"}
-                options={STARTUP_SORT_IDS.map((value) => ({
-                  value,
-                  label:
-                    value === "newest"
-                      ? t("sortNewest")
-                      : value === "name"
-                        ? t("sortName")
-                        : t("sortCategory"),
-                }))}
-                className="min-w-0 flex-1 sm:w-40 sm:flex-none"
-                onChange={(value) =>
-                  replaceQuery({ sort: value as StartupSort })
-                }
-              />
-            ) : (
               <>
                 <Label htmlFor="startup-sort" className="sr-only">
                   {t("sortNewest")}
@@ -349,53 +404,20 @@ export function StartupsDirectory({
                   </SelectContent>
                 </Select>
               </>
-            )}
-            {redesigned ? disclosure.trigger : null}
-            <SegmentedControl<StartupDirectoryView>
-              aria-label={t("viewToggle")}
-              value={isMap ? "map" : "table"}
-              onValueChange={(view) => replaceQuery({ view })}
-              className={
-                redesigned ? "h-10 shrink-0 max-sm:h-11" : "h-9 shrink-0"
-              }
-              options={[
-                {
-                  value: "table",
-                  label: (
-                    <>
-                      <List aria-hidden="true" className="size-4" />
-                      <span className="max-sm:sr-only">{t("viewTable")}</span>
-                    </>
-                  ),
-                },
-                {
-                  value: "map",
-                  label: (
-                    <>
-                      <MapIcon aria-hidden="true" className="size-4" />
-                      <span className="max-sm:sr-only">{t("viewMap")}</span>
-                    </>
-                  ),
-                },
-              ]}
-            />
-            {isModerator ? (
-              <Button
-                type="button"
-                variant={redesigned ? "outline" : "default"}
-                onClick={() => {
-                  setEditing(null);
-                  setSubmitOpen(true);
-                }}
-              >
-                {t("addCompany")}
-              </Button>
-            ) : null}
+              {actions}
+            </div>
           </div>
-          {redesigned ? filterFields : null}
+          <div
+            id="startup-filters"
+            className={cn(
+              "grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6",
+              !filtersOpen && "max-md:hidden",
+            )}
+          >
+            {filterFields(query, replaceQuery)}
+          </div>
         </div>
-        {!redesigned ? filterFields : null}
-      </div>
+      )}
 
       <div
         data-startup-results=""
