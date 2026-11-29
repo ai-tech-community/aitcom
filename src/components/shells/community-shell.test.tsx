@@ -213,6 +213,29 @@ describe("CommunityShell", () => {
       }
     },
   );
+
+  it("only compacts the desktop navigation and scrolls the utilities for settings", () => {
+    const { update } = renderShell(true, "owner");
+    function checkRail(settings: boolean) {
+      const rail = screen.getByRole("complementary");
+      const nav = within(rail).getByRole("navigation", {
+        name: "Community navigation",
+      });
+      const discover = within(rail).getByRole("link", { name: "Discover" });
+      const size = settings ? "lg:min-h-8" : "lg:min-h-9";
+      expect(within(nav).getByRole("link", { name: "Home" })).toHaveClass(size);
+      expect(within(nav).getByRole("link", { name: "Forum" })).toHaveClass(
+        size,
+      );
+      expect(nav.parentElement?.contains(discover)).toBe(settings);
+    }
+
+    checkRail(false);
+    m.pathname = "/communities/workbench-notes/settings/links";
+    update();
+    checkRail(true);
+  });
+
   it("puts the header, rail and bottom navigation alongside the page landmark", () => {
     renderShell(true, "member");
     const [main] = screen.getAllByRole("main");

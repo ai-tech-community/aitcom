@@ -1,5 +1,6 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
+import { ConfirmProvider } from "@/components/confirm-dialog";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import en from "../../../../messages/en.json";
@@ -7,6 +8,8 @@ import en from "../../../../messages/en.json";
 type Usage = { fileBytesStored: number; fileBytesAllowed: number };
 const m = vi.hoisted(() => ({
   mutate: vi.fn(),
+  reset: vi.fn(),
+  redesigned: false,
   usage: { data: undefined } as {
     data?: Usage;
     isError?: boolean;
@@ -14,6 +17,9 @@ const m = vi.hoisted(() => ({
   },
 }));
 
+vi.mock("@/lib/communities/redesign-flag", () => ({
+  isOpenCommunitiesEnabled: () => m.redesigned,
+}));
 vi.mock("@/trpc/react", () => ({
   api: {
     useUtils: () => ({ communities: { getBySlug: { invalidate: vi.fn() } } }),
@@ -28,7 +34,12 @@ vi.mock("@/trpc/react", () => ({
         }),
       },
       updateSettings: {
-        useMutation: () => ({ mutate: m.mutate, isPending: false }),
+        useMutation: () => ({
+          mutate: m.mutate,
+          mutateAsync: m.mutate,
+          reset: m.reset,
+          isPending: false,
+        }),
       },
     },
     classroomMaterials: { usage: { useQuery: () => m.usage } },
@@ -43,19 +54,76 @@ const settings = en.communities.settings.classroom;
 function renderSettings() {
   render(
     <NextIntlClientProvider locale="en" messages={en}>
-      <ClassroomSettings slug="town" />
+      <ConfirmProvider>
+        <ClassroomSettings slug="town" />
+      </ConfirmProvider>
     </NextIntlClientProvider>,
   );
 }
 
 beforeEach(() => {
   vi.clearAllMocks();
+  m.redesigned = false;
   m.usage = {
     data: { fileBytesStored: 1_288_490_189, fileBytesAllowed: 5 * 1024 ** 3 },
   };
 });
 
 describe("ClassroomSettings", () => {
+  it.each([
+    {
+      label: settings.policyTitle,
+      originalValue: settings.policyAllMembers,
+      nextValue: settings.policyAdminsOnly,
+      input: { classroomCreatePolicy: "admins_only" },
+    },
+    {
+      label: settings.uploadPolicyTitle,
+      originalValue: settings.uploadPolicyAdminsOnly,
+      nextValue: settings.uploadPolicyAllMembers,
+      input: { classroomUploadPolicy: "all_members" },
+    },
+  ])(
+    "shows the chosen value, then rolls back and retries $label",
+    async ({ label, originalValue, nextValue, input }) => {
+      m.redesigned = true;
+      m.mutate.mockRejectedValueOnce(new Error("Offline"));
+      renderSettings();
+      const policy = screen.getByRole("combobox", { name: label });
+      const original = Object.getOwnPropertyDescriptor(
+        HTMLElement.prototype,
+        "scrollIntoView",
+      );
+      Object.defineProperty(HTMLElement.prototype, "scrollIntoView", {
+        configurable: true,
+        value: vi.fn(),
+      });
+      try {
+        fireEvent.keyDown(policy, { key: "Enter" });
+        fireEvent.click(screen.getByRole("option", { name: nextValue }));
+      } finally {
+        if (original)
+          Object.defineProperty(
+            HTMLElement.prototype,
+            "scrollIntoView",
+            original,
+          );
+        else Reflect.deleteProperty(HTMLElement.prototype, "scrollIntoView");
+      }
+      expect(policy).toHaveTextContent(nextValue);
+      const payload = { slug: "town", ...input };
+      expect(m.mutate).toHaveBeenCalledExactlyOnceWith(payload);
+      const retry = await screen.findByRole("button", { name: "Retry" });
+      expect(policy).toHaveTextContent(originalValue);
+      fireEvent.click(retry);
+      expect(policy).toHaveTextContent(nextValue);
+      await screen.findByText("Saved");
+      expect(m.mutate).toHaveBeenNthCalledWith(2, payload);
+      expect(policy).toHaveTextContent(nextValue);
+      expect(screen.queryByRole("button", { name: "Save" })).toBeNull();
+    },
+  );
+
   it("shows how much file storage the community uses", () => {
     renderSettings();
     expect(screen.getByText("1.2 GB of 5 GB used")).toBeInTheDocument();

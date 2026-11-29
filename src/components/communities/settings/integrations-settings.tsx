@@ -113,7 +113,12 @@ export function IntegrationsSettings({ slug }: IntegrationsSettingsProps) {
       <div className="border-border rounded-lg border p-4">
         <div className="flex items-start justify-between">
           <div>
-            <h3 className="font-medium">{t("title")}</h3>
+            <h3
+              id={redesigned ? "luma-calendar" : undefined}
+              className="font-medium"
+            >
+              {t("title")}
+            </h3>
             <p className="text-muted-foreground mt-1 text-sm">
               {t("description")}
             </p>
@@ -185,8 +190,14 @@ export function IntegrationsSettings({ slug }: IntegrationsSettingsProps) {
         ) : showKeyInput ? (
           <div className="mt-4 space-y-3">
             <div>
-              <label className="text-sm font-medium">{t("apiKeyLabel")}</label>
+              <label
+                htmlFor={redesigned ? "luma-api-key" : undefined}
+                className="text-sm font-medium"
+              >
+                {t("apiKeyLabel")}
+              </label>
               <Input
+                id={redesigned ? "luma-api-key" : undefined}
                 type="password"
                 value={apiKey}
                 onChange={(e) => setApiKey(e.target.value)}

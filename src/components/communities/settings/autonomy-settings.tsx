@@ -1,47 +1,80 @@
 "use client";
 
 import { useTranslations } from "next-intl";
+import { isOpenCommunitiesEnabled } from "@/lib/communities/redesign-flag";
+import { Skeleton } from "@/components/ui/skeleton";
 import { api } from "@/trpc/react";
 import { Switch } from "@/components/ui/switch";
+import {
+  SettingsImmediateSaveStatus,
+  useSettingsImmediateSave,
+} from "./settings-immediate-save";
 import { ErrorState } from "@/components/ui/error-state";
 
 export function AutonomySettings({ slug }: { slug: string }) {
   const t = useTranslations("autonomy");
+  const redesigned = isOpenCommunitiesEnabled();
+  const labels = useTranslations("redesign.adminSettings.labels");
+  const copy = useTranslations("redesign.adminSettings.autonomy");
   const utils = api.useUtils();
   const communities = api.communities.getMyCommunities.useQuery();
+  const community = communities.data?.find((c) => c.slug === slug);
+  const feedback = useSettingsImmediateSave<boolean>();
   const setLevel = api.communities.setAutonomyLevel.useMutation({
     onSuccess: () => utils.communities.getMyCommunities.invalidate(),
   });
-  const community = communities.data?.find((c) => c.slug === slug);
+  const updateLevel = (checked: boolean) => {
+    const input = {
+      slug,
+      level: checked ? ("suggest" as const) : ("off" as const),
+    };
+    if (redesigned)
+      void feedback.save({
+        value: checked,
+        run: () => setLevel.mutateAsync(input),
+      });
+    else setLevel.mutate(input);
+  };
   if (communities.isError) {
     return <ErrorState onRetry={() => void communities.refetch()} />;
   }
   if (communities.isLoading || !community) {
-    return <div className="h-24 animate-pulse rounded-lg border" />;
+    return redesigned ? (
+      <Skeleton className="h-24" />
+    ) : (
+      <div className="h-24 animate-pulse rounded-lg border" />
+    );
   }
-  const on = community.autonomyLevel === "suggest";
   return (
     <div className="max-w-2xl space-y-4">
       <div>
         <h2 className="font-community-heading text-lg font-semibold">
-          {t("title")}
+          {redesigned ? labels("autonomy") : t("title")}
         </h2>
         <p className="text-muted-foreground mt-1 text-sm">{t("description")}</p>
       </div>
-      <div className="flex items-center justify-between rounded-lg border p-4">
+      <div
+        className={
+          redesigned
+            ? "border-border flex items-center justify-between gap-3 border-y py-4"
+            : "flex items-center justify-between rounded-lg border p-4"
+        }
+      >
         <div>
-          <p className="text-sm font-medium">{t("enabled")}</p>
+          <p className="text-sm font-medium">
+            {redesigned ? copy("enabled") : t("enabled")}
+          </p>
           <p className="text-muted-foreground text-xs">{t("enabledHint")}</p>
         </div>
         <Switch
-          aria-label={t("enabled")}
-          checked={on}
-          disabled={setLevel.isPending}
-          onCheckedChange={(checked) =>
-            setLevel.mutate({ slug, level: checked ? "suggest" : "off" })
-          }
+          id={redesigned ? "agent-permissions" : undefined}
+          aria-label={redesigned ? copy("enabled") : t("enabled")}
+          checked={feedback.optimistic ?? community.autonomyLevel === "suggest"}
+          disabled={setLevel.isPending || feedback.pending}
+          onCheckedChange={updateLevel}
         />
       </div>
+      {redesigned && <SettingsImmediateSaveStatus feedback={feedback} />}
     </div>
   );
 }

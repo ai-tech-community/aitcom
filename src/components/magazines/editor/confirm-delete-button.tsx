@@ -18,6 +18,7 @@ import { Button } from "@/components/ui/button";
  * this only confirms.
  */
 export function ConfirmDeleteButton({
+  id,
   label,
   title,
   description,
@@ -26,6 +27,7 @@ export function ConfirmDeleteButton({
   pending,
   onConfirm,
 }: {
+  id?: string;
   label: string;
   title: string;
   description: string;
@@ -38,6 +40,7 @@ export function ConfirmDeleteButton({
   return (
     <>
       <Button
+        id={id}
         type="button"
         variant="ghost"
         size="sm"

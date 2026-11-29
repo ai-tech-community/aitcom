@@ -20,6 +20,13 @@ import {
 import { Loader2, Upload, X } from "lucide-react";
 import { toast } from "sonner";
 import { COMMUNITY_DESCRIPTION_MAX } from "@/lib/communities/description";
+import { isOpenCommunitiesEnabled } from "@/lib/communities/redesign-flag";
+import {
+  SettingsSaveBar,
+  useSettingsSaveFeedback,
+} from "@/components/communities/settings/settings-save-bar";
+import { useSettingsExitWarning } from "@/components/communities/settings/use-settings-exit-warning";
+import { SectionLabel } from "@/components/ui/section-label";
 import { NEWS_SECTORS, type NewsSector } from "@/lib/news/sectors";
 
 interface SettingsFormProps {
@@ -38,6 +45,8 @@ interface SettingsFormProps {
 
 export function SettingsForm({ slug, initialData }: SettingsFormProps) {
   const t = useTranslations("communities.manage");
+  const copy = useTranslations("redesign.adminSettings.general");
+  const redesigned = isOpenCommunitiesEnabled();
   const sectors = useTranslations("newsSectors");
   const utils = api.useUtils();
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -62,9 +71,51 @@ export function SettingsForm({ slug, initialData }: SettingsFormProps) {
     initialData.newsSector,
   );
 
+  const [saved, setSaved] = useState(() => ({
+    ...initialData,
+    description: initialData.description ?? "",
+  }));
+  const draft = {
+    name,
+    description,
+    logoUrl,
+    bannerUrl,
+    joinPolicy,
+    isListedInDirectory,
+    feedPostPolicy,
+    newsSector,
+  };
+  const dirty = (Object.keys(draft) as (keyof typeof draft)[]).some(
+    (key) => draft[key] !== saved[key],
+  );
+
+  const descriptionCannotBeRemoved =
+    redesigned && !!saved.description && !description;
+
+  useSettingsExitWarning(dirty || isUploading || isUploadingBanner);
+
+  function discard() {
+    setName(saved.name);
+    setDescription(saved.description);
+    setLogoUrl(saved.logoUrl);
+    setBannerUrl(saved.bannerUrl);
+    setJoinPolicy(saved.joinPolicy);
+    setIsListedInDirectory(saved.isListedInDirectory);
+    setFeedPostPolicy(saved.feedPostPolicy);
+    setNewsSector(saved.newsSector);
+    updateMutation.reset();
+  }
+
+  const submitted = useRef(draft);
+  const feedback = useSettingsSaveFeedback();
   const updateMutation = api.communities.updateSettings.useMutation({
     onSuccess: () => {
-      toast.success(t("settingsSaved"));
+      if (redesigned) {
+        setSaved(submitted.current);
+        feedback.markSaved();
+      } else {
+        toast.success(t("settingsSaved"));
+      }
       void utils.communities.invalidate();
     },
     onError: () => {
@@ -117,6 +168,16 @@ export function SettingsForm({ slug, initialData }: SettingsFormProps) {
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
+    if (
+      redesigned &&
+      (!dirty ||
+        descriptionCannotBeRemoved ||
+        isUploading ||
+        isUploadingBanner ||
+        updateMutation.isPending)
+    )
+      return;
+    submitted.current = draft;
     updateMutation.mutate({
       slug,
       name,
@@ -132,10 +193,12 @@ export function SettingsForm({ slug, initialData }: SettingsFormProps) {
 
   const initials = getInitials(name);
 
-  return (
-    <form onSubmit={handleSubmit} className="space-y-6">
+  const images = (
+    <>
       <div className="space-y-2">
-        <Label>{t("banner")}</Label>
+        <Label id={redesigned ? "community-banner" : undefined}>
+          {t("banner")}
+        </Label>
         <p className="text-muted-foreground text-sm">
           {t("bannerDescription")}
         </p>
@@ -148,7 +211,13 @@ export function SettingsForm({ slug, initialData }: SettingsFormProps) {
             className="border-border aspect-[3/1] w-full max-w-xl rounded-lg border object-cover"
           />
         ) : null}
-        <div className="flex items-center gap-2">
+        <div
+          className={
+            redesigned
+              ? "flex flex-wrap items-center gap-2"
+              : "flex items-center gap-2"
+          }
+        >
           <Button
             type="button"
             variant="outline"
@@ -158,7 +227,9 @@ export function SettingsForm({ slug, initialData }: SettingsFormProps) {
           >
             {isUploadingBanner ? (
               <>
-                <Loader2 className="mr-1.5 size-4 animate-spin" />
+                {redesigned ? null : (
+                  <Loader2 className="mr-1.5 size-4 animate-spin" />
+                )}
                 {t("bannerUploading")}
               </>
             ) : (
@@ -191,7 +262,9 @@ export function SettingsForm({ slug, initialData }: SettingsFormProps) {
 
       {/* Logo Upload */}
       <div className="space-y-2">
-        <Label>{t("logo")}</Label>
+        <Label id={redesigned ? "community-logo" : undefined}>
+          {redesigned ? copy("logo") : t("logo")}
+        </Label>
         <p className="text-muted-foreground text-sm">{t("logoDescription")}</p>
         <div className="flex items-center gap-4">
           <Avatar className="size-16 rounded-xl text-lg">
@@ -200,7 +273,13 @@ export function SettingsForm({ slug, initialData }: SettingsFormProps) {
               {initials}
             </AvatarFallback>
           </Avatar>
-          <div className="flex items-center gap-2">
+          <div
+            className={
+              redesigned
+                ? "flex flex-wrap items-center gap-2"
+                : "flex items-center gap-2"
+            }
+          >
             <Button
               type="button"
               variant="outline"
@@ -210,13 +289,15 @@ export function SettingsForm({ slug, initialData }: SettingsFormProps) {
             >
               {isUploading ? (
                 <>
-                  <Loader2 className="mr-1.5 size-4 animate-spin" />
+                  {redesigned ? null : (
+                    <Loader2 className="mr-1.5 size-4 animate-spin" />
+                  )}
                   {t("logoUploading")}
                 </>
               ) : (
                 <>
                   <Upload className="mr-1.5 size-4" />
-                  {t("logoUpload")}
+                  {redesigned ? copy("logoUpload") : t("logoUpload")}
                 </>
               )}
             </Button>
@@ -241,9 +322,14 @@ export function SettingsForm({ slug, initialData }: SettingsFormProps) {
           />
         </div>
       </div>
-
+    </>
+  );
+  const identity = (
+    <>
       <div className="space-y-2">
-        <Label htmlFor="name">{t("communityName")}</Label>
+        <Label htmlFor="name">
+          {redesigned ? copy("communityName") : t("communityName")}
+        </Label>
         <Input
           id="name"
           value={name}
@@ -262,7 +348,12 @@ export function SettingsForm({ slug, initialData }: SettingsFormProps) {
           onChange={(e) => setDescription(e.target.value)}
           maxLength={COMMUNITY_DESCRIPTION_MAX}
           rows={4}
-          aria-describedby="community-description-hint"
+          aria-invalid={descriptionCannotBeRemoved || undefined}
+          aria-describedby={
+            descriptionCannotBeRemoved
+              ? "community-description-hint community-description-error"
+              : "community-description-hint"
+          }
         />
         <p
           id="community-description-hint"
@@ -270,10 +361,24 @@ export function SettingsForm({ slug, initialData }: SettingsFormProps) {
         >
           {t("descriptionHint", { max: COMMUNITY_DESCRIPTION_MAX })}
         </p>
+        {descriptionCannotBeRemoved && (
+          <p
+            id="community-description-error"
+            role="status"
+            className="text-destructive text-sm"
+          >
+            {copy("descriptionCannotBeRemoved")}
+          </p>
+        )}
       </div>
-
+    </>
+  );
+  const policies = (
+    <>
       <div className="space-y-2">
-        <Label htmlFor="joinPolicy">{t("joinPolicy")}</Label>
+        <Label htmlFor="joinPolicy">
+          {redesigned ? copy("joinPolicy") : t("joinPolicy")}
+        </Label>
         <Select
           value={joinPolicy}
           onValueChange={(v) =>
@@ -286,17 +391,23 @@ export function SettingsForm({ slug, initialData }: SettingsFormProps) {
           <SelectContent>
             <SelectItem value="open">{t("joinPolicyOpen")}</SelectItem>
             <SelectItem value="invite_only">
-              {t("joinPolicyInviteOnly")}
+              {redesigned
+                ? copy("joinPolicyInviteOnly")
+                : t("joinPolicyInviteOnly")}
             </SelectItem>
             <SelectItem value="approval_required">
-              {t("joinPolicyApprovalRequired")}
+              {redesigned
+                ? copy("joinPolicyApprovalRequired")
+                : t("joinPolicyApprovalRequired")}
             </SelectItem>
           </SelectContent>
         </Select>
       </div>
 
       <div className="space-y-2">
-        <Label htmlFor="feedPostPolicy">{t("feedPostPolicy")}</Label>
+        <Label htmlFor="feedPostPolicy">
+          {redesigned ? copy("feedPostPolicy") : t("feedPostPolicy")}
+        </Label>
         <Select
           value={feedPostPolicy}
           onValueChange={(v) =>
@@ -308,10 +419,14 @@ export function SettingsForm({ slug, initialData }: SettingsFormProps) {
           </SelectTrigger>
           <SelectContent>
             <SelectItem value="all_members">
-              {t("feedPolicyAllMembers")}
+              {redesigned
+                ? copy("feedPolicyAllMembers")
+                : t("feedPolicyAllMembers")}
             </SelectItem>
             <SelectItem value="admins_only">
-              {t("feedPolicyAdminsOnly")}
+              {redesigned
+                ? copy("feedPolicyAdminsOnly")
+                : t("feedPolicyAdminsOnly")}
             </SelectItem>
           </SelectContent>
         </Select>
@@ -339,9 +454,17 @@ export function SettingsForm({ slug, initialData }: SettingsFormProps) {
         </Select>
       </div>
 
-      <div className="flex items-center justify-between rounded-lg border p-4">
+      <div
+        className={
+          redesigned
+            ? "border-border flex items-center justify-between gap-4 border-b py-3"
+            : "flex items-center justify-between rounded-lg border p-4"
+        }
+      >
         <div className="space-y-0.5">
-          <Label htmlFor="listed">{t("listedInDirectory")}</Label>
+          <Label htmlFor="listed">
+            {redesigned ? copy("listedInDirectory") : t("listedInDirectory")}
+          </Label>
           <p className="text-muted-foreground text-sm">
             {t("listedInDirectoryDescription")}
           </p>
@@ -352,17 +475,59 @@ export function SettingsForm({ slug, initialData }: SettingsFormProps) {
           onCheckedChange={setIsListedInDirectory}
         />
       </div>
+    </>
+  );
 
-      <Button type="submit" disabled={updateMutation.isPending}>
-        {updateMutation.isPending ? (
-          <>
-            <Loader2 className="mr-2 size-4 animate-spin" />
-            {t("saving")}
-          </>
-        ) : (
-          t("saveSettings")
-        )}
-      </Button>
+  return (
+    <form
+      onSubmit={handleSubmit}
+      className={redesigned ? "@container space-y-6" : "space-y-6"}
+    >
+      {redesigned ? (
+        <>
+          <div className="grid gap-x-8 gap-y-8 [@container(min-width:44rem)]:grid-cols-2">
+            <section className="min-w-0 space-y-4">
+              <SectionLabel>{copy("identity")}</SectionLabel>
+              {identity}
+            </section>
+            <section className="min-w-0 space-y-4">
+              <SectionLabel>{copy("policies")}</SectionLabel>
+              {policies}
+            </section>
+          </div>
+          <section className="space-y-4">
+            <SectionLabel>{copy("images")}</SectionLabel>
+            {images}
+          </section>
+          <SettingsSaveBar
+            className="sticky bottom-[var(--shell-bottom-offset)] z-10"
+            dirty={dirty}
+            saved={feedback.saved}
+            pending={updateMutation.isPending}
+            error={updateMutation.isError}
+            disabled={isUploading || isUploadingBanner}
+            saveDisabled={descriptionCannotBeRemoved}
+            label={copy("saveSettings")}
+            onDiscard={discard}
+          />
+        </>
+      ) : (
+        <>
+          {images}
+          {identity}
+          {policies}
+          <Button type="submit" disabled={updateMutation.isPending}>
+            {updateMutation.isPending ? (
+              <>
+                <Loader2 className="mr-2 size-4 animate-spin" />
+                {t("saving")}
+              </>
+            ) : (
+              t("saveSettings")
+            )}
+          </Button>
+        </>
+      )}
     </form>
   );
 }

@@ -2,6 +2,8 @@
 
 import { use } from "react";
 import { api } from "@/trpc/react";
+import { isOpenCommunitiesEnabled } from "@/lib/communities/redesign-flag";
+import { SettingsLoading } from "@/components/communities/settings/settings-loading";
 import { Spinner } from "@/components/ui/spinner";
 import { ErrorState } from "@/components/ui/error-state";
 import { MembersSettings } from "@/components/communities/settings/members-settings";
@@ -24,6 +26,7 @@ export default function MembersSettingsPage({
     api.communities.getMyCommunities.useQuery();
 
   if (communityLoading || roleLoading) {
+    if (isOpenCommunitiesEnabled()) return <SettingsLoading />;
     return (
       <div className="flex items-center justify-center py-16">
         <Spinner className="size-6" />
@@ -40,7 +43,7 @@ export default function MembersSettingsPage({
     <MembersSettings
       slug={slug}
       joinPolicy={community.joinPolicy}
-      myRole={(myMembership?.role as "owner" | "admin") ?? "member"}
+      myRole={myMembership?.role ?? "member"}
     />
   );
 }

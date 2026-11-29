@@ -114,7 +114,7 @@ This is the no-feature-lost contract for `src/app/[locale]/`. Paths omit the loc
 | `/join`, `/join/[code]`, `/invite/[token]`, `/invitations/unsubscribe` | Hub joining, invite alias and redemption, invitation opt-out | 9 | Hub |
 | `D/onboarding`, `D/payments`, `/my-payments` | Onboarding questions, member purchases and legacy payment return URL | 9 | Hub |
 | `D`, `D/settings` | Account dashboard, Next Up, activity and settings including linked identities and account deletion | 10 | Hub |
-| `C/settings`, `C/settings/general`, `C/settings/ownership`, `C/settings/themes` | Settings redirect, community identity/join policy, ownership and themes | 10 | Community |
+| `C/settings`, `C/settings/general`, `C/settings/ownership`, `C/settings/themes` | Settings directory (flag on) or redirect to General (flag off), community identity and join policy, ownership and themes | 10 | Community |
 | `C/settings/members`, `C/settings/invites`, `C/settings/spaces`, `C/settings/rules` | Member roles/moderation, invite management, space composition and rules | 10 | Community |
 | `C/settings/links`, `C/settings/topics`, `C/settings/classroom`, `C/settings/matching` | Curated links, feed topics, classroom controls and matching configuration | 10 | Community |
 | `C/settings/acquire`, `C/settings/autonomy`, `C/settings/broadcast`, `C/settings/integrations` | Acquisition, autonomy, broadcast and integrations controls | 10 | Community |

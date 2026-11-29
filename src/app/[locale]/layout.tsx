@@ -25,6 +25,7 @@ import { RulesProvider } from "@/components/community/rules-provider";
 import { AuthRequiredProvider } from "@/components/auth/auth-required-dialog";
 import { SessionProvider } from "@/components/auth/session-provider";
 import { ConfirmProvider } from "@/components/confirm-dialog";
+import { SettingsHistory } from "@/components/communities/settings/settings-history";
 import { Analytics } from "@vercel/analytics/next";
 import { siteLayoutMetadata } from "@/lib/site-metadata";
 import { CANONICAL_PRODUCTION_ORIGIN } from "@/server/better-auth/base-url";
@@ -128,6 +129,7 @@ export default async function LocaleLayout({
             <RulesProvider>
               <AuthRequiredProvider>
                 <ConfirmProvider>
+                  {redesigned && <SettingsHistory />}
                   <SessionProvider initialUser={initialUser}>
                     {redesigned ? (
                       <SiteShellProvider

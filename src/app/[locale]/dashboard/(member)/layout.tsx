@@ -22,7 +22,7 @@ export default async function MemberDashboardLayout({
   const name = user.name || user.email;
 
   return (
-    <MemberDashboardFrame name={name}>
+    <MemberDashboardFrame name={name} accountPages>
       <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_20rem]">
         {/* Not <main>: the root layout already provides the main landmark. */}
         <div className="min-w-0">{children}</div>

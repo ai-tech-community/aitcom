@@ -1,6 +1,7 @@
 "use client";
 import { SubscriptionAccessNotice } from "./subscription-access-notice";
 
+import { isOpenCommunitiesEnabled } from "@/lib/communities/redesign-flag";
 import { useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import {
@@ -11,6 +12,10 @@ import {
   Plus,
   RefreshCw,
 } from "lucide-react";
+import {
+  SettingsImmediateSaveStatus,
+  useSettingsImmediateSave,
+} from "@/components/communities/settings/settings-immediate-save";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -56,7 +61,11 @@ export function PaymentsView({
 }) {
   const t = useTranslations("payments");
   const locale = useLocale();
-  const [busy, setBusy] = useState<string | null>(null);
+  const redesigned = isOpenCommunitiesEnabled();
+  const entry = useSettingsImmediateSave<boolean>();
+  const paidEntry = entry.optimistic ?? data.paidEntry;
+  const [actionBusy, setBusy] = useState<string | null>(null);
+  const busy = actionBusy ?? (entry.pending ? "entry" : null);
   const [error, setError] = useState<string | null>(null);
   const [showForm, setShowForm] = useState(false);
   const [editing, setEditing] = useState<
@@ -68,6 +77,9 @@ export function PaymentsView({
   );
   const [filter, setFilter] = useState("all");
   const [confirmRefund, setConfirmRefund] = useState<string | null>(null);
+  const canEnableEntry = data.offers.some(
+    (offer) => offer.kind === "membership" && offer.published,
+  );
   async function run(key: string, action: () => Promise<void>) {
     setError(null);
     setBusy(key);
@@ -423,18 +435,19 @@ export function PaymentsView({
         <div className="border-border border-t pt-4">
           <label className="flex items-start gap-3">
             <input
+              id={redesigned ? "paid-entry" : undefined}
               type="checkbox"
-              checked={data.paidEntry}
-              disabled={
-                !!busy ||
-                (!data.paidEntry &&
-                  !data.offers.some(
-                    (offer) => offer.kind === "membership" && offer.published,
-                  ))
-              }
-              onChange={(event) =>
-                void run("entry", () => actions.paidEntry(event.target.checked))
-              }
+              checked={paidEntry}
+              disabled={!!busy || (!data.paidEntry && !canEnableEntry)}
+              onChange={(event) => {
+                const checked = event.target.checked;
+                if (redesigned)
+                  void entry.save({
+                    value: checked,
+                    run: () => actions.paidEntry(checked),
+                  });
+                else void run("entry", () => actions.paidEntry(checked));
+              }}
               className="accent-primary mt-1 size-4"
             />
             <span>
@@ -444,6 +457,12 @@ export function PaymentsView({
               </span>
             </span>
           </label>
+          {redesigned && (
+            <SettingsImmediateSaveStatus
+              feedback={entry}
+              disabled={!!busy || (!data.paidEntry && !canEnableEntry)}
+            />
+          )}
         </div>
       </section>
       <section aria-labelledby="sales-heading" className="space-y-4">

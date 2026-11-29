@@ -3,6 +3,9 @@
 import { useState } from "react";
 import { useTranslations } from "next-intl";
 import { api } from "@/trpc/react";
+import { isOpenCommunitiesEnabled } from "@/lib/communities/redesign-flag";
+import { SettingsLoading } from "./settings-loading";
+import { useSettingsExitWarning } from "./use-settings-exit-warning";
 import { useConfirm } from "@/components/confirm-dialog";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -37,6 +40,11 @@ const EXPIRY_OPTIONS = [
 ] as const;
 
 export function InvitesSettings({ slug, joinPolicy }: InvitesSettingsProps) {
+  const redesigned = isOpenCommunitiesEnabled();
+  const labels = useTranslations("redesign.adminSettings.labels");
+  const actions = useTranslations("redesign.adminSettings.actions");
+  const copy = useTranslations("redesign.adminSettings.invites");
+  const common = useTranslations("common");
   const t = useTranslations("communities.settings.invites");
   const tRoles = useTranslations("communities.roles");
   const utils = api.useUtils();
@@ -53,6 +61,8 @@ export function InvitesSettings({ slug, joinPolicy }: InvitesSettingsProps) {
     isError,
     refetch,
   } = api.communities.getInviteLinks.useQuery({ slug });
+
+  useSettingsExitWarning(showForm && (!!maxUses || expiresIn !== "never"));
 
   const createMutation = api.communities.createInviteLink.useMutation({
     onSuccess: (data) => {
@@ -88,14 +98,27 @@ export function InvitesSettings({ slug, joinPolicy }: InvitesSettingsProps) {
 
   return (
     <div className="space-y-6">
-      <div className="flex items-center justify-between">
-        <h2 className="font-community-heading text-lg font-semibold tracking-tight">
-          {t("title")}
+      <div
+        className={
+          redesigned
+            ? "flex flex-wrap items-center justify-between gap-2"
+            : "flex items-center justify-between"
+        }
+      >
+        <h2
+          id={redesigned ? "invite-heading" : undefined}
+          className="font-community-heading text-lg font-semibold tracking-tight"
+        >
+          {redesigned ? labels("invites") : t("title")}
         </h2>
         {!showForm && (
-          <Button size="sm" onClick={() => setShowForm(true)}>
+          <Button
+            id={redesigned ? "invite-form-toggle" : undefined}
+            size="sm"
+            onClick={() => setShowForm(true)}
+          >
             <Plus className="mr-1.5 size-3.5" />
-            {t("create")}
+            {redesigned ? actions("inviteCreate") : t("create")}
           </Button>
         )}
       </div>
@@ -109,6 +132,8 @@ export function InvitesSettings({ slug, joinPolicy }: InvitesSettingsProps) {
           <div className="flex items-center gap-2">
             <Input
               readOnly
+              id={redesigned ? "general-invite-link" : undefined}
+              aria-label={redesigned ? t("generalLink") : undefined}
               value={`${typeof window !== "undefined" ? window.location.origin : ""}${communityInvitePath(slug)}`}
               className="flex-1 text-sm"
             />
@@ -133,6 +158,8 @@ export function InvitesSettings({ slug, joinPolicy }: InvitesSettingsProps) {
       {lastCreatedCode && (
         <div className="border-success/30 bg-success/15 flex items-center gap-2 rounded-lg border p-3">
           <Input
+            id={redesigned ? "invite-title" : undefined}
+            aria-label={redesigned ? labels("invites") : undefined}
             readOnly
             value={`${typeof window !== "undefined" ? window.location.origin : ""}${communityInvitePath(lastCreatedCode)}`}
             className="flex-1 text-sm"
@@ -155,6 +182,8 @@ export function InvitesSettings({ slug, joinPolicy }: InvitesSettingsProps) {
             <Label>{t("maxUses")}</Label>
             <Input
               type="number"
+              id={redesigned ? "invite-max-uses" : undefined}
+              aria-label={redesigned ? t("maxUses") : undefined}
               min={1}
               placeholder={t("unlimited")}
               value={maxUses}
@@ -164,7 +193,10 @@ export function InvitesSettings({ slug, joinPolicy }: InvitesSettingsProps) {
           <div className="space-y-2">
             <Label>{t("expiresIn")}</Label>
             <Select value={expiresIn} onValueChange={setExpiresIn}>
-              <SelectTrigger>
+              <SelectTrigger
+                id={redesigned ? "invite-expires" : undefined}
+                aria-label={redesigned ? t("expiresIn") : undefined}
+              >
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
@@ -181,7 +213,7 @@ export function InvitesSettings({ slug, joinPolicy }: InvitesSettingsProps) {
               onClick={handleCreate}
               disabled={createMutation.isPending}
             >
-              {createMutation.isPending && (
+              {!redesigned && createMutation.isPending && (
                 <Loader2 className="mr-1.5 size-3.5 animate-spin" />
               )}
               {t("create")}
@@ -191,7 +223,7 @@ export function InvitesSettings({ slug, joinPolicy }: InvitesSettingsProps) {
               variant="outline"
               onClick={() => setShowForm(false)}
             >
-              Cancel
+              {redesigned ? common("cancel") : "Cancel"}
             </Button>
           </div>
         </div>
@@ -199,9 +231,13 @@ export function InvitesSettings({ slug, joinPolicy }: InvitesSettingsProps) {
 
       {/* Invite list */}
       {isLoading ? (
-        <div className="flex justify-center py-8">
-          <Loader2 className="text-muted-foreground size-5 animate-spin" />
-        </div>
+        redesigned ? (
+          <SettingsLoading />
+        ) : (
+          <div className="flex justify-center py-8">
+            <Loader2 className="text-muted-foreground size-5 animate-spin" />
+          </div>
+        )
       ) : isError ? (
         <ErrorState onRetry={refetch} />
       ) : invites.length === 0 ? (
@@ -218,18 +254,52 @@ export function InvitesSettings({ slug, joinPolicy }: InvitesSettingsProps) {
             return (
               <div
                 key={invite.id}
-                className={`flex items-center justify-between gap-4 p-4 ${inactive ? "opacity-50" : ""}`}
+                className={`flex items-center justify-between gap-4 p-4 ${redesigned ? (inactive ? "bg-muted/30 flex-wrap" : "flex-wrap") : inactive ? "opacity-50" : ""}`}
               >
                 <div className="min-w-0 flex-1">
-                  <div className="flex items-center gap-2">
-                    <code className="font-mono text-sm">{invite.code}</code>
+                  <div
+                    className={
+                      redesigned
+                        ? "flex flex-wrap items-center gap-2"
+                        : "flex items-center gap-2"
+                    }
+                  >
+                    <code
+                      className={
+                        redesigned && inactive
+                          ? "text-muted-foreground font-mono text-sm"
+                          : "font-mono text-sm"
+                      }
+                    >
+                      {invite.code}
+                    </code>
                     {expired && (
-                      <span className="text-destructive text-xs font-medium">
+                      <span
+                        className={
+                          redesigned
+                            ? "text-muted-foreground text-xs font-medium"
+                            : "text-destructive text-xs font-medium"
+                        }
+                      >
                         {t("expired")}
                       </span>
                     )}
+                    {redesigned && maxedOut && (
+                      <span className="text-muted-foreground text-xs font-medium">
+                        {copy("usedUp")}
+                      </span>
+                    )}
                     {invite.role && (
-                      <Badge variant="secondary" className="text-xs">
+                      <Badge
+                        variant={
+                          redesigned && inactive ? "outline" : "secondary"
+                        }
+                        className={
+                          redesigned && inactive
+                            ? "text-muted-foreground text-xs"
+                            : "text-xs"
+                        }
+                      >
                         {tRoles(invite.role)}
                       </Badge>
                     )}
@@ -255,6 +325,7 @@ export function InvitesSettings({ slug, joinPolicy }: InvitesSettingsProps) {
                     <Button
                       size="sm"
                       variant="ghost"
+                      aria-label={redesigned ? t("copyLink") : undefined}
                       onClick={() => copyLink(invite.code)}
                     >
                       <Copy className="size-3.5" />
@@ -264,6 +335,7 @@ export function InvitesSettings({ slug, joinPolicy }: InvitesSettingsProps) {
                     size="sm"
                     variant="ghost"
                     className="text-destructive hover:text-destructive"
+                    aria-label={redesigned ? t("revoke") : undefined}
                     disabled={revokeMutation.isPending}
                     onClick={async () => {
                       if (

@@ -4,6 +4,8 @@ import { use } from "react";
 import { useTranslations } from "next-intl";
 import { api } from "@/trpc/react";
 import { SettingsForm } from "@/components/communities/manage/settings-form";
+import { isOpenCommunitiesEnabled } from "@/lib/communities/redesign-flag";
+import { SettingsLoading } from "@/components/communities/settings/settings-loading";
 import { Spinner } from "@/components/ui/spinner";
 import { ErrorState } from "@/components/ui/error-state";
 
@@ -14,6 +16,7 @@ export default function GeneralSettingsPage({
 }) {
   const { slug } = use(params);
   const t = useTranslations("communities.manage");
+  const settings = useTranslations("communities.settings.sidebar");
 
   const {
     data: community,
@@ -25,6 +28,7 @@ export default function GeneralSettingsPage({
   });
 
   if (isLoading) {
+    if (isOpenCommunitiesEnabled()) return <SettingsLoading />;
     return (
       <div className="flex items-center justify-center py-16">
         <Spinner className="size-6" />
@@ -39,7 +43,7 @@ export default function GeneralSettingsPage({
     <div className="space-y-6">
       <div>
         <h2 className="font-community-heading text-lg font-semibold tracking-tight">
-          {t("settings")}
+          {isOpenCommunitiesEnabled() ? settings("general") : t("settings")}
         </h2>
         <p className="text-muted-foreground text-sm">{community.name}</p>
       </div>

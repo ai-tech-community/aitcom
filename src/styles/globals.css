@@ -517,3 +517,108 @@ body:has([data-shell-header])
   column-span: all;
   break-inside: avoid;
 }
+
+/* Settings use the shell gutters and tokens. The content remains fluid even
+   when both the community rail and the desktop settings rail are visible. */
+[data-settings-workspace] :where(h2.font-community-heading:first-child) {
+  @apply text-2xl tracking-tight;
+}
+
+/* A checked settings switch has a filled thumb on a neutral track. The
+   thumb position and the track fill work together across community themes. */
+[data-settings-workspace] [data-slot="switch"] {
+  border-color: var(--muted-foreground);
+  box-shadow: none;
+}
+
+[data-settings-workspace] [data-slot="switch"][data-state="checked"] {
+  background-color: var(--secondary);
+}
+
+[data-settings-workspace]
+  [data-slot="switch"][data-state="checked"]
+  [data-slot="switch-thumb"] {
+  background-color: var(--foreground);
+}
+
+:is([data-settings-fields], .settings-controls)
+  button[data-slot="button"]:disabled {
+  background-color: var(--muted);
+  border-color: var(--border);
+  color: var(--muted-foreground);
+  opacity: 1;
+  box-shadow: none;
+}
+
+[data-account-settings] [data-slot="switch"][data-state="checked"] {
+  background-color: var(--foreground);
+}
+
+[data-account-settings]
+  [data-slot="switch"][data-state="checked"]
+  [data-slot="switch-thumb"] {
+  background-color: var(--background);
+}
+
+.settings-confirm {
+  --ring: var(--foreground);
+}
+
+.settings-confirm [data-slot="alert-dialog-header"] {
+  text-align: start;
+}
+
+[data-settings-fields] [data-settings-focus]:focus {
+  outline: 2px solid var(--ring);
+  outline-offset: 3px;
+}
+
+@media (width < 64rem) {
+  .settings-confirm [data-slot="alert-dialog-footer"] > button {
+    min-height: 2.75rem;
+  }
+
+  :is([data-settings-workspace], [data-account-settings])
+    :is(
+      [data-slot="button"],
+      [data-slot="input"],
+      [data-slot="select-trigger"],
+      [data-slot="tabs-trigger"]
+    ) {
+    min-height: 2.75rem;
+  }
+
+  :is([data-settings-workspace], [data-account-settings])
+    [data-slot="button"][data-size^="icon"] {
+    min-width: 2.75rem;
+  }
+
+  :is([data-settings-workspace], [data-account-settings]) [data-slot="switch"] {
+    position: relative;
+  }
+
+  :is([data-settings-workspace], [data-account-settings])
+    [data-slot="switch"]::after {
+    content: "";
+    position: absolute;
+    inset: 50% auto auto 50%;
+    width: max(100%, 2.75rem);
+    height: 2.75rem;
+    transform: translate(-50%, -50%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :is(.settings-confirm, .settings-controls),
+  :is([data-slot="alert-dialog-overlay"], [data-slot="dialog-overlay"]):has(
+    + :is(.settings-confirm, .settings-controls)
+  ) {
+    animation: none;
+  }
+
+  :is([data-settings-workspace], [data-account-settings])
+    :where(*, *::before, *::after) {
+    animation: none !important;
+    transition: none !important;
+  }
+}

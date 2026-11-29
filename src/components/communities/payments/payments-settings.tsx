@@ -1,5 +1,7 @@
 "use client";
 
+import { isOpenCommunitiesEnabled } from "@/lib/communities/redesign-flag";
+import { SettingsLoading } from "@/components/communities/settings/settings-loading";
 import { useTranslations } from "next-intl";
 import { api } from "@/trpc/react";
 import { PaymentsView, type PaymentsActions } from "./payments-view";
@@ -52,6 +54,7 @@ export function PaymentsSettings({ slug }: { slug: string }) {
     cancel: (subscriptionId) => update(cancel.mutateAsync({ subscriptionId })),
     paidEntry: (enabled) => update(entry.mutateAsync({ slug, enabled })),
   };
+  if (query.isPending && isOpenCommunitiesEnabled()) return <SettingsLoading />;
   if (query.isPending)
     return (
       <div role="status" className="flex justify-center py-16">

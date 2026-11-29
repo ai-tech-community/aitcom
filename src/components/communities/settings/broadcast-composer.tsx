@@ -4,6 +4,8 @@ import { useState } from "react";
 import { useTranslations } from "next-intl";
 import { toast } from "sonner";
 import { Loader2 } from "lucide-react";
+import { isOpenCommunitiesEnabled } from "@/lib/communities/redesign-flag";
+import { useSettingsExitWarning } from "./use-settings-exit-warning";
 import { api } from "@/trpc/react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -16,8 +18,12 @@ interface BroadcastComposerProps {
 
 export function BroadcastComposer({ slug }: BroadcastComposerProps) {
   const t = useTranslations("broadcast");
+  const status = useTranslations("redesign.adminSettings.general");
+  const redesigned = isOpenCommunitiesEnabled();
   const [subject, setSubject] = useState("");
   const [body, setBody] = useState("");
+
+  useSettingsExitWarning(!!subject.trim() || !!body.trim());
 
   const send = api.broadcast.send.useMutation({
     onSuccess: (r) => {
@@ -26,7 +32,7 @@ export function BroadcastComposer({ slug }: BroadcastComposerProps) {
       setBody("");
     },
     onError: (err) => {
-      toast.error(err.message);
+      toast.error(redesigned ? status("sendError") : err.message);
     },
   });
 
@@ -56,6 +62,7 @@ export function BroadcastComposer({ slug }: BroadcastComposerProps) {
             id="broadcast-subject"
             value={subject}
             onChange={(e) => setSubject(e.target.value)}
+            readOnly={redesigned && send.isPending}
             maxLength={200}
             placeholder={t("subject")}
           />
@@ -69,6 +76,7 @@ export function BroadcastComposer({ slug }: BroadcastComposerProps) {
             id="broadcast-body"
             value={body}
             onChange={(e) => setBody(e.target.value)}
+            readOnly={redesigned && send.isPending}
             maxLength={5000}
             placeholder={t("body")}
             rows={6}
@@ -76,12 +84,23 @@ export function BroadcastComposer({ slug }: BroadcastComposerProps) {
         </div>
 
         <Button type="submit" size="sm" disabled={!canSend || send.isPending}>
-          {send.isPending && (
+          {!redesigned && send.isPending && (
             <Loader2 className="mr-1.5 size-3.5 animate-spin" />
           )}
           {send.isPending ? t("sending") : t("send")}
         </Button>
       </form>
+      {redesigned && (
+        <p role="status" className="text-muted-foreground text-sm">
+          {send.isPending
+            ? t("sending")
+            : send.isError
+              ? status("sendError")
+              : send.data
+                ? t("sent", { emailed: send.data.emailed })
+                : null}
+        </p>
+      )}
     </div>
   );
 }
