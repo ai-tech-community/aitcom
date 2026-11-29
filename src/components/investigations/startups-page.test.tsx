@@ -25,6 +25,9 @@ vi.mock("next-intl", async (importOriginal) => {
     ...actual,
     useTranslations: (
       namespace:
+        | "nav"
+        | "common"
+        | "redesign.hubSlim"
         | "investigationsStartups"
         | "redesign.hubExtras.list"
         | "redesign.hubExtras.startups"
@@ -2740,11 +2743,14 @@ it("uses route tabs for the three existing company and job views", () => {
       />
     </SiteShellContext.Provider>,
   );
+  expect(
+    screen.getByRole("heading", { level: 1, name: "Startups" }),
+  ).toBeVisible();
   expect(screen.getByRole("link", { name: "Directory" })).toHaveAttribute(
     "href",
     "/startups",
   );
-  expect(screen.getByRole("link", { name: "Job board" })).toHaveAttribute(
+  expect(screen.getByRole("link", { name: "Jobs" })).toHaveAttribute(
     "href",
     "/jobs",
   );

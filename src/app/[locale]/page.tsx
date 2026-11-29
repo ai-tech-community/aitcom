@@ -258,7 +258,9 @@ export default async function Home() {
   const redesigned = isOpenCommunitiesEnabled();
 
   const actions = (
-    <div className="mt-6 grid grid-cols-1 gap-3 sm:flex sm:flex-wrap">
+    <div
+      className={`grid grid-cols-1 gap-3 sm:flex sm:flex-wrap ${redesigned ? "" : "mt-6"}`}
+    >
       <Button
         asChild
         variant="ink"
@@ -316,6 +318,7 @@ export default async function Home() {
       </HomeHeroPlaza>
 
       <HomeStats
+        redesigned={redesigned}
         counts={{
           communities: communityCount,
           profiles: memberCount,

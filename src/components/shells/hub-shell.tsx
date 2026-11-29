@@ -13,7 +13,7 @@ import {
   messageCommunitySlug,
 } from "@/lib/communities/message-return";
 import { AitLogo } from "@/components/ait-logo";
-import { ArrowUpRight, Ellipsis } from "lucide-react";
+import { ArrowUpRight, Ellipsis, Menu } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useInitialAuthUser } from "@/components/auth/session-provider";
 import { Link, usePathname } from "@/i18n/navigation";
@@ -34,16 +34,10 @@ import { MessagesNavLink } from "@/components/inbox/messages-nav-link";
 import { SectionLabel } from "@/components/ui/section-label";
 import { Skeleton } from "@/components/ui/skeleton";
 import type { BuiltinSurface } from "@/server/communities/space-defaults";
-import { CommunitySwitchList, usableMemberships } from "./community-switcher";
+import { usableMemberships } from "./community-switcher";
 import { useHubNavigation } from "./hub-navigation";
 import { activeDestination, type ShellDestination } from "./navigation";
-import {
-  CommunityFrame,
-  communityContentPadding,
-  communitySidebarClassName,
-} from "./community-frame";
-import { CommunityRail } from "./community-rail";
-import { CommunityRailScroll } from "./community-rail-scroll";
+import { HubTopMenu } from "./hub-top-menu";
 import { CommunitySiteLinks } from "./community-site-links";
 import { ShellHeader } from "./shell-header";
 import {
@@ -56,6 +50,23 @@ import {
   ShellNavGroups,
   ShellNavLink,
 } from "./shell-navigation";
+
+const sectionIndexes = new Set([
+  "/startups/insights",
+  "/startups/ai-tools-list",
+  "/news/stories",
+  "/news/stories/drafts",
+  "/news/stories/manage",
+  "/collectors/about",
+  "/blog/my-articles",
+  "/investigations/awesome-ai-oss",
+  "/investigations/awesome-ai-oss/insights",
+  "/investigations/datacenters",
+  "/investigations/datacenters/energy-growth",
+  "/investigations/datacenters/market-power",
+  "/investigations/datacenters/red-flags",
+  "/dashboard/collectors/runs",
+]);
 
 const localSurfaces: Partial<Record<string, BuiltinSurface>> = {
   "/events": "events",
@@ -133,6 +144,7 @@ export function HubShell({
 }) {
   const t = useTranslations("redesign.shell");
   const frame = useTranslations("redesign.hubFrame");
+  const slim = useTranslations("redesign.hubSlim");
   const discussions = useTranslations("redesign.discussions");
   const legal = useTranslations("footer");
   const nav = useTranslations("nav");
@@ -154,23 +166,25 @@ export function HubShell({
     ? []
     : (membershipQuery.data ?? initialMemberships);
   const usable = user ? usableMemberships(memberships) : [];
-  const retryMemberships =
-    user && membershipQuery.isError
-      ? () => void membershipQuery.refetch()
-      : undefined;
   const {
     main,
-    sidebarPages,
-    account,
-    groups: originalGroups,
-    sidebarGroups,
+    publicPages,
+    accountDestinations,
+    hubHome,
+    topLinks,
+    topMenus,
+    avatarItems,
   } = useHubNavigation(!!user);
+  const landing = pathname === "/";
   const activePath = pathname.startsWith("/claim/")
     ? "/agents"
     : pathname.startsWith("/investigations/startups/")
       ? "/startups"
       : pathname;
-  const active = activeDestination(activePath, [...sidebarPages, ...account]);
+  const active = activeDestination(activePath, [
+    ...publicPages,
+    ...accountDestinations,
+  ]);
   const counterpart =
     active?.href === "/launchpad"
       ? "launchpad"
@@ -227,81 +241,80 @@ export function HubShell({
     label: membership.name ?? membership.slug,
   }));
 
-  function hubNavigation(close?: () => void) {
-    const descriptions = new Map(
-      originalGroups.flatMap(({ items }) =>
-        items.map(({ href, description }) => [href, description] as const),
-      ),
-    );
-    const groups = close
+  const utilityItems = [
+    hubHome,
+    ...(user
       ? [
-          {
-            label: t("hub"),
-            items: sidebarPages.filter(({ href }) => href === "/"),
-          },
-          ...sidebarGroups.map((group) => ({
-            ...group,
-            items: group.items.map((item) => ({
-              ...item,
-              description: descriptions.get(item.href),
-            })),
-          })),
-          ...(!user ? [{ label: t("account"), items: account }] : []),
+          { href: "/dashboard/communities", label: slim("yourCommunities") },
+          { href: "/communities?create=1", label: slim("createCommunity") },
         ]
-      : sidebarGroups;
-    return (
-      <>
-        <ShellNavGroups
-          groups={groups}
-          onNavigate={close}
-          sidebar
-          activePath={activePath}
-        >
-          {close && user ? <OnboardingReminderRow /> : null}
-        </ShellNavGroups>
-        <CommunitySiteLinks
-          onNavigate={close}
-          showLanguage
-          legalLabel={pathname === "/" ? frame("navigationLegal") : undefined}
-          connectLabel={
-            pathname === "/" ? frame("navigationConnect") : undefined
-          }
-        />
-      </>
-    );
+      : [
+          { href: "/auth/signin", label: nav("signIn") },
+          { href: "/auth/signup", label: nav("join") },
+        ]),
+  ];
+  const drawerGroups = [
+    ...topLinks.map((item) => ({
+      label: item.label,
+      items: item.href === "/communities" ? [item, ...utilityItems] : [item],
+    })),
+    ...topMenus,
+  ];
+
+  function counterparts(close: () => void) {
+    return counterpart && usable.length > 0 ? (
+      <CommunityCounterparts
+        memberships={usable}
+        surface={counterpart}
+        onNavigate={close}
+      />
+    ) : null;
   }
 
   function more(close: () => void) {
     return (
       <>
-        {counterpart && usable.length > 0 ? (
-          <CommunityCounterparts
-            memberships={usable}
-            surface={counterpart}
-            onNavigate={close}
-          />
-        ) : null}
-        {user ? (
-          <CommunitySwitchList
-            className="border-border mb-4 border-b pb-3"
-            memberships={memberships}
-            retryMemberships={retryMemberships}
-            onNavigate={close}
-          />
-        ) : null}
-        {hubNavigation(close)}
+        {counterparts(close)}
+        <ShellNavGroups
+          groups={drawerGroups}
+          onNavigate={close}
+          activePath={activePath}
+        >
+          {user && <OnboardingReminderRow />}
+        </ShellNavGroups>
+        <CommunitySiteLinks
+          onNavigate={close}
+          showLanguage
+          legalLabel={landing ? frame("navigationLegal") : undefined}
+          connectLabel={landing ? frame("navigationConnect") : undefined}
+        />
       </>
     );
   }
 
   return (
     <OnboardingReminderProvider enabled={!!user}>
-      <CommunityFrame hub>
+      <div
+        data-app-frame={landing ? undefined : ""}
+        data-hub-landing={landing ? "" : undefined}
+        data-hub-frame=""
+        className="flex min-h-dvh min-w-0 flex-col pb-(--shell-bottom-offset) print:block print:min-h-0 print:pb-0"
+      >
         <ShellHeader
           hub
-          className="col-span-full print:static"
-          location={trail[0]?.label ?? t("hub")}
-          section={trail.length > 1 ? trail.at(-1)?.label : undefined}
+          className="print:static"
+          location={
+            landing
+              ? ""
+              : active?.href === "/startups/ai-tools-list"
+                ? active.label
+                : (trail[0]?.label ?? t("hub"))
+          }
+          section={
+            trail.length > 1 && pathname !== "/startups/insights"
+              ? trail.at(-1)?.label
+              : undefined
+          }
           locationControl={
             messagesPage ? (
               <MessagesHeaderIdentity fromCommunity={fromCommunity} />
@@ -312,13 +325,49 @@ export function HubShell({
           communityNames={searchCommunityNames(usable)}
           user={user}
           showGuestJoin={!isAuthPage}
-          destinations={[...sidebarPages, ...membershipHomes]}
-          account={account}
+          destinations={[
+            ...publicPages,
+            ...membershipHomes,
+            ...accountDestinations.filter(
+              ({ href }) => href === "/dashboard/notifications",
+            ),
+          ]}
+          account={avatarItems}
+          navigation={
+            <HubTopMenu
+              links={topLinks}
+              menus={topMenus}
+              current={active?.href}
+            />
+          }
+          accountUtilities={(close) => (
+            <>
+              {user && <OnboardingReminderRow />}
+              {counterparts(close)}
+              <ShellNavLink
+                item={{
+                  href: "/communities?create=1",
+                  label: slim("createCommunity"),
+                }}
+                onNavigate={close}
+              />
+              <a
+                href="https://github.com/ai-tech-community/aitcom"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="focus-visible:ring-ring hover:bg-secondary flex min-h-11 items-center gap-2.5 rounded-md px-3 text-sm focus-visible:ring-2"
+              >
+                <ArrowUpRight className="size-4" aria-hidden />
+                {t("source")}
+              </a>
+              <CommunitySiteLinks onNavigate={close} />
+            </>
+          )}
           leading={
             <Link
               href="/"
               aria-label={t("hub")}
-              className="hover:bg-secondary focus-visible:ring-ring flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-md px-2 outline-none focus-visible:ring-2 focus-visible:ring-inset"
+              className="hover:bg-secondary focus-visible:ring-ring flex min-h-11 min-w-11 shrink-0 items-center justify-start rounded-md outline-none focus-visible:ring-2 focus-visible:ring-inset"
             >
               <AitLogo className="h-4 w-auto" aria-hidden />
             </Link>
@@ -330,11 +379,11 @@ export function HubShell({
               trigger={
                 <button
                   type="button"
-                  className={shellIconButton}
+                  className={cn(shellIconButton, "lg:hidden")}
                   aria-label={t("hubNavigation")}
                   title={t("hubNavigation")}
                 >
-                  <Ellipsis className="size-5" aria-hidden />
+                  <Menu className="size-5" aria-hidden />
                 </button>
               }
             >
@@ -342,36 +391,23 @@ export function HubShell({
             </ShellDrawer>
           }
         />
-        <CommunityRail
-          memberships={usable}
-          allowCreate={!!user}
-          retryMemberships={retryMemberships}
-        />
-        <aside data-hub-sidebar="" className={communitySidebarClassName}>
-          <CommunityRailScroll
-            className="scroll-pb-5 px-3 py-4"
-            currentPath={activePath}
-          >
-            {hubNavigation()}
-          </CommunityRailScroll>
-        </aside>
         <ShellMain
           data-site-shell="hub"
           id="shell-content"
           tabIndex={-1}
           className={cn(
-            "focus-visible:ring-ring relative min-w-0 outline-none focus-visible:ring-2 focus-visible:ring-inset",
-            !messagesPage && communityContentPadding,
+            "focus-visible:ring-ring relative w-full min-w-0 grow outline-none focus-visible:ring-2 focus-visible:ring-inset",
+            !messagesPage &&
+              "hub-content-width mx-auto px-(--hub-content-gutter) py-5 sm:py-7",
+            landing && "pb-0 sm:pb-0",
           )}
         >
-          {!messagesPage && !hasPageTrail ? (
+          {!messagesPage && !hasPageTrail && !sectionIndexes.has(pathname) ? (
             <HubBreadcrumb trail={trail} />
           ) : null}
           {children}
         </ShellMain>
-        {pathname === "/" && footer ? (
-          <div className="min-w-0 lg:col-start-3">{footer}</div>
-        ) : null}
+        {landing ? footer : null}
         <ShellMobileNav label={t("hubNavigation")}>
           {main.slice(0, 2).map((item) =>
             item.icon ? (
@@ -405,7 +441,7 @@ export function HubShell({
             {more}
           </ShellDrawer>
         </ShellMobileNav>
-      </CommunityFrame>
+      </div>
     </OnboardingReminderProvider>
   );
 }

@@ -12,8 +12,7 @@ import { SlidersHorizontal } from "lucide-react";
 
 import { HubFilterSelect } from "@/components/hub-extras/hub-filter-select";
 import { HubResultCount } from "@/components/hub-extras/hub-result-count";
-import { useHubFilterDisclosure } from "@/components/hub-extras/hub-list-controls";
-import { cn } from "@/lib/utils";
+import { HubFilterBar } from "@/components/hub-extras/hub-filter-bar";
 import styles from "./news-table-browser.module.css";
 import { useHubExtras } from "@/components/hub-extras/hub-extras-frame";
 import { Badge } from "@/components/ui/badge";
@@ -25,7 +24,6 @@ import {
   newsTableHref,
   parseNewsTableQuery,
   type NewsTableQuery,
-  type NewsTableSort,
 } from "@/lib/news/table-query";
 
 const SEARCH_DEBOUNCE_MS = 300;
@@ -136,13 +134,6 @@ export function NewsTableBrowser({
   const [pending, startTransition] = useTransition();
   const [filtersOpen, setFiltersOpen] = useState(false);
   const activeFilterCount = chips.filter((chip) => chip.id !== "q").length;
-  const disclosure = useHubFilterDisclosure({
-    count: resultTotal,
-    triggerClassName: styles.filterTrigger,
-    activeCount: activeFilterCount,
-    active: filtered,
-    mobile: "lg",
-  });
   const [search, setSearch] = useState(query.q);
   const queryRef = useRef(query);
   const timer = useRef<number | null>(null);
@@ -180,88 +171,225 @@ export function NewsTableBrowser({
     }, SEARCH_DEBOUNCE_MS);
   }
 
-  function onSelect(
-    key: "type" | "source" | "company" | "writer" | "sort" | "sector",
-    value: string,
+  const definitions = [
+    {
+      name: "type",
+      label: labels.type,
+      options: [
+        { value: "all", label: labels.typeAll },
+        { value: "verified", label: labels.typeVerified },
+        { value: "rumor", label: labels.typeRumor },
+      ],
+    },
+    {
+      name: "source",
+      label: labels.source,
+      options: [{ value: "", label: labels.sourceAll }, ...sources],
+    },
+    {
+      name: "company",
+      label: labels.company,
+      options: [{ value: "", label: labels.companyAll }, ...companies],
+    },
+    {
+      name: "writer",
+      label: labels.writer,
+      options: [{ value: "", label: labels.writerAll }, ...writers],
+    },
+    {
+      name: "sector",
+      label: labels.sector,
+      options: [{ value: "", label: labels.sectorAll }, ...sectors],
+    },
+  ] as const;
+  const sort = {
+    name: "sort",
+    label: labels.sort,
+    options: [
+      { value: "date", label: labels.sortDate },
+      { value: "title", label: labels.sortTitle },
+      { value: "source", label: labels.sortSource },
+    ],
+  } as const;
+
+  function changeQuery(changes: Partial<NewsTableQuery>) {
+    go(newsTableHref(parseNewsTableQuery({ ...query, ...changes, page: 1 })));
+  }
+
+  function legacyField(
+    field: (typeof definitions)[number] | typeof sort,
+    fallback = false,
   ) {
-    go(
-      newsTableHref(query, {
-        [key]: value,
-        page: 1,
-      }),
+    return (
+      <NativeSelect
+        key={field.name}
+        id={`news-${fallback ? "fallback-" : ""}${field.name}`}
+        {...field}
+        value={query[field.name]}
+        onChange={
+          fallback
+            ? undefined
+            : (value) =>
+                go(newsTableHref(query, { [field.name]: value, page: 1 }))
+        }
+      />
     );
   }
 
-  const sortField = (
-    <SelectField
-      id="news-sort"
-      name="sort"
-      label={labels.sort}
-      value={query.sort}
-      onChange={(value) => onSelect("sort", value as NewsTableSort)}
-      options={[
-        { value: "date", label: labels.sortDate },
-        { value: "title", label: labels.sortTitle },
-        { value: "source", label: labels.sortSource },
-      ]}
-    />
+  const clearLink = filtered ? (
+    <Link
+      href={clearHref}
+      rel="nofollow"
+      className="text-muted-foreground hover:text-foreground focus-visible:ring-ring rounded-sm pb-2 text-sm underline focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-none"
+      onClick={(event) => {
+        if (
+          event.metaKey ||
+          event.ctrlKey ||
+          event.shiftKey ||
+          event.altKey ||
+          event.button !== 0
+        )
+          return;
+        event.preventDefault();
+        go(clearHref);
+      }}
+    >
+      {clearLabel}
+    </Link>
+  ) : null;
+  const story = query.story ? (
+    <input type="hidden" name="story" value={query.story} />
+  ) : null;
+  const searchField = (
+    <div className="flex min-w-0 flex-1 flex-col gap-1.5 lg:min-w-56">
+      <label
+        htmlFor="news-q"
+        className={
+          redesigned
+            ? "sr-only"
+            : "text-muted-foreground sr-only font-mono text-xs tracking-wider uppercase lg:not-sr-only"
+        }
+      >
+        {labels.search}
+      </label>
+      <Input
+        id="news-q"
+        type={redesigned ? "search" : undefined}
+        data-hub-search={redesigned ? "" : undefined}
+        name="q"
+        value={search}
+        placeholder={labels.searchPlaceholder}
+        onChange={(event) => onSearch(event.target.value)}
+      />
+    </div>
   );
 
   return (
     <>
-      <form
-        method="get"
-        data-hub-list-row={redesigned ? "" : undefined}
-        className="flex flex-wrap items-end gap-3"
-        onSubmit={(event) => {
-          event.preventDefault();
-          const data = new FormData(event.currentTarget);
-          const next = parseNewsTableQuery({
-            q: search,
-            type: formText(data, "type"),
-            source: formText(data, "source"),
-            company: formText(data, "company"),
-            writer: formText(data, "writer"),
-            sector: formText(data, "sector"),
-            sort: formText(data, "sort"),
-            story: query.story,
-            page: 1,
-          });
-          setFiltersOpen(false);
-          go(newsTableHref(next));
-        }}
-      >
-        {query.story ? (
-          <input type="hidden" name="story" value={query.story} />
-        ) : null}
-        <div
-          data-hub-list-search={redesigned ? "" : undefined}
-          className="flex min-w-0 flex-1 flex-col gap-1.5 lg:min-w-56"
+      {redesigned ? (
+        <>
+          <div className={styles.interactive}>
+            <HubFilterBar
+              search={
+                <form
+                  role="search"
+                  onSubmit={(event) => {
+                    event.preventDefault();
+                    changeQuery({ q: search });
+                  }}
+                >
+                  {searchField}
+                </form>
+              }
+              sort={
+                <HubFilterSelect
+                  id="news-sort"
+                  label={sort.label}
+                  value={query.sort}
+                  options={sort.options}
+                  className="[&_[data-slot=select-trigger]]:w-full"
+                  onChange={(value) =>
+                    changeQuery({ sort: value as NewsTableQuery["sort"] })
+                  }
+                />
+              }
+              values={query}
+              reset={{
+                type: "all",
+                source: "",
+                company: "",
+                writer: "",
+                sector: "",
+              }}
+              activeCount={activeFilterCount}
+              onChange={changeQuery}
+              fields={(values, change) =>
+                definitions.map(({ name, label, options }) => (
+                  <HubFilterSelect
+                    key={name}
+                    id={`news-${name}`}
+                    label={label}
+                    options={options}
+                    value={values[name]}
+                    onChange={(value) => change({ [name]: value })}
+                  />
+                ))
+              }
+            />
+          </div>
+          <noscript>
+            <form
+              method="get"
+              className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3"
+            >
+              {story}
+              <div className="grid gap-1">
+                <label
+                  className="text-muted-foreground text-sm"
+                  htmlFor="news-fallback-q"
+                >
+                  {labels.search}
+                </label>
+                <Input
+                  id="news-fallback-q"
+                  name="q"
+                  defaultValue={query.q}
+                  placeholder={labels.searchPlaceholder}
+                />
+              </div>
+              {definitions.map((field) => legacyField(field, true))}
+              {legacyField(sort, true)}
+              <Button type="submit" variant="outline" className="self-end">
+                {applyLabel}
+              </Button>
+            </form>
+          </noscript>
+          {filtered && <div className="mt-2">{clearLink}</div>}
+        </>
+      ) : (
+        <form
+          method="get"
+          className="flex flex-wrap items-end gap-3"
+          onSubmit={(event) => {
+            event.preventDefault();
+            const data = new FormData(event.currentTarget);
+            const next = parseNewsTableQuery({
+              q: search,
+              type: formText(data, "type"),
+              source: formText(data, "source"),
+              company: formText(data, "company"),
+              writer: formText(data, "writer"),
+              sector: formText(data, "sector"),
+              sort: formText(data, "sort"),
+              story: query.story,
+              page: 1,
+            });
+            setFiltersOpen(false);
+            go(newsTableHref(next));
+          }}
         >
-          <label
-            htmlFor="news-q"
-            className={
-              redesigned
-                ? "sr-only"
-                : "text-muted-foreground sr-only font-mono text-xs tracking-wider uppercase lg:not-sr-only"
-            }
-          >
-            {labels.search}
-          </label>
-          <Input
-            id="news-q"
-            type={redesigned ? "search" : undefined}
-            data-hub-search={redesigned ? "" : undefined}
-            name="q"
-            value={search}
-            placeholder={labels.searchPlaceholder}
-            onChange={(event) => onSearch(event.target.value)}
-          />
-        </div>
-        {redesigned ? sortField : null}
-        {redesigned ? (
-          disclosure.trigger
-        ) : (
+          {story}
+          {searchField}
           <Button
             type="button"
             variant="outline"
@@ -279,91 +407,19 @@ export function NewsTableBrowser({
               </span>
             ) : null}
           </Button>
-        )}
-        <div
-          id={redesigned ? disclosure.panelId : "news-filter-fields"}
-          className={
-            redesigned
-              ? cn("contents", disclosure.panelVisibility, styles.filterFields)
-              : `${filtersOpen ? "flex" : "hidden"} border-border w-full flex-wrap items-end gap-3 border-b pb-4 lg:contents`
-          }
-        >
-          <SelectField
-            id="news-type"
-            name="type"
-            label={labels.type}
-            value={query.type}
-            onChange={(value) => onSelect("type", value)}
-            options={[
-              { value: "all", label: labels.typeAll },
-              { value: "verified", label: labels.typeVerified },
-              { value: "rumor", label: labels.typeRumor },
-            ]}
-          />
-          <SelectField
-            id="news-source"
-            name="source"
-            label={labels.source}
-            value={query.source}
-            onChange={(value) => onSelect("source", value)}
-            options={[{ value: "", label: labels.sourceAll }, ...sources]}
-          />
-          <SelectField
-            id="news-company"
-            name="company"
-            label={labels.company}
-            value={query.company}
-            onChange={(value) => onSelect("company", value)}
-            options={[{ value: "", label: labels.companyAll }, ...companies]}
-          />
-          <SelectField
-            id="news-writer"
-            name="writer"
-            label={labels.writer}
-            value={query.writer}
-            onChange={(value) => onSelect("writer", value)}
-            options={[{ value: "", label: labels.writerAll }, ...writers]}
-          />
-          <SelectField
-            id="news-sector"
-            name="sector"
-            label={labels.sector}
-            value={query.sector}
-            onChange={(value) => onSelect("sector", value)}
-            options={[{ value: "", label: labels.sectorAll }, ...sectors]}
-          />
-          {!redesigned ? sortField : null}
-          <Button
-            type="submit"
-            variant="outline"
-            data-hub-list-control={redesigned ? "" : undefined}
+          <div
+            id="news-filter-fields"
+            className={`${filtersOpen ? "flex" : "hidden"} border-border w-full flex-wrap items-end gap-3 border-b pb-4 lg:contents`}
           >
-            {applyLabel}
-          </Button>
-          {filtered ? (
-            <Link
-              href={clearHref}
-              rel="nofollow"
-              className="text-muted-foreground hover:text-foreground focus-visible:ring-ring rounded-sm pb-2 text-sm underline focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-none"
-              onClick={(event) => {
-                if (
-                  event.metaKey ||
-                  event.ctrlKey ||
-                  event.shiftKey ||
-                  event.altKey ||
-                  event.button !== 0
-                ) {
-                  return;
-                }
-                event.preventDefault();
-                go(clearHref);
-              }}
-            >
-              {clearLabel}
-            </Link>
-          ) : null}
-        </div>
-      </form>
+            {definitions.map((field) => legacyField(field))}
+            {legacyField(sort)}
+            <Button type="submit" variant="outline">
+              {applyLabel}
+            </Button>
+            {clearLink}
+          </div>
+        </form>
+      )}
 
       {chips.length > 0 ? (
         <ul className="mt-3 flex flex-wrap gap-2" aria-label={filtersLabel}>
@@ -378,7 +434,7 @@ export function NewsTableBrowser({
                   href={chip.href}
                   rel="nofollow"
                   aria-label={chip.clearLabel}
-                  className="text-muted-foreground hover:text-foreground focus-visible:ring-ring -my-1 inline-flex size-5 items-center justify-center rounded-sm focus-visible:ring-2 focus-visible:outline-none"
+                  className={`text-muted-foreground hover:text-foreground focus-visible:ring-ring -my-1 inline-flex size-5 items-center justify-center rounded-sm focus-visible:ring-2 focus-visible:outline-none ${redesigned ? "max-sm:size-11" : ""}`}
                   onClick={(event) => {
                     if (
                       event.metaKey ||
@@ -454,7 +510,7 @@ export function NewsTableBrowser({
   );
 }
 
-function SelectField({
+function NativeSelect({
   id,
   name,
   label,
@@ -466,23 +522,9 @@ function SelectField({
   name: string;
   label: string;
   value: string;
-  options: Option[];
-  onChange: (value: string) => void;
+  options: readonly Option[];
+  onChange?: (value: string) => void;
 }) {
-  const redesigned = useHubExtras();
-  if (redesigned) {
-    return (
-      <HubFilterSelect
-        id={id}
-        name={name}
-        label={label}
-        value={value}
-        options={options}
-        onChange={onChange}
-        className="w-full flex-[1_1_9rem] lg:w-auto lg:flex-none"
-      />
-    );
-  }
   return (
     <div className="flex min-w-0 flex-[1_1_8rem] flex-col gap-1.5 lg:w-44 lg:flex-none">
       <label
@@ -494,9 +536,10 @@ function SelectField({
       <select
         id={id}
         name={name}
-        value={value}
+        value={onChange ? value : undefined}
+        defaultValue={onChange ? undefined : value}
         className={fieldClass}
-        onChange={(event) => onChange(event.target.value)}
+        onChange={onChange && ((event) => onChange(event.target.value))}
       >
         {options.map((option) => (
           <option key={option.value || "all"} value={option.value}>

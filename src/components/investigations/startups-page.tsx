@@ -1,3 +1,4 @@
+import { useTranslations } from "next-intl";
 import {
   HubExtrasFrame,
   HubExtrasHeading,
@@ -67,6 +68,7 @@ export function StartupsPage({
   insights?: StartupsInsightsStats;
   promoteJoin?: boolean;
 }) {
+  const nav = useTranslations("nav");
   const copyLocale: StartupLocale = resolveLocale(locale);
   const isInsights = tab === "insights";
   const insightStats =
@@ -93,7 +95,7 @@ export function StartupsPage({
       ) : null}
 
       <HubExtrasHeading
-        title={isInsights ? t("insightsTitle") : t("title")}
+        title={isInsights ? t("insightsTitle") : nav("startups")}
         description={
           <>
             <p>{isInsights ? t("insightsLead") : t("lead")}</p>

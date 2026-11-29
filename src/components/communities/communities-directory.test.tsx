@@ -3,6 +3,7 @@ import { fireEvent, render, screen } from "@testing-library/react";
 import type { DirectoryParams } from "./discover/directory-params";
 
 const nav = vi.hoisted(() => ({
+  signedIn: false,
   search: "",
   onParamsChange: null as null | ((p: Partial<DirectoryParams>) => void),
   params: null as null | DirectoryParams,
@@ -14,6 +15,10 @@ const nav = vi.hoisted(() => ({
 
 vi.mock("next/navigation", () => ({
   useSearchParams: () => new URLSearchParams(nav.search),
+}));
+vi.mock("@/i18n/navigation", () => ({ Link: "a" }));
+vi.mock("@/components/auth/session-provider", () => ({
+  useInitialAuthUser: () => (nav.signedIn ? { id: "viewer" } : null),
 }));
 vi.mock("next-intl", () => ({ useTranslations: () => (k: string) => k }));
 vi.mock("./use-community-join", () => ({ useJoinDeepLink: nav.deepLink }));
@@ -69,6 +74,7 @@ import { CommunitiesDirectory } from "./communities-directory";
 
 afterEach(() => {
   nav.search = "";
+  nav.signedIn = false;
   nav.rooms = { talking: [], quiet: [{ spaceId: "q" }] };
   nav.roomsError = false;
   nav.retryRooms.mockClear();
@@ -226,4 +232,13 @@ describe("CommunitiesDirectory", () => {
       screen.getByRole("button", { name: "inviteAction" }),
     ).toHaveAttribute("data-variant", "outline");
   });
+});
+
+it("links signed-in visitors to their existing communities desk in Discover", () => {
+  nav.signedIn = true;
+  render(<CommunitiesDirectory redesigned />);
+  expect(screen.getByRole("link", { name: "yourCommunities" })).toHaveAttribute(
+    "href",
+    "/dashboard/communities",
+  );
 });

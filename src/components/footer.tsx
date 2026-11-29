@@ -33,7 +33,7 @@ export function Footer({ hub = false }: { hub?: boolean }) {
       <div
         className={
           hub
-            ? "px-(--hub-content-gutter) py-12"
+            ? "hub-content-width mx-auto px-(--hub-content-gutter) py-12"
             : "mx-auto max-w-6xl px-6 py-12 sm:px-12"
         }
       >

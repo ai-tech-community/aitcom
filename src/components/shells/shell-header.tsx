@@ -60,9 +60,13 @@ function AccountInboxAction({ onOpen }: { onOpen: () => void }) {
 function AccountMenu({
   user,
   links,
+  utilities,
+  hub,
 }: {
   user: HubAuthUser | null;
   links: readonly ShellDestination[];
+  utilities?: (close: () => void) => ReactNode;
+  hub: boolean;
 }) {
   const t = useTranslations("redesign.shell");
   const pathname = usePathname();
@@ -90,6 +94,8 @@ function AccountMenu({
                 {getInitials(name)}
               </AvatarFallback>
             </Avatar>
+          ) : hub ? (
+            <Globe className="size-4" aria-hidden />
           ) : (
             <UserRound className="size-4" aria-hidden />
           )}
@@ -121,7 +127,7 @@ function AccountMenu({
             onNavigate={() => setOpen(false)}
           />
         ))}
-        {user && (
+        {user && !hub && (
           <AccountInboxAction
             onOpen={() => {
               openingInbox.current = true;
@@ -129,6 +135,7 @@ function AccountMenu({
             }}
           />
         )}
+        {utilities?.(() => setOpen(false))}
         <div className="border-border mt-2 flex min-h-11 items-center gap-2 border-t px-3 pt-2">
           <Globe className="text-muted-foreground size-4" aria-hidden />
           <LanguageSwitcher compact />
@@ -164,6 +171,8 @@ export function ShellHeader({
   messagesCommunitySlug,
   showNotificationLabel,
   trailing,
+  navigation,
+  accountUtilities,
   destinations,
   account,
   user,
@@ -180,6 +189,8 @@ export function ShellHeader({
   messagesCommunitySlug?: string;
   showNotificationLabel?: boolean;
   trailing?: ReactNode;
+  navigation?: ReactNode;
+  accountUtilities?: (close: () => void) => ReactNode;
   destinations: readonly ShellDestination[];
   account: readonly ShellDestination[];
   user: HubAuthUser | null;
@@ -242,6 +253,7 @@ export function ShellHeader({
       role="banner"
       onKeyDown={onShortcut}
       data-shell-header=""
+      data-hub-header={hub ? "" : undefined}
       className={cn(
         "border-border bg-background sticky top-0 z-40 border-b",
         className,
@@ -255,20 +267,24 @@ export function ShellHeader({
       </a>
       <div
         className={cn(
-          "flex items-center justify-between gap-1 px-2 sm:px-4",
+          "flex items-center justify-between gap-1",
+          !hub && "px-2 sm:px-4",
           community ? "min-h-12 sm:gap-3" : "h-12 sm:gap-2 2xl:gap-3",
+          hub &&
+            "hub-content-width mx-auto h-14 px-(--hub-content-gutter) lg:grid lg:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] lg:gap-3",
         )}
       >
         <div
           className={cn(
             "flex min-w-0 items-center gap-1.5 sm:gap-3",
-            !community && "lg:max-w-[55%]",
+            !community && !hub && "lg:max-w-[55%]",
           )}
         >
           {leading}
           <div
             className={cn(
               "flex min-w-0 items-center gap-x-2",
+              hub && !locationControl && "max-xl:sr-only",
               community &&
                 !locationControl &&
                 "max-lg:flex-col max-lg:items-start max-lg:gap-y-0.5",
@@ -278,17 +294,18 @@ export function ShellHeader({
                 "max-sm:flex-col max-sm:items-start max-sm:gap-y-0.5",
             )}
           >
-            {locationControl ?? (
-              <span
-                className={cn(
-                  "max-w-full truncate text-xs leading-tight font-semibold lg:text-sm",
-                  !community && !hub && "shrink-0",
-                )}
-                title={location}
-              >
-                {location}
-              </span>
-            )}
+            {locationControl ??
+              (location && (
+                <span
+                  className={cn(
+                    "max-w-full truncate text-xs leading-tight font-semibold lg:text-sm",
+                    !community && !hub && "shrink-0",
+                  )}
+                  title={location}
+                >
+                  {location}
+                </span>
+              ))}
             {section && (locationControl || section !== location) ? (
               <div
                 className={cn(
@@ -325,7 +342,13 @@ export function ShellHeader({
             ) : null}
           </div>
         </div>
-        <div className="flex shrink-0 items-center gap-0.5">
+        {navigation}
+        <div
+          className={cn(
+            "flex shrink-0 items-center gap-0.5",
+            hub && "justify-self-end",
+          )}
+        >
           <PageFinder
             groups={searchable}
             communitySlug={communitySlug}
@@ -347,14 +370,43 @@ export function ShellHeader({
               />
             </>
           ) : !community && showGuestJoin ? (
-            <Link
-              href={JOIN_HREF}
-              className="focus-visible:ring-ring hover:bg-secondary inline-flex min-h-11 items-center rounded-md px-2.5 text-sm font-medium whitespace-nowrap outline-none focus-visible:ring-2"
-            >
-              {nav("join")}
-            </Link>
+            <>
+              {hub && (
+                <Link
+                  href="/auth/signin"
+                  className="hover:bg-secondary focus-visible:ring-ring inline-flex min-h-11 items-center rounded-md px-2 text-sm font-medium whitespace-nowrap outline-none focus-visible:ring-2"
+                >
+                  {nav("signIn")}
+                </Link>
+              )}
+              <Link
+                href={JOIN_HREF}
+                className={cn(
+                  "focus-visible:ring-ring hover:bg-secondary inline-flex min-h-11 items-center rounded-md px-2.5 text-sm font-medium whitespace-nowrap outline-none focus-visible:ring-2",
+                  hub && "border-border min-w-11 justify-center border",
+                )}
+              >
+                {nav("join")}
+              </Link>
+            </>
           ) : null}
-          <AccountMenu user={user} links={account} />
+          {hub && !user ? (
+            <div className="hidden lg:block">
+              <AccountMenu
+                user={user}
+                links={account}
+                hub
+                utilities={accountUtilities}
+              />
+            </div>
+          ) : (
+            <AccountMenu
+              user={user}
+              links={account}
+              hub={hub}
+              utilities={accountUtilities}
+            />
+          )}
           {trailing}
         </div>
       </div>

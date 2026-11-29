@@ -6811,6 +6811,17 @@
     }
   },
   "redesign": {
+    "hubSlim": {
+      "yourCommunities": "Vos communautés",
+      "createCommunity": "Créer une communauté",
+      "collectorsDescription": "Configurez la collecte automatique et consultez ses résultats.",
+      "sponsorsDescription": "Découvrez les organisations qui soutiennent le Hub.",
+      "filters": "Filtres",
+      "activeFilters": "{count, plural, one {Filtres (# actif)} other {Filtres (# actifs)}}",
+      "clearAll": "Tout effacer",
+      "apply": "Appliquer",
+      "jobsPurpose": "Postes à pourvoir dans des entreprises vérifiées"
+    },
     "hubFrame": {
       "explore": "Explorer",
       "work": "Travail",
