@@ -52,19 +52,32 @@ export const HOME_CRAWL_DOORS = [
 export function HomeCrawlDoors({
   t,
   signedIn = false,
+  landingTitle,
 }: {
   t: (key: HubDoorsKey) => string;
   signedIn?: boolean;
+  landingTitle?: string;
 }) {
   if (signedIn) return null;
   return (
     <section
       aria-labelledby="start-here-title"
-      className="hub-page-column px-6 py-12 sm:px-12"
+      className={
+        landingTitle ? "py-10 sm:py-14" : "hub-page-column px-6 py-12 sm:px-12"
+      }
     >
-      <SectionLabel id="start-here-title" className="pb-4">
-        {t("kicker")}
-      </SectionLabel>
+      {landingTitle ? (
+        <h2
+          id="start-here-title"
+          className="mb-4 text-2xl font-semibold tracking-tight sm:text-3xl"
+        >
+          {landingTitle}
+        </h2>
+      ) : (
+        <SectionLabel id="start-here-title" className="pb-4">
+          {t("kicker")}
+        </SectionLabel>
+      )}
 
       <div className="mt-2">
         {HOME_CRAWL_DOORS.map((door) => (

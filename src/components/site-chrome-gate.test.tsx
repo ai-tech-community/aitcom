@@ -12,6 +12,7 @@ const state = vi.hoisted(() => ({
 }));
 vi.mock("@/i18n/navigation", () => ({
   usePathname: () => state.path,
+  useRouter: () => ({ replace: vi.fn() }),
   Link: (props: React.ComponentProps<"a">) => <a {...props} />,
 }));
 vi.mock("./shells/shell-unread", () => ({
@@ -40,23 +41,20 @@ function go(path: string) {
 }
 
 vi.mock("@/components/shells/hub-shell", () => ({
-  HubShell: ({
-    children,
-    footer,
-  }: {
-    children: ReactNode;
-    footer?: ReactNode;
-  }) => (
+  HubShell: ({ children }: { children: ReactNode }) => (
     <div data-hub-frame="">
       <header>
         <nav aria-label="Hub navigation">Hub nav</nav>
         <button>Find a page</button>
         <button>Account</button>
       </header>
-      <ShellMain data-site-shell="hub" id="shell-content">
-        {children}
-      </ShellMain>
-      {state.path === "/" ? footer : null}
+      {state.path === "/" ? (
+        children
+      ) : (
+        <ShellMain data-site-shell="hub" id="shell-content">
+          {children}
+        </ShellMain>
+      )}
       <nav aria-label="Hub shortcuts">Mobile nav</nav>
     </div>
   ),
@@ -69,7 +67,7 @@ function Frame({ children }: { children: ReactNode }) {
         <SiteChromeGate>
           <span>Legacy nav</span>
         </SiteChromeGate>
-        <SiteContent hubFooter={<Footer />}>{children}</SiteContent>
+        <SiteContent>{children}</SiteContent>
         <SiteChromeGate slot="session">
           <span>Session chrome</span>
         </SiteChromeGate>
@@ -154,7 +152,10 @@ describe("SiteChromeGate", () => {
     go("/");
     render(
       <Frame>
-        <PageMain>Landing page</PageMain>
+        <ShellMain data-site-shell="hub" id="shell-content">
+          Landing page
+        </ShellMain>
+        <Footer hub />
       </Frame>,
     );
     await screen.findByRole("banner");

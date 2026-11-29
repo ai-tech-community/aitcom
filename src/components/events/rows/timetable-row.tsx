@@ -7,7 +7,9 @@ import type { EventRow } from "./event-rows";
 import { Dot, Pause } from "./row-speech";
 
 const BODY =
-  "group grid grid-cols-[4.25rem_minmax(0,1fr)] gap-x-3 gap-y-3 rounded-md px-1 py-5 sm:grid-cols-[8rem_minmax(0,1fr)_auto] sm:items-center sm:gap-x-8 sm:px-4";
+  "group grid grid-cols-[4.25rem_minmax(0,1fr)] gap-x-3 gap-y-3 rounded-md px-1 py-5";
+const WIDE =
+  "sm:grid-cols-[8rem_minmax(0,1fr)_auto] sm:items-center sm:gap-x-8 sm:px-4";
 const BODY_LINK =
   "hover:bg-secondary/50 focus-visible:ring-ring/50 transition-colors outline-none focus-visible:ring-[3px]";
 
@@ -37,6 +39,7 @@ export function TimetableRow({
   isNext = false,
   nextLabel,
   nextTone = "accent",
+  compact = false,
   status,
   actions,
 }: {
@@ -51,6 +54,7 @@ export function TimetableRow({
    * Voice Rule).
    */
   nextTone?: "accent" | "ink";
+  compact?: boolean;
   status?: ReactNode;
   actions?: ReactNode;
 }) {
@@ -63,13 +67,19 @@ export function TimetableRow({
     <EventRowAnchor
       link={row.link}
       data-next={isNext || undefined}
-      className={cn(BODY, actions ? "min-w-0 basis-full sm:flex-1" : null)}
+      className={cn(
+        BODY,
+        !compact && WIDE,
+        compact && "px-2 py-3",
+        actions && "min-w-0 basis-full sm:flex-1",
+      )}
       linkClassName={BODY_LINK}
     >
       <span className="col-start-2 row-start-1 min-w-0">
         <span
           className={cn(
-            "block text-base leading-snug font-semibold text-pretty break-words decoration-1 underline-offset-4 sm:text-lg",
+            "block text-base leading-snug font-semibold text-pretty break-words decoration-1 underline-offset-4",
+            !compact && "sm:text-lg",
             row.link && "group-hover:underline",
           )}
         >
@@ -91,9 +101,17 @@ export function TimetableRow({
 
       <time
         dateTime={row.dateTime ?? undefined}
-        className="col-start-1 row-span-2 row-start-1 font-mono uppercase sm:row-span-1"
+        className={cn(
+          "col-start-1 row-span-2 row-start-1 font-mono uppercase",
+          !compact && "sm:row-span-1",
+        )}
       >
-        <span className="block text-lg leading-none font-medium tracking-tight tabular-nums sm:text-2xl">
+        <span
+          className={cn(
+            "block text-lg leading-none font-medium tracking-tight tabular-nums",
+            !compact && "sm:text-2xl",
+          )}
+        >
           {row.day} {row.month}
         </span>
         <Pause />
@@ -110,7 +128,13 @@ export function TimetableRow({
         ) : null}
       </time>
 
-      <span className="col-start-2 row-start-2 flex flex-wrap items-center gap-x-3 gap-y-2 sm:col-start-3 sm:row-start-1 sm:flex-nowrap sm:justify-end">
+      <span
+        className={cn(
+          "col-start-2 row-start-2 flex flex-wrap items-center gap-x-3 gap-y-2",
+          !compact &&
+            "sm:col-start-3 sm:row-start-1 sm:flex-nowrap sm:justify-end",
+        )}
+      >
         <Pause />
         {isNext ? (
           <>

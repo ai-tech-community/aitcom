@@ -174,17 +174,12 @@ const memberships: HubMembershipSeed[] = [
   },
 ];
 
-function shell(
-  signedIn = false,
-  children: React.ReactNode = "Page",
-  footer?: React.ReactNode,
-) {
+function shell(signedIn = false, children: React.ReactNode = "Page") {
   return (
     <NextIntlClientProvider locale="en" messages={en}>
       <HubShell
         initialUser={signedIn ? { id: "viewer" } : null}
         initialMemberships={signedIn ? memberships : []}
-        footer={footer}
       >
         {children}
       </HubShell>
@@ -321,13 +316,27 @@ describe("Hub frame", () => {
 
   it("keeps the landing footer as a full-width sibling of the page", () => {
     data.path = "/";
-    render(shell(false, "Page", <footer>Site footer</footer>));
+    render(
+      shell(
+        false,
+        <>
+          <main>Page</main>
+          <footer>Site footer</footer>
+        </>,
+      ),
+    );
     const footer = screen.getByRole("contentinfo");
     expect(footer.parentElement).toBe(screen.getByRole("main").parentElement);
     expect(footer.parentElement).toHaveAttribute("data-hub-landing");
     expect(footer.parentElement).not.toHaveAttribute("data-app-frame");
     expect(screen.getByRole("main")).not.toContainElement(footer);
     expect(footer).not.toHaveAttribute("data-hub-links-footer");
+    expect(document.querySelector("[data-shell-mobile-nav]")).toBeNull();
+    const drawer = within(screen.getByTestId("hub-drawer"));
+    expect(drawer.getByRole("link", { name: en.nav.messages })).toHaveAttribute(
+      "href",
+      "/auth/signin?redirect=%2Fen%2Fmessages",
+    );
   });
 
   it("labels landing footer, drawer, and avatar landmarks distinctly", () => {
@@ -335,11 +344,13 @@ describe("Hub frame", () => {
     render(
       shell(
         true,
-        "Page",
-        <footer>
-          <nav aria-label="Legal" />
-          <nav aria-label="Connect" />
-        </footer>,
+        <>
+          <main>Page</main>
+          <footer>
+            <nav aria-label="Legal" />
+            <nav aria-label="Connect" />
+          </footer>
+        </>,
       ),
     );
     expect(screen.getAllByRole("navigation", { name: "Legal" })).toHaveLength(

@@ -275,9 +275,10 @@ describe("UpcomingEvents — translations", () => {
       join(process.cwd(), "src/app/[locale]/page.tsx"),
       "utf8",
     );
-    // The page hands the rows to HomeSections, which renders this section
-    // (home-sections.test.tsx renders it in place).
-    expect(page).toContain("upcomingEvents={upcomingEventRows}");
+    // Both presentations receive the same ordered event rows.
+    expect(page).toContain("upcomingEvents: upcomingEventRows");
+    expect(page).toMatch(/<LandingPage\s+\{\.\.\.sections\}/);
+    expect(page).toContain("<HomeSections {...sections} />");
     expect(page).not.toMatch(/typeLabels|function formatDate/);
     // Rows come through the tested mapper and the ordering guard.
     expect(page).toContain("toEventRowInput(event, hostNames)");

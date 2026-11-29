@@ -5,7 +5,11 @@ import { CircleAlert } from "lucide-react";
 import {
   SiteRecovery,
   useCommunityShellRoute,
+  useSiteShell,
 } from "@/components/site-chrome-gate";
+import { usePathname } from "@/i18n/navigation";
+import { ShellMain } from "@/components/page-main";
+import { Footer } from "@/components/footer";
 import { Button } from "@/components/ui/button";
 import { PageNotice } from "@/components/ui/page-notice";
 
@@ -18,20 +22,33 @@ export default function LocaleError({
 }) {
   const communityRoute = useCommunityShellRoute();
   const t = useTranslations("common");
-  // Keep the previous Next.js error fallback where the Community frame did not apply.
-  if (!communityRoute) throw error;
+  const shell = useSiteShell();
+  const pathname = usePathname();
+  if (!communityRoute && !(shell === "hub" && pathname === "/")) throw error;
 
+  const notice = (
+    <div data-site-error="">
+      <PageNotice
+        symbol={<CircleAlert className="size-12" />}
+        title={t("errorTitle")}
+        description={t("errorDescription")}
+      >
+        <Button onClick={reset}>{t("retry")}</Button>
+      </PageNotice>
+    </div>
+  );
+  if (communityRoute) return <SiteRecovery>{notice}</SiteRecovery>;
   return (
-    <SiteRecovery>
-      <div data-site-error="">
-        <PageNotice
-          symbol={<CircleAlert className="size-12" />}
-          title={t("errorTitle")}
-          description={t("errorDescription")}
-        >
-          <Button onClick={reset}>{t("retry")}</Button>
-        </PageNotice>
-      </div>
-    </SiteRecovery>
+    <>
+      <ShellMain
+        data-site-shell="hub"
+        id="shell-content"
+        tabIndex={-1}
+        className="grow"
+      >
+        {notice}
+      </ShellMain>
+      <Footer hub />
+    </>
   );
 }

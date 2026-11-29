@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { MoreLink } from "@/components/ui/more-link";
 import { SectionLabel } from "@/components/ui/section-label";
@@ -23,12 +24,7 @@ export function UpcomingEvents({
   now?: Date;
   embedded?: boolean;
 }) {
-  const locale = useLocale();
   const t = useTranslations("events");
-  const board = useTranslations("hero.board");
-  const nextLabel = board("label");
-  const labels = useEventRowLabels();
-  const rows = presentEventRows(events, { locale, now, labels });
 
   return (
     <section
@@ -39,27 +35,69 @@ export function UpcomingEvents({
         {t("title")}
       </SectionLabel>
 
-      {rows.length === 0 ? (
-        <p className="text-muted-foreground mt-8 text-base leading-relaxed">
-          {t("noEvents")}
-        </p>
-      ) : (
-        <ol className="divide-border border-border divide-y border-b">
-          {rows.map((row, index) => (
-            <li key={row.key}>
-              <TimetableRow
-                row={row}
-                isNext={index === 0}
-                nextLabel={nextLabel}
-              />
-            </li>
-          ))}
-        </ol>
-      )}
+      <UpcomingEventList events={events} now={now} />
 
       <div className="mt-4 text-right">
         <MoreLink href="/events">{t("viewAll")}</MoreLink>
       </div>
     </section>
+  );
+}
+
+export function UpcomingEventList({
+  events,
+  now,
+  nextTone,
+  markNext = true,
+  compact = false,
+  renderMedia,
+}: {
+  events: readonly EventRowInput[];
+  now?: Date;
+  nextTone?: "accent" | "ink";
+  markNext?: boolean;
+  compact?: boolean;
+  renderMedia?: (event: EventRowInput) => ReactNode;
+}) {
+  const locale = useLocale();
+  const t = useTranslations("events");
+  const board = useTranslations("hero.board");
+  const labels = useEventRowLabels();
+  const rows = presentEventRows(events, { locale, now, labels });
+
+  if (!rows.length) {
+    return (
+      <p className="text-muted-foreground mt-8 text-base leading-relaxed">
+        {t("noEvents")}
+      </p>
+    );
+  }
+
+  return (
+    <ol className="divide-border border-border divide-y border-b">
+      {rows.map((row, index) => {
+        const source = events[index];
+        const media = source && renderMedia?.(source);
+        return (
+          <li
+            key={row.key}
+            className={
+              media
+                ? "grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2"
+                : undefined
+            }
+          >
+            <TimetableRow
+              row={row}
+              isNext={markNext && index === 0}
+              compact={compact}
+              nextLabel={board("label")}
+              nextTone={nextTone}
+            />
+            {media}
+          </li>
+        );
+      })}
+    </ol>
   );
 }

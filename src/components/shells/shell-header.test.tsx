@@ -22,7 +22,11 @@ vi.mock("@/components/notifications/notification-bell", () => ({
 }));
 // The search palette reads through React Query; this file tests the account menu.
 vi.mock("./page-finder", () => ({
-  PageFinder: () => null,
+  PageFinder: ({ iconOnly }: { iconOnly?: boolean }) => (
+    <button type="button" data-icon-only={iconOnly}>
+      Search
+    </button>
+  ),
 }));
 vi.mock("@/server/better-auth/client", () => ({
   authClient: { useSession: () => ({ data: { user: { id: "member" } } }) },
@@ -86,3 +90,36 @@ it.each([true, false])(
     await waitFor(() => expect(list).toHaveFocus());
   },
 );
+
+it("keeps landing guest sign-in, signup and icon search with quiet styling", () => {
+  render(
+    <NextIntlClientProvider locale="en" messages={en}>
+      <InboxProvider>
+        <ShellHeader
+          hub
+          landing
+          location=""
+          destinations={[]}
+          account={[]}
+          user={null}
+        />
+      </InboxProvider>
+    </NextIntlClientProvider>,
+  );
+  expect(screen.getByRole("link", { name: en.nav.signIn })).toHaveAttribute(
+    "href",
+    "/auth/signin",
+  );
+  const join = screen.getByRole("link", { name: en.nav.join });
+  expect(join).toHaveAttribute("href", "/auth/signup");
+  expect(join).toHaveAttribute("data-variant", "outline");
+  expect(screen.getByRole("button", { name: "Search" })).toHaveAttribute(
+    "data-icon-only",
+    "true",
+  );
+  expect(
+    screen.queryByRole("button", {
+      name: en.redesign.shell.accountAndLanguage,
+    }),
+  ).toBeNull();
+});

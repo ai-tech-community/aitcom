@@ -81,7 +81,8 @@ describe("homepage crawl doors", () => {
     );
     expect(homepage).toContain("<HomeSections");
     // Guest-only, keyed on the request session: crawlers (guests) keep it.
-    expect(homepage).toContain("signedIn={!!session?.user}");
+    expect(homepage).toContain("<LandingPage");
+    expect(homepage).toContain("signedIn: !!session?.user");
   });
 
   it("renders for guests (and crawlers)", () => {

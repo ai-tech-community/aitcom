@@ -5,14 +5,57 @@ import { Globe } from "lucide-react";
 import { usePathname, useRouter } from "@/i18n/navigation";
 import { routing } from "@/i18n/routing";
 import { cn } from "@/lib/utils";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 
 export function LanguageSwitcher({
   compact = false,
-}: { compact?: boolean } = {}) {
+  presentation = "native",
+}: { compact?: boolean; presentation?: "native" | "select" } = {}) {
   const locale = useLocale();
   const t = useTranslations("language");
   const pathname = usePathname();
   const router = useRouter();
+
+  function switchLocale(value: string) {
+    const nextLocale = routing.locales.find((candidate) => candidate === value);
+    if (nextLocale) {
+      router.replace(
+        `${pathname}${window.location.search}${window.location.hash}`,
+        { locale: nextLocale },
+      );
+    }
+  }
+
+  if (presentation === "select") {
+    return (
+      <Select value={locale} onValueChange={switchLocale}>
+        <SelectTrigger
+          aria-label={t("label")}
+          className="min-h-11 min-w-36 shadow-none motion-reduce:transition-none"
+        >
+          <Globe aria-hidden className="size-4" />
+          <SelectValue />
+        </SelectTrigger>
+        <SelectContent
+          position="popper"
+          align="start"
+          className="motion-reduce:animate-none"
+        >
+          {routing.locales.map((supported) => (
+            <SelectItem key={supported} value={supported} className="min-h-11">
+              <span lang={supported}>{t(supported)}</span>
+            </SelectItem>
+          ))}
+        </SelectContent>
+      </Select>
+    );
+  }
 
   return (
     <label
@@ -27,17 +70,7 @@ export function LanguageSwitcher({
       <span className="sr-only">{t("label")}</span>
       <select
         value={locale}
-        onChange={(event) => {
-          const nextLocale = routing.locales.find(
-            (candidate) => candidate === event.target.value,
-          );
-          if (nextLocale) {
-            router.replace(
-              `${pathname}${window.location.search}${window.location.hash}`,
-              { locale: nextLocale },
-            );
-          }
-        }}
+        onChange={(event) => switchLocale(event.target.value)}
         className={cn(
           "bg-background min-w-0 cursor-pointer rounded-sm py-0.5 outline-none",
           compact && "min-h-11 w-full px-2",

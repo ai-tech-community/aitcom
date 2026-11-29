@@ -90,9 +90,7 @@ export default async function LocaleLayout({
       </SiteChromeGate>
       <InboxProvider>
         <SpaceWindowProvider>
-          <SiteContent hubFooter={redesigned ? <Footer hub /> : undefined}>
-            {children}
-          </SiteContent>
+          <SiteContent>{children}</SiteContent>
           {!redesigned && (
             <SiteChromeGate slot="footer">
               <FooterGate>

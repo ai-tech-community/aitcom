@@ -315,7 +315,7 @@
     --shell-bottom-offset: var(--community-mobile-bar-height);
   }
 
-  html:has(:is([data-app-frame], [data-hub-landing])) {
+  html:has([data-app-frame]) {
     scroll-padding-block-end: var(--community-mobile-bar-height);
   }
 }
@@ -649,10 +649,29 @@ body:has([data-shell-header])
   }
 }
 
-/* Hub content, header and the full-width landing footer share one inner edge. */
+/* The Hub app frame and the public landing have their own aligned content edges. */
 html:has([data-hub-frame]),
 [data-hub-frame] {
   --shell-top-offset: 3.5rem;
+}
+
+/* The landing header scrolls with the page. Give its same-page links a small inset. */
+html:has([data-hub-landing]) {
+  scroll-padding-block-start: 1rem;
+}
+
+/* Landing focus stays legible on the page, dark bands and portalled menus. */
+body:has([data-hub-landing])
+  :is(a, button, summary, input, textarea, select):focus-visible {
+  outline: 2px solid var(--foreground);
+  outline-offset: 2px;
+}
+
+@utility landing-width {
+  width: 100%;
+  max-width: 84rem;
+  margin-inline: auto;
+  padding-inline: var(--hub-content-gutter, 1rem);
 }
 
 @utility hub-content-width {

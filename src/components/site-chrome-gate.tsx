@@ -136,7 +136,9 @@ export function SiteRecovery({ children }: { children: ReactNode }) {
 
 export function SiteToaster() {
   const shell = useSiteShell();
-  const hasMobileBar = shell === "community" || shell === "hub";
+  const pathname = usePathname();
+  const hasMobileBar =
+    shell === "community" || (shell === "hub" && pathname !== "/");
   return (
     <Toaster
       position="bottom-right"
@@ -154,13 +156,7 @@ export function SiteToaster() {
   );
 }
 
-export function SiteContent({
-  children,
-  hubFooter,
-}: {
-  children: ReactNode;
-  hubFooter?: ReactNode;
-}) {
+export function SiteContent({ children }: { children: ReactNode }) {
   const route = useContext(SiteShellContext);
   const hubAuth = useContext(HubAuthContext);
   if (!route) return <main className="flex-1">{children}</main>;
@@ -168,11 +164,7 @@ export function SiteContent({
   // uses SiteRecovery when that layout cannot mount.
   if (route.community) return children;
   if (route.shell === "hub")
-    return (
-      <HubShell {...hubAuth} footer={hubFooter}>
-        {children}
-      </HubShell>
-    );
+    return <HubShell {...hubAuth}>{children}</HubShell>;
   return (
     <ShellMain data-site-shell={route.shell} className="flex-1">
       {children}
