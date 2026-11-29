@@ -61,37 +61,29 @@ function FooterColumn({
 }) {
   if (collapsible) {
     return (
-      <>
-        <details className="group/footer border-border min-w-0 border-t sm:hidden">
-          <summary className="focus-visible:ring-ring flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 rounded-sm font-medium outline-none focus-visible:ring-2 [&::-webkit-details-marker]:hidden">
-            {label}
-            <ChevronDown
-              aria-hidden
-              className="size-4 shrink-0 group-open/footer:rotate-180"
-            />
-          </summary>
-          <nav
-            aria-label={label}
-            className={cn("flex flex-col pb-2", linksClassName)}
-          >
-            {children}
-          </nav>
-        </details>
-        <div
-          data-footer-desktop=""
-          className="hidden min-w-0 space-y-3 sm:block"
-        >
-          <SectionLabel id={id} bordered={false}>
+      <details
+        data-footer-disclosure=""
+        className="group/footer border-border min-w-0 border-t sm:border-t-0"
+      >
+        <summary className="focus-visible:ring-ring flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 rounded-sm font-medium outline-none focus-visible:ring-2 [&::-webkit-details-marker]:hidden">
+          {label}
+          <ChevronDown
+            aria-hidden
+            className="size-4 shrink-0 group-open/footer:rotate-180"
+          />
+        </summary>
+        <div className="flex flex-col gap-3">
+          <SectionLabel id={id} bordered={false} className="sr-only">
             {label}
           </SectionLabel>
           <nav
             aria-labelledby={id}
-            className={cn("flex flex-col", linksClassName)}
+            className={cn("flex flex-col pb-2 sm:pb-0", linksClassName)}
           >
             {children}
           </nav>
         </div>
-      </>
+      </details>
     );
   }
 

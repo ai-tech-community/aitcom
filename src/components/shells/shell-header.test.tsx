@@ -1,4 +1,10 @@
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import {
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
 import { expect, it, vi } from "vitest";
 import en from "../../../messages/en.json";
@@ -22,11 +28,7 @@ vi.mock("@/components/notifications/notification-bell", () => ({
 }));
 // The search palette reads through React Query; this file tests the account menu.
 vi.mock("./page-finder", () => ({
-  PageFinder: ({ iconOnly }: { iconOnly?: boolean }) => (
-    <button type="button" data-icon-only={iconOnly}>
-      Search
-    </button>
-  ),
+  PageFinder: () => <button type="button">Search</button>,
 }));
 vi.mock("@/server/better-auth/client", () => ({
   authClient: { useSession: () => ({ data: { user: { id: "member" } } }) },
@@ -91,7 +93,7 @@ it.each([true, false])(
   },
 );
 
-it("keeps landing guest sign-in, signup and icon search with quiet styling", () => {
+it("keeps landing guest entry points and search in the sticky header", () => {
   render(
     <NextIntlClientProvider locale="en" messages={en}>
       <InboxProvider>
@@ -113,10 +115,9 @@ it("keeps landing guest sign-in, signup and icon search with quiet styling", () 
   const join = screen.getByRole("link", { name: en.nav.join });
   expect(join).toHaveAttribute("href", "/auth/signup");
   expect(join).toHaveAttribute("data-variant", "outline");
-  expect(screen.getByRole("button", { name: "Search" })).toHaveAttribute(
-    "data-icon-only",
-    "true",
-  );
+  const header = screen.getByRole("banner");
+  expect(header).toHaveClass("sticky", "top-0");
+  expect(within(header).getByRole("button", { name: "Search" })).toBeVisible();
   expect(
     screen.queryByRole("button", {
       name: en.redesign.shell.accountAndLanguage,

@@ -18,7 +18,7 @@ import {
 import { getPayloadClient } from "@/server/payload";
 import { db } from "@/server/db";
 import { communities, memberProfiles } from "@/server/db/schema";
-import { count, isNull } from "drizzle-orm";
+import { count, isNull, sql } from "drizzle-orm";
 import { publicRosterVisibility } from "@/server/members/public-roster";
 import type { Where } from "payload";
 import type { Event } from "@/payload-types";
@@ -33,6 +33,7 @@ import {
 } from "@/lib/events/public-event-access";
 import { loadHiddenEventCommunityIds } from "@/server/events/public-event-access";
 import { loadFeaturedCommunities } from "@/server/communities/featured-queries";
+import { publicDirectoryCommunitySql } from "@/server/communities/content-visibility-queries";
 import { toEventRowInput } from "@/components/events/rows/to-event-row-input";
 import { loadEventHostNames } from "@/server/events/event-hosts-queries";
 import { RECENT_GATHERINGS_SHOWN } from "@/components/home/recent-gatherings/recent-gatherings";
@@ -79,9 +80,11 @@ function landingEventMedia(
 }
 
 export async function generateMetadata(): Promise<Metadata> {
-  const t = await getTranslations("hero");
-  const title = t("metaTitle");
-  const description = t("description");
+  const t = await getTranslations();
+  const title = t("hero.metaTitle");
+  const description = isOpenCommunitiesEnabled()
+    ? `${t("redesign.landing.promise")} ${t("redesign.landing.intro")}`
+    : t("hero.description");
   return {
     title: { absolute: title },
     description,
@@ -91,6 +94,7 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export default async function Home() {
+  const redesigned = isOpenCommunitiesEnabled();
   const [locale, t, session] = await Promise.all([
     getLocale(),
     getTranslations(),
@@ -228,13 +232,22 @@ export default async function Home() {
       .then((r) => r.totalDocs),
   ]);
 
-  const [featuredCommunities, communityCount, hostNames] = await Promise.all([
+  const [featuredCommunities, communityCounts, hostNames] = await Promise.all([
     loadFeaturedCommunities(db, session?.user?.id ?? null),
     db
-      .select({ value: count() })
+      .select({
+        value: count(),
+        ...(redesigned && {
+          // Same eligible rows as /communities, counted in the existing aggregate.
+          directory:
+            sql<number>`count(*) filter (where ${publicDirectoryCommunitySql()})`.mapWith(
+              Number,
+            ),
+        }),
+      })
       .from(communities)
       .where(isNull(communities.deletedAt))
-      .then((r) => r[0]?.value ?? 0),
+      .then((r) => r[0]),
     // One lookup for the hosts of both upcoming and recent gatherings.
     loadEventHostNames(
       db,
@@ -272,7 +285,7 @@ export default async function Home() {
     .then((r) => r.totalDocs);
 
   const counts = {
-    communities: communityCount,
+    communities: communityCounts?.value ?? 0,
     profiles: memberCount,
     events: eventCount,
     workshops: workshopCount,
@@ -293,10 +306,10 @@ export default async function Home() {
   return (
     <>
       <JsonLd data={organizationJsonLd(locale)} />
-      {isOpenCommunitiesEnabled() ? (
+      {redesigned ? (
         <LandingPage
           {...sections}
-          counts={counts}
+          counts={{ ...counts, communities: communityCounts?.directory ?? 0 }}
           eventMedia={landingEventMedia([...events, ...recentEvents])}
           board={noticeBoard}
           boardLink={boardLink}

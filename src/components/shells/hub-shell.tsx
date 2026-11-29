@@ -317,10 +317,7 @@ export function HubShell({
         data-app-frame={landing ? undefined : ""}
         data-hub-landing={landing ? "" : undefined}
         data-hub-frame=""
-        className={cn(
-          "flex min-h-dvh min-w-0 flex-col print:block print:min-h-0 print:pb-0",
-          !landing && "pb-(--shell-bottom-offset)",
-        )}
+        className="flex min-h-dvh min-w-0 flex-col pb-(--shell-bottom-offset) print:block print:min-h-0 print:pb-0"
       >
         <ShellHeader
           hub
@@ -469,41 +466,39 @@ export function HubShell({
             <HubLinksFooter groups={publicGroups} />
           </>
         )}
-        {!landing && (
-          <ShellMobileNav label={t("hubNavigation")}>
-            {main.slice(0, 2).map((item) =>
-              item.icon ? (
-                <Link
-                  key={item.href}
-                  href={item.href}
-                  aria-current={active === item ? "page" : undefined}
-                  className={cn(
-                    shellMobileButton,
-                    active === item && shellActiveTab,
-                  )}
-                >
-                  <ShellMobileLabel icon={item.icon} label={item.label} />
-                </Link>
-              ) : null,
-            )}
-            <MessagesNavLink
-              presentation="bottom"
-              signedIn={!!user}
-              contextCommunity={fromCommunity}
-            />
-            <ShellDrawer
-              side="right"
-              title={t("hubNavigation")}
-              trigger={
-                <button type="button" className={shellMobileButton}>
-                  <ShellMobileLabel icon={Ellipsis} label={nav("more")} />
-                </button>
-              }
-            >
-              {more}
-            </ShellDrawer>
-          </ShellMobileNav>
-        )}
+        <ShellMobileNav label={t("hubNavigation")}>
+          {main.slice(0, 2).map((item) =>
+            item.icon ? (
+              <Link
+                key={item.href}
+                href={item.href}
+                aria-current={active === item ? "page" : undefined}
+                className={cn(
+                  shellMobileButton,
+                  active === item && shellActiveTab,
+                )}
+              >
+                <ShellMobileLabel icon={item.icon} label={item.label} />
+              </Link>
+            ) : null,
+          )}
+          <MessagesNavLink
+            presentation="bottom"
+            signedIn={!!user}
+            contextCommunity={fromCommunity}
+          />
+          <ShellDrawer
+            side="right"
+            title={t("hubNavigation")}
+            trigger={
+              <button type="button" className={shellMobileButton}>
+                <ShellMobileLabel icon={Ellipsis} label={nav("more")} />
+              </button>
+            }
+          >
+            {more}
+          </ShellDrawer>
+        </ShellMobileNav>
       </div>
     </OnboardingReminderProvider>
   );

@@ -111,14 +111,12 @@ export function PageFinder({
   communityName,
   communityNames,
   signedIn,
-  iconOnly = false,
 }: {
   groups: readonly ShellNavGroup[];
   communitySlug?: string;
   communityName: string;
   communityNames?: ReadonlyMap<string, string>;
   signedIn: boolean;
-  iconOnly?: boolean;
 }) {
   const t = useTranslations("redesign.notificationsSearch.search");
   const shell = useTranslations("redesign.shell");
@@ -529,21 +527,16 @@ export function PageFinder({
           title={t("title")}
           className={cn(
             shellIconButton,
-            "text-muted-foreground hover:text-foreground data-[pointer-return]:focus-visible:ring-0",
-            !iconOnly && "lg:w-auto lg:gap-2 lg:px-2.5",
+            "text-muted-foreground hover:text-foreground data-[pointer-return]:focus-visible:ring-0 lg:w-auto lg:gap-2 lg:px-2.5",
           )}
         >
           <Search className="size-4 shrink-0" aria-hidden />
-          {!iconOnly && (
-            <>
-              <span className="hidden text-sm font-medium xl:inline">
-                {t("title")}
-              </span>
-              <kbd className="border-border text-muted-foreground hidden rounded border px-1.5 py-0.5 text-xs xl:inline">
-                {t(mac ? "shortcutMac" : "shortcut")}
-              </kbd>
-            </>
-          )}
+          <span className="hidden text-sm font-medium xl:inline">
+            {t("title")}
+          </span>
+          <kbd className="border-border text-muted-foreground hidden rounded border px-1.5 py-0.5 text-xs xl:inline">
+            {t(mac ? "shortcutMac" : "shortcut")}
+          </kbd>
         </button>
       </DialogTrigger>
       <DialogContent

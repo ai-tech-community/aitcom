@@ -4,6 +4,7 @@ import { CREATE_COMMUNITY_HREF } from "@/components/communities/create-community
 import { Button } from "@/components/ui/button";
 import { SectionLabel } from "@/components/ui/section-label";
 import { Link } from "@/i18n/navigation";
+import { LandingCrawlDoors } from "../home-crawl-doors";
 import { displayStatKeys, type HomeStatCounts } from "../home-stats";
 import { LandingCommunityCover } from "./landing-community-link";
 import type { LandingCommunity } from "./landing-communities";
@@ -13,10 +14,12 @@ export function LandingStory({
   communities,
   communityAccents,
   counts,
+  signedIn,
 }: {
   communities: readonly LandingCommunity[];
   communityAccents: ReadonlyMap<string, string | null | undefined>;
   counts: HomeStatCounts;
+  signedIn: boolean;
 }) {
   const t = useTranslations("redesign.landing");
   const showClosingProof = displayStatKeys(counts).includes("communities");
@@ -41,8 +44,9 @@ export function LandingStory({
               <p className="text-foreground/75 mt-4 max-w-[43ch] text-base leading-relaxed text-pretty sm:text-lg">
                 {t("story.intro")}
               </p>
+              <LandingCrawlDoors signedIn={signedIn} />
             </div>
-            <dl className="divide-border border-border divide-y border-y">
+            <dl className="divide-border border-border divide-y self-start border-y">
               {commitments.map((key) => (
                 <div key={key} className="py-4 sm:py-5">
                   <dt className="text-lg font-semibold tracking-tight">

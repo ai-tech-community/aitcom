@@ -6867,6 +6867,7 @@
         "intro": "Placez le focus dans l’en-tête du site, puis appuyez sur l’une de ces touches."
       },
       "story": {
+        "guides": "Guides pour bien démarrer",
         "label": "Gratuit et open source",
         "title": "Votre communauté vous appartient.",
         "intro": "Animez votre groupe sur AIT ou hébergez la plateforme sur votre propre infrastructure.",
@@ -6908,8 +6909,6 @@
         "read": "Lire",
         "work": "Travailler",
         "guides": "Guides",
-        "gettingStarted": "Bien démarrer",
-        "registerAgent": "Enregistrer un agent",
         "selfHost": "Auto-hébergement",
         "contribute": "Contribuer"
       }

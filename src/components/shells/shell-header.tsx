@@ -261,8 +261,7 @@ export function ShellHeader({
       data-shell-header=""
       data-hub-header={hub ? "" : undefined}
       className={cn(
-        "border-border bg-background z-40 border-b",
-        !landing && "sticky top-0",
+        "border-border bg-background sticky top-0 z-40 border-b",
         className,
       )}
     >
@@ -280,7 +279,7 @@ export function ShellHeader({
           hub &&
             !landing &&
             "hub-content-width mx-auto h-14 px-(--hub-content-gutter) lg:grid lg:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] lg:gap-3",
-          landing && "landing-width h-16 lg:h-18 lg:gap-4",
+          landing && "landing-width h-(--shell-top-offset) lg:gap-4",
         )}
       >
         <div
@@ -379,7 +378,6 @@ export function ShellHeader({
             </>
           )}
           <PageFinder
-            iconOnly={landing}
             groups={searchable}
             communitySlug={communitySlug}
             communityName={location}

@@ -315,7 +315,7 @@
     --shell-bottom-offset: var(--community-mobile-bar-height);
   }
 
-  html:has([data-app-frame]) {
+  html:has(:is([data-app-frame], [data-hub-landing])) {
     scroll-padding-block-end: var(--community-mobile-bar-height);
   }
 }
@@ -655,9 +655,33 @@ html:has([data-hub-frame]),
   --shell-top-offset: 3.5rem;
 }
 
-/* The landing header scrolls with the page. Give its same-page links a small inset. */
-html:has([data-hub-landing]) {
-  scroll-padding-block-start: 1rem;
+html:has([data-hub-landing]),
+[data-hub-landing] {
+  --shell-top-offset: 4rem;
+}
+
+@media (width >= 64rem) {
+  html:has([data-hub-landing]),
+  [data-hub-landing] {
+    --shell-top-offset: 4.5rem;
+  }
+}
+
+/* Expose the same disclosure content as static columns on wider screens. */
+@media (width >= 40rem) {
+  @supports selector(details::details-content) {
+    [data-footer-disclosure]::details-content {
+      content-visibility: visible;
+    }
+
+    [data-footer-disclosure] > summary {
+      display: none;
+    }
+
+    [data-footer-disclosure] [data-slot="section-label"] {
+      @apply not-sr-only;
+    }
+  }
 }
 
 /* Landing focus stays legible on the page, dark bands and portalled menus. */

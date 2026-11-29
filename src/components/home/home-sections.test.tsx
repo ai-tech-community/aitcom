@@ -231,8 +231,8 @@ describe("HomeSections", () => {
     }
   });
 
-  it("uses the Hub column for each landing section with legacy gutters", () => {
-    const { container } = renderIn({ redesigned: true });
+  it("uses the Hub column for the flag-off discovery sections", () => {
+    const { container } = renderIn();
     for (const id of [
       "start-here-title",
       "home-magazines-title",

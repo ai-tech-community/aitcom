@@ -167,14 +167,8 @@ function hrefs(element: HTMLElement) {
 }
 
 describe("redesigned landing", () => {
-  const relocated = new Set([
-    "/guides/mcp-registry-vs-community-hub",
-    "/guides/agent-ready-community",
-    "/investigations/awesome-ai-oss",
-  ]);
-
   it.each([false, true])(
-    "keeps the same landing entry routes after moving related guides, signed in: %s",
+    "keeps every legacy landing entry route, signed in: %s",
     (signedIn) => {
       vi.stubGlobal(
         "matchMedia",
@@ -194,9 +188,7 @@ describe("redesigned landing", () => {
             <HomeSections {...content} signedIn={signedIn} />
           </NextIntlClientProvider>,
         );
-        const expected = hrefs(previous.container).filter(
-          (href) => !href || !relocated.has(href),
-        );
+        const expected = hrefs(previous.container);
         previous.unmount();
         const current = renderLanding({ signedIn });
         expect(hrefs(current.container)).toEqual(
@@ -208,6 +200,21 @@ describe("redesigned landing", () => {
       }
     },
   );
+
+  it("links straight to the directory when no featured communities overflow", () => {
+    renderLanding();
+    const rail = within(
+      screen.getByRole("navigation", {
+        name: en.redesign.landing.previewCommunities,
+      }),
+    );
+    expect(
+      rail.getByRole("link", { name: en.redesign.landing.explore }),
+    ).toHaveAttribute("href", "/communities");
+    expect(
+      rail.queryByRole("button", { name: en.redesign.landing.previewMore }),
+    ).toBeNull();
+  });
 
   it("keeps the member preview, editorial lead and private member-count behavior", () => {
     renderLanding();
@@ -540,7 +547,14 @@ describe("redesigned landing", () => {
 
   it("opens the original square on demand from the Connect group and keeps its notice destination", () => {
     renderLanding();
-    const connect = within(document.querySelector("#footer-connect + nav")!);
+    const footer = within(screen.getByRole("contentinfo"));
+    const connectSummary = footer.getByText(en.footer.connect, {
+      selector: "summary",
+    });
+    const connectColumn = connectSummary.closest("details")!;
+    fireEvent.click(connectSummary);
+    expect(connectColumn).toHaveAttribute("open");
+    const connect = within(connectColumn);
     const trigger = connect.getByRole("button", {
       name: en.redesign.landing.terminal,
     });
@@ -655,7 +669,9 @@ describe("redesigned landing", () => {
       name: en.redesign.landing.closing.title,
     });
     expect(closing.querySelector(covers)).toBeNull();
-    expect(hrefs(closing)).toEqual(["/communities?create=1"]);
+    expect(
+      within(closing).getByRole("link", { name: en.redesign.landing.start }),
+    ).toHaveAttribute("href", "/communities?create=1");
     const rail = within(
       screen.getByRole("navigation", {
         name: en.redesign.landing.previewCommunities,
@@ -751,10 +767,17 @@ describe("redesigned landing", () => {
     const closing = within(
       screen.getByRole("region", { name: en.redesign.landing.closing.title }),
     );
-    expect(closing.getAllByRole("listitem")).toHaveLength(3);
-    expect(closing.getByText("Club 11")).toBeVisible();
-    expect(closing.getByText("50 members")).toBeVisible();
-    expect(closing.getAllByRole("link")).toHaveLength(1);
+    const covers = within(
+      closing
+        .getAllByRole("list")
+        .find((list) =>
+          list.querySelector('[data-slot="landing-community-cover"]'),
+        )!,
+    );
+    expect(covers.getAllByRole("listitem")).toHaveLength(3);
+    expect(covers.getByText("Club 11")).toBeVisible();
+    expect(covers.getByText("50 members")).toBeVisible();
+    expect(covers.queryByRole("link")).toBeNull();
   });
 
   it("does not repeat preview or program events in recent gatherings", () => {
@@ -849,29 +872,34 @@ describe("redesigned landing", () => {
         screen.getByRole("link", { name: copy.proofSource }),
       ).toHaveAttribute("href", "https://github.com/ai-tech-community");
       const footer = screen.getByRole("contentinfo");
-      const guides = within(footer.querySelector("#footer-guides + nav")!);
+      const guideColumn = footer
+        .querySelector("#footer-guides")!
+        .closest("details")!;
+      fireEvent.click(guideColumn.querySelector("summary")!);
+      expect(guideColumn).toHaveAttribute("open");
+      const guides = within(guideColumn);
+      const story = within(
+        screen.getByRole("region", { name: copy.story.title }),
+      );
+      const startHere = within(
+        story.getByRole("navigation", { name: copy.story.guides }),
+      );
       expect(
-        guides.getByRole("link", { name: copy.footer.gettingStarted }),
+        startHere.getByRole("link", {
+          name: messages[locale].hubDoors.joinLabel,
+        }),
       ).toHaveAttribute("href", "/join");
-      expect(
-        guides.queryByText(copy.footer.gettingStarted, { selector: "summary" }),
-      ).toBeNull();
       expect(screen.getByText(copy.closing.terms)).toBeVisible();
       expect(
-        guides.getByRole("link", {
-          name: copy.footer.registerAgent,
+        startHere.getByRole("link", {
+          name: messages[locale].hubDoors.registerLabel,
         }),
       ).toHaveAttribute("href", "/guides/register-agent-mcp");
-      expect(guides.getAllByRole("link")).toHaveLength(4);
+      expect(guides.getAllByRole("link")).toHaveLength(2);
       for (const link of screen.getAllByRole("link", { name: copy.start })) {
         expect(link).toHaveAttribute("href", "/communities?create=1");
         expect(link).toHaveAttribute("data-variant", "default");
       }
-      expect(
-        within(
-          screen.getByRole("region", { name: copy.story.title }),
-        ).queryByRole("link"),
-      ).toBeNull();
       expect(
         guides.getByRole("link", { name: copy.footer.selfHost }),
       ).toHaveAttribute(

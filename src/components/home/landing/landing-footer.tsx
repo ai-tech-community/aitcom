@@ -1,8 +1,6 @@
 import { useTranslations } from "next-intl";
 import { Footer } from "@/components/footer";
 import { AIT_SOURCE_URL } from "@/components/site-links";
-import { Link } from "@/i18n/navigation";
-import { GUIDE_PATHS, JOIN_PATH } from "@/lib/seo-guides";
 import { HomeStats, type HomeStatCounts } from "../home-stats";
 import { SectionLabel } from "@/components/ui/section-label";
 import { Button } from "@/components/ui/button";
@@ -23,36 +21,6 @@ const sourceGuides = [
   { key: "contribute", href: `${AIT_SOURCE_URL}/blob/main/CONTRIBUTING.md` },
 ] as const;
 
-function LandingGuides({ signedIn }: { signedIn: boolean }) {
-  const t = useTranslations("redesign.landing");
-  const doors = useTranslations("hubDoors");
-  return (
-    <>
-      {!signedIn && (
-        <Link
-          href={JOIN_PATH}
-          className="text-sm"
-          aria-description={doors("joinDesc")}
-        >
-          {t("footer.gettingStarted")}
-        </Link>
-      )}
-      <Link
-        href={GUIDE_PATHS.registerAgentMcp}
-        className="text-sm"
-        aria-description={doors("registerDesc")}
-      >
-        {t("footer.registerAgent")}
-      </Link>
-      {sourceGuides.map(({ key, href }) => (
-        <a key={key} href={href} className="text-sm">
-          {t(`footer.${key}`)}
-        </a>
-      ))}
-    </>
-  );
-}
-
 export function LandingFooter({
   board,
   boardLink,
@@ -69,7 +37,11 @@ export function LandingFooter({
   return (
     <Footer
       hub
-      guides={<LandingGuides signedIn={signedIn} />}
+      guides={sourceGuides.map(({ key, href }) => (
+        <a key={key} href={href} className="text-sm">
+          {t(`footer.${key}`)}
+        </a>
+      ))}
       disclosure={
         <Dialog>
           <DialogTrigger asChild>

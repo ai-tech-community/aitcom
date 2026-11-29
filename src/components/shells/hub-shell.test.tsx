@@ -118,9 +118,16 @@ vi.mock("./shell-navigation", async (importOriginal) => {
     ...actual,
     ShellDrawer: ({
       children,
+      trigger,
     }: {
       children: (close: () => void) => React.ReactNode;
-    }) => <div data-testid="hub-drawer">{children(() => undefined)}</div>,
+      trigger: React.ReactNode;
+    }) => (
+      <>
+        {trigger}
+        <div data-testid="hub-drawer">{children(() => undefined)}</div>
+      </>
+    ),
   };
 });
 
@@ -331,8 +338,21 @@ describe("Hub frame", () => {
     expect(footer.parentElement).not.toHaveAttribute("data-app-frame");
     expect(screen.getByRole("main")).not.toContainElement(footer);
     expect(footer).not.toHaveAttribute("data-hub-links-footer");
-    expect(document.querySelector("[data-shell-mobile-nav]")).toBeNull();
-    const drawer = within(screen.getByTestId("hub-drawer"));
+    const bottom = document.querySelector<HTMLElement>(
+      "[data-shell-mobile-nav]",
+    )!;
+    expect(bottom.parentElement).toBe(footer.parentElement);
+    expect(
+      Array.from(bottom.querySelectorAll(":scope > a"), (link) =>
+        link.getAttribute("href"),
+      ),
+    ).toEqual(["/communities", "/events", "/messages"]);
+    expect(
+      within(bottom).getByRole("button", { name: en.nav.more }),
+    ).toBeVisible();
+    const drawer = within(
+      within(screen.getByRole("banner")).getByTestId("hub-drawer"),
+    );
     expect(drawer.getByRole("link", { name: en.nav.messages })).toHaveAttribute(
       "href",
       "/auth/signin?redirect=%2Fen%2Fmessages",

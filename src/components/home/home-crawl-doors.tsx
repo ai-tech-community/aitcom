@@ -1,3 +1,4 @@
+import { useTranslations } from "next-intl";
 import { Link } from "@/i18n/navigation";
 import { SectionLabel } from "@/components/ui/section-label";
 import { AWESOME_AI_OSS_PATH } from "@/lib/investigations/awesome-ai-oss";
@@ -52,32 +53,19 @@ export const HOME_CRAWL_DOORS = [
 export function HomeCrawlDoors({
   t,
   signedIn = false,
-  landingTitle,
 }: {
   t: (key: HubDoorsKey) => string;
   signedIn?: boolean;
-  landingTitle?: string;
 }) {
   if (signedIn) return null;
   return (
     <section
       aria-labelledby="start-here-title"
-      className={
-        landingTitle ? "py-10 sm:py-14" : "hub-page-column px-6 py-12 sm:px-12"
-      }
+      className="hub-page-column px-6 py-12 sm:px-12"
     >
-      {landingTitle ? (
-        <h2
-          id="start-here-title"
-          className="mb-4 text-2xl font-semibold tracking-tight sm:text-3xl"
-        >
-          {landingTitle}
-        </h2>
-      ) : (
-        <SectionLabel id="start-here-title" className="pb-4">
-          {t("kicker")}
-        </SectionLabel>
-      )}
+      <SectionLabel id="start-here-title" className="pb-4">
+        {t("kicker")}
+      </SectionLabel>
 
       <div className="mt-2">
         {HOME_CRAWL_DOORS.map((door) => (
@@ -96,5 +84,44 @@ export function HomeCrawlDoors({
         ))}
       </div>
     </section>
+  );
+}
+
+export function LandingCrawlDoors({ signedIn }: { signedIn: boolean }) {
+  const t = useTranslations("redesign.landing");
+  const doors = useTranslations("hubDoors");
+  return (
+    <nav aria-labelledby="landing-start-here" className="mt-6 max-w-lg">
+      <SectionLabel as="h3" id="landing-start-here" bordered={false}>
+        {t("story.guides")}
+      </SectionLabel>
+      <ul className="border-border divide-border mt-2 divide-y border-y">
+        {HOME_CRAWL_DOORS.filter(
+          ({ href }) => !signedIn || href !== JOIN_PATH,
+        ).map(({ href, labelKey, descKey }) => (
+          <li key={href}>
+            <Link
+              href={href}
+              className="group block min-h-11 rounded-sm py-2 text-sm"
+              aria-labelledby={`landing-guide-${labelKey}`}
+              aria-describedby={`landing-guide-${descKey}`}
+            >
+              <span
+                id={`landing-guide-${labelKey}`}
+                className="font-medium underline-offset-4 group-hover:underline"
+              >
+                {doors(labelKey)}
+              </span>
+              <span
+                id={`landing-guide-${descKey}`}
+                className="text-muted-foreground block"
+              >
+                {doors(descKey)}
+              </span>
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </nav>
   );
 }

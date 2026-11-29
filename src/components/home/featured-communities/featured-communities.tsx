@@ -18,50 +18,25 @@ import {
 export function FeaturedCommunities({
   communities,
   embedded = false,
-  redesigned = false,
 }: {
   communities: FeaturedCommunityCard[];
   embedded?: boolean;
-  redesigned?: boolean;
 }) {
   const t = useTranslations("featuredCommunities");
   const items = pickHomeCommunities(communities);
   if (items.length === 0) return null;
-  const browse = (
-    <MoreLink
-      href="/communities"
-      className={
-        redesigned
-          ? "text-foreground min-h-11 font-sans text-sm font-medium tracking-normal"
-          : undefined
-      }
-    >
-      {t("viewAll")}
-    </MoreLink>
-  );
-
   return (
     <section
       aria-labelledby="featured-communities-title"
       className={embedded ? "min-w-0" : "px-6 py-10 sm:px-12"}
     >
-      {redesigned ? (
-        <div className="border-border flex flex-wrap items-center justify-between gap-x-4 border-b">
-          <SectionLabel id="featured-communities-title" bordered={false}>
-            {t("title")}
-          </SectionLabel>
-          {browse}
-        </div>
-      ) : (
-        <SectionLabel id="featured-communities-title" className="pb-4">
-          {t("title")}
-        </SectionLabel>
-      )}
+      <SectionLabel id="featured-communities-title" className="pb-4">
+        {t("title")}
+      </SectionLabel>
       <ul
         className={cn(
           "mt-5 grid grid-cols-2 gap-3 sm:gap-4",
           items.length > 4 && "xl:grid-cols-3",
-          redesigned && "grid-cols-1 min-[400px]:grid-cols-2",
         )}
       >
         {items.map((community) => (
@@ -77,7 +52,9 @@ export function FeaturedCommunities({
           </li>
         ))}
       </ul>
-      {redesigned ? null : <div className="mt-4 text-right">{browse}</div>}
+      <div className="mt-4 text-right">
+        <MoreLink href="/communities">{t("viewAll")}</MoreLink>
+      </div>
     </section>
   );
 }

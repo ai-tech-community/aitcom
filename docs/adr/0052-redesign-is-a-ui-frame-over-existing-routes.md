@@ -40,6 +40,7 @@ These exceptions keep the existing permissions. Read-path changes run with the r
 
 - **Item 15b, magazine article review.** `loadArticleForReview` returns `font`, `themeFontPair` and `themeAccent` from the magazine and `mediaUrl` and `magazineIssueId` from the article. It already loads both records. The redesigned review uses these fields to preview the reader typography and artwork and indicate whether the article is already placed. The next step links to the editors' existing issue list.
 - **Item 15b, issue article excerpts.** With the redesign flag on, `articleItemKind.load` builds each article's excerpt from the article's opening sentences, up to 40 words (`articleExcerpt`). It reads only fields the item loader already loads; flag off keeps `openingOf`.
+- **Landing page, public community count.** The homepage's existing community-count aggregate also returns `count(*) filter (where publicDirectoryCommunitySql())`, the same rows `/communities` lists. The redesigned landing uses it for every community number it shows (the "See all N communities" tile, the proof line and the closing band), so each matches the directory. It adds no query and no per-row read; the legacy homepage ignores the extra column.
 
 ### Approved presentation changes
 

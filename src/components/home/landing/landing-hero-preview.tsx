@@ -83,38 +83,47 @@ export function LandingHeroPreview({
                 );
               })}
             </TooltipProvider>
-            <Popover>
-              <PopoverTrigger asChild>
-                <Button
-                  variant="ghost"
-                  size="icon"
-                  className="size-11"
+            {overflow.length > 0 ? (
+              <Popover>
+                <PopoverTrigger asChild>
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    className="size-11"
+                    aria-label={t("previewMore")}
+                    title={t("previewMore")}
+                  >
+                    <Plus aria-hidden />
+                  </Button>
+                </PopoverTrigger>
+                <PopoverContent
                   aria-label={t("previewMore")}
-                  title={t("previewMore")}
+                  align="start"
+                  className="max-h-[min(24rem,70dvh)] max-w-[calc(100vw-2rem)] overflow-y-auto p-2 motion-reduce:animate-none"
                 >
-                  <Plus aria-hidden />
-                </Button>
-              </PopoverTrigger>
-              <PopoverContent
-                aria-label={t("previewMore")}
-                align="start"
-                className="max-h-[min(24rem,70dvh)] max-w-[calc(100vw-2rem)] overflow-y-auto p-2 motion-reduce:animate-none"
+                  {overflow.map((item) => (
+                    <LandingCommunityLink
+                      key={item.community.slug}
+                      item={item}
+                      accent={accents.get(item.community.slug)}
+                    />
+                  ))}
+                  <Link
+                    href="/communities"
+                    className="hover:bg-muted flex min-h-11 items-center gap-2 rounded-md px-2 text-sm font-medium"
+                  >
+                    {t("explore")} <ArrowRight aria-hidden className="size-4" />
+                  </Link>
+                </PopoverContent>
+              </Popover>
+            ) : (
+              <Link
+                href="/communities"
+                className="hover:bg-muted flex min-h-11 items-center rounded-md px-2 py-1 text-xs font-medium underline-offset-4 hover:underline sm:max-w-28"
               >
-                {overflow.map((item) => (
-                  <LandingCommunityLink
-                    key={item.community.slug}
-                    item={item}
-                    accent={accents.get(item.community.slug)}
-                  />
-                ))}
-                <Link
-                  href="/communities"
-                  className="hover:bg-muted flex min-h-11 items-center gap-2 rounded-md px-2 text-sm font-medium"
-                >
-                  {t("explore")} <ArrowRight aria-hidden className="size-4" />
-                </Link>
-              </PopoverContent>
-            </Popover>
+                {t("explore")}
+              </Link>
+            )}
           </nav>
         )}
         <div className="min-w-0 px-3 pb-2 sm:px-5">

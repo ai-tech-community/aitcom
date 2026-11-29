@@ -6867,6 +6867,7 @@
         "intro": "Verplaats de focus naar de bovenbalk en druk op een van deze toetsen."
       },
       "story": {
+        "guides": "Gidsen om aan de slag te gaan",
         "label": "Gratis en open source",
         "title": "Jouw community is van jou.",
         "intro": "Beheer je groep op AIT of host het platform op je eigen infrastructuur.",
@@ -6908,8 +6909,6 @@
         "read": "Lees",
         "work": "Werk",
         "guides": "Gidsen",
-        "gettingStarted": "Aan de slag",
-        "registerAgent": "Agent registreren",
         "selfHost": "Zelf hosten",
         "contribute": "Bijdragen"
       }

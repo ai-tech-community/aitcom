@@ -22,7 +22,8 @@ import { LandingFooter } from "./landing-footer";
 import { LandingProof } from "./landing-proof";
 import { LandingStory } from "./landing-story";
 
-type LandingPageProps = Omit<HomeSectionsProps, "redesigned"> & {
+type LandingPageProps = HomeSectionsProps & {
+  /** `communities` is the public directory count, so every number on the landing matches /communities. */
   counts: HomeStatCounts;
   eventMedia?: ReadonlyMap<EventRowInput["id"], LandingEventMedia>;
   board: NoticeBoardContent;
@@ -124,7 +125,9 @@ export function LandingPage({
                   className="group border-border hover:bg-muted/40 focus-visible:ring-ring flex h-full min-h-24 items-center justify-between gap-4 rounded-xl border p-4 outline-none focus-visible:ring-2 sm:items-start sm:p-5 lg:flex-col lg:justify-center"
                 >
                   <span className="max-w-[14ch] text-xl leading-tight font-semibold tracking-tight wrap-anywhere underline-offset-4 group-hover:underline sm:text-2xl">
-                    {t("communities.seeAll", { count: counts.communities })}
+                    {t("communities.seeAll", {
+                      count: counts.communities,
+                    })}
                   </span>
                   <ArrowRight aria-hidden className="size-5 shrink-0" />
                 </Link>
@@ -194,6 +197,7 @@ export function LandingPage({
           communities={closing}
           communityAccents={accents}
           counts={counts}
+          signedIn={!!signedIn}
         />
       </ShellMain>
       <LandingFooter

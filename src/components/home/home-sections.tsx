@@ -10,7 +10,6 @@ import { HomeMagazines } from "@/components/home/home-magazines";
 import { CREATE_COMMUNITY_HREF } from "@/components/communities/create-community-link";
 import { Button } from "@/components/ui/button";
 import { Link } from "@/i18n/navigation";
-import { cn } from "@/lib/utils";
 import type { EventRowInput } from "@/components/events/rows/event-rows";
 import type { HomeSponsor } from "@/components/home/sponsors/home-sponsor";
 import {
@@ -41,7 +40,6 @@ export interface HomeSectionsProps {
   sponsors: readonly HomeSponsor[];
   /** Guests and crawlers keep the hard links. Members already have a way in. */
   signedIn?: boolean;
-  redesigned?: boolean;
   now?: Date;
 }
 
@@ -54,7 +52,6 @@ export function HomeSections({
   recentEvents,
   sponsors,
   signedIn = false,
-  redesigned = false,
   now,
 }: HomeSectionsProps) {
   const t = useTranslations("homeDiscovery");
@@ -63,22 +60,13 @@ export function HomeSections({
   const paired = communities.length > 0 && latestNews.length > 0;
   return (
     <>
-      <div
-        className={cn(
-          "grid gap-y-10 px-6 py-10 sm:px-12 lg:grid-cols-12 lg:gap-x-10 lg:gap-y-12",
-          redesigned && "px-0 py-8 sm:px-0 sm:py-10",
-        )}
-      >
+      <div className="grid gap-y-10 px-6 py-10 sm:px-12 lg:grid-cols-12 lg:gap-x-10 lg:gap-y-12">
         {communities.length > 0 && (
           <div
             data-section="featured-communities"
             className={`min-w-0 lg:row-start-1 ${paired ? "lg:col-span-8" : "lg:col-span-12"}`}
           >
-            <FeaturedCommunities
-              communities={communities}
-              embedded
-              redesigned={redesigned}
-            />
+            <FeaturedCommunities communities={communities} embedded />
           </div>
         )}
         <div
@@ -115,10 +103,7 @@ export function HomeSections({
       <section
         data-section="organizers"
         aria-labelledby="home-organizers-title"
-        className={cn(
-          "border-border my-10 flex flex-col items-start gap-5 border-t pt-8 md:flex-row md:items-center md:justify-between",
-          !redesigned && "mx-6 sm:mx-12",
-        )}
+        className="border-border mx-6 my-10 flex flex-col items-start gap-5 border-t pt-8 sm:mx-12 md:flex-row md:items-center md:justify-between"
       >
         <div>
           <h2
@@ -131,11 +116,7 @@ export function HomeSections({
             {t("organizersIntro")}
           </p>
         </div>
-        <Button
-          asChild
-          variant={redesigned ? "outline" : "ink"}
-          className={cn("shrink-0", redesigned && "min-h-11 shadow-none")}
-        >
+        <Button asChild variant="ink" className="shrink-0">
           <Link href={CREATE_COMMUNITY_HREF}>{t("createCommunity")}</Link>
         </Button>
       </section>

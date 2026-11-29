@@ -136,9 +136,7 @@ export function SiteRecovery({ children }: { children: ReactNode }) {
 
 export function SiteToaster() {
   const shell = useSiteShell();
-  const pathname = usePathname();
-  const hasMobileBar =
-    shell === "community" || (shell === "hub" && pathname !== "/");
+  const hasMobileBar = shell === "community" || shell === "hub";
   return (
     <Toaster
       position="bottom-right"

@@ -6867,6 +6867,7 @@
         "intro": "Move focus to the site header, then press one of these keys."
       },
       "story": {
+        "guides": "Guides to get started",
         "label": "Free and open source",
         "title": "Your community is yours.",
         "intro": "Run your group with AIT or host it on your own infrastructure.",
@@ -6908,8 +6909,6 @@
         "read": "Read",
         "work": "Work",
         "guides": "Guides",
-        "gettingStarted": "Getting started",
-        "registerAgent": "Register an agent",
         "selfHost": "Self-hosting",
         "contribute": "Contribute"
       }

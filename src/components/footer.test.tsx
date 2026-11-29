@@ -37,9 +37,21 @@ function renderIn(locale: "en" | "nl" = "en", hub = false, landing = false) {
       <Footer
         hub={hub}
         guides={landing ? <Link href="/join">Getting started</Link> : undefined}
+        disclosure={
+          landing ? <button type="button">Terminal</button> : undefined
+        }
       />
     </NextIntlClientProvider>,
   );
+}
+
+function openColumn(label: string) {
+  const summary = screen.getByText(label, { selector: "summary" });
+  const details = summary.closest("details")!;
+  expect(details).not.toHaveAttribute("open");
+  fireEvent.click(summary);
+  expect(details).toHaveAttribute("open");
+  return details;
 }
 
 /** A neutral OKLCH token's lightness, read from a theme block of globals.css. */
@@ -138,18 +150,20 @@ describe("Footer", () => {
       .map((link) => link.getAttribute("href"));
     legacy.unmount();
 
-    renderIn("en", true);
+    renderIn("en", true, true);
+    const footer = screen.getByRole("contentinfo");
     expect(
-      screen.getAllByRole("link").map((link) => link.getAttribute("href")),
+      Array.from(footer.querySelectorAll("a[href]"), (link) =>
+        link.getAttribute("href"),
+      ),
     ).toEqual(expect.arrayContaining(before));
     expect(
-      screen.getByRole("link", { name: en.footer.github }),
-    ).toHaveAttribute("href", "https://github.com/ai-tech-community");
+      footer.querySelectorAll('a[href="https://github.com/ai-tech-community"]'),
+    ).toHaveLength(1);
   });
 
   it("names each landing link group", () => {
-    renderIn("en", true);
-    const footer = within(screen.getByRole("contentinfo"));
+    renderIn("en", true, true);
     const expected = [
       [en.redesign.landing.footer.discover, "/communities"],
       [en.redesign.landing.footer.read, "/blog"],
@@ -158,11 +172,8 @@ describe("Footer", () => {
       [en.footer.connect, "https://github.com/ai-tech-community"],
     ] as const;
     for (const [name, href] of expected) {
-      const group = within(
-        footer
-          .getAllByRole("navigation", { name })
-          .find((nav) => !nav.closest("details"))!,
-      );
+      const column = openColumn(name);
+      const group = within(within(column).getByRole("navigation", { name }));
       expect(
         group.getAllByRole("link").map((link) => link.getAttribute("href")),
       ).toContain(href);
@@ -191,20 +202,24 @@ describe("Footer", () => {
 
   it("starts the landing phone disclosures closed and exposes Connect links when opened", () => {
     renderIn("en", true, true);
-    const connect = screen
-      .getByText(en.footer.connect, { selector: "summary" })
-      .closest("details")!;
-    expect(connect).not.toHaveAttribute("open");
-    connect.open = true;
+    const connect = openColumn(en.footer.connect);
     expect(
       within(connect).getByRole("link", { name: en.footer.github }),
     ).toHaveAttribute("href", "https://github.com/ai-tech-community");
+    const footer = screen.getByRole("contentinfo");
+    expect(
+      within(footer).getAllByRole("button", { name: "Terminal", hidden: true }),
+    ).toHaveLength(1);
+    fireEvent.click(
+      within(connect).getByText(en.footer.connect, { selector: "summary" }),
+    );
+    expect(connect).not.toHaveAttribute("open");
   });
 
   it("uses the same text link treatment in Discover and Connect on the landing", () => {
     renderIn("en", true, true);
-    const discover = within(document.querySelector("#footer-discover + nav")!);
-    const connect = within(document.querySelector("#footer-connect + nav")!);
+    const discover = within(openColumn(en.redesign.landing.footer.discover));
+    const connect = within(openColumn(en.footer.connect));
     const linkClass = discover.getByRole("link", {
       name: en.nav.home,
     }).className;
