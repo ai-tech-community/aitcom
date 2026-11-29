@@ -151,12 +151,17 @@ const memberships: HubMembershipSeed[] = [
   },
 ];
 
-function shell(signedIn = false, children: React.ReactNode = "Page") {
+function shell(
+  signedIn = false,
+  children: React.ReactNode = "Page",
+  footer?: React.ReactNode,
+) {
   return (
     <NextIntlClientProvider locale="en" messages={en}>
       <HubShell
         initialUser={signedIn ? { id: "viewer" } : null}
         initialMemberships={signedIn ? memberships : []}
+        footer={footer}
       >
         {children}
       </HubShell>
@@ -219,7 +224,6 @@ describe("Hub frame", () => {
 
   it.each([
     ["/events", "/events", "Events", undefined],
-    ["/events/sample", "/events", "Events", "Event"],
     ["/startups/insights", "/startups", "Startups", "Insights"],
     ["/jobs/fixture-role", "/jobs", "Jobs", "Role"],
     ["/news/stories/drafts/sample", "/news", "News", "Draft"],
@@ -270,6 +274,10 @@ describe("Hub frame", () => {
     (path) => {
       data.path = path;
       render(shell());
+      expect(sidebar().getByRole("link", { current: "page" })).toHaveAttribute(
+        "href",
+        "/startups",
+      );
       const breadcrumb = within(
         screen.getByRole("navigation", { name: "Breadcrumb" }),
       );
@@ -278,6 +286,72 @@ describe("Hub frame", () => {
       ).toHaveAttribute("href", "/startups");
     },
   );
+
+  it.each([
+    ["/events/sample", "Event", "Events", "/events"],
+    ["/events/sample/team", "Event", "Events", "/events"],
+    ["/members/sample", "Profile", "People", "/members"],
+    ["/forum/sample", "Discussion", "Back to forum", "/forum"],
+    ["/forum/new", "New thread", "Back to forum", "/forum"],
+  ])(
+    "keeps the page's context and return link on %s",
+    (path, leaf, label, href) => {
+      data.path = path;
+      render(shell(true, <a href={href}>{label}</a>));
+      expect(screen.getByTestId("section")).toHaveTextContent(leaf);
+      expect(
+        screen.queryByRole("navigation", { name: "Breadcrumb" }),
+      ).toBeNull();
+      expect(
+        within(screen.getByRole("main")).getByRole("link", { name: label }),
+      ).toHaveAttribute("href", href);
+    },
+  );
+
+  it("puts the landing footer inside the sticky frame and names its sidebar landmarks", () => {
+    data.path = "/";
+    render(shell(false, "Page", <footer>Site footer</footer>));
+    const footer = screen.getByRole("contentinfo");
+    expect(footer.closest("[data-hub-frame]")).toBe(
+      screen.getByRole("main").closest("[data-hub-frame]"),
+    );
+    expect(screen.getByRole("main")).not.toContainElement(footer);
+    expect(
+      sidebar().getByRole("navigation", { name: "Hub navigation legal links" }),
+    ).toBeVisible();
+    expect(
+      sidebar().getByRole("navigation", {
+        name: "Hub navigation social links",
+      }),
+    ).toBeVisible();
+  });
+
+  it("puts Roles beside Jobs and gives each sidebar destination its own icon", () => {
+    render(shell(true));
+    const work = sidebar().getByRole("heading", {
+      name: "Work",
+    }).parentElement!;
+    expect(
+      within(work).getByRole("link", { name: en.nav.roles }),
+    ).toHaveAttribute("href", "/roles");
+    expect(
+      within(work).getByRole("link", { name: en.nav.jobs }),
+    ).toHaveAttribute("href", "/jobs");
+    const icons = sidebar()
+      .getAllByRole("link")
+      .flatMap((item) => {
+        const icon = item.querySelector("svg");
+        return item.closest('nav[aria-label="Hub navigation"]') && icon
+          ? [...icon.classList].filter((name) => name.startsWith("lucide-"))
+          : [];
+      });
+    expect(new Set(icons).size).toBe(icons.length);
+    expect(icons).not.toContain("lucide-search");
+    expect(sidebar().getByRole("link", { name: en.nav.forum })).toHaveAttribute(
+      "href",
+      "/forum",
+    );
+  });
 
   it.each([false, true])(
     "preserves the directory, language and footer destinations in More (signedIn=%s)",

@@ -395,7 +395,7 @@ describe("CommunityShell", () => {
       expect(rail()).toBeInTheDocument();
       expect(imageSrc).toHaveBeenCalledWith(logo);
       expect(
-        within(rail()!).getByRole("link", { name: /Neighbor Community/ }),
+        within(rail()!).getByRole("link", { name: "AIT Hub" }),
       ).toHaveAttribute("tabindex", "0");
 
       setDesktop(false);
@@ -521,9 +521,11 @@ describe("CommunityShell", () => {
       const [hub, neighbor, current, create, discover] =
         within(rail).getAllByRole("link");
       const tabStops = () => rail.querySelectorAll('[tabindex="0"]');
-      expect(Array.from(tabStops())).toEqual([current]);
-      act(() => current!.focus());
+      expect(Array.from(tabStops())).toEqual([hub]);
+      act(() => hub!.focus());
       for (const [key, tile] of [
+        ["ArrowDown", neighbor],
+        ["ArrowDown", current],
         ["ArrowDown", create],
         ["ArrowDown", discover],
         ["ArrowDown", hub],
@@ -540,7 +542,7 @@ describe("CommunityShell", () => {
       expect(scrollBy).not.toHaveBeenCalled();
 
       act(() => screen.getByRole("link", { name: "Forum" }).focus());
-      expect(Array.from(tabStops())).toEqual([current]);
+      expect(Array.from(tabStops())).toEqual([hub]);
     } finally {
       scrollBy.mockRestore();
     }
@@ -555,8 +557,11 @@ describe("CommunityShell", () => {
     const create = within(rail).getByRole("link", {
       name: "Create a community",
     });
-    expect(retry).toHaveAttribute("tabindex", "0");
-    act(() => retry.focus());
+    const hub = within(rail).getByRole("link", { name: "AIT Hub" });
+    expect(hub).toHaveAttribute("tabindex", "0");
+    act(() => hub.focus());
+    fireEvent.keyDown(hub, { key: "ArrowDown" });
+    expect(retry).toHaveFocus();
     expect(await screen.findByRole("tooltip", { name: label })).toBeVisible();
     fireEvent.keyDown(retry, { key: "ArrowDown" });
     expect(create).toHaveFocus();
@@ -568,7 +573,7 @@ describe("CommunityShell", () => {
     membershipState.retry = undefined;
     update();
     expect(retry).not.toBeInTheDocument();
-    expect(create).toHaveFocus();
+    expect(hub).toHaveFocus();
   });
 
   it("keeps 30 memberships in the scrollport and reveals the current tile on navigation", () => {

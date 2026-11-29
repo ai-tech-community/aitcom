@@ -10,9 +10,13 @@ import { moveGroupFocus, ShellNavLink } from "./shell-navigation";
 export function CommunitySiteLinks({
   onNavigate,
   showLanguage = false,
+  legalLabel,
+  connectLabel,
 }: {
   onNavigate?: () => void;
   showLanguage?: boolean;
+  legalLabel?: string;
+  connectLabel?: string;
 }) {
   const footer = useTranslations("footer");
   const legal = [
@@ -33,7 +37,10 @@ export function CommunitySiteLinks({
 
   return (
     <div className="border-border mt-4 space-y-4 border-t pt-4">
-      <nav aria-label={footer("legal")} onKeyDown={moveGroupFocus}>
+      <nav
+        aria-label={legalLabel ?? footer("legal")}
+        onKeyDown={moveGroupFocus}
+      >
         <SectionLabel as="h3" bordered={false} className="px-3 pb-1">
           {footer("legal")}
         </SectionLabel>
@@ -41,7 +48,10 @@ export function CommunitySiteLinks({
           <ShellNavLink key={item.href} item={item} onNavigate={onNavigate} />
         ))}
       </nav>
-      <nav aria-label={footer("connect")} onKeyDown={moveGroupFocus}>
+      <nav
+        aria-label={connectLabel ?? footer("connect")}
+        onKeyDown={moveGroupFocus}
+      >
         <SectionLabel as="h3" bordered={false} className="px-3 pb-1">
           {footer("connect")}
         </SectionLabel>

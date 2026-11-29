@@ -36,7 +36,7 @@ type SetupKey =
 
 export function SetupGuide({ t }: { t: (key: SetupKey) => string }) {
   return (
-    <div className="mx-auto max-w-6xl px-6 py-16 sm:px-12">
+    <div className="hub-page-column mx-auto max-w-6xl px-6 py-16 sm:px-12">
       <SectionLabel as="div">{t("kicker")}</SectionLabel>
 
       <div className="mt-8 max-w-2xl space-y-4">

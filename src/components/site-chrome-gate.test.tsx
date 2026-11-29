@@ -2,6 +2,9 @@ import { fireEvent, render, screen, within } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import { Component, type ReactNode } from "react";
 import { NextIntlClientProvider } from "next-intl";
+import { readFileSync } from "node:fs";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
 import en from "../../messages/en.json";
 const state = vi.hoisted(() => ({
   path: "/magazines/gazette/issue-1",
@@ -37,7 +40,13 @@ function go(path: string) {
 }
 
 vi.mock("@/components/shells/hub-shell", () => ({
-  HubShell: ({ children }: { children: ReactNode }) => (
+  HubShell: ({
+    children,
+    footer,
+  }: {
+    children: ReactNode;
+    footer?: ReactNode;
+  }) => (
     <div data-hub-frame="">
       <header>
         <nav aria-label="Hub navigation">Hub nav</nav>
@@ -47,6 +56,7 @@ vi.mock("@/components/shells/hub-shell", () => ({
       <ShellMain data-site-shell="hub" id="shell-content">
         {children}
       </ShellMain>
+      {state.path === "/" ? footer : null}
       <nav aria-label="Hub shortcuts">Mobile nav</nav>
     </div>
   ),
@@ -59,10 +69,7 @@ function Frame({ children }: { children: ReactNode }) {
         <SiteChromeGate>
           <span>Legacy nav</span>
         </SiteChromeGate>
-        <SiteContent>{children}</SiteContent>
-        <SiteChromeGate slot="footer">
-          <Footer />
-        </SiteChromeGate>
+        <SiteContent hubFooter={<Footer />}>{children}</SiteContent>
         <SiteChromeGate slot="session">
           <span>Session chrome</span>
         </SiteChromeGate>
@@ -91,6 +98,17 @@ function assertHubLandmarks() {
 }
 
 describe("SiteChromeGate", () => {
+  it("keeps the Hub frame behind a dynamic import", () => {
+    const source = readFileSync(
+      join(dirname(fileURLToPath(import.meta.url)), "site-chrome-gate.tsx"),
+      "utf8",
+    );
+    expect(source).toMatch(
+      /const HubShell = dynamic\(\(\) =>\s*import\("@\/components\/shells\/hub-shell"\)/,
+    );
+    expect(source).not.toMatch(/from "@\/components\/shells\/hub-shell"/);
+  });
+
   it("keeps the original footer on community pages with the flag off", () => {
     go("/communities/workbench-notes/forum");
     render(
@@ -132,13 +150,14 @@ describe("SiteChromeGate", () => {
     },
   );
 
-  it("keeps the site footer on the public landing page", () => {
+  it("keeps the site footer on the public landing page", async () => {
     go("/");
     render(
       <Frame>
         <PageMain>Landing page</PageMain>
       </Frame>,
     );
+    await screen.findByRole("banner");
     assertHubLandmarks();
     expect(screen.getByRole("contentinfo")).toBeVisible();
   });
@@ -374,7 +393,7 @@ describe("resolveSiteShell", () => {
     ).toBe("focus");
   });
 
-  it("switches chrome on navigation and keeps one content landmark", () => {
+  it("switches chrome on navigation and keeps one content landmark", async () => {
     go("/communities/workbench-notes/events");
     const { rerender } = render(
       <Frame>
@@ -414,7 +433,7 @@ describe("resolveSiteShell", () => {
         <PageMain>Hub page</PageMain>
       </Frame>,
     );
-    expect(screen.getByText("Hub nav")).toBeInTheDocument();
+    expect(await screen.findByText("Hub nav")).toBeInTheDocument();
     expect(screen.queryByRole("contentinfo")).toBeNull();
     assertHubLandmarks();
     expect(screen.getByRole("main")).toContainElement(
@@ -422,7 +441,7 @@ describe("resolveSiteShell", () => {
     );
   });
 
-  it("uses the Hub frame for the missing-community not-found boundary", () => {
+  it("uses the Hub frame for the missing-community not-found boundary", async () => {
     go("/communities/missing");
     expect(resolveSiteShell(state.path, state.segments)).toBe("community");
     expect(resolveSiteShell(state.path, state.segments, true)).toBe("hub");
@@ -431,6 +450,7 @@ describe("resolveSiteShell", () => {
         <NotFound />
       </Frame>,
     );
+    await screen.findByRole("banner");
     assertHubLandmarks();
     expect(screen.queryByRole("contentinfo")).toBeNull();
     expect(screen.getByRole("main")).toContainElement(
@@ -438,7 +458,7 @@ describe("resolveSiteShell", () => {
     );
   });
 
-  it("uses the Hub frame when a community child throws into the locale error boundary", () => {
+  it("uses the Hub frame when a community child throws into the locale error boundary", async () => {
     const reset = vi.fn();
     class Boundary extends Component<
       { children: ReactNode },
@@ -469,6 +489,7 @@ describe("resolveSiteShell", () => {
       </Frame>,
       { onCaughtError: () => undefined },
     );
+    await screen.findByRole("banner");
     assertHubLandmarks();
     expect(screen.getByRole("main")).toContainElement(
       screen.getByRole("heading", { name: en.common.errorTitle }),

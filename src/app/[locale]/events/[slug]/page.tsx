@@ -949,10 +949,9 @@ export default async function EventDetailPage({
 
   return (
     <div
-      className={cn(
-        "mx-auto max-w-6xl",
-        redesign ? "px-4 py-5 sm:px-8 sm:py-9" : "px-6 py-10 sm:px-12 sm:py-16",
-      )}
+      className={
+        redesign ? undefined : "mx-auto max-w-6xl px-6 py-10 sm:px-12 sm:py-16"
+      }
     >
       <JsonLd
         data={{

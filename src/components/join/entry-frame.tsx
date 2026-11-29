@@ -27,13 +27,13 @@ export function EntryFrame({
   return (
     <PageMain
       className={cn(
-        "mx-auto grid w-full max-w-6xl items-center px-5 py-8 sm:px-8 sm:py-12",
+        "hub-page-column mx-auto grid w-full max-w-6xl items-center px-5 py-8 sm:px-8 sm:py-12",
         (illustrated || illustration) && "lg:grid-cols-2 lg:gap-16 lg:py-8",
       )}
     >
       <div
         className={cn(
-          "mx-auto w-full max-w-[26rem]",
+          "hub:mx-0 mx-auto w-full max-w-[26rem]",
           alignContentTop && "self-start",
         )}
       >

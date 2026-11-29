@@ -27,7 +27,7 @@ export function WorldSummitGuide({
 
   if (backLabel) {
     return (
-      <article className="mx-auto max-w-6xl px-4 py-5 sm:px-8 sm:py-9">
+      <article className="min-w-0">
         <Link
           href="/events"
           className="text-muted-foreground hover:text-foreground mb-3 inline-flex min-h-11 items-center gap-2 text-sm font-medium underline-offset-4 hover:underline"

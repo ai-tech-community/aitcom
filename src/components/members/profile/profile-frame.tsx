@@ -42,7 +42,7 @@ export async function RedesignedProfileFrame({
   const data = frame.kind === "profile" ? frame.data : null;
 
   return (
-    <div className="mx-auto max-w-6xl px-4 pt-4 pb-12 sm:px-8 sm:pt-6">
+    <div className="min-w-0 pb-12">
       <Link
         href="/members"
         className="text-muted-foreground hover:text-foreground focus-visible:ring-ring mb-1 inline-flex min-h-11 items-center gap-2 rounded-md text-sm underline-offset-4 outline-none hover:underline focus-visible:ring-2 sm:mb-2"
@@ -122,8 +122,9 @@ async function ProfileHeader({
     : null;
 
   return (
-    <header className="border-border bg-muted/35 rounded-xl border p-4 sm:p-7">
-      <div className="flex flex-wrap items-center gap-x-4 gap-y-3 sm:gap-x-5">
+    <header className="border-border border-b pb-5">
+      <h1 className="hub-page-title">{name}</h1>
+      <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-3 sm:gap-x-5">
         <Avatar
           aria-hidden
           className="border-border bg-background size-16 border sm:size-20"
@@ -136,13 +137,10 @@ async function ProfileHeader({
           </AvatarFallback>
         </Avatar>
         <div className="min-w-0 flex-1">
-          <h1 className="text-2xl leading-tight font-semibold tracking-tight wrap-break-word sm:text-4xl">
-            {name}
-          </h1>
           {headline && (
             <p
               dir="auto"
-              className="mt-1 max-w-prose text-sm wrap-break-word sm:text-base"
+              className="max-w-prose text-sm wrap-break-word sm:text-base"
             >
               {headline}
             </p>

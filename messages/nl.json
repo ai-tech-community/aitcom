@@ -6820,7 +6820,9 @@
       "publication": "Publicatie",
       "event": "Evenement",
       "profile": "Profiel",
-      "discussion": "Discussie"
+      "discussion": "Discussie",
+      "navigationLegal": "Juridische links in Hub-navigatie",
+      "navigationConnect": "Sociale links in Hub-navigatie"
     },
     "communityRail": {
       "navigation": "Community’s",

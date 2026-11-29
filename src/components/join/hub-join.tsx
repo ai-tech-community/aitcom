@@ -124,7 +124,7 @@ export function HubJoin({
   );
 
   return (
-    <div className="mx-auto max-w-6xl px-6 py-16 sm:px-12">
+    <div className="hub-page-column mx-auto max-w-6xl px-6 py-16 sm:px-12">
       {promoteJoin ? <JoinFaqJsonLd t={t} /> : null}
       {signInLabel && promoteJoin ? (
         <div className="grid items-center gap-8 lg:grid-cols-2 lg:gap-16">

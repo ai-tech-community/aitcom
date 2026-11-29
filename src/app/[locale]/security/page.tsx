@@ -21,7 +21,10 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export default async function SecurityPage() {
-  const t = await getTranslations("security");
+  const [t, footer] = await Promise.all([
+    getTranslations("security"),
+    getTranslations("footer"),
+  ]);
 
   const tocItems = [
     { id: "what-we-run", label: t("tocRun") },
@@ -32,7 +35,11 @@ export default async function SecurityPage() {
   ];
 
   return (
-    <ManPageLayout pageName="SECURITY" lastUpdated={t("lastUpdated")}>
+    <ManPageLayout
+      pageName="SECURITY"
+      title={footer("security")}
+      lastUpdated={t("lastUpdated")}
+    >
       <section>
         <h2 className="font-mono text-sm font-semibold tracking-wider">NAME</h2>
         <p className="text-muted-foreground mt-2 pl-6 font-mono text-sm">

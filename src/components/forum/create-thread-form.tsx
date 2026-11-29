@@ -92,7 +92,10 @@ export function CreateThreadForm() {
       form.title.trim().length >= 3 &&
       form.content.trim().length > 0;
     return (
-      <div data-discussion-create="" className="mx-auto w-full max-w-2xl">
+      <div
+        data-discussion-create=""
+        className="hub:mx-0 mx-auto w-full max-w-2xl"
+      >
         <ForumBackLink href={backHref} />
         <h1
           id="discussion-create-title"

@@ -1,5 +1,4 @@
 import type { AppLocale } from "@/i18n/messages";
-import { cn } from "@/lib/utils";
 import { isOpenCommunitiesEnabled } from "@/lib/communities/redesign-flag";
 import { db } from "@/server/db";
 import { loadEventHost } from "@/server/events/event-hosts-queries";
@@ -61,12 +60,7 @@ export default async function EventLayout({
         )
       : null;
   return (
-    <div
-      className={cn(
-        "mx-auto px-4 py-6",
-        redesign ? "max-w-6xl sm:px-8 sm:py-9" : "max-w-5xl",
-      )}
-    >
+    <div className={redesign ? undefined : "mx-auto max-w-5xl px-4 py-6"}>
       <HackathonBreadcrumb
         slug={slug}
         title={resolved.event.title}

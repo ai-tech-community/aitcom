@@ -6,13 +6,13 @@ import {
   type ComponentProps,
   type ReactNode,
 } from "react";
+import dynamic from "next/dynamic";
 import { useSelectedLayoutSegments } from "next/navigation";
 import { Toaster } from "sonner";
 import { usePathname } from "@/i18n/navigation";
 import { isWorkspacePath } from "@/lib/communities/layout-variant";
 import { ShellUnreadProvider } from "@/components/shells/shell-unread";
 import { isMagazineReadingPath } from "@/lib/magazines/typography";
-import { HubShell } from "@/components/shells/hub-shell";
 import { ShellMain } from "./page-main";
 
 import {
@@ -23,6 +23,10 @@ import {
 } from "@/components/shells/site-shell-context";
 
 export { useSiteShell, type SiteShell };
+
+const HubShell = dynamic(() =>
+  import("@/components/shells/hub-shell").then((module) => module.HubShell),
+);
 
 /** Use the matched family, so the localized catch-all keeps its Hub frame. */
 export function resolveSiteShell(
@@ -150,7 +154,13 @@ export function SiteToaster() {
   );
 }
 
-export function SiteContent({ children }: { children: ReactNode }) {
+export function SiteContent({
+  children,
+  hubFooter,
+}: {
+  children: ReactNode;
+  hubFooter?: ReactNode;
+}) {
   const route = useContext(SiteShellContext);
   const hubAuth = useContext(HubAuthContext);
   if (!route) return <main className="flex-1">{children}</main>;
@@ -158,7 +168,11 @@ export function SiteContent({ children }: { children: ReactNode }) {
   // uses SiteRecovery when that layout cannot mount.
   if (route.community) return children;
   if (route.shell === "hub")
-    return <HubShell {...hubAuth}>{children}</HubShell>;
+    return (
+      <HubShell {...hubAuth} footer={hubFooter}>
+        {children}
+      </HubShell>
+    );
   return (
     <ShellMain data-site-shell={route.shell} className="flex-1">
       {children}
@@ -179,8 +193,6 @@ export function SiteChromeGate({
   if (!shell) {
     return isMagazineReadingPath(pathname) ? null : children;
   }
-  if (slot === "footer")
-    return shell === "hub" && pathname === "/" ? children : null;
-  if (slot === "legacy") return null;
+  if (slot === "footer" || slot === "legacy") return null;
   return shell === "community" || shell === "hub" ? children : null;
 }

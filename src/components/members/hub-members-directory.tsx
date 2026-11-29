@@ -85,7 +85,11 @@ export async function HubMembersDirectory({
 
   return (
     <div>
-      <HubPageHeader title={t("hubTitle")} description={t("hubDescription")} />
+      <HubPageHeader
+        title={t("hubTitle")}
+        description={t("hubDescription")}
+        className="mb-0 border-b-0 pb-0"
+      />
 
       <nav
         aria-label={t("rosterViews")}

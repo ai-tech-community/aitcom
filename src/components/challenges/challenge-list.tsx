@@ -71,7 +71,7 @@ export function ChallengeList() {
     }`;
 
   return (
-    <div className="mx-auto max-w-6xl px-6 py-8 sm:px-12 sm:py-16">
+    <div className="hub-page-column mx-auto max-w-6xl px-6 py-8 sm:px-12 sm:py-16">
       {/* Hero */}
       <SectionLabel>{t("title")}</SectionLabel>
       <div className="mt-8 max-w-2xl space-y-4">

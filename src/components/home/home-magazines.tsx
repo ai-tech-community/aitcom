@@ -21,7 +21,7 @@ export function HomeMagazines({
   return (
     <section
       aria-labelledby="home-magazines-title"
-      className="px-6 py-10 sm:px-12"
+      className="hub-page-column px-6 py-10 sm:px-12"
     >
       <SectionLabel id="home-magazines-title" className="pb-4">
         {t("magazines")}

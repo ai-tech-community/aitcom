@@ -1,4 +1,6 @@
 import React from "react";
+import { HubPageHeader } from "@/components/shells/hub-page-header";
+import { isOpenCommunitiesEnabled } from "@/lib/communities/redesign-flag";
 
 /* -------------------------------------------------------------------------- */
 /*  ManPageLayout                                                             */
@@ -11,6 +13,7 @@ interface ManPageLayoutProps {
   children: React.ReactNode;
   frame?: React.ElementType;
   introduction?: React.ReactNode;
+  title?: string;
 }
 
 export function ManPageLayout({
@@ -20,11 +23,18 @@ export function ManPageLayout({
   children,
   frame: Frame = "article",
   introduction,
+  title,
 }: ManPageLayoutProps) {
   const tag = `${pageName.toUpperCase()}(${section})`;
+  const redesigned = isOpenCommunitiesEnabled();
 
   return (
-    <Frame className="mx-auto w-full max-w-6xl px-6 py-12 sm:px-12">
+    <Frame
+      className={
+        redesigned ? "w-full" : "mx-auto w-full max-w-6xl px-6 py-12 sm:px-12"
+      }
+    >
+      {redesigned && title ? <HubPageHeader title={title} /> : null}
       {introduction}
       {/* Header */}
       <div className="text-muted-foreground border-border flex items-center justify-between border-b pb-3 font-mono text-xs tracking-wider">
@@ -34,7 +44,9 @@ export function ManPageLayout({
       </div>
 
       {/* Content */}
-      <div className="py-8">{children}</div>
+      <div className={redesigned ? "max-w-[70ch] py-8" : "py-8"}>
+        {children}
+      </div>
 
       {/* Footer */}
       <div className="text-muted-foreground border-border flex items-center justify-between border-t pt-3 font-mono text-xs tracking-wider">
@@ -88,7 +100,7 @@ export function ManPageToc({ items }: ManPageTocProps) {
           <a
             key={item.id}
             href={`#${item.id}`}
-            className="text-primary font-mono text-xs tracking-wider hover:underline"
+            className="text-primary hub:font-sans hub:text-sm hub:tracking-normal hub:text-foreground hub:underline hub:underline-offset-4 max-sm:hub:flex max-sm:hub:min-h-11 max-sm:hub:items-center font-mono text-xs tracking-wider hover:underline"
           >
             {i + 1}. {item.label}
           </a>

@@ -124,13 +124,16 @@ export function HubShell({
   initialUser,
   initialMemberships,
   children,
+  footer,
 }: {
   initialUser: HubAuthUser | null;
   initialMemberships: readonly HubMembershipSeed[];
   children: ReactNode;
+  footer?: ReactNode;
 }) {
   const t = useTranslations("redesign.shell");
   const frame = useTranslations("redesign.hubFrame");
+  const discussions = useTranslations("redesign.discussions");
   const legal = useTranslations("footer");
   const nav = useTranslations("nav");
   const auth = useTranslations("auth");
@@ -162,7 +165,11 @@ export function HubShell({
     groups: originalGroups,
     sidebarGroups,
   } = useHubNavigation(!!user);
-  const activePath = pathname.startsWith("/claim/") ? "/agents" : pathname;
+  const activePath = pathname.startsWith("/claim/")
+    ? "/agents"
+    : pathname.startsWith("/investigations/startups/")
+      ? "/startups"
+      : pathname;
   const active = activeDestination(activePath, [...sidebarPages, ...account]);
   const counterpart =
     active?.href === "/launchpad"
@@ -186,11 +193,21 @@ export function HubShell({
   const extrasTrail = useHubExtrasTrail(pathname);
   const mainSection = active ?? contextual;
   const sectionHref = mainSection?.href;
+  // These routes own contextual navigation, including their resolved host,
+  // selected hackathon tab, or return link.
+  const hasPageTrail =
+    pathname !== sectionHref &&
+    (sectionHref === "/events" ||
+      sectionHref === "/members" ||
+      sectionHref === "/forum");
   const childLabels = {
     "/magazines": frame("publication"),
     "/events": frame("event"),
     "/members": frame("profile"),
-    "/forum": frame("discussion"),
+    "/forum":
+      pathname === "/forum/new"
+        ? discussions("newThread")
+        : frame("discussion"),
   };
   const childLabel = sectionHref
     ? childLabels[sectionHref as keyof typeof childLabels]
@@ -242,7 +259,14 @@ export function HubShell({
         >
           {close && user ? <OnboardingReminderRow /> : null}
         </ShellNavGroups>
-        <CommunitySiteLinks onNavigate={close} showLanguage />
+        <CommunitySiteLinks
+          onNavigate={close}
+          showLanguage
+          legalLabel={pathname === "/" ? frame("navigationLegal") : undefined}
+          connectLabel={
+            pathname === "/" ? frame("navigationConnect") : undefined
+          }
+        />
       </>
     );
   }
@@ -340,9 +364,14 @@ export function HubShell({
             !messagesPage && communityContentPadding,
           )}
         >
-          {!messagesPage ? <HubBreadcrumb trail={trail} /> : null}
+          {!messagesPage && !hasPageTrail ? (
+            <HubBreadcrumb trail={trail} />
+          ) : null}
           {children}
         </ShellMain>
+        {pathname === "/" && footer ? (
+          <div className="min-w-0 lg:col-start-3">{footer}</div>
+        ) : null}
         <ShellMobileNav label={t("hubNavigation")}>
           {main.slice(0, 2).map((item) =>
             item.icon ? (

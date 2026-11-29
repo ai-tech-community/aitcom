@@ -63,7 +63,7 @@ export function UnsubscribeConfirm({
 
   if (copy.hub) {
     return (
-      <PageMain className="mx-auto w-full max-w-2xl px-4 py-12 sm:px-6 sm:py-20">
+      <PageMain className="w-full max-w-2xl">
         <SectionLabel as="p">{copy.kicker}</SectionLabel>
         <h1 className="mt-5 text-3xl leading-tight font-semibold tracking-tight text-balance sm:text-4xl">
           {title}

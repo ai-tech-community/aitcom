@@ -189,14 +189,16 @@ export function StartupsJobsPage({
           jobsLabel={t("tabJobs")}
           navLabel={t("tabNav")}
         />
-        <PromoteJoinCta
-          promoteJoin={promoteJoin}
-          quiet={isOpenCommunitiesEnabled()}
-          guestHref={STARTUPS_JOIN_HREF}
-          guestLabel={t("joinCta")}
-          hubLabel={t("hubCta")}
-          variant="outline"
-        />
+        {(!isOpenCommunitiesEnabled() || promoteJoin) && (
+          <PromoteJoinCta
+            promoteJoin={promoteJoin}
+            quiet={isOpenCommunitiesEnabled()}
+            guestHref={STARTUPS_JOIN_HREF}
+            guestLabel={t("joinCta")}
+            hubLabel={t("hubCta")}
+            variant="outline"
+          />
+        )}
       </div>
 
       <div

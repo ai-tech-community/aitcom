@@ -170,10 +170,6 @@ function CommunityRailTiles({
     ({ slug }) => slug === activeSlug,
   );
   const currentId = activeSlug ? membershipTiles[currentIndex]?.id : "hub";
-  const entryId =
-    currentId ??
-    membershipTiles[0]?.id ??
-    (retryMemberships ? "retry" : allowCreate ? "create" : "hub");
   const rail = useRef<HTMLElement>(null);
   const list = useRef<HTMLDivElement>(null);
   const [focusedId, setFocusedId] = useState<string>();
@@ -184,7 +180,7 @@ function CommunityRailTiles({
     focusedId === "discover" ||
     (focusedId === "retry" && retryAvailable) ||
     membershipTiles.some(({ id }) => id === focusedId);
-  const tabStop = focusedTileExists ? focusedId : entryId;
+  const tabStop = focusedTileExists ? focusedId : "hub";
 
   useLayoutEffect(() => {
     const scrollArea = list.current;

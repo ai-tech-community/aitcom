@@ -320,10 +320,6 @@
   }
 }
 
-[data-site-frame] > footer {
-  padding-bottom: var(--shell-bottom-offset);
-}
-
 html:has([data-app-frame]) {
   --community-header-offset: calc(
     var(--shell-top-offset) + var(--shell-header-border)
@@ -690,8 +686,13 @@ body:has([data-shell-header])
   }
 }
 
-@media (width < 64rem) {
-  [data-hub-frame]:has(+ footer) {
-    padding-bottom: 0;
+/* Use the frame's gutters for page-level wrappers, leaving inner measures intact. */
+@utility hub-page-column {
+  [data-hub-frame] & {
+    max-width: none;
+    margin-inline: 0;
+    padding-inline: 0;
   }
 }
+
+@custom-variant hub (&:where([data-hub-frame] *));

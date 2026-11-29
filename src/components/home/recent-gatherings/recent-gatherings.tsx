@@ -40,7 +40,7 @@ export function RecentGatherings({
   return (
     <section
       aria-labelledby="recent-gatherings-title"
-      className="px-6 py-12 sm:px-12"
+      className="hub-page-column px-6 py-12 sm:px-12"
     >
       <SectionLabel id="recent-gatherings-title" className="pb-4">
         {t("title")}

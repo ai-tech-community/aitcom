@@ -90,16 +90,16 @@ export default async function LocaleLayout({
       </SiteChromeGate>
       <InboxProvider>
         <SpaceWindowProvider>
-          <SiteContent>{children}</SiteContent>
-          <SiteChromeGate slot="footer">
-            {redesigned ? (
-              <Footer />
-            ) : (
+          <SiteContent hubFooter={redesigned ? <Footer hub /> : undefined}>
+            {children}
+          </SiteContent>
+          {!redesigned && (
+            <SiteChromeGate slot="footer">
               <FooterGate>
                 <Footer />
               </FooterGate>
-            )}
-          </SiteChromeGate>
+            </SiteChromeGate>
+          )}
           <SiteChromeGate slot="session">
             <SessionChrome initialUser={initialUser} />
           </SiteChromeGate>
