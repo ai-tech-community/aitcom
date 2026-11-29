@@ -44,15 +44,7 @@ export function DashboardTabs({
       aria-label={t("tabsLabel")}
       tabs={tabs}
       activeTone={account || hubExtra ? "ink" : "primary"}
-      // Match Hub route tabs on collector and job pages. Other dashboard
-      // views keep their wrapped bar so every account destination is visible.
-      className={
-        hubExtra
-          ? "[&_a]:min-h-11"
-          : account
-            ? "flex-wrap overflow-x-visible [&_a]:min-h-11"
-            : "flex-wrap overflow-x-visible"
-      }
+      className="flex-wrap overflow-x-visible [&_a]:min-h-11"
     />
   );
 }

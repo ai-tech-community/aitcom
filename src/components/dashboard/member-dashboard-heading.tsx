@@ -24,7 +24,7 @@ export function MemberDashboardHeading({
     <HubPageHeader
       title={title ?? greeting}
       description={title ? <span dir="auto">{greeting}</span> : undefined}
-      className="mb-0"
+      className="mb-6"
     />
   );
 }

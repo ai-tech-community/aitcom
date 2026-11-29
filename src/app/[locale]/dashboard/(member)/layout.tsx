@@ -22,17 +22,18 @@ export default async function MemberDashboardLayout({
   const name = user.name || user.email;
 
   return (
-    <MemberDashboardFrame name={name} accountPages>
-      <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_20rem]">
-        {/* Not <main>: the root layout already provides the main landmark. */}
-        <div className="min-w-0">{children}</div>
+    <MemberDashboardFrame
+      name={name}
+      sidePanel={
         <aside
           aria-label={t("sidePanelLabel")}
           className="lg:sticky lg:top-24 lg:max-h-[calc(100dvh-7rem)] lg:self-start lg:overflow-y-auto lg:overscroll-contain lg:[scrollbar-width:thin]"
         >
           <DashboardSidePanel fallbackName={name} />
         </aside>
-      </div>
+      }
+    >
+      {children}
     </MemberDashboardFrame>
   );
 }
