@@ -28,7 +28,7 @@ export function HubPageHeader({
           {title}
         </Heading>
         {description ? (
-          <div className="text-muted-foreground mt-2 max-w-[70ch] space-y-1.5 text-sm leading-relaxed sm:text-base">
+          <div className="text-muted-foreground mt-2 max-w-[64ch] space-y-1.5 text-sm leading-relaxed text-pretty sm:text-base">
             {description}
           </div>
         ) : null}

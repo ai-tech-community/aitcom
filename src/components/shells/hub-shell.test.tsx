@@ -12,7 +12,6 @@ import type { HubMembershipSeed } from "@/server/better-auth/hub-session";
 
 const data = vi.hoisted(() => ({
   path: "/events/sample-event",
-  desktop: true,
   search: "",
   spaces: [
     { data: [{ builtinSurface: "events", slug: "events" }] },
@@ -21,7 +20,7 @@ const data = vi.hoisted(() => ({
   ],
   getSpaces: vi.fn(),
   membershipsFailed: false,
-  retryMemberships: vi.fn(),
+  refetchMemberships: vi.fn(),
 }));
 
 vi.mock("next/navigation", () => ({
@@ -49,7 +48,7 @@ vi.mock("@/trpc/react", () => ({
         useQuery: () => ({
           data: undefined,
           isError: data.membershipsFailed,
-          refetch: data.retryMemberships,
+          refetch: data.refetchMemberships,
         }),
       },
     },
@@ -75,6 +74,10 @@ vi.mock("./shell-header", () => ({
     section,
     trailing,
     showGuestJoin,
+    navigation,
+    account,
+    accountItemDetail,
+    accountUtilities,
   }: {
     location: string;
     leading: React.ReactNode;
@@ -82,11 +85,28 @@ vi.mock("./shell-header", () => ({
     section: string;
     trailing: React.ReactNode;
     showGuestJoin: boolean;
+    navigation: React.ReactNode;
+    account: { href: string; label: string }[];
+    accountItemDetail: (item: {
+      href: string;
+      label: string;
+    }) => React.ReactNode;
+    accountUtilities: (close: () => void) => React.ReactNode;
   }) => (
     <header>
       {locationControl ?? <span data-testid="location">{location}</span>}
       {leading}
       <span data-testid="section">{section}</span>
+      {navigation}
+      <div data-testid="avatar-menu">
+        {account.map(({ href, label }) => (
+          <div key={href}>
+            <Link href={href}>{label}</Link>
+            {accountItemDetail({ href, label })}
+          </div>
+        ))}
+        {accountUtilities(() => undefined)}
+      </div>
       {trailing}
       {showGuestJoin && <Link href="/auth/signup">Header join</Link>}
     </header>
@@ -104,17 +124,12 @@ vi.mock("./shell-navigation", async (importOriginal) => {
   };
 });
 
-vi.mock("@/hooks/use-media-query", () => ({
-  useMediaQuery: () => data.desktop,
-}));
-
 beforeEach(() => {
   data.path = "/events";
   data.search = "";
-  data.desktop = true;
   data.membershipsFailed = false;
-  data.retryMemberships.mockClear();
   data.getSpaces.mockClear();
+  data.refetchMemberships.mockClear();
   vi.stubGlobal(
     "ResizeObserver",
     class {
@@ -129,17 +144,25 @@ const publicPaths = [
   "/collectors/about",
 ];
 const memberPaths = [
-  "/messages",
   "/dashboard",
   "/dashboard/communities",
   "/dashboard/events",
-  "/dashboard/notifications",
   "/dashboard/settings",
   "/dashboard/payments",
   "/dashboard/onboarding",
   "/dashboard/agent",
   "/dashboard/jobs",
   "/dashboard/collectors",
+];
+const sitePaths = [
+  "/privacy",
+  "/security",
+  "/terms",
+  "https://github.com/ai-tech-community",
+  "https://discord.gg",
+  "https://x.com",
+  "https://linkedin.com",
+  "https://klevox.com",
 ];
 const memberships: HubMembershipSeed[] = [
   { slug: "workbench", name: "Workbench", role: "owner", status: "active" },
@@ -169,62 +192,43 @@ function shell(
   );
 }
 
-function sidebar() {
-  return within(document.querySelector<HTMLElement>("[data-hub-sidebar]")!);
+function topMenu() {
+  return within(document.querySelector<HTMLElement>("[data-hub-top-menu]")!);
 }
 
 describe("Hub frame", () => {
   it.each([false, true])(
-    "renders authorized Hub destinations before hydration (signedIn=%s)",
+    "renders authorized public Hub destinations before hydration (signedIn=%s)",
     (signedIn) => {
       const html = renderToString(shell(signedIn));
       const doc = new DOMParser().parseFromString(html, "text/html");
-      const navigation = doc.querySelector("[data-hub-sidebar]")!;
-      const hrefs = [...navigation.querySelectorAll("a")].map((a) =>
-        a.getAttribute("href"),
+      const footer = doc.querySelector("footer[data-hub-links-footer]")!;
+      const hrefs = [...footer.querySelectorAll("a[href]")].map((link) =>
+        link.getAttribute("href"),
       );
-      expect(hrefs).toEqual(expect.arrayContaining(publicPaths));
-      for (const path of memberPaths) {
-        if (signedIn) expect(hrefs).toContain(path);
-        else expect(hrefs).not.toContain(path);
-      }
+      expect(hrefs.sort()).toEqual(["/", ...publicPaths, ...sitePaths].sort());
     },
   );
 
   it.each([false, true])(
-    "marks the Hub tile current and only shows eligible shortcuts (signedIn=%s)",
+    "renders the slim header without rails (signedIn=%s)",
     (signedIn) => {
-      render(shell(signedIn));
-      const rail = within(
-        screen.getByRole("navigation", { name: "Communities" }),
-      );
-      const hub = rail.getByRole("link", { name: "AIT Hub" });
-      expect(hub).toHaveAttribute("aria-current", "location");
-      expect(hub).toHaveAttribute("tabindex", "0");
-      expect(hub).toHaveAttribute("href", "/");
+      const html = renderToString(shell(signedIn));
+      const doc = new DOMParser().parseFromString(html, "text/html");
       expect(
-        rail.getAllByRole("link").map((link) => link.getAttribute("href")),
-      ).toEqual(
-        signedIn
-          ? [
-              "/",
-              "/communities/workbench",
-              "/communities?create=1",
-              "/communities",
-            ]
-          : ["/", "/communities"],
-      );
-      const header = screen.getByRole("banner");
-      const inlineSwitchers = within(header)
-        .queryAllByRole("button", { name: "See all communities" })
-        .filter((button) => !button.closest('[data-testid="hub-drawer"]'));
-      expect(inlineSwitchers).toHaveLength(0);
+        doc.querySelector("[data-hub-sidebar], [data-community-rail]"),
+      ).toBeNull();
+      const top = doc.querySelector("[data-hub-top-menu]")!;
+      expect(
+        [...top.querySelectorAll("a, button")].map((item) => item.textContent),
+      ).toEqual(["Discover", "Events", "Magazines", "Read", "Work"]);
+      expect(doc.querySelectorAll("main")).toHaveLength(1);
     },
   );
 
   it.each([
     ["/events", "/events", "Events", undefined],
-    ["/startups/insights", "/startups", "Startups", "Insights"],
+    ["/startups/insights", "/startups", "Startups", undefined],
     ["/jobs/fixture-role", "/jobs", "Jobs", "Role"],
     ["/news/stories/drafts/sample", "/news", "News", "Draft"],
     ["/launchpad/new", "/launchpad", "Launchpad", "Submit a project"],
@@ -248,16 +252,23 @@ describe("Hub frame", () => {
     (path, current, location, leaf) => {
       data.path = path;
       render(shell(true));
-      expect(sidebar().getByRole("link", { current: "page" })).toHaveAttribute(
-        "href",
-        current,
-      );
+      const drawer = within(screen.getAllByTestId("hub-drawer")[0]!);
+      if (publicPaths.includes(current)) {
+        expect(drawer.getByRole("link", { current: "page" })).toHaveAttribute(
+          "href",
+          current,
+        );
+      }
       expect(screen.getByTestId("location")).toHaveTextContent(location);
       const breadcrumb = screen.queryByRole("navigation", {
         name: "Breadcrumb",
       });
       if (leaf) {
         expect(screen.getByTestId("section")).toHaveTextContent(leaf);
+        if (path === "/investigations/datacenters") {
+          expect(breadcrumb).toBeNull();
+          return;
+        }
         expect(breadcrumb).toBeInTheDocument();
         expect(within(breadcrumb!).getByText(leaf)).toHaveAttribute(
           "aria-current",
@@ -274,9 +285,9 @@ describe("Hub frame", () => {
     (path) => {
       data.path = path;
       render(shell());
-      expect(sidebar().getByRole("link", { current: "page" })).toHaveAttribute(
-        "href",
-        "/startups",
+      expect(topMenu().getByRole("button", { name: "Work" })).toHaveAttribute(
+        "aria-current",
+        "true",
       );
       const breadcrumb = within(
         screen.getByRole("navigation", { name: "Breadcrumb" }),
@@ -308,49 +319,102 @@ describe("Hub frame", () => {
     },
   );
 
-  it("puts the landing footer inside the sticky frame and names its sidebar landmarks", () => {
+  it("keeps the landing footer as a full-width sibling of the page", () => {
     data.path = "/";
     render(shell(false, "Page", <footer>Site footer</footer>));
     const footer = screen.getByRole("contentinfo");
-    expect(footer.closest("[data-hub-frame]")).toBe(
-      screen.getByRole("main").closest("[data-hub-frame]"),
-    );
+    expect(footer.parentElement).toBe(screen.getByRole("main").parentElement);
+    expect(footer.parentElement).toHaveAttribute("data-hub-landing");
+    expect(footer.parentElement).not.toHaveAttribute("data-app-frame");
     expect(screen.getByRole("main")).not.toContainElement(footer);
+    expect(footer).not.toHaveAttribute("data-hub-links-footer");
+  });
+
+  it("labels landing footer, drawer, and avatar landmarks distinctly", () => {
+    data.path = "/";
+    render(
+      shell(
+        true,
+        "Page",
+        <footer>
+          <nav aria-label="Legal" />
+          <nav aria-label="Connect" />
+        </footer>,
+      ),
+    );
+    expect(screen.getAllByRole("navigation", { name: "Legal" })).toHaveLength(
+      1,
+    );
+    expect(screen.getAllByRole("navigation", { name: "Connect" })).toHaveLength(
+      1,
+    );
+    const avatar = within(screen.getByTestId("avatar-menu"));
     expect(
-      sidebar().getByRole("navigation", { name: "Hub navigation legal links" }),
+      avatar.getByRole("navigation", { name: en.redesign.hubSlim.avatarLegal }),
     ).toBeVisible();
     expect(
-      sidebar().getByRole("navigation", {
-        name: "Hub navigation social links",
+      avatar.getByRole("navigation", {
+        name: en.redesign.hubSlim.avatarConnect,
       }),
     ).toBeVisible();
   });
 
-  it("puts Roles beside Jobs and gives each sidebar destination its own icon", () => {
+  it("retries the existing membership query from Your communities", () => {
+    data.membershipsFailed = true;
     render(shell(true));
-    const work = sidebar().getByRole("heading", {
-      name: "Work",
-    }).parentElement!;
-    expect(
-      within(work).getByRole("link", { name: en.nav.roles }),
-    ).toHaveAttribute("href", "/roles");
-    expect(
-      within(work).getByRole("link", { name: en.nav.jobs }),
-    ).toHaveAttribute("href", "/jobs");
-    const icons = sidebar()
-      .getAllByRole("link")
-      .flatMap((item) => {
-        const icon = item.querySelector("svg");
-        return item.closest('nav[aria-label="Hub navigation"]') && icon
-          ? [...icon.classList].filter((name) => name.startsWith("lucide-"))
-          : [];
-      });
-    expect(new Set(icons).size).toBe(icons.length);
-    expect(icons).not.toContain("lucide-search");
-    expect(sidebar().getByRole("link", { name: en.nav.forum })).toHaveAttribute(
-      "href",
-      "/forum",
+    const avatar = within(screen.getByTestId("avatar-menu"));
+    const communities = avatar.getByRole("link", { name: "Your communities" });
+    const retry = avatar.getByRole("button", {
+      name: en.redesign.hubSlim.retryMemberships,
+    });
+    expect(communities).toHaveAttribute("href", "/dashboard/communities");
+    expect(communities.parentElement).toContainElement(retry);
+    fireEvent.click(retry);
+    expect(data.refetchMemberships).toHaveBeenCalledExactlyOnceWith();
+  });
+
+  it("groups the drawer into Discover, Read, and Work and moves focus between groups", () => {
+    render(shell());
+    const drawer = within(screen.getAllByTestId("hub-drawer")[0]!);
+    const menu = within(
+      drawer.getByRole("navigation", { name: en.redesign.shell.hubNavigation }),
     );
+    expect(
+      menu.getAllByRole("heading").map((heading) => heading.textContent),
+    ).toEqual([
+      expect.stringContaining("Discover"),
+      expect.stringContaining("Read"),
+      expect.stringContaining("Work"),
+    ]);
+    const signUp = menu.getByRole("link", { name: en.nav.join });
+    const news = menu.getByRole("link", { name: en.nav.news });
+    signUp.focus();
+    fireEvent.keyDown(signUp, { key: "ArrowDown" });
+    expect(news).toHaveFocus();
+    fireEvent.keyDown(news, { key: "ArrowUp" });
+    expect(signUp).toHaveFocus();
+    fireEvent.keyDown(signUp, { key: "End" });
+    expect(drawer.getByRole("link", { name: /Klevox/i })).toHaveFocus();
+  });
+
+  it("uses a keyboard-operated Work menu and keeps Jobs beside Roles", async () => {
+    data.path = "/jobs";
+    render(shell(true));
+    const trigger = topMenu().getByRole("button", { name: "Work" });
+    expect(trigger).toHaveAttribute("aria-expanded", "false");
+    expect(trigger).toHaveAttribute("aria-current", "true");
+    trigger.focus();
+    fireEvent.keyDown(trigger, { key: "ArrowDown" });
+    const menu = await screen.findByRole("menu", { name: "Work" });
+    const jobs = within(menu).getByRole("menuitem", { name: "Jobs" });
+    expect(jobs).toHaveAttribute("href", "/jobs");
+    expect(jobs).toHaveAttribute("aria-current", "page");
+    expect(
+      within(menu).getByRole("menuitem", { name: en.nav.roles }),
+    ).toHaveAttribute("href", "/roles");
+    expect(within(menu).getByText(en.nav.descriptions.jobs)).toBeVisible();
+    fireEvent.keyDown(jobs, { key: "Escape" });
+    expect(trigger).toHaveAttribute("aria-expanded", "false");
   });
 
   it.each([false, true])(
@@ -379,34 +443,30 @@ describe("Hub frame", () => {
         expect(
           within(menu).getByRole("combobox", { name: en.language.label }),
         ).toBeInTheDocument();
-        if (signedIn)
-          expect(links).toEqual(expect.arrayContaining(memberPaths));
+        if (signedIn) expect(links).toContain("/dashboard/communities");
         else
           expect(links).toEqual(
             expect.arrayContaining(["/auth/signin", "/auth/signup"]),
           );
       }
+      const account = within(screen.getByTestId("avatar-menu"))
+        .getAllByRole("link")
+        .map((link) => link.getAttribute("href"));
+      if (signedIn)
+        expect(account).toEqual(expect.arrayContaining(memberPaths));
+      expect(account).not.toContain("/messages");
+      expect(account).not.toContain("/dashboard/notifications");
     },
   );
 
-  it("keeps the authorized local Event and membership retry in More", () => {
+  it("keeps the authorized local Event and excludes pending memberships", () => {
     data.path = "/events/sample";
-    const view = render(shell(true));
+    render(shell(true));
     const menu = screen.getAllByTestId("hub-drawer")[0]!;
     expect(
       menu.querySelector('a[href="/communities/workbench/events"]'),
     ).toBeInTheDocument();
     expect(data.getSpaces).not.toHaveBeenCalledWith({ slug: "pending" });
-    data.membershipsFailed = true;
-    view.rerender(shell(true));
-    fireEvent.click(
-      within(menu).getByRole("button", { name: "See all communities" }),
-    );
-    const switcher = screen.getByRole("dialog", { name: "Switch community" });
-    fireEvent.click(
-      within(switcher).getByRole("button", { name: /retry|try again/i }),
-    );
-    expect(data.retryMemberships).toHaveBeenCalledOnce();
   });
 
   it("leaves the auth form's main action in place", () => {
@@ -428,13 +488,5 @@ describe("Hub frame", () => {
     expect(
       header.getByRole("link", { name: "Back to Workbench Notes" }),
     ).toHaveAttribute("href", "/communities/workbench-notes");
-  });
-
-  it("omits desktop community tiles before the breakpoint matches", () => {
-    data.desktop = false;
-    render(shell(true));
-    expect(
-      screen.queryByRole("navigation", { name: "Communities" }),
-    ).toBeNull();
   });
 });

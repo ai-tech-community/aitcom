@@ -540,7 +540,11 @@ describe("news page", () => {
     );
   });
 
-  it("renders native GET fields and applies filters with the committed query", async () => {
+  it("applies the shared Select filters with the committed archive query", async () => {
+    Object.defineProperty(HTMLElement.prototype, "scrollIntoView", {
+      configurable: true,
+      value: vi.fn(),
+    });
     state.redesigned = true;
     render(
       <NextIntlClientProvider locale="en" messages={en} timeZone="UTC">
@@ -549,28 +553,20 @@ describe("news page", () => {
         </SiteShellContext.Provider>
       </NextIntlClientProvider>,
     );
-    const input = screen.getByRole("searchbox");
-    const form = input.closest("form")!;
-    expect(form.method).toBe("get");
-    const fields = new FormData(form);
-    for (const name of [
-      "q",
-      "type",
-      "source",
-      "company",
-      "writer",
-      "sector",
-      "sort",
-    ]) {
-      expect(fields.has(name)).toBe(true);
-    }
-    expect(
-      within(form).getByRole("button", { name: en.newsPage.apply }),
-    ).toHaveAttribute("type", "submit");
-    fireEvent.change(input, { target: { value: "unsubmitted" } });
-    fireEvent.change(screen.getByLabelText(en.newsPage.typeLabel), {
-      target: { value: "rumor" },
+    const [desktop] = screen.getAllByRole("button", {
+      name: en.redesign.hubSlim.filters,
     });
+    fireEvent.click(desktop!);
+    const type = screen.getByRole("combobox", { name: en.newsPage.typeLabel });
+    expect(type.tagName).toBe("BUTTON");
+    fireEvent.change(screen.getByRole("searchbox"), {
+      target: { value: "unsubmitted" },
+    });
+    fireEvent.keyDown(type, { key: "ArrowDown" });
+    const rumor = await screen.findByRole("option", {
+      name: en.newsPage.typeRumor,
+    });
+    fireEvent.keyDown(rumor, { key: "Enter" });
     expect(state.push).toHaveBeenLastCalledWith("/news?q=saved&type=rumor");
   });
 
