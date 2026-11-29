@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { getSession } from "@/server/better-auth/server";
+import { isOpenCommunitiesEnabled } from "@/lib/communities/redesign-flag";
 import { CreateThreadForm } from "@/components/forum/create-thread-form";
 
 export const metadata: Metadata = {
@@ -20,7 +21,13 @@ export default async function Page({
   }
 
   return (
-    <div className="mx-auto max-w-6xl px-6 py-8 sm:px-12">
+    <div
+      className={
+        isOpenCommunitiesEnabled()
+          ? undefined
+          : "mx-auto max-w-6xl px-6 py-8 sm:px-12"
+      }
+    >
       <CreateThreadForm />
     </div>
   );

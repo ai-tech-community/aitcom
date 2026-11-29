@@ -2,12 +2,28 @@
 
 import {
   useEffect,
+  useLayoutEffect,
   useRef,
   useState,
   type ComponentProps,
   type KeyboardEvent,
 } from "react";
 import { cn } from "@/lib/utils";
+
+export function revealRailItem(scrollArea: HTMLElement, item: HTMLElement) {
+  if (!scrollArea.clientHeight || !scrollArea.contains(item)) return;
+
+  const viewport = scrollArea.getBoundingClientRect();
+  const bounds = item.getBoundingClientRect();
+  const { scrollPaddingTop, scrollPaddingBottom } =
+    getComputedStyle(scrollArea);
+  const top = viewport.top + (parseFloat(scrollPaddingTop) || 0);
+  const bottom = viewport.bottom - (parseFloat(scrollPaddingBottom) || 0);
+
+  if (bounds.top < top) scrollArea.scrollTop += bounds.top - top;
+  else if (bounds.bottom > bottom)
+    scrollArea.scrollTop += bounds.bottom - bottom;
+}
 
 function scrollPageFromLink(event: KeyboardEvent<HTMLDivElement>) {
   if (
@@ -40,10 +56,20 @@ export function CommunityRailScroll({
   children,
   className,
   onKeyDown,
+  currentPath,
   ...props
-}: ComponentProps<"div">) {
+}: ComponentProps<"div"> & { currentPath?: string }) {
   const end = useRef<HTMLDivElement>(null);
   const [hasMore, setHasMore] = useState(false);
+
+  useLayoutEffect(() => {
+    if (!currentPath) return;
+    const scrollArea = end.current?.parentElement;
+    const current = scrollArea?.querySelector<HTMLElement>(
+      '[aria-current="page"]',
+    );
+    if (scrollArea && current) revealRailItem(scrollArea, current);
+  }, [currentPath]);
 
   useEffect(() => {
     const sentinel = end.current;

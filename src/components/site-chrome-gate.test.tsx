@@ -22,7 +22,6 @@ import {
   resolveSiteShell,
   SiteChromeGate,
   SiteContent,
-  SiteHubChrome,
   SiteShellProvider,
   type SiteShell,
 } from "./site-chrome-gate";
@@ -37,27 +36,29 @@ function go(path: string) {
   state.segments = path.split("/").filter(Boolean);
 }
 
-function HubChrome() {
-  return (
-    <>
+vi.mock("@/components/shells/hub-shell", () => ({
+  HubShell: ({ children }: { children: ReactNode }) => (
+    <div data-hub-frame="">
       <header>
         <nav aria-label="Hub navigation">Hub nav</nav>
         <button>Find a page</button>
         <button>Account</button>
       </header>
+      <ShellMain data-site-shell="hub" id="shell-content">
+        {children}
+      </ShellMain>
       <nav aria-label="Hub shortcuts">Mobile nav</nav>
-    </>
-  );
-}
+    </div>
+  ),
+}));
 
 function Frame({ children }: { children: ReactNode }) {
   return (
     <NextIntlClientProvider locale="en" messages={en}>
-      <SiteShellProvider hubChrome={<HubChrome />}>
+      <SiteShellProvider>
         <SiteChromeGate>
           <span>Legacy nav</span>
         </SiteChromeGate>
-        <SiteHubChrome />
         <SiteContent>{children}</SiteContent>
         <SiteChromeGate slot="footer">
           <Footer />
@@ -106,6 +107,40 @@ describe("SiteChromeGate", () => {
         name: en.footer.privacy,
       }),
     ).toHaveAttribute("href", "/privacy");
+  });
+
+  it.each(["/", "/startups", "/jobs"])(
+    "shows the original navbar and footer on %s with the flag off",
+    (path) => {
+      go(path);
+      render(
+        <NextIntlClientProvider locale="en" messages={en}>
+          <SiteChromeGate>
+            <nav>Legacy nav</nav>
+          </SiteChromeGate>
+          <SiteContent>Page</SiteContent>
+          <SiteChromeGate slot="footer">
+            <FooterGate>
+              <Footer />
+            </FooterGate>
+          </SiteChromeGate>
+        </NextIntlClientProvider>,
+      );
+      expect(screen.getByText("Legacy nav")).toBeVisible();
+      expect(screen.getByRole("contentinfo")).toBeVisible();
+      expect(screen.getByRole("main")).not.toHaveAttribute("data-site-shell");
+    },
+  );
+
+  it("keeps the site footer on the public landing page", () => {
+    go("/");
+    render(
+      <Frame>
+        <PageMain>Landing page</PageMain>
+      </Frame>,
+    );
+    assertHubLandmarks();
+    expect(screen.getByRole("contentinfo")).toBeVisible();
   });
 
   it("restores site navigation when a reader leaves the issue", () => {
@@ -380,7 +415,7 @@ describe("resolveSiteShell", () => {
       </Frame>,
     );
     expect(screen.getByText("Hub nav")).toBeInTheDocument();
-    expect(screen.getByRole("contentinfo")).toBeInTheDocument();
+    expect(screen.queryByRole("contentinfo")).toBeNull();
     assertHubLandmarks();
     expect(screen.getByRole("main")).toContainElement(
       screen.getByText("Hub page"),
@@ -397,7 +432,7 @@ describe("resolveSiteShell", () => {
       </Frame>,
     );
     assertHubLandmarks();
-    expect(screen.getByRole("contentinfo")).toBeInTheDocument();
+    expect(screen.queryByRole("contentinfo")).toBeNull();
     expect(screen.getByRole("main")).toContainElement(
       screen.getByRole("heading", { name: en.notFound.title }),
     );

@@ -17,7 +17,7 @@ import {
   type EventFormat,
   type EventType,
 } from "@/lib/event-metadata";
-import { CalendarDays } from "lucide-react";
+import { HubPageHeader } from "@/components/shells/hub-page-header";
 import { cn } from "@/lib/utils";
 import { isOpenCommunitiesEnabled } from "@/lib/communities/redesign-flag";
 import { EventAgendaRow } from "@/components/events/rows/event-agenda-row";
@@ -364,12 +364,19 @@ export default async function EventsPage({
   const redesign = isOpenCommunitiesEnabled();
   const tr = redesign ? await getTranslations("redesign.events") : null;
 
+  const lead = promoteJoin ? t("listingLead") : t("listingMemberLead");
+  const joinAction = (
+    <PromoteJoinCta
+      promoteJoin={promoteJoin}
+      guestHref={PUBLIC_EVENTS_JOIN_HREF}
+      guestLabel={t("joinCta")}
+      hubLabel={t("hubCta")}
+    />
+  );
+
   return (
     <div
-      className={cn(
-        "mx-auto max-w-6xl",
-        redesign ? "px-4 py-6 sm:px-8 sm:py-10" : "px-6 py-16 sm:px-12",
-      )}
+      className={redesign ? undefined : "mx-auto max-w-6xl px-6 py-16 sm:px-12"}
     >
       {eventJsonLd.map((data, index) => (
         <JsonLd
@@ -378,32 +385,22 @@ export default async function EventsPage({
         />
       ))}
       {tr ? (
-        <h1 className="flex items-center gap-3 text-3xl font-semibold tracking-tight sm:gap-4 sm:text-4xl">
-          <span className="border-border bg-secondary/45 grid size-11 shrink-0 place-items-center rounded-md border sm:size-13">
-            <CalendarDays aria-hidden="true" className="size-5 sm:size-6" />
-          </span>
-          {tr("title")}
-        </h1>
-      ) : (
-        <SectionLabel as="h1">{t("title")}</SectionLabel>
-      )}
-
-      <div
-        className={cn(
-          "flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between",
-          redesign ? "mt-3" : "mt-6",
-        )}
-      >
-        <p className="text-muted-foreground max-w-2xl text-base leading-relaxed">
-          {promoteJoin ? t("listingLead") : t("listingMemberLead")}
-        </p>
-        <PromoteJoinCta
-          promoteJoin={promoteJoin}
-          guestHref={PUBLIC_EVENTS_JOIN_HREF}
-          guestLabel={t("joinCta")}
-          hubLabel={t("hubCta")}
+        <HubPageHeader
+          title={tr("title")}
+          description={lead}
+          actions={joinAction}
         />
-      </div>
+      ) : (
+        <>
+          <SectionLabel as="h1">{t("title")}</SectionLabel>
+          <div className="mt-6 flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
+            <p className="text-muted-foreground max-w-2xl text-base leading-relaxed">
+              {lead}
+            </p>
+            {joinAction}
+          </div>
+        </>
+      )}
 
       <EventsListingToolbar
         upcomingHref={buildTabHref(false)}

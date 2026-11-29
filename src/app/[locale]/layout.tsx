@@ -17,7 +17,6 @@ import { SessionChrome } from "@/components/session-chrome";
 import {
   SiteChromeGate,
   SiteContent,
-  SiteHubChrome,
   SiteShellProvider,
   SiteToaster,
 } from "@/components/site-chrome-gate";
@@ -91,7 +90,6 @@ export default async function LocaleLayout({
       </SiteChromeGate>
       <InboxProvider>
         <SpaceWindowProvider>
-          {redesigned ? <SiteHubChrome /> : null}
           <SiteContent>{children}</SiteContent>
           <SiteChromeGate slot="footer">
             {redesigned ? (
@@ -133,13 +131,7 @@ export default async function LocaleLayout({
                   <SessionProvider initialUser={initialUser}>
                     {redesigned ? (
                       <SiteShellProvider
-                        hubChrome={
-                          <Navbar
-                            presentation="hub"
-                            initialUser={initialUser}
-                            initialMemberships={initialMemberships}
-                          />
-                        }
+                        hubAuth={{ initialUser, initialMemberships }}
                       >
                         {chrome}
                       </SiteShellProvider>

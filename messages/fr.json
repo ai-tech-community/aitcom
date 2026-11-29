@@ -6811,6 +6811,17 @@
     }
   },
   "redesign": {
+    "hubFrame": {
+      "explore": "Explorer",
+      "work": "Travail",
+      "read": "Lire",
+      "collectors": "Collecteurs",
+      "myCollectors": "Mes collecteurs",
+      "publication": "Publication",
+      "event": "Événement",
+      "profile": "Profil",
+      "discussion": "Discussion"
+    },
     "communityRail": {
       "navigation": "Communautés",
       "create": "Créer une communauté",

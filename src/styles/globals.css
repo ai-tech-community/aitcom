@@ -315,7 +315,7 @@
     --shell-bottom-offset: var(--community-mobile-bar-height);
   }
 
-  html:has([data-community-shell]) {
+  html:has([data-app-frame]) {
     scroll-padding-block-end: var(--community-mobile-bar-height);
   }
 }
@@ -324,7 +324,7 @@
   padding-bottom: var(--shell-bottom-offset);
 }
 
-html:has([data-community-shell]) {
+html:has([data-app-frame]) {
   --community-header-offset: calc(
     var(--shell-top-offset) + var(--shell-header-border)
   );
@@ -332,18 +332,18 @@ html:has([data-community-shell]) {
 }
 
 @media screen {
-  body:has([data-community-shell]) {
+  body:has([data-app-frame]) {
     min-height: 100dvh;
   }
 }
 
-[data-community-shell] {
+[data-app-frame] {
   --community-rail-width: 4.5rem;
   --community-rail-icon-size: 2.75rem;
 }
 
 @media print {
-  [data-community-shell] > [data-shell-mobile-nav] {
+  [data-app-frame] > [data-shell-mobile-nav] {
     display: none;
   }
 }
@@ -650,5 +650,48 @@ body:has([data-shell-header])
     :where(*, *::before, *::after) {
     animation: none !important;
     transition: none !important;
+  }
+}
+
+/* The Hub frame owns outer spacing. Child reading measures stay in the page. */
+[data-hub-frame] {
+  --hub-content-gutter: 1rem;
+}
+
+@media (width >= 40rem) {
+  [data-hub-frame] {
+    --hub-content-gutter: 1.5rem;
+  }
+}
+
+@media (width >= 64rem) {
+  [data-hub-frame] {
+    --hub-content-gutter: 2rem;
+  }
+}
+
+.hub-page-title,
+[data-hub-frame] [data-hub-page-title] {
+  color: var(--foreground);
+  font-family: var(--font-sans);
+  font-size: 2rem;
+  font-weight: 600;
+  line-height: 1.08;
+  letter-spacing: -0.035em;
+  text-transform: none;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+}
+
+@media (width >= 40rem) {
+  .hub-page-title,
+  [data-hub-frame] [data-hub-page-title] {
+    font-size: 2.5rem;
+  }
+}
+
+@media (width < 64rem) {
+  [data-hub-frame]:has(+ footer) {
+    padding-bottom: 0;
   }
 }

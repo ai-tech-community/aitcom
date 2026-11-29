@@ -1725,7 +1725,7 @@ describe("Startups profile page", () => {
       "href",
       "https://fixture.example",
     );
-    expect(hrefsOf(container)).toContain(STARTUPS_PATH);
+
     expect(hrefsOf(container)).toContain(STARTUPS_JOIN_HREF);
     expect(
       container.querySelector("[data-startup-profile-layout]"),

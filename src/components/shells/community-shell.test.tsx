@@ -394,10 +394,9 @@ describe("CommunityShell", () => {
       setDesktop(true);
       expect(rail()).toBeInTheDocument();
       expect(imageSrc).toHaveBeenCalledWith(logo);
-      expect(within(rail()!).getAllByRole("link")[0]).toHaveAttribute(
-        "tabindex",
-        "0",
-      );
+      expect(
+        within(rail()!).getByRole("link", { name: /Neighbor Community/ }),
+      ).toHaveAttribute("tabindex", "0");
 
       setDesktop(false);
       expect(rail()).not.toBeInTheDocument();
@@ -519,7 +518,7 @@ describe("CommunityShell", () => {
     try {
       renderShell(true, "member");
       const rail = screen.getByRole("navigation", { name: "Communities" });
-      const [neighbor, current, create, discover] =
+      const [hub, neighbor, current, create, discover] =
         within(rail).getAllByRole("link");
       const tabStops = () => rail.querySelectorAll('[tabindex="0"]');
       expect(Array.from(tabStops())).toEqual([current]);
@@ -527,9 +526,10 @@ describe("CommunityShell", () => {
       for (const [key, tile] of [
         ["ArrowDown", create],
         ["ArrowDown", discover],
+        ["ArrowDown", hub],
         ["ArrowDown", neighbor],
-        ["ArrowUp", discover],
-        ["Home", neighbor],
+        ["ArrowUp", hub],
+        ["Home", hub],
         ["End", discover],
       ] as const) {
         expect(fireEvent.keyDown(document.activeElement!, { key })).toBe(false);
@@ -719,14 +719,14 @@ describe("CommunityShell", () => {
     },
   );
 
-  it("shows only Create and Discover in the guest rail", () => {
+  it("shows Hub, Create and Discover in the community guest rail", () => {
     renderShell(true, null);
     const rail = screen.getByRole("navigation", { name: "Communities" });
     expect(
       within(rail)
         .getAllByRole("link")
         .map((link) => link.getAttribute("href")),
-    ).toEqual(["/communities?create=1", "/communities"]);
+    ).toEqual(["/", "/communities?create=1", "/communities"]);
   });
 
   it("groups community pages and rooms, shows active-room unread and keeps owner links", () => {

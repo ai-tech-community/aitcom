@@ -1,6 +1,7 @@
 import { useTranslations } from "next-intl";
 import { useId } from "react";
 
+import { HubPageHeader } from "@/components/shells/hub-page-header";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
 import { SectionLabel } from "@/components/ui/section-label";
@@ -172,38 +173,29 @@ export function MagazinesHome({
   return (
     <div
       className={cn(
-        READING_FRAME,
+        !redesign && READING_FRAME,
         "flex flex-col gap-10",
         redesign &&
           "[&_[data-slot=button]]:min-h-11 sm:[&_[data-slot=button]]:min-h-9",
       )}
     >
-      <header
-        className={cn(
-          "flex flex-col gap-3",
-          redesign ? "border-b pb-6" : "max-w-3xl",
-        )}
-      >
-        <SectionLabel as="p" bordered={false}>
-          {t("label")}
-        </SectionLabel>
-        <h1
-          className={cn(
-            "text-3xl font-semibold tracking-tight text-balance sm:text-4xl",
-            redesign && "sm:text-5xl",
-          )}
-        >
-          {t("title")}
-        </h1>
-        <p
-          className={cn(
-            "text-muted-foreground text-base",
-            redesign && "max-w-prose",
-          )}
-        >
-          {t("intro")}
-        </p>
-      </header>
+      {redesign ? (
+        <HubPageHeader
+          title={t("title")}
+          description={t("intro")}
+          className="mb-0"
+        />
+      ) : (
+        <header className="flex max-w-3xl flex-col gap-3">
+          <SectionLabel as="p" bordered={false}>
+            {t("label")}
+          </SectionLabel>
+          <h1 className="text-3xl font-semibold tracking-tight text-balance sm:text-4xl">
+            {t("title")}
+          </h1>
+          <p className="text-muted-foreground text-base">{t("intro")}</p>
+        </header>
+      )}
 
       {isEmpty ? (
         <EmptyState

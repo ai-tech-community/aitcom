@@ -5,11 +5,16 @@ import {
   Bell,
   BookOpen,
   BriefcaseBusiness,
+  Bot,
   CalendarDays,
   Compass,
   CreditCard,
   House,
   Gauge,
+  Handshake,
+  Lightbulb,
+  MessageSquare,
+  MessagesSquare,
   UsersRound,
   ListChecks,
   Newspaper,
@@ -18,6 +23,7 @@ import {
   Settings,
   UserRound,
   Workflow,
+  Wrench,
 } from "lucide-react";
 import {
   JOIN_HREF,
@@ -40,6 +46,7 @@ const primary = [
 
 export function useHubNavigation(signedIn: boolean) {
   const t = useTranslations("redesign.shell");
+  const hub = useTranslations("redesign.hubFrame");
   const nav = useTranslations("nav");
   const hubHome = { href: "/", label: t("home"), exact: true, icon: House };
   const destinations = keyboardNavItems();
@@ -87,6 +94,63 @@ export function useHubNavigation(signedIn: boolean) {
         { href: JOIN_HREF, label: nav("join"), icon: UserRound },
       ];
   const pages = [hubHome, ...main, ...other];
+  const collectors = {
+    href: "/collectors/about",
+    label: hub("collectors"),
+    icon: Workflow,
+  };
+  const collectorsDesk = {
+    href: "/dashboard/collectors",
+    label: hub("myCollectors"),
+    icon: Workflow,
+  };
+  const messages = {
+    href: "/messages",
+    label: nav("messages"),
+    icon: MessageSquare,
+  };
+  const sidebarPages = [...pages, collectors];
+  const sidebarAccount = signedIn ? [messages, ...account, collectorsDesk] : [];
+  const byPath = new Map(sidebarPages.map((item) => [item.href, item]));
+  function destination(href: string, icon?: ShellDestination["icon"]) {
+    const item = byPath.get(href)!;
+    return icon ? { ...item, icon } : item;
+  }
+  const sidebarGroups: ShellNavGroup[] = [
+    {
+      label: hub("explore"),
+      items: [
+        destination("/communities"),
+        destination("/events"),
+        destination("/magazines"),
+        destination("/launchpad"),
+        destination("/members", UsersRound),
+        destination("/forum", MessagesSquare),
+      ],
+    },
+    {
+      label: hub("work"),
+      items: [
+        destination("/jobs"),
+        destination("/startups", Rocket),
+        destination("/startups/ai-tools-list", Wrench),
+      ],
+    },
+    {
+      label: hub("read"),
+      items: [
+        destination("/news"),
+        destination("/investigations"),
+        destination("/blog", BookOpen),
+        destination("/ideas", Lightbulb),
+        destination("/agents", Bot),
+        destination("/sponsors", Handshake),
+        destination("/roles", UsersRound),
+        collectors,
+      ],
+    },
+    { label: t("account"), items: sidebarAccount },
+  ];
   const drawerDestination = (item: NavItem) => ({
     href: item.href,
     label: nav(item.key),
@@ -119,5 +183,5 @@ export function useHubNavigation(signedIn: boolean) {
     { label: t("account"), items: account },
   ];
 
-  return { main, pages, account, groups };
+  return { main, pages, account, groups, sidebarPages, sidebarGroups };
 }

@@ -168,27 +168,34 @@ export function ShellNavGroups({
   groups,
   onNavigate,
   children,
+  sidebar = false,
+  activePath,
 }: {
   groups: readonly ShellNavGroup[];
   onNavigate?: () => void;
   children?: ReactNode;
+  sidebar?: boolean;
+  activePath?: string;
 }) {
   const pathname = usePathname();
   const active = activeDestination(
-    pathname,
+    activePath ?? pathname,
     groups.flatMap((group) => group.items),
   );
   const t = useTranslations("redesign.shell");
 
   return (
-    <nav aria-label={t("hubNavigation")} className="space-y-4">
+    <nav
+      aria-label={t("hubNavigation")}
+      className={sidebar ? "space-y-3" : "space-y-4"}
+    >
       {children}
       {groups
         .filter((group) => group.items.length > 0)
         .map((group) => (
           <div
             key={group.label}
-            className="space-y-1"
+            className={sidebar ? "space-y-0.5" : "space-y-1"}
             onKeyDown={moveGroupFocus}
           >
             <SectionLabel as="h3" bordered={false} className="px-3 pb-1">

@@ -1,12 +1,19 @@
 "use client";
 
-import { ArrowUpRight } from "lucide-react";
+import { ArrowUpRight, Globe } from "lucide-react";
 import { useTranslations } from "next-intl";
+import { LanguageSwitcher } from "@/components/language-switcher";
 import { SITE_SOCIAL_LINKS, SITE_STUDIO_LINK } from "@/components/site-links";
 import { SectionLabel } from "@/components/ui/section-label";
 import { moveGroupFocus, ShellNavLink } from "./shell-navigation";
 
-export function CommunitySiteLinks({ onNavigate }: { onNavigate: () => void }) {
+export function CommunitySiteLinks({
+  onNavigate,
+  showLanguage = false,
+}: {
+  onNavigate?: () => void;
+  showLanguage?: boolean;
+}) {
   const footer = useTranslations("footer");
   const legal = [
     { href: "/privacy", label: footer("privacy") },
@@ -51,6 +58,15 @@ export function CommunitySiteLinks({ onNavigate }: { onNavigate: () => void }) {
           </a>
         ))}
       </nav>
+      {showLanguage ? (
+        <div className="flex items-center gap-2 px-3">
+          <Globe
+            className="text-muted-foreground size-4 shrink-0"
+            aria-hidden
+          />
+          <LanguageSwitcher compact />
+        </div>
+      ) : null}
       <div className="text-muted-foreground space-y-2 px-3 pb-2 text-xs">
         <p>{footer("description")}</p>
         <p>{footer("copyright", { year: new Date().getFullYear() })}</p>

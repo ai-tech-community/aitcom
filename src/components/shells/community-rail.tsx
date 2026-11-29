@@ -11,6 +11,7 @@ import {
 } from "react";
 import { useTranslations } from "next-intl";
 import { Compass, Plus, RotateCw } from "lucide-react";
+import { AitLogo } from "@/components/ait-logo";
 import { CREATE_COMMUNITY_HREF } from "@/components/communities/create-community-link";
 import {
   Tooltip,
@@ -23,7 +24,7 @@ import { Link, usePathname } from "@/i18n/navigation";
 import { cn } from "@/lib/utils";
 import type { HubMembershipSeed } from "@/server/better-auth/hub-session";
 import { communityRailPosition } from "./community-frame";
-import { CommunityRailScroll } from "./community-rail-scroll";
+import { CommunityRailScroll, revealRailItem } from "./community-rail-scroll";
 import {
   CommunityMark,
   CommunityUnreadDot,
@@ -132,23 +133,10 @@ function RailTile({
   );
 }
 
-function revealRailTile(list: HTMLDivElement | null, tile: HTMLElement) {
-  if (!list?.clientHeight || !list.contains(tile)) return;
-
-  const viewport = list.getBoundingClientRect();
-  const bounds = tile.getBoundingClientRect();
-  const { scrollPaddingTop, scrollPaddingBottom } = getComputedStyle(list);
-  const top = viewport.top + (parseFloat(scrollPaddingTop) || 0);
-  const bottom = viewport.bottom - (parseFloat(scrollPaddingBottom) || 0);
-
-  // Keep the document position independent of focus and scrolling in the rail.
-  if (bounds.top < top) list.scrollTop += bounds.top - top;
-  else if (bounds.bottom > bottom) list.scrollTop += bounds.bottom - bottom;
-}
-
 type CommunityRailProps = {
   memberships: readonly HubMembershipSeed[];
-  activeSlug: string;
+  activeSlug?: string;
+  allowCreate?: boolean;
   retryMemberships?: () => void;
 };
 
@@ -166,6 +154,7 @@ export function CommunityRail(props: CommunityRailProps) {
 function CommunityRailTiles({
   memberships,
   activeSlug,
+  allowCreate = true,
   retryMemberships,
 }: CommunityRailProps) {
   const t = useTranslations("redesign.communityRail");
@@ -180,17 +169,18 @@ function CommunityRailTiles({
   const currentIndex = membershipTiles.findIndex(
     ({ slug }) => slug === activeSlug,
   );
-  const currentId = membershipTiles[currentIndex]?.id;
+  const currentId = activeSlug ? membershipTiles[currentIndex]?.id : "hub";
   const entryId =
     currentId ??
     membershipTiles[0]?.id ??
-    (retryMemberships ? "retry" : "create");
+    (retryMemberships ? "retry" : allowCreate ? "create" : "hub");
   const rail = useRef<HTMLElement>(null);
   const list = useRef<HTMLDivElement>(null);
   const [focusedId, setFocusedId] = useState<string>();
   const retryAvailable = !!retryMemberships;
   const focusedTileExists =
-    focusedId === "create" ||
+    focusedId === "hub" ||
+    (focusedId === "create" && allowCreate) ||
     focusedId === "discover" ||
     (focusedId === "retry" && retryAvailable) ||
     membershipTiles.some(({ id }) => id === focusedId);
@@ -206,9 +196,9 @@ function CommunityRailTiles({
     const reveal = () => {
       const focused = scrollArea.ownerDocument.activeElement;
       if (focused instanceof HTMLElement && scrollArea.contains(focused)) {
-        revealRailTile(scrollArea, focused);
+        revealRailItem(scrollArea, focused);
       } else if (!rail.current?.contains(focused)) {
-        revealRailTile(scrollArea, current);
+        revealRailItem(scrollArea, current);
       }
     };
     reveal();
@@ -258,7 +248,7 @@ function CommunityRailTiles({
         const tile = event.target;
         if (!tile.dataset.railTile) return;
         setFocusedId(tile.dataset.railTile);
-        revealRailTile(list.current, tile);
+        if (list.current) revealRailItem(list.current, tile);
       }}
       onBlur={(event) => {
         if (!event.currentTarget.contains(event.relatedTarget)) {
@@ -267,12 +257,23 @@ function CommunityRailTiles({
       }}
     >
       <TooltipProvider>
+        <div className="grid shrink-0 justify-items-center px-2 pt-3">
+          <RailTile
+            id="hub"
+            href="/"
+            label={shell("hub")}
+            current={currentId === "hub"}
+            tabIndex={tabStop === "hub" ? 0 : -1}
+          >
+            <AitLogo className="h-3.5 w-auto" aria-hidden />
+          </RailTile>
+        </div>
         <CommunityRailScroll
           ref={list}
           data-community-switch-scroll=""
           className="scroll-py-3 [scrollbar-gutter:stable]"
         >
-          <div className="grid justify-items-center gap-2 px-1.5 py-3">
+          <div className="grid justify-items-center gap-2 px-1.5 pt-2 pb-3">
             {membershipTiles.map(({ id, slug, name, logoUrl }) => {
               const label = name ?? slug;
               const current = id === currentId;
@@ -317,14 +318,16 @@ function CommunityRailTiles({
           </div>
         </CommunityRailScroll>
         <div className="border-border grid shrink-0 justify-items-center gap-2 border-t px-2 py-3">
-          <RailTile
-            id="create"
-            href={CREATE_COMMUNITY_HREF}
-            label={t("create")}
-            tabIndex={tabStop === "create" ? 0 : -1}
-          >
-            <Plus className="size-5" aria-hidden />
-          </RailTile>
+          {allowCreate ? (
+            <RailTile
+              id="create"
+              href={CREATE_COMMUNITY_HREF}
+              label={t("create")}
+              tabIndex={tabStop === "create" ? 0 : -1}
+            >
+              <Plus className="size-5" aria-hidden />
+            </RailTile>
+          ) : null}
           <RailTile
             id="discover"
             href="/communities"

@@ -24,6 +24,7 @@ import { Link } from "@/i18n/navigation";
 import { roleCanModerateThreads } from "@/lib/communities/thread-moderation";
 import { SectionLabel } from "@/components/ui/section-label";
 import { Input } from "@/components/ui/input";
+import { HubPageHeader } from "@/components/shells/hub-page-header";
 import { Button } from "@/components/ui/button";
 import {
   Select,
@@ -192,46 +193,67 @@ function ForumPageContent({
         {t("loginToPost")}
       </Button>
     );
+    const actions = (
+      <div className="flex flex-wrap items-center gap-2">
+        <Button
+          type="button"
+          variant="ghost"
+          className="min-h-11 motion-reduce:transition-none"
+          onClick={() => openRulesModal(communitySlug)}
+        >
+          <BookOpen aria-hidden="true" />
+          {td("rules")}
+        </Button>
+        {startDiscussion}
+      </div>
+    );
+    const count =
+      !isLoading && data && !isError
+        ? td("threadCount", { count: data.totalDocs })
+        : null;
+
     return (
       <div
         data-discussion-index=""
-        className={cn(
-          "mx-auto min-w-0",
-          communitySlug && isOpenCommunitiesEnabled()
-            ? "max-w-community"
-            : "max-w-4xl",
-          communitySlug ? "pb-8" : "px-4 py-5 sm:px-6 lg:py-8",
-        )}
+        className={
+          communitySlug
+            ? cn(
+                "mx-auto min-w-0 pb-8",
+                isOpenCommunitiesEnabled() ? "max-w-community" : "max-w-4xl",
+              )
+            : "min-w-0"
+        }
       >
-        <header className="border-border flex flex-wrap items-end justify-between gap-x-5 gap-y-4 border-b pb-5 sm:pb-6">
-          <div>
-            <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
-              <h1 className="font-community-heading text-foreground text-3xl leading-tight font-semibold tracking-tight sm:text-4xl">
-                {t("title")}
-              </h1>
-              {!isLoading && data && !isError && (
-                <span className="text-muted-foreground text-sm">
-                  {td("threadCount", { count: data.totalDocs })}
-                </span>
-              )}
+        {communitySlug ? (
+          <header className="border-border flex flex-wrap items-end justify-between gap-x-5 gap-y-4 border-b pb-5 sm:pb-6">
+            <div>
+              <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+                <h1 className="font-community-heading text-foreground text-3xl leading-tight font-semibold tracking-tight sm:text-4xl">
+                  {t("title")}
+                </h1>
+                {count && (
+                  <span className="text-muted-foreground text-sm">{count}</span>
+                )}
+              </div>
+              <p className="text-muted-foreground mt-1.5 max-w-prose text-sm leading-relaxed">
+                {td("description")}
+              </p>
             </div>
-            <p className="text-muted-foreground mt-1.5 max-w-prose text-sm leading-relaxed">
-              {td("description")}
-            </p>
-          </div>
-          <div className="flex flex-wrap items-center gap-2">
-            <Button
-              type="button"
-              variant="ghost"
-              className="min-h-11 motion-reduce:transition-none"
-              onClick={() => openRulesModal(communitySlug)}
-            >
-              <BookOpen aria-hidden="true" />
-              {td("rules")}
-            </Button>
-            {startDiscussion}
-          </div>
-        </header>
+            {actions}
+          </header>
+        ) : (
+          <HubPageHeader
+            title={t("title")}
+            description={
+              <>
+                <p>{td("description")}</p>
+                {count ? <p className="text-sm">{count}</p> : null}
+              </>
+            }
+            actions={actions}
+            className="mb-0"
+          />
+        )}
 
         <div className="border-border grid min-w-0 grid-cols-[minmax(0,1fr)_auto] items-center gap-2 border-b py-2 sm:gap-x-3">
           <div className="relative min-w-0">

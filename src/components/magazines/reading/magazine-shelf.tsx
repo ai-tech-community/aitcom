@@ -4,6 +4,7 @@ import { useId } from "react";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
 import { SectionLabel } from "@/components/ui/section-label";
+import { HubPageHeader } from "@/components/shells/hub-page-header";
 import { isOpenCommunitiesEnabled } from "@/lib/communities/redesign-flag";
 import { Link } from "@/i18n/navigation";
 import {
@@ -49,6 +50,94 @@ function MagazineIdentity({ data }: { data: MagazineShelfData }) {
   const { magazine, community, viewerIsEditor, issues } = data;
   const latest = issues[0];
   const redesign = isOpenCommunitiesEnabled();
+  const credit = t.rich("byCommunity", {
+    community: community.name,
+    link: (chunks) => (
+      <Link
+        href={communityPath(community.slug)}
+        className="text-foreground decoration-border font-medium underline underline-offset-4 hover:decoration-current"
+      >
+        {chunks}
+      </Link>
+    ),
+  });
+  const latestAction = latest ? (
+    <Button asChild>
+      <Link href={issuePath(magazine, latest)}>{t("readLatest")}</Link>
+    </Button>
+  ) : null;
+  const cover = magazine.coverImageUrl ? (
+    // Editors may host publication covers on any image host.
+    // eslint-disable-next-line @next/next/no-img-element
+    <img
+      src={magazine.coverImageUrl}
+      alt={magazine.coverAlt ?? ""}
+      data-magazine-cover=""
+      className="bg-secondary aspect-[3/1] w-full rounded-xl border object-cover md:aspect-[2/1]"
+    />
+  ) : null;
+  const controls = (
+    <div className="flex flex-wrap items-start gap-3 border-t pt-4">
+      {magazine.topics.length > 0 && (
+        <ul aria-label={t("topics")} className="flex flex-wrap gap-2">
+          {magazine.topics.map((topic) => (
+            <li key={topic}>
+              <Link
+                href={magazinesTopicPath(topic)}
+                className={cn(
+                  "text-muted-foreground hover:text-foreground hover:bg-accent inline-flex h-7 items-center rounded-full border px-3 text-xs transition-colors",
+                  redesign &&
+                    "h-auto min-h-11 whitespace-normal motion-reduce:transition-none sm:min-h-8",
+                )}
+              >
+                {topic}
+              </Link>
+            </li>
+          ))}
+        </ul>
+      )}
+      <SubscribeButton
+        magazineSlug={magazine.slug}
+        magazineName={magazine.name}
+      />
+      {viewerIsEditor && (
+        <Button variant="outline" size="sm" asChild className="ml-auto">
+          <Link href={communityMagazinePath(community.slug)}>
+            {t("manage")}
+          </Link>
+        </Button>
+      )}
+    </div>
+  );
+
+  if (redesign) {
+    return (
+      <div className="space-y-5">
+        <HubPageHeader
+          title={magazine.name}
+          description={
+            <>
+              <p>{credit}</p>
+              {magazine.description && <p>{magazine.description}</p>}
+            </>
+          }
+          actions={latestAction}
+          className="mb-0"
+        />
+        {magazine.logoUrl || cover ? (
+          <div className="flex min-w-0 items-start gap-5">
+            <MagazineLogo
+              url={magazine.logoUrl}
+              alt={magazine.logoAlt ?? null}
+            />
+            <div className="w-full max-w-2xl">{cover}</div>
+          </div>
+        ) : null}
+        {controls}
+      </div>
+    );
+  }
+
   return (
     <header className="flex flex-col gap-5">
       <div
@@ -69,17 +158,7 @@ function MagazineIdentity({ data }: { data: MagazineShelfData }) {
                 {magazine.name}
               </h1>
               <p className="text-muted-foreground text-sm break-words">
-                {t.rich("byCommunity", {
-                  community: community.name,
-                  link: (chunks) => (
-                    <Link
-                      href={communityPath(community.slug)}
-                      className="text-foreground decoration-border font-medium underline underline-offset-4 hover:decoration-current"
-                    >
-                      {chunks}
-                    </Link>
-                  ),
-                })}
+                {credit}
               </p>
             </div>
           </div>
@@ -88,54 +167,11 @@ function MagazineIdentity({ data }: { data: MagazineShelfData }) {
               {magazine.description}
             </p>
           )}
-          {latest && (
-            <Button asChild>
-              <Link href={issuePath(magazine, latest)}>{t("readLatest")}</Link>
-            </Button>
-          )}
+          {latestAction}
         </div>
-        {magazine.coverImageUrl && (
-          // Editors may host publication covers on any image host.
-          // eslint-disable-next-line @next/next/no-img-element
-          <img
-            src={magazine.coverImageUrl}
-            alt={magazine.coverAlt ?? ""}
-            data-magazine-cover=""
-            className="bg-secondary aspect-[3/1] w-full rounded-xl border object-cover md:aspect-[2/1]"
-          />
-        )}
+        {cover}
       </div>
-      <div className="flex flex-wrap items-start gap-3 border-t pt-4">
-        {magazine.topics.length > 0 && (
-          <ul aria-label={t("topics")} className="flex flex-wrap gap-2">
-            {magazine.topics.map((topic) => (
-              <li key={topic}>
-                <Link
-                  href={magazinesTopicPath(topic)}
-                  className={cn(
-                    "text-muted-foreground hover:text-foreground hover:bg-accent inline-flex h-7 items-center rounded-full border px-3 text-xs transition-colors",
-                    redesign &&
-                      "h-auto min-h-11 whitespace-normal motion-reduce:transition-none sm:min-h-8",
-                  )}
-                >
-                  {topic}
-                </Link>
-              </li>
-            ))}
-          </ul>
-        )}
-        <SubscribeButton
-          magazineSlug={magazine.slug}
-          magazineName={magazine.name}
-        />
-        {viewerIsEditor && (
-          <Button variant="outline" size="sm" asChild className="ml-auto">
-            <Link href={communityMagazinePath(community.slug)}>
-              {t("manage")}
-            </Link>
-          </Button>
-        )}
-      </div>
+      {controls}
     </header>
   );
 }
@@ -162,7 +198,7 @@ export function MagazineShelf({ data }: { data: MagazineShelfData }) {
   return (
     <div
       className={cn(
-        READING_FRAME,
+        !redesign && READING_FRAME,
         "flex flex-col gap-10",
         redesign &&
           "[&_[data-slot=button]]:min-h-11 sm:[&_[data-slot=button]]:min-h-9",

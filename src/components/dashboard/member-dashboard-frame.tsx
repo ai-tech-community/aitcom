@@ -9,8 +9,7 @@ import { DashboardTabs } from "@/components/dashboard/dashboard-tabs";
  * The member dashboard frame, shared by its route groups: greeting (the
  * page's one h1), the tabs, then the group's content. `(member)` puts the
  * side panel beside its tabs; `(member-wide)` (the collector workspace) uses
- * the full width. Full width on the top nav's `px-4 sm:px-8` gutters — a
- * named exception to the default page frame (DESIGN.md "Page frame").
+ * the full content width.
  */
 export async function MemberDashboardFrame({
   name,
@@ -24,7 +23,8 @@ export async function MemberDashboardFrame({
   contentHeading?: boolean;
 }) {
   const t = await getTranslations("dashboard");
-  const redesigned = accountPages && isOpenCommunitiesEnabled();
+  const hubAligned = isOpenCommunitiesEnabled();
+  const redesigned = accountPages && hubAligned;
   const account = redesigned
     ? await getTranslations("redesign.adminSettings.account")
     : null;
@@ -58,6 +58,8 @@ export async function MemberDashboardFrame({
   return contentHeading ? (
     <HubExtrasFrame width="data">{content}</HubExtrasFrame>
   ) : (
-    <div className="px-4 py-8 sm:px-8">{content}</div>
+    <div className={hubAligned ? undefined : "px-4 py-8 sm:px-8"}>
+      {content}
+    </div>
   );
 }

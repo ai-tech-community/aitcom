@@ -1,10 +1,11 @@
 "use client";
 
 import {
-  HubExtrasBreadcrumb,
-  useHubExtrasDestination,
-  hubExtrasSection,
+  HubBreadcrumb,
+  useHubExtrasTrail,
 } from "@/components/hub-extras/hub-extras-breadcrumb";
+import type { ReactNode } from "react";
+import { ShellMain } from "@/components/page-main";
 import { useSearchParams } from "next/navigation";
 import { MessagesHeaderIdentity } from "@/components/messages/messages-header-identity";
 import {
@@ -36,7 +37,14 @@ import type { BuiltinSurface } from "@/server/communities/space-defaults";
 import { CommunitySwitchList, usableMemberships } from "./community-switcher";
 import { useHubNavigation } from "./hub-navigation";
 import { activeDestination, type ShellDestination } from "./navigation";
-import { HubPriorityNav } from "./hub-priority-nav";
+import {
+  CommunityFrame,
+  communityContentPadding,
+  communitySidebarClassName,
+} from "./community-frame";
+import { CommunityRail } from "./community-rail";
+import { CommunityRailScroll } from "./community-rail-scroll";
+import { CommunitySiteLinks } from "./community-site-links";
 import { ShellHeader } from "./shell-header";
 import {
   shellIconButton,
@@ -112,15 +120,17 @@ function CommunityCounterparts({
   );
 }
 
-export function HubShellHeader({
+export function HubShell({
   initialUser,
   initialMemberships,
+  children,
 }: {
   initialUser: HubAuthUser | null;
   initialMemberships: readonly HubMembershipSeed[];
+  children: ReactNode;
 }) {
   const t = useTranslations("redesign.shell");
-  const collectors = useTranslations("redesign.hubExtras.collectors");
+  const frame = useTranslations("redesign.hubFrame");
   const legal = useTranslations("footer");
   const nav = useTranslations("nav");
   const auth = useTranslations("auth");
@@ -141,24 +151,19 @@ export function HubShellHeader({
     ? []
     : (membershipQuery.data ?? initialMemberships);
   const usable = user ? usableMemberships(memberships) : [];
-  const { main, pages, account, groups } = useHubNavigation(!!user);
-  const destinations = [...pages, ...account];
-  const active = activeDestination(pathname, [
-    ...destinations,
-    { href: "/collectors", label: collectors("title") },
-    { href: "/dashboard/collectors", label: collectors("title") },
-    { href: "/claim", label: nav("agents") },
-  ]);
-  const extrasDestination = useHubExtrasDestination(pathname);
-  const priorityActive =
-    main.find(
-      ({ href }) => href === (extrasDestination?.href ?? active?.href),
-    ) ?? extrasDestination;
-  const priorityItems =
-    priorityActive && !main.includes(priorityActive)
-      ? [...main, priorityActive]
-      : main;
-  const extrasSection = hubExtrasSection(pathname);
+  const retryMemberships =
+    user && membershipQuery.isError
+      ? () => void membershipQuery.refetch()
+      : undefined;
+  const {
+    main,
+    sidebarPages,
+    account,
+    groups: originalGroups,
+    sidebarGroups,
+  } = useHubNavigation(!!user);
+  const activePath = pathname.startsWith("/claim/") ? "/agents" : pathname;
+  const active = activeDestination(activePath, [...sidebarPages, ...account]);
   const counterpart =
     active?.href === "/launchpad"
       ? "launchpad"
@@ -178,13 +183,69 @@ export function HubShellHeader({
     { href: "/invite", label: t("join") },
   ];
   const contextual = activeDestination(pathname, contextualDestinations);
-  const section = isAuthPage
-    ? contextual?.label
-    : (active?.label ?? contextual?.label);
+  const extrasTrail = useHubExtrasTrail(pathname);
+  const mainSection = active ?? contextual;
+  const sectionHref = mainSection?.href;
+  const childLabels = {
+    "/magazines": frame("publication"),
+    "/events": frame("event"),
+    "/members": frame("profile"),
+    "/forum": frame("discussion"),
+  };
+  const childLabel = sectionHref
+    ? childLabels[sectionHref as keyof typeof childLabels]
+    : undefined;
+  const trail =
+    extrasTrail.length > 0
+      ? extrasTrail
+      : mainSection && childLabel && pathname !== sectionHref
+        ? [mainSection, { label: childLabel }]
+        : mainSection && sectionHref?.startsWith("/dashboard/")
+          ? [{ href: "/dashboard", label: t("dashboard") }, mainSection]
+          : mainSection
+            ? [mainSection]
+            : [];
   const membershipHomes = usable.map((membership) => ({
     href: `/communities/${membership.slug}`,
     label: membership.name ?? membership.slug,
   }));
+
+  function hubNavigation(close?: () => void) {
+    const descriptions = new Map(
+      originalGroups.flatMap(({ items }) =>
+        items.map(({ href, description }) => [href, description] as const),
+      ),
+    );
+    const groups = close
+      ? [
+          {
+            label: t("hub"),
+            items: sidebarPages.filter(({ href }) => href === "/"),
+          },
+          ...sidebarGroups.map((group) => ({
+            ...group,
+            items: group.items.map((item) => ({
+              ...item,
+              description: descriptions.get(item.href),
+            })),
+          })),
+          ...(!user ? [{ label: t("account"), items: account }] : []),
+        ]
+      : sidebarGroups;
+    return (
+      <>
+        <ShellNavGroups
+          groups={groups}
+          onNavigate={close}
+          sidebar
+          activePath={activePath}
+        >
+          {close && user ? <OnboardingReminderRow /> : null}
+        </ShellNavGroups>
+        <CommunitySiteLinks onNavigate={close} showLanguage />
+      </>
+    );
+  }
 
   function more(close: () => void) {
     return (
@@ -198,132 +259,124 @@ export function HubShellHeader({
         ) : null}
         {user ? (
           <CommunitySwitchList
-            className={cn(
-              "border-border mb-4 border-b pb-3",
-              !messagesPage && "lg:hidden",
-            )}
+            className="border-border mb-4 border-b pb-3"
             memberships={memberships}
-            retryMemberships={
-              membershipQuery.isError
-                ? () => void membershipQuery.refetch()
-                : undefined
-            }
+            retryMemberships={retryMemberships}
             onNavigate={close}
           />
         ) : null}
-        <ShellNavGroups groups={groups} onNavigate={close}>
-          {user ? <OnboardingReminderRow /> : null}
-        </ShellNavGroups>
+        {hubNavigation(close)}
       </>
     );
   }
 
   return (
     <OnboardingReminderProvider enabled={!!user}>
-      <ShellHeader
-        location={messagesPage ? nav("messages") : t("hub")}
-        section={messagesPage || extrasSection ? undefined : section}
-        currentSection={!!section && active?.href !== "/"}
-        locationControl={
-          messagesPage ? (
-            <MessagesHeaderIdentity fromCommunity={fromCommunity} />
-          ) : undefined
-        }
-        messagesCommunitySlug={fromCommunity}
-        showNotificationLabel={messagesPage}
-        communityNames={searchCommunityNames(usable)}
-        compactHubIdentity={!messagesPage}
-        user={user}
-        showGuestJoin={!isAuthPage}
-        destinations={[...pages, ...membershipHomes]}
-        account={account}
-        leading={
-          messagesPage ? undefined : (
-            <div className="flex min-w-0 items-center gap-1">
+      <CommunityFrame hub>
+        <ShellHeader
+          hub
+          className="col-span-full print:static"
+          location={trail[0]?.label ?? t("hub")}
+          section={trail.length > 1 ? trail.at(-1)?.label : undefined}
+          locationControl={
+            messagesPage ? (
+              <MessagesHeaderIdentity fromCommunity={fromCommunity} />
+            ) : undefined
+          }
+          messagesCommunitySlug={fromCommunity}
+          showNotificationLabel={messagesPage}
+          communityNames={searchCommunityNames(usable)}
+          user={user}
+          showGuestJoin={!isAuthPage}
+          destinations={[...sidebarPages, ...membershipHomes]}
+          account={account}
+          leading={
+            <Link
+              href="/"
+              aria-label={t("hub")}
+              className="hover:bg-secondary focus-visible:ring-ring flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-md px-2 outline-none focus-visible:ring-2 focus-visible:ring-inset"
+            >
+              <AitLogo className="h-4 w-auto" aria-hidden />
+            </Link>
+          }
+          trailing={
+            <ShellDrawer
+              side="right"
+              title={t("hubNavigation")}
+              trigger={
+                <button
+                  type="button"
+                  className={shellIconButton}
+                  aria-label={t("hubNavigation")}
+                  title={t("hubNavigation")}
+                >
+                  <Ellipsis className="size-5" aria-hidden />
+                </button>
+              }
+            >
+              {more}
+            </ShellDrawer>
+          }
+        />
+        <CommunityRail
+          memberships={usable}
+          allowCreate={!!user}
+          retryMemberships={retryMemberships}
+        />
+        <aside data-hub-sidebar="" className={communitySidebarClassName}>
+          <CommunityRailScroll
+            className="scroll-pb-5 px-3 py-4"
+            currentPath={activePath}
+          >
+            {hubNavigation()}
+          </CommunityRailScroll>
+        </aside>
+        <ShellMain
+          data-site-shell="hub"
+          id="shell-content"
+          tabIndex={-1}
+          className={cn(
+            "focus-visible:ring-ring relative min-w-0 outline-none focus-visible:ring-2 focus-visible:ring-inset",
+            !messagesPage && communityContentPadding,
+          )}
+        >
+          {!messagesPage ? <HubBreadcrumb trail={trail} /> : null}
+          {children}
+        </ShellMain>
+        <ShellMobileNav label={t("hubNavigation")}>
+          {main.slice(0, 2).map((item) =>
+            item.icon ? (
               <Link
-                href="/"
-                aria-label={t("hub")}
-                className="hover:bg-secondary focus-visible:ring-ring flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-md px-2 outline-none focus-visible:ring-2 focus-visible:ring-inset"
+                key={item.href}
+                href={item.href}
+                aria-current={active === item ? "page" : undefined}
+                className={cn(
+                  shellMobileButton,
+                  active === item && shellActiveTab,
+                )}
               >
-                <AitLogo className="h-4 w-auto" aria-hidden />
+                <ShellMobileLabel icon={item.icon} label={item.label} />
               </Link>
-              {user ? (
-                <CommunitySwitchList
-                  inline
-                  className="max-w-11 lg:max-w-56 xl:max-w-60"
-                  memberships={memberships}
-                  retryMemberships={
-                    membershipQuery.isError
-                      ? () => void membershipQuery.refetch()
-                      : undefined
-                  }
-                />
-              ) : null}
-            </div>
-          )
-        }
-        navigation={
-          messagesPage ? undefined : (
-            <HubPriorityNav
-              items={priorityItems}
-              active={priorityActive}
-              label={t("hubNavigation")}
-            />
-          )
-        }
-        trailing={
+            ) : null,
+          )}
+          <MessagesNavLink
+            presentation="bottom"
+            signedIn={!!user}
+            contextCommunity={fromCommunity}
+          />
           <ShellDrawer
             side="right"
             title={t("hubNavigation")}
             trigger={
-              <button
-                type="button"
-                className={cn(shellIconButton, "hidden lg:inline-flex")}
-                aria-label={t("hubNavigation")}
-                title={t("hubNavigation")}
-              >
-                <Ellipsis className="size-5" aria-hidden />
+              <button type="button" className={shellMobileButton}>
+                <ShellMobileLabel icon={Ellipsis} label={nav("more")} />
               </button>
             }
           >
             {more}
           </ShellDrawer>
-        }
-      />
-      {extrasSection ? <HubExtrasBreadcrumb pathname={pathname} /> : null}
-      <ShellMobileNav label={t("hubNavigation")}>
-        {main.slice(0, 2).map((item) =>
-          item.icon ? (
-            <Link
-              key={item.href}
-              href={item.href}
-              aria-current={active === item ? "page" : undefined}
-              className={cn(
-                shellMobileButton,
-                active === item && shellActiveTab,
-              )}
-            >
-              <ShellMobileLabel icon={item.icon} label={item.label} />
-            </Link>
-          ) : null,
-        )}
-        <MessagesNavLink
-          presentation="bottom"
-          signedIn={!!user}
-          contextCommunity={fromCommunity}
-        />
-        <ShellDrawer
-          side="right"
-          title={t("hubNavigation")}
-          trigger={
-            <button type="button" className={shellMobileButton}>
-              <ShellMobileLabel icon={Ellipsis} label={nav("more")} />
-            </button>
-          }
-        >
-          {more}
-        </ShellDrawer>
-      </ShellMobileNav>
+        </ShellMobileNav>
+      </CommunityFrame>
     </OnboardingReminderProvider>
   );
 }
