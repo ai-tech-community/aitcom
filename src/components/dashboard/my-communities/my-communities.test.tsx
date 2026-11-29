@@ -38,6 +38,15 @@ const state = vi.hoisted(() => ({
   decline: vi.fn((_: { slug: string }) => Promise.resolve({ success: true })),
   confirm: vi.fn((_: unknown) => Promise.resolve(true)),
   invalidated: [] as string[],
+  unreadEnabled: vi.fn(),
+}));
+
+vi.mock("next/navigation", () => ({
+  useSelectedLayoutSegments: () => ["dashboard", "communities"],
+}));
+
+vi.mock("@/server/better-auth/client", () => ({
+  authClient: { useSession: () => ({ data: null }) },
 }));
 
 vi.mock("@/trpc/react", () => {
@@ -58,6 +67,38 @@ vi.mock("@/trpc/react", () => {
           getHomeActivity: { invalidate: invalidate("feed.getHomeActivity") },
         },
       }),
+      inbox: {
+        listConversations: {
+          useInfiniteQuery: (_: unknown, options: { enabled: boolean }) => {
+            state.unreadEnabled(options.enabled);
+            return {
+              data: {
+                pages: [
+                  {
+                    nextCursor: null,
+                    conversations: [
+                      {
+                        id: "readers-room",
+                        isRoom: true,
+                        communitySlug: "readers",
+                        unreadCount: 1,
+                      },
+                      {
+                        id: "invite-room",
+                        isRoom: true,
+                        communitySlug: "invite",
+                        unreadCount: 1,
+                      },
+                      { id: "direct-message", isRoom: false, unreadCount: 1 },
+                    ],
+                  },
+                ],
+              },
+            };
+          },
+        },
+        totalUnreadCount: { useQuery: () => ({}) },
+      },
       communities: {
         getMyCommunities: { useQuery: () => state.communities },
         getMyPendingJoinRequests: {
@@ -85,6 +126,7 @@ vi.mock("@/components/confirm-dialog", () => ({
 vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
 
 vi.mock("@/i18n/navigation", () => ({
+  usePathname: () => "/dashboard/communities",
   Link: ({
     href,
     children,
@@ -100,6 +142,8 @@ vi.mock("@/i18n/navigation", () => ({
 }));
 
 import { MyCommunities } from "./my-communities";
+import { SessionProvider } from "@/components/auth/session-provider";
+import { SiteShellProvider } from "@/components/site-chrome-gate";
 
 function loaded<T>(data: T): Query<T> {
   return { data, isPending: false, isError: false, refetch: vi.fn() };
@@ -121,13 +165,21 @@ function membership(
   };
 }
 
-function tab(locale: "en" | "nl" = "en") {
+function tab(locale: "en" | "nl" = "en", redesigned = false) {
   return (
     <NextIntlClientProvider
       locale={locale}
       messages={locale === "en" ? en : nl}
     >
-      <MyCommunities />
+      {redesigned ? (
+        <SessionProvider initialUser={{ id: "viewer" }}>
+          <SiteShellProvider>
+            <MyCommunities redesigned />
+          </SiteShellProvider>
+        </SessionProvider>
+      ) : (
+        <MyCommunities />
+      )}
     </NextIntlClientProvider>
   );
 }
@@ -151,6 +203,7 @@ describe("MyCommunities", () => {
     state.confirm.mockImplementation(() => Promise.resolve(true));
     state.accept.mockClear();
     state.decline.mockClear();
+    state.unreadEnabled.mockClear();
   });
 
   it("shows a skeleton while loading", () => {
@@ -209,6 +262,8 @@ describe("MyCommunities", () => {
       screen.getByRole("link", { name: /Makers/ }).getAttribute("href"),
     ).toBe("/communities/makers");
     expect(within(rowFor("Makers")).getByText("Owner")).toBeTruthy();
+    expect(within(rowFor("Readers")).getByText("Member")).toBeVisible();
+    expect(within(rowFor("Readers")).queryByText("Unread messages")).toBeNull();
 
     const waiting = screen
       .getByRole("heading", { level: 2, name: /waiting for a reply/i })
@@ -216,6 +271,44 @@ describe("MyCommunities", () => {
     expect(within(waiting).getByText("Request sent")).toBeTruthy();
     expect(within(waiting).getByText("You're invited")).toBeTruthy();
     expect(screen.queryByText("Banned")).toBeNull();
+  });
+
+  it("offers return, discovery, management and invitation routes together", async () => {
+    state.communities = loaded([
+      membership("makers", "owner"),
+      membership("readers", "member"),
+      membership("invite", "member", "invited"),
+    ]);
+    state.requests = loaded([
+      { communityId: "id-makers", slug: "makers", name: "Makers", count: 2 },
+    ]);
+    render(tab("en", true));
+    expect(state.unreadEnabled).toHaveBeenCalledWith(true);
+    expect(
+      screen.getByRole("link", { name: "Explore communities" }),
+    ).toHaveAttribute("href", "/communities");
+    expect(
+      within(rowFor("Readers")).getByRole("link", { name: /Readers/ }),
+    ).toHaveAttribute("href", "/communities/readers");
+    expect(
+      within(rowFor("Makers")).getByRole("link", { name: "Manage" }),
+    ).toHaveAttribute("href", "/communities/makers/settings");
+    expect(
+      within(rowFor("Makers")).getByRole("link", { name: "2 join requests" }),
+    ).toHaveAttribute("href", "/communities/makers/settings/members");
+    expect(within(rowFor("Readers")).queryByText("Member")).toBeNull();
+    expect(
+      within(rowFor("Readers")).getByText("Unread messages"),
+    ).toBeVisible();
+    expect(within(rowFor("Makers")).getByText("Owner")).toBeVisible();
+    expect(within(rowFor("Makers")).queryByText("Unread messages")).toBeNull();
+    expect(within(rowFor("Invite")).queryByText("Unread messages")).toBeNull();
+    fireEvent.click(
+      within(rowFor("Invite")).getByRole("button", { name: "Accept" }),
+    );
+    await waitFor(() =>
+      expect(state.accept).toHaveBeenCalledWith({ slug: "invite" }),
+    );
   });
 
   it("shows a member who is only waiting their requests, not 'haven't joined'", () => {

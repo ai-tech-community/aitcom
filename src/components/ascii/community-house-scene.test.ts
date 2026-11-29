@@ -74,6 +74,22 @@ describe("communityHouseFrame", () => {
     expect(houses.size).toBe(SLUGS.length);
   });
 
+  it("fits signs based on the first word of the name inside the compact house", () => {
+    for (const [slug, name, sign] of [
+      ["repair-workshop", "Field Repair", "[FIELD]"],
+      ["hub-community", "AIT Community", "[AIT]"],
+      ["winter-community", "東京 冬のワークショップ", "[東京]"],
+    ] as const) {
+      const frame = communityHouseFrame(slug, 0, 40, 15, COMMUNITY_STILL_TICK, {
+        signName: name,
+      });
+      const signedRow = frame.scenery.find((row) => row.includes(sign));
+      expect(signedRow).toMatch(/\|\s*\[[^\]]+\]\s*\|/);
+      expect(flat(communityHouseFrame(slug, 0, 40, 15))).not.toContain(sign);
+      expect(figuresIn(frame)).toBe(0);
+    }
+  });
+
   it("fits every layer exactly into the grid, on every tick and size", () => {
     for (const slug of SLUGS) {
       for (const [cols, rows] of [

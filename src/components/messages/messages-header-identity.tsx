@@ -16,10 +16,11 @@ export function MessagesHeaderIdentity({
     { slug: fromCommunity ?? "" },
     { enabled: Boolean(fromCommunity) },
   );
+  const communityName = fromCommunity ? data?.name : undefined;
   const label = !fromCommunity
     ? chat("myCommunities")
-    : data?.name
-      ? chat("returnToNamedCommunity", { community: data.name })
+    : communityName
+      ? chat("returnToNamedCommunity", { community: communityName })
       : chat("returnToCommunity");
 
   return (
@@ -31,6 +32,8 @@ export function MessagesHeaderIdentity({
         {inbox("messagesKicker")}
       </h1>
       <Link
+        aria-label={label}
+        title={label}
         href={
           fromCommunity
             ? `/communities/${fromCommunity}`
@@ -39,7 +42,10 @@ export function MessagesHeaderIdentity({
         className="text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:ring-ring flex min-h-11 min-w-0 items-center gap-1 rounded-md px-1 text-xs leading-tight outline-none focus-visible:ring-2 focus-visible:ring-inset sm:gap-2 sm:px-2 sm:text-sm"
       >
         <ArrowLeft aria-hidden className="size-4 shrink-0" />
-        <span dir="auto" className="wrap-anywhere">
+        <span dir="auto" className="truncate sm:hidden">
+          {communityName ?? label}
+        </span>
+        <span dir="auto" className="hidden truncate sm:inline">
           {label}
         </span>
       </Link>

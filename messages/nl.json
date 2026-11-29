@@ -7915,6 +7915,28 @@
     "parity": {
       "checkActivity": "Assistentactiviteit controleren",
       "checkingActivity": "Assistentactiviteit wordt gecontroleerd…"
+    },
+    "discovery": {
+      "noRooms": "Er zijn op dit moment geen openbare ruimtes om te bezoeken.",
+      "updating": "Resultaten laden…",
+      "activeFilters": "Actieve filters",
+      "removeFilter": "Filter {filter} verwijderen",
+      "approval_required": "Goedkeuring vereist",
+      "invite_only": "Alleen op uitnodiging",
+      "joined": "Lid geworden",
+      "open": "Openen",
+      "openJoined": "{name} openen",
+      "requested": "Aangevraagd",
+      "unread": "Ongelezen berichten",
+      "title": "Ontdek communities",
+      "intro": "Vind mensen om mee te bouwen, van te leren of online en in het echt te ontmoeten.",
+      "create": "Start een community",
+      "explore": "Verken het plein",
+      "squareIntro": "Loop door de straat, kijk wie er is en stap een open ruimte binnen.",
+      "place": "Locatie",
+      "noMatches": "Geen passende communities",
+      "noMatchesHint": "Zoek op iets anders of wis de filters om alle communities te zien.",
+      "reset": "Wis zoekopdracht en filters"
     }
   }
 }

@@ -1,8 +1,19 @@
 import { describe, it, expect, vi } from "vitest";
 import { render, screen } from "@testing-library/react";
+import { twMerge } from "tailwind-merge";
+import type * as HouseScene from "@/components/ascii/community-house-scene";
 import type { DirectoryItem } from "./community-signals";
 
-vi.mock("@/trpc/react", () => ({ api: {} })); // MemberStackView's module pulls trpc; keep it off the server
+const profile = vi.hoisted(() => ({
+  read: vi.fn(),
+}));
+vi.mock("@/components/ascii/community-house-scene", async (importOriginal) => {
+  const scene = await importOriginal<typeof HouseScene>();
+  return { ...scene, communityHouseFrame: vi.fn(scene.communityHouseFrame) };
+});
+vi.mock("@/trpc/react", () => ({
+  api: { communities: { getBySlug: { useQuery: profile.read } } },
+}));
 vi.mock("next-intl", () => ({
   useLocale: () => "en",
   useTranslations: () => (k: string, vars?: Record<string, unknown>) =>
@@ -12,12 +23,14 @@ vi.mock("@/i18n/navigation", () => ({
   Link: ({
     href,
     children,
+    prefetch,
     ...p
   }: {
     href: string;
+    prefetch?: boolean;
     children: React.ReactNode;
   }) => (
-    <a href={href} {...p}>
+    <a href={href} data-prefetch={prefetch} {...p}>
       {children}
     </a>
   ),
@@ -35,6 +48,7 @@ vi.mock("./join-action", () => ({
 }));
 
 import { CommunityCard } from "./community-card";
+import { communityHouseFrame } from "@/components/ascii/community-house-scene";
 
 function item(over: Partial<DirectoryItem> = {}): DirectoryItem {
   return {
@@ -150,28 +164,32 @@ describe("CommunityCard", () => {
     expect(screen.getByText("isNew")).toBeInTheDocument();
   });
 
-  it("shows no count, activity or rooms where the viewer may not see them", () => {
-    const { container } = render(
-      <CommunityCard
-        community={item({
-          joinPolicy: "invite_only",
-          memberCount: null,
-          activeRecently: null,
-          openRooms: null,
-          nextEvent: null,
-        })}
-      />,
-    );
-    expect(screen.queryByText(/membersCount/)).toBeNull();
-    expect(screen.queryByText(/activeRecently/)).toBeNull();
-    expect(screen.queryByText(/openRooms/)).toBeNull();
-    expect(screen.queryByTestId("stack")).toBeNull();
-    expect(container.textContent).not.toMatch(/null|NaN/);
-    // The join control keeps its place at the foot of the card.
-    expect(
-      screen.getByRole("button", { name: "join acme" }),
-    ).toBeInTheDocument();
-  });
+  it.each([false, true])(
+    "withholds restricted counts, activity and rooms (redesign=%s)",
+    (redesigned) => {
+      const { container } = render(
+        <CommunityCard
+          redesigned={redesigned}
+          community={item({
+            joinPolicy: "invite_only",
+            memberCount: null,
+            activeRecently: null,
+            openRooms: null,
+            nextEvent: null,
+          })}
+        />,
+      );
+      expect(screen.queryByText(/membersCount/)).toBeNull();
+      expect(screen.queryByText(/activeRecently/)).toBeNull();
+      expect(screen.queryByText(/openRooms/)).toBeNull();
+      expect(screen.queryByTestId("stack")).toBeNull();
+      expect(container.textContent).not.toMatch(/null|NaN/);
+      // The join control keeps its place at the foot of the card.
+      expect(
+        screen.getByRole("button", { name: "join acme" }),
+      ).toBeInTheDocument();
+    },
+  );
 
   it("hides the face stack from screen readers (the count is in text)", () => {
     render(<CommunityCard community={item()} />);
@@ -179,5 +197,132 @@ describe("CommunityCard", () => {
       "aria-hidden",
       "true",
     );
+  });
+
+  it("renders meaningful cover variation from directory data without a profile read", () => {
+    const { rerender } = render(
+      <CommunityCard community={item({ wants: ["learn"] })} redesigned />,
+    );
+    const art = screen.getByTestId("community-art-acme");
+    expect(art).toHaveAttribute("aria-hidden", "true");
+    expect(screen.getByRole("link", { name: "ACME Builders" })).toHaveAttribute(
+      "data-prefetch",
+      "false",
+    );
+    expect(art).toHaveTextContent("[AMSTERDAM]");
+    expect(art).toHaveTextContent("|___|___|");
+
+    rerender(
+      <CommunityCard
+        community={item({
+          wants: ["build"],
+          nextEvent: { ...item().nextEvent!, online: true },
+        })}
+        redesigned
+      />,
+    );
+    expect(art).toHaveTextContent("[===]");
+    expect(art).toHaveTextContent("o--o--o");
+    expect(art).not.toHaveTextContent("AMSTERDAM");
+    expect(profile.read).not.toHaveBeenCalled();
+  });
+
+  it("keeps snug title leading in the merged redesign classes", () => {
+    render(<CommunityCard community={item()} redesigned />);
+    const title = screen.getByRole("heading", { name: "ACME Builders" });
+    expect(twMerge(title.className).split(" ")).toEqual(
+      expect.arrayContaining(["text-lg", "leading-snug"]),
+    );
+  });
+
+  it("shows the next event separately from activity and omits intent copy without a description", () => {
+    render(
+      <CommunityCard
+        community={item({
+          description: null,
+          wants: ["meet", "learn"],
+          activeRecently: 3,
+        })}
+        redesigned
+      />,
+    );
+    const signals = screen
+      .getByText(/nextEventAt/)
+      .closest("p")!.parentElement!;
+    expect(signals.firstElementChild).toHaveTextContent("activeRecently");
+    expect(signals.lastElementChild).toHaveTextContent(
+      'nextEventAt:{"when":"Wed 14 Oct","place":"Amsterdam"}',
+    );
+    expect(screen.queryByText(/intentAtPlace|^learn$|^meet$/)).toBeNull();
+  });
+
+  it.each(["approval_required", "invite_only"] as const)(
+    "names the %s lock from the existing policy only in the redesign",
+    (joinPolicy) => {
+      const community = item({ joinPolicy });
+      const { rerender } = render(<CommunityCard community={community} />);
+      expect(screen.queryByTitle(joinPolicy)).toBeNull();
+      rerender(<CommunityCard community={community} redesigned />);
+      expect(screen.getByTitle(joinPolicy).querySelector("svg")).toBeTruthy();
+      expect(
+        screen.getByRole("link", { name: community.name }),
+      ).toHaveAccessibleDescription(new RegExp(joinPolicy));
+      expect(screen.getByRole("button", { name: "join acme" })).toHaveAttribute(
+        "data-policy",
+        joinPolicy,
+      );
+    },
+  );
+
+  it("only redraws a cover when its scene inputs change", () => {
+    const draw = vi.mocked(communityHouseFrame);
+    draw.mockClear();
+    const { rerender } = render(
+      <CommunityCard community={item()} redesigned />,
+    );
+    rerender(
+      <CommunityCard community={item({ activeRecently: 8 })} redesigned />,
+    );
+    expect(draw).toHaveBeenCalledTimes(1);
+    rerender(
+      <CommunityCard
+        community={item({ name: "Workbench Makers" })}
+        redesigned
+      />,
+    );
+    expect(draw).toHaveBeenCalledTimes(2);
+  });
+
+  it("leaves out filler when the pitch, intent, event and activity are unavailable", () => {
+    render(
+      <CommunityCard
+        community={item({
+          description: null,
+          joinPolicy: "approval_required",
+          activeRecently: null,
+          memberCount: null,
+          nextEvent: null,
+        })}
+        redesigned
+      />,
+    );
+    expect(
+      screen.queryByText(/Membership|noDescription|membersCount/),
+    ).toBeNull();
+  });
+
+  it("keeps the profile lookup, cover and pitch fallback out of the legacy card", () => {
+    render(
+      <CommunityCard
+        community={item({
+          description: null,
+          nextEvent: null,
+          activeRecently: 0,
+        })}
+      />,
+    );
+    expect(profile.read).not.toHaveBeenCalled();
+    expect(screen.queryByTestId("community-art-acme")).toBeNull();
+    expect(screen.queryByText(/Membership/)).toBeNull();
   });
 });

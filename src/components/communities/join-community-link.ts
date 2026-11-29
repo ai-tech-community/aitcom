@@ -19,11 +19,16 @@ export const JOIN_INTENT_TTL_MS = 30 * 60 * 1000;
 const INTENT_KEY = "ait:join-intent";
 
 /** The return path that finishes joining `slug` once signed in. */
-export function joinReturnPath(currentPath: string, slug: string): string {
+export function joinReturnPath(
+  currentPath: string,
+  slug: string,
+  anchor?: string,
+): string {
   const [path = "/", query = ""] = currentPath.split("?");
   const params = new URLSearchParams(query);
   params.set(JOIN_COMMUNITY_PARAM, slug);
-  return `${path}?${params.toString()}`;
+  const hash = anchor ? `#${encodeURIComponent(anchor)}` : "";
+  return `${path}?${params.toString()}${hash}`;
 }
 
 /** Records that this browser pressed Join for `slug` (before sign-in). */

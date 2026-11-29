@@ -46,19 +46,25 @@ export function CommunityStreet({
   houses,
   activeSlug,
   onActiveChange,
+  onHouseFocus,
+  onOpenCaption,
   reserve = 0,
   lotLabel = null,
   onLotClick,
+  interactive = false,
   night = false,
   className,
 }: {
   houses: readonly StreetHouse[];
   activeSlug: string | null;
   onActiveChange: (slug: string | null) => void;
+  onHouseFocus?: (slug: string, house: HTMLAnchorElement) => void;
+  onOpenCaption?: (slug: string, house: HTMLAnchorElement) => void;
   /** Share of the width kept free on the left (see `planStreet`). */
   reserve?: number;
   lotLabel?: string | null;
   onLotClick?: () => void;
+  interactive?: boolean;
   /** Stars come out (Amsterdam night). */
   night?: boolean;
   className?: string;
@@ -113,7 +119,7 @@ export function CommunityStreet({
       />
       {plan && grid && plan.lanes.length > 0 ? (
         <div
-          aria-hidden="true"
+          aria-hidden={interactive ? undefined : true}
           className="absolute inset-y-0 right-0 flex"
           style={{ left: `${(plan.start / grid.cols) * 100}%` }}
         >
@@ -121,13 +127,48 @@ export function CommunityStreet({
             <Link
               key={house.slug}
               href={`/communities/${house.slug}`}
-              tabIndex={-1}
+              tabIndex={interactive ? undefined : -1}
+              aria-label={interactive ? house.name : undefined}
               data-testid={`street-house-${house.slug}`}
-              className="flex-1"
+              className={cn(
+                "flex-1",
+                interactive &&
+                  "focus-visible:ring-foreground outline-none focus-visible:ring-2 focus-visible:ring-inset",
+              )}
               onPointerEnter={() => onActiveChange(house.slug)}
+              onFocus={
+                interactive
+                  ? (event) => onHouseFocus?.(house.slug, event.currentTarget)
+                  : undefined
+              }
+              onKeyDown={
+                interactive
+                  ? (event) => {
+                      if (event.key !== "ArrowDown") return;
+                      if (
+                        event.altKey ||
+                        event.ctrlKey ||
+                        event.metaKey ||
+                        event.shiftKey
+                      )
+                        return;
+                      event.preventDefault();
+                      onOpenCaption?.(house.slug, event.currentTarget);
+                    }
+                  : undefined
+              }
             />
           ))}
-          {plan.lot ? (
+          {plan.lot && interactive ? (
+            <button
+              type="button"
+              aria-label={lotLabel ?? undefined}
+              data-testid="street-lot"
+              className="focus-visible:ring-foreground flex-1 cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-inset"
+              onPointerEnter={() => onActiveChange(null)}
+              onClick={onLotClick}
+            />
+          ) : plan.lot ? (
             <div
               data-testid="street-lot"
               className="flex-1 cursor-pointer"

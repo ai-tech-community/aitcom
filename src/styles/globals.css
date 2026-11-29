@@ -3,9 +3,10 @@
 @import "shadcn/tailwind.css";
 
 @custom-variant dark (&:is(.dark *));
-@custom-variant hub-header-wrap ([data-site-frame="hub"]:has([data-hub-header-layout="wrap"]) &);
 
 @theme {
+  --text-directory-cover: 10px;
+  --text-directory-cover--line-height: 6px;
   --font-sans:
     var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif,
     "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol", "Noto Color Emoji";

@@ -253,19 +253,37 @@ export function ShellHeader({
       >
         {t("skipContent")}
       </a>
-      <div className="flex min-h-12 items-center justify-between gap-1 px-2 sm:gap-3 sm:px-4">
-        <div className="lg:hub-header-wrap:shrink-0 flex min-w-0 items-center gap-1.5 sm:gap-3">
+      <div
+        className={cn(
+          "flex items-center justify-between gap-1 px-2 sm:px-4",
+          community ? "min-h-12 sm:gap-3" : "h-12 sm:gap-2 2xl:gap-3",
+        )}
+      >
+        <div
+          className={cn(
+            "flex min-w-0 items-center gap-1.5 sm:gap-3",
+            !community && "lg:max-w-[48%] lg:shrink-0",
+          )}
+        >
           {leading}
           <div
             className={cn(
-              "hub-header-wrap:flex-col hub-header-wrap:items-start hub-header-wrap:gap-y-0.5 flex min-w-0 items-center gap-x-2",
-              !locationControl &&
+              "flex min-w-0 items-center gap-x-2",
+              community &&
+                !locationControl &&
                 "max-lg:flex-col max-lg:items-start max-lg:gap-y-0.5",
             )}
           >
             {locationControl ?? (
               <span
-                className="hub-header-wrap:overflow-visible hub-header-wrap:wrap-break-word hub-header-wrap:whitespace-normal max-w-full truncate text-xs leading-tight font-semibold lg:text-sm"
+                className={cn(
+                  "max-w-full truncate text-xs leading-tight font-semibold lg:text-sm",
+                  !community && "shrink-0",
+                  !community &&
+                    section &&
+                    section !== location &&
+                    "max-lg:hidden",
+                )}
                 title={location}
               >
                 {location}
@@ -274,7 +292,7 @@ export function ShellHeader({
             {section && (locationControl || section !== location) ? (
               <div
                 className={cn(
-                  "min-w-0 items-center gap-2 lg:flex",
+                  "flex min-w-0 items-center gap-2",
                   locationControl && "max-lg:hidden",
                   sectionInNavigation && "lg:hidden",
                 )}
@@ -288,13 +306,13 @@ export function ShellHeader({
                   </span>
                 ) : (
                   <ChevronRight
-                    className="text-muted-foreground lg:hub-header-wrap:hidden hidden size-3.5 shrink-0 lg:block"
+                    className="text-muted-foreground hidden size-3.5 shrink-0 lg:block"
                     aria-hidden
                   />
                 )}
                 <span
                   className={cn(
-                    "hub-header-wrap:overflow-visible hub-header-wrap:wrap-break-word hub-header-wrap:whitespace-normal block max-w-full truncate text-xs leading-tight lg:text-sm",
+                    "block max-w-full truncate text-xs leading-tight lg:text-sm",
                     community
                       ? "text-foreground font-semibold lg:text-base"
                       : "text-muted-foreground font-medium",
@@ -333,7 +351,7 @@ export function ShellHeader({
           ) : !community ? (
             <Link
               href={JOIN_HREF}
-              className="focus-visible:ring-ring hover:bg-secondary inline-flex min-h-11 items-center rounded-md px-2.5 text-sm font-medium outline-none focus-visible:ring-2"
+              className="focus-visible:ring-ring hover:bg-secondary inline-flex min-h-11 items-center rounded-md px-2.5 text-sm font-medium whitespace-nowrap outline-none focus-visible:ring-2"
             >
               {nav("join")}
             </Link>

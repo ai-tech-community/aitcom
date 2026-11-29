@@ -8,6 +8,15 @@ const s = vi.hoisted(() => ({
   busy: false,
 }));
 
+vi.mock("@/i18n/navigation", () => ({
+  Link: ({
+    href,
+    prefetch,
+    ...props
+  }: React.ComponentProps<"a"> & { prefetch?: boolean }) => (
+    <a href={href} data-prefetch={prefetch} {...props} />
+  ),
+}));
 vi.mock("next-intl", () => ({ useTranslations: () => (k: string) => k }));
 vi.mock("@/components/communities/use-community-join", () => ({
   useCommunityJoin: () => ({ action: s.action, run: s.run, busy: s.busy }),
@@ -26,10 +35,38 @@ afterEach(() => {
 });
 
 describe("JoinAction", () => {
-  it("joins with one click, naming the community for screen readers", () => {
-    renderAction();
-    fireEvent.click(screen.getByRole("button", { name: "joinAction: ACME" }));
-    expect(s.run).toHaveBeenCalledTimes(1);
+  it.each([false, true])(
+    "joins with one click for redesign=%s, naming the community for screen readers",
+    (redesigned) => {
+      render(
+        <JoinAction
+          slug="acme"
+          name="ACME"
+          joinPolicy="open"
+          redesigned={redesigned}
+        />,
+      );
+      const button = screen.getByRole("button", { name: "joinAction: ACME" });
+      expect(button).toHaveAttribute("data-variant", "outline");
+      fireEvent.click(button);
+      expect(s.run).toHaveBeenCalledTimes(1);
+    },
+  );
+
+  it("requests to join in the redesign without leaving the directory", () => {
+    s.action = { kind: "request" };
+    render(
+      <JoinAction
+        slug="acme"
+        name="ACME"
+        joinPolicy="approval_required"
+        redesigned
+      />,
+    );
+    const button = screen.getByRole("button", { name: "requestAction: ACME" });
+    expect(button).toHaveAttribute("data-variant", "outline");
+    fireEvent.click(button);
+    expect(s.run).toHaveBeenCalledOnce();
   });
 
   it("asks to join an approval community", () => {
@@ -67,6 +104,37 @@ describe("JoinAction", () => {
     s.action = { kind: "member", canLeave: true };
     view.rerender(<JoinAction slug="acme" name="ACME" joinPolicy="open" />);
     expect(screen.getByText("youreIn").closest("span[tabindex]")).toHaveFocus();
+  });
+
+  it.each([
+    ["member", "joined"],
+    ["pending", "requested"],
+  ] as const)("updates a card in place on %s", (kind, label) => {
+    const props = {
+      slug: "acme",
+      name: "ACME",
+      joinPolicy: "open",
+      redesigned: true,
+      showOpenLink: true,
+    } as const;
+    const view = render(<JoinAction {...props} />);
+    const focus = vi.spyOn(HTMLElement.prototype, "focus");
+    try {
+      fireEvent.click(screen.getByRole("button"));
+      s.action = kind === "member" ? { kind, canLeave: true } : { kind };
+      view.rerender(<JoinAction {...props} />);
+      const status = screen.getByText(label);
+      const target =
+        kind === "member"
+          ? screen.getByRole("link", { name: "openJoined" })
+          : status;
+      if (kind === "member")
+        expect(target).toHaveAttribute("href", "/communities/acme");
+      expect(target).toHaveFocus();
+      expect(focus).toHaveBeenCalledWith({ preventScroll: true });
+    } finally {
+      focus.mockRestore();
+    }
   });
 
   it("does not steal focus when the status was already there", () => {

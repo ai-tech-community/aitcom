@@ -30,6 +30,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import type { BuiltinSurface } from "@/server/communities/space-defaults";
 import { CommunitySwitchList, usableMemberships } from "./community-switcher";
 import { useHubNavigation } from "./hub-navigation";
+import { HubPrimaryNav } from "./hub-primary-nav";
 import { activeDestination, type ShellDestination } from "./navigation";
 import { ShellHeader } from "./shell-header";
 import {
@@ -136,7 +137,7 @@ export function HubShellHeader({
   const { main, pages, account, groups } = useHubNavigation(!!user);
   const destinations = [...pages, ...account];
   const active = activeDestination(pathname, destinations);
-  const primaryActive = active && main.includes(active);
+  const sectionInNavigation = active !== undefined && main.includes(active);
   const counterpart =
     active?.href === "/launchpad"
       ? "launchpad"
@@ -207,13 +208,13 @@ export function HubShellHeader({
         messagesCommunitySlug={fromCommunity}
         showNotificationLabel={messagesPage}
         communityNames={searchCommunityNames(usable)}
-        sectionInNavigation={primaryActive}
+        sectionInNavigation={sectionInNavigation}
         user={user}
         destinations={[...pages, ...membershipHomes]}
         account={account}
         leading={
           messagesPage ? undefined : (
-            <div className="flex items-center gap-1">
+            <div className="flex min-w-0 items-center gap-1">
               <Link
                 href="/"
                 aria-label={t("hub")}
@@ -224,7 +225,7 @@ export function HubShellHeader({
               {user ? (
                 <CommunitySwitchList
                   inline
-                  className="hidden max-w-40 lg:flex xl:max-w-52"
+                  className="max-w-11 lg:max-w-56 xl:max-w-60"
                   memberships={memberships}
                   retryMemberships={
                     membershipQuery.isError
@@ -238,26 +239,7 @@ export function HubShellHeader({
         }
         navigation={
           messagesPage ? undefined : (
-            <nav
-              className="hub-header-wrap:flex-wrap hub-header-wrap:justify-center hub-header-wrap:overflow-visible hidden min-w-0 items-center gap-0.5 overflow-x-auto [scrollbar-width:none] lg:flex xl:gap-1"
-              aria-label={t("hubNavigation")}
-            >
-              {main.map((item) => (
-                <Link
-                  key={item.href}
-                  href={item.href}
-                  aria-current={active === item ? "page" : undefined}
-                  className={cn(
-                    "focus-visible:ring-ring xl:hub-header-wrap:px-1.5 inline-flex min-h-9 shrink-0 items-center rounded-md px-1.5 text-sm font-medium whitespace-nowrap outline-none focus-visible:ring-2 xl:px-3",
-                    active === item
-                      ? shellActiveTab
-                      : "text-muted-foreground hover:bg-secondary hover:text-foreground",
-                  )}
-                >
-                  {item.label}
-                </Link>
-              ))}
-            </nav>
+            <HubPrimaryNav items={main} active={active} />
           )
         }
         trailing={

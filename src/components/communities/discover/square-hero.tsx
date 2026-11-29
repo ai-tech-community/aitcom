@@ -3,6 +3,7 @@
 import type { AppLocale } from "@/i18n/messages";
 
 import {
+  Fragment,
   useEffect,
   useLayoutEffect,
   useMemo,
@@ -17,7 +18,7 @@ import { useMediaQuery } from "@/hooks/use-media-query";
 import { useStartCreateCommunity } from "@/components/communities/create-community-dialog";
 import { CommunityStreet } from "./community-street";
 import type { StreetHouse } from "./community-street-scene";
-import { ArrowRight, MessageCircle } from "lucide-react";
+import { ArrowRight, House, MessageCircle } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Link } from "@/i18n/navigation";
 import {
@@ -30,6 +31,7 @@ import { BODY_FRAME } from "./explore-layout";
 import { squareQueryInput } from "./directory-params";
 import { useSquareRooms } from "./square-rooms";
 import { useSquareNight } from "./amsterdam-night";
+import { cn } from "@/lib/utils";
 
 /** Air between the headline and the first house. */
 const COPY_GAP_PX = 32;
@@ -74,18 +76,40 @@ function StreetPeek({
   talking,
   signs,
   onJoinPress,
+  compact,
+  returnAnchor,
 }: {
   community: DirectoryItem | null;
   talking: boolean;
   signs: StreetSigns;
   onJoinPress: () => void;
+  compact: boolean;
+  returnAnchor?: string;
 }) {
   const t = useTranslations("communities.discover");
   if (!community) return <StreetLegend signs={signs} />;
   return (
-    <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
-      <span className="flex items-center gap-2">
-        <span className="text-sm font-semibold">{community.name}</span>
+    <div
+      className={cn(
+        "flex flex-wrap items-center gap-x-5 gap-y-2",
+        compact && "w-full justify-between",
+      )}
+    >
+      <span className={cn("flex items-center gap-2", compact && "min-w-0")}>
+        {compact ? (
+          <House
+            aria-hidden
+            className="text-muted-foreground size-5 shrink-0"
+          />
+        ) : null}
+        <span
+          className={cn(
+            "text-sm font-semibold",
+            compact && "text-base wrap-break-word",
+          )}
+        >
+          {community.name}
+        </span>
         {community.isNew ? (
           <Badge variant="secondary">{t("isNew")}</Badge>
         ) : null}
@@ -111,10 +135,16 @@ function StreetPeek({
           name={community.name}
           joinPolicy={community.joinPolicy}
           onPress={onJoinPress}
+          redesigned={compact}
+          returnAnchor={returnAnchor}
+          className={compact ? "max-sm:min-h-11" : undefined}
         />
         <Link
           href={`/communities/${community.slug}`}
-          className="text-foreground hover:text-foreground/80 focus-visible:ring-ring/50 inline-flex items-center gap-1 rounded-sm text-sm font-medium underline-offset-4 outline-none hover:underline focus-visible:ring-[3px]"
+          className={cn(
+            "text-foreground hover:text-foreground/80 focus-visible:ring-ring/50 inline-flex items-center gap-1 rounded-sm text-sm font-medium underline-offset-4 outline-none hover:underline focus-visible:ring-[3px]",
+            compact && "min-h-11 px-2",
+          )}
         >
           {t("visit")}
           <ArrowRight aria-hidden="true" className="size-4" />
@@ -183,9 +213,17 @@ function useStreetPeek() {
     if (timer.current) clearTimeout(timer.current);
     timer.current = null;
   };
+  const select = (next: string) => {
+    cancel();
+    if (next !== slug) {
+      setSlug(next);
+      setPinned(false);
+    }
+  };
   useEffect(() => cancel, []);
   return {
     slug,
+    select,
     point: (next: string | null) => {
       cancel();
       if (next === null || next === slug) return;
@@ -214,10 +252,14 @@ function useStreetPeek() {
 export function SquareHero({
   headline,
   className,
+  compact = false,
+  returnAnchor,
 }: {
   /** The page's h1, tagline and primary action. */
   headline: ReactNode;
   className?: string;
+  compact?: boolean;
+  returnAnchor?: string;
 }) {
   const t = useTranslations("communities.discover");
   const locale = useLocale() as AppLocale;
@@ -225,6 +267,10 @@ export function SquareHero({
   const wide = useMediaQuery("(min-width: 1024px)", false);
   const streetRef = useRef<HTMLDivElement>(null);
   const copyRef = useRef<HTMLDivElement>(null);
+  const captionRef = useRef<HTMLElement>(null);
+  const captionOrigin = useRef<HTMLAnchorElement | null>(null);
+  const pendingCaption = useRef<string | null>(null);
+  const [captionAnnouncement, setCaptionAnnouncement] = useState("");
   const { share: reserve, measured } = useReservedShare(
     streetRef,
     copyRef,
@@ -259,6 +305,23 @@ export function SquareHero({
     [items, talking],
   );
   const active = items.find((c) => c.slug === peek.slug) ?? null;
+  function focusCaption() {
+    const caption = captionRef.current;
+    const target = caption?.querySelector<HTMLElement>(
+      "button:not([disabled]), a[href]",
+    );
+    if (!caption || !target || caption.contains(document.activeElement)) return;
+    target.focus();
+    setCaptionAnnouncement(caption.innerText || caption.textContent || "");
+  }
+  useLayoutEffect(() => {
+    const requested = pendingCaption.current;
+    if (requested && requested === active?.slug) {
+      pendingCaption.current = null;
+      focusCaption();
+    }
+  }, [active]);
+
   const signs: StreetSigns = {
     flag: houses.some((h) => h.hasUpcomingEvent),
     bubble: houses.some((h) => h.talking),
@@ -266,47 +329,134 @@ export function SquareHero({
     night,
   };
 
+  const StreetFrame = compact ? "figure" : Fragment;
+  const Caption = compact ? "figcaption" : "div";
   return (
-    <section className={className} onPointerLeave={peek.release}>
-      <div className="relative">
-        <div
-          className={`${BODY_FRAME} pt-10 sm:pt-14 lg:pointer-events-none lg:absolute lg:inset-x-0 lg:top-0 lg:z-10`}
-        >
+    <section
+      className={className}
+      onPointerLeave={() => {
+        if (
+          !compact ||
+          (!captionRef.current?.contains(document.activeElement) &&
+            !streetRef.current?.contains(document.activeElement))
+        ) {
+          peek.release();
+        }
+      }}
+    >
+      <StreetFrame>
+        <div className="relative">
           <div
-            ref={copyRef}
-            className="max-w-xl lg:pointer-events-auto lg:max-w-md xl:max-w-lg"
+            className={cn(
+              BODY_FRAME,
+              "pt-10 sm:pt-14 lg:pointer-events-none lg:absolute lg:inset-x-0 lg:top-0 lg:z-10",
+              compact && "pt-6 sm:pt-8",
+            )}
           >
-            {headline}
+            <div
+              ref={copyRef}
+              className="max-w-xl lg:pointer-events-auto lg:max-w-md xl:max-w-lg"
+            >
+              {headline}
+            </div>
+          </div>
+          <div ref={streetRef}>
+            <CommunityStreet
+              houses={measured ? houses : []}
+              activeSlug={peek.slug}
+              onActiveChange={(slug) => {
+                if (!captionRef.current?.contains(document.activeElement))
+                  peek.point(slug);
+              }}
+              onHouseFocus={(slug, house) => {
+                captionOrigin.current = house;
+                peek.select(slug);
+              }}
+              onOpenCaption={(slug, house) => {
+                captionOrigin.current = house;
+                peek.select(slug);
+                if (active?.slug === slug) focusCaption();
+                else pendingCaption.current = slug;
+              }}
+              reserve={reserve}
+              lotLabel={measured ? t("lotSign") : null}
+              night={night}
+              onLotClick={startCreate}
+              interactive={compact}
+              className={cn(
+                "border-border mt-8 h-56 border-b sm:h-72 lg:mt-0 lg:h-[30rem]",
+                compact && "mt-3 lg:h-80",
+              )}
+            />
           </div>
         </div>
-        <div ref={streetRef}>
-          <CommunityStreet
-            houses={measured ? houses : []}
-            activeSlug={peek.slug}
-            onActiveChange={peek.point}
-            reserve={reserve}
-            lotLabel={measured ? t("lotSign") : null}
-            night={night}
-            onLotClick={startCreate}
-            className="border-border mt-8 h-56 border-b sm:h-72 lg:mt-0 lg:h-[30rem]"
-          />
-        </div>
-      </div>
-      {/* The grid below reads the same directory, so its empty and error
+        {/* The grid below reads the same directory, so its empty and error
           states speak once for the page; with no houses there is no
           legend to read. Its space is kept while loading: no jump. */}
-      {query.isLoading || items.length > 0 ? (
-        // Tall enough for a wrapped legend or the peek: no jump on hover.
-        <div className={`${BODY_FRAME} mt-3 min-h-12`}>
-          {items.length > 0 ? (
-            <StreetPeek
-              community={active}
-              talking={active ? talking.has(active.slug) : false}
-              signs={signs}
-              onJoinPress={peek.pin}
-            />
-          ) : null}
-        </div>
+        {query.isLoading || items.length > 0 ? (
+          // Tall enough for a wrapped legend or the peek: no jump on hover.
+          <Caption
+            ref={
+              compact
+                ? (node) => {
+                    captionRef.current = node;
+                  }
+                : undefined
+            }
+            onBlur={
+              compact
+                ? (event) => {
+                    if (!event.currentTarget.contains(event.relatedTarget))
+                      setCaptionAnnouncement("");
+                  }
+                : undefined
+            }
+            onKeyDown={
+              compact
+                ? (event) => {
+                    const house = captionOrigin.current;
+                    if (
+                      event.key !== "Escape" ||
+                      !house?.isConnected ||
+                      !event.currentTarget.contains(event.target as Node)
+                    )
+                      return;
+                    event.preventDefault();
+                    event.stopPropagation();
+                    house.focus();
+                  }
+                : undefined
+            }
+            className={cn(
+              BODY_FRAME,
+              compact
+                ? "bg-muted/40 flex min-h-24 items-center py-3 sm:min-h-20"
+                : "mt-3 min-h-12",
+            )}
+          >
+            {items.length > 0 ? (
+              <StreetPeek
+                key={compact ? active?.slug : undefined}
+                community={active}
+                talking={active ? talking.has(active.slug) : false}
+                signs={signs}
+                onJoinPress={peek.pin}
+                compact={compact}
+                returnAnchor={returnAnchor}
+              />
+            ) : null}
+          </Caption>
+        ) : null}
+      </StreetFrame>
+      {compact ? (
+        <p
+          role="status"
+          aria-live="polite"
+          aria-atomic="true"
+          className="sr-only"
+        >
+          {captionAnnouncement}
+        </p>
       ) : null}
     </section>
   );

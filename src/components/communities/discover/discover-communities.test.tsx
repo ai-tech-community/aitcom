@@ -5,6 +5,8 @@ import type { DirectoryParams } from "./directory-params";
 const state = vi.hoisted(() => ({
   lastInput: null as unknown,
   pages: [] as unknown[],
+  placeholder: false,
+  nextPage: false,
 }));
 
 vi.mock("@/trpc/react", () => ({
@@ -17,7 +19,8 @@ vi.mock("@/trpc/react", () => ({
             isLoading: false,
             isError: false,
             data: { pages: state.pages },
-            hasNextPage: false,
+            isPlaceholderData: state.placeholder,
+            hasNextPage: state.nextPage,
           };
         },
       },
@@ -66,7 +69,11 @@ function page(
   };
 }
 
-afterEach(() => vi.useRealTimers());
+afterEach(() => {
+  state.placeholder = false;
+  state.nextPage = false;
+  vi.useRealTimers();
+});
 
 describe("DiscoverCommunities", () => {
   it("queries exactly what the URL says", () => {
@@ -240,7 +247,145 @@ describe("DiscoverCommunities", () => {
       />,
     );
     expect(screen.getByText("emptyTitle")).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: "create" }).parentElement,
+    ).not.toHaveClass("contents");
+  });
+
+  it("applies redesigned intent, location and sort controls to the same filter parameters", () => {
+    state.pages = [
+      page(["Alpha"], ["Amsterdam", "online"], { wants: ["build"] }),
+    ];
+    const onParamsChange = vi.fn();
+    render(
+      <DiscoverCommunities
+        redesigned
+        params={DEFAULTS}
+        onParamsChange={onParamsChange}
+      />,
+    );
+    fireEvent.click(screen.getByRole("button", { name: "wantBuild" }));
+    fireEvent.change(screen.getByRole("combobox", { name: "place" }), {
+      target: { value: "online" },
+    });
+    fireEvent.change(screen.getByRole("combobox", { name: "sortLabel" }), {
+      target: { value: "near" },
+    });
+    expect(onParamsChange.mock.calls).toEqual([
+      [{ want: "build" }],
+      [{ place: "online" }],
+      [{ sort: "near" }],
+    ]);
+  });
+
+  it("removes active filters individually from beside the result count", () => {
+    state.pages = [page(["Alpha"], ["online"], { wants: ["build"] })];
+    const onParamsChange = vi.fn();
+    render(
+      <DiscoverCommunities
+        redesigned
+        params={{ ...DEFAULTS, q: "repair", place: "online", want: "build" }}
+        onParamsChange={onParamsChange}
+      />,
+    );
+    expect(screen.getByRole("status")).toHaveTextContent(
+      'resultsCount:{"count":1}',
+    );
+    for (const label of ["wantBuild", "placeOnline", "repair"]) {
+      fireEvent.click(
+        screen.getByRole("button", {
+          name: `removeFilter:{"filter":"${label}"}`,
+        }),
+      );
+    }
+    expect(onParamsChange.mock.calls).toEqual([
+      [{ want: null }],
+      [{ place: null }],
+      [{ q: "" }],
+    ]);
+    expect(screen.getByRole("searchbox")).toHaveFocus();
+  });
+
+  it("replaces results and count together when a facet settles", () => {
+    state.pages = [page(["Alpha", "Beta"], [], { wants: ["build"] })];
+    state.nextPage = true;
+    const onParamsChange = vi.fn();
+    const { rerender } = render(
+      <DiscoverCommunities
+        redesigned
+        params={DEFAULTS}
+        onParamsChange={onParamsChange}
+      />,
+    );
+    expect(screen.getByRole("status")).toHaveTextContent(
+      'resultsCount:{"count":2}',
+    );
+    expect(screen.getByText("Beta")).toBeVisible();
+
+    const facet = screen.getByRole("button", { name: "wantBuild" });
+    facet.focus();
+    fireEvent.click(facet);
+    expect(onParamsChange).toHaveBeenCalledWith({ want: "build" });
+    state.placeholder = true;
+    const params = { ...DEFAULTS, want: "build" } as const;
+    rerender(
+      <DiscoverCommunities
+        redesigned
+        params={params}
+        onParamsChange={onParamsChange}
+      />,
+    );
+
+    expect(state.lastInput).toMatchObject({ want: "build" });
+    expect(facet).toHaveFocus();
+    expect(facet).toHaveAttribute("aria-pressed", "true");
+    expect(screen.getByRole("status")).toHaveTextContent("updating");
+    expect(
+      screen.getByRole("group", { name: "allCommunities", busy: true }),
+    ).toBeInTheDocument();
+    expect(screen.queryByText("Beta")).toBeNull();
+    expect(screen.queryByRole("button", { name: "loadMore" })).toBeNull();
+
+    state.placeholder = false;
+    state.pages = [page(["Alpha"], [], { wants: ["build"] })];
+    state.nextPage = false;
+    rerender(
+      <DiscoverCommunities
+        redesigned
+        params={params}
+        onParamsChange={onParamsChange}
+      />,
+    );
+    expect(screen.getByRole("status")).toHaveTextContent(
+      'resultsCount:{"count":1}',
+    );
+    expect(screen.getByText("Alpha")).toBeVisible();
+    expect(
+      screen.queryByRole("group", { name: "allCommunities", busy: true }),
+    ).toBeNull();
+    expect(screen.queryByText("Beta")).toBeNull();
+  });
+
+  it("restores browsing from a filtered empty state and keeps the create action", () => {
+    state.pages = [page([])];
+    const onParamsChange = vi.fn();
+    render(
+      <DiscoverCommunities
+        redesigned
+        params={{
+          ...DEFAULTS,
+          q: "zzz",
+          want: "build",
+          place: "online",
+          sort: "near",
+        }}
+        onParamsChange={onParamsChange}
+      />,
+    );
     expect(screen.getByRole("button", { name: "create" })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "reset" }));
+    expect(onParamsChange).toHaveBeenCalledWith(DEFAULTS);
+    expect(screen.getByRole("searchbox")).toHaveFocus();
   });
 
   it("offers the wants some community has, and filters by one", () => {

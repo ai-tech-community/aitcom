@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useMemo, useRef } from "react";
+import { useCallback, useMemo, useRef, type ReactNode } from "react";
 import { useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
 import {
@@ -24,6 +24,7 @@ import {
   writeDirectoryParams,
   type DirectoryParams,
 } from "./discover/directory-params";
+import { DirectoryDiscoveryFrame } from "./discover/directory-discovery-frame";
 
 /**
  * The Explore page: the street runs edge to edge with the headline on it
@@ -35,8 +36,11 @@ import {
  * after it. Strip and panel both render and CSS shows one, so the server
  * HTML is right for every width without a layout jump.
  */
-export function CommunitiesDirectory() {
-  const t = useTranslations("communities.discover");
+export function CommunitiesDirectory({
+  redesigned = false,
+}: {
+  redesigned?: boolean;
+}) {
   const searchParams = useSearchParams();
   // A guest who pressed Join comes back from sign-in with ?join=.
   useJoinDeepLink();
@@ -61,20 +65,49 @@ export function CommunitiesDirectory() {
     (patch: Partial<DirectoryParams>) => {
       const url = new URL(window.location.href);
       const next = writeDirectoryParams(url.searchParams, {
-        ...params,
+        ...(redesigned ? parseDirectoryParams(url.searchParams) : params),
         ...patch,
       }).toString();
       window.history.replaceState(
         null,
         "",
-        next ? `${url.pathname}?${next}` : url.pathname,
+        `${url.pathname}${next ? `?${next}` : ""}${redesigned ? url.hash : ""}`,
       );
     },
-    [params],
+    [params, redesigned],
+  );
+
+  const grid = (
+    <DiscoverCommunities
+      params={params}
+      onParamsChange={onParamsChange}
+      redesigned={redesigned}
+    />
   );
 
   return (
     <CreateCommunityProvider>
+      {redesigned ? (
+        <DirectoryDiscoveryFrame hasRooms={hasRooms}>
+          {grid}
+        </DirectoryDiscoveryFrame>
+      ) : (
+        <LegacyDirectoryFrame hasRooms={hasRooms}>{grid}</LegacyDirectoryFrame>
+      )}
+    </CreateCommunityProvider>
+  );
+}
+
+function LegacyDirectoryFrame({
+  hasRooms,
+  children,
+}: {
+  hasRooms: boolean;
+  children: ReactNode;
+}) {
+  const t = useTranslations("communities.discover");
+  return (
+    <>
       <SquareHero
         headline={
           <>
@@ -111,15 +144,12 @@ export function CommunitiesDirectory() {
             <RoomsPanel className="hidden [scrollbar-width:thin] xl:sticky xl:top-20 xl:col-start-2 xl:row-start-1 xl:-mx-3 xl:block xl:max-h-[calc(100vh-6rem)] xl:self-start xl:overflow-y-auto xl:px-3" />
           ) : null}
           <div className="min-w-0 xl:col-start-1 xl:row-start-1">
-            <DiscoverCommunities
-              params={params}
-              onParamsChange={onParamsChange}
-            />
+            {children}
             <RoomsStrip part="open" className="mt-14 xl:hidden" />
             <OrganizerInvite className="mt-16" />
           </div>
         </div>
       </div>
-    </CreateCommunityProvider>
+    </>
   );
 }

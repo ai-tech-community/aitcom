@@ -2,6 +2,7 @@ import { resolveLocale } from "@/i18n/messages";
 import type { Metadata } from "next";
 import { getLocale, getTranslations } from "next-intl/server";
 import { localeAlternates, buildOgMeta } from "@/lib/metadata";
+import { isOpenCommunitiesEnabled } from "@/lib/communities/redesign-flag";
 import { api, HydrateClient } from "@/trpc/server";
 import { CommunitiesDirectory } from "@/components/communities/communities-directory";
 import {
@@ -48,7 +49,7 @@ export default async function CommunitiesPage({
 
   return (
     <HydrateClient>
-      <CommunitiesDirectory />
+      <CommunitiesDirectory redesigned={isOpenCommunitiesEnabled()} />
     </HydrateClient>
   );
 }
