@@ -154,13 +154,7 @@ export function SiteToaster() {
   );
 }
 
-export function SiteContent({
-  children,
-  hubFooter,
-}: {
-  children: ReactNode;
-  hubFooter?: ReactNode;
-}) {
+export function SiteContent({ children }: { children: ReactNode }) {
   const route = useContext(SiteShellContext);
   const hubAuth = useContext(HubAuthContext);
   if (!route) return <main className="flex-1">{children}</main>;
@@ -168,11 +162,7 @@ export function SiteContent({
   // uses SiteRecovery when that layout cannot mount.
   if (route.community) return children;
   if (route.shell === "hub")
-    return (
-      <HubShell {...hubAuth} footer={hubFooter}>
-        {children}
-      </HubShell>
-    );
+    return <HubShell {...hubAuth}>{children}</HubShell>;
   return (
     <ShellMain data-site-shell={route.shell} className="flex-1">
       {children}

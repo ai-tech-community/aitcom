@@ -13,8 +13,9 @@ import {
   messageCommunitySlug,
 } from "@/lib/communities/message-return";
 import { AitLogo } from "@/components/ait-logo";
+import { AIT_SOURCE_URL } from "@/components/site-links";
 import { ArrowUpRight, Ellipsis, Menu } from "lucide-react";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { useInitialAuthUser } from "@/components/auth/session-provider";
 import { Link, usePathname } from "@/i18n/navigation";
 import { searchCommunityNames } from "@/lib/communities/header-search";
@@ -138,12 +139,10 @@ export function HubShell({
   initialUser,
   initialMemberships,
   children,
-  footer,
 }: {
   initialUser: HubAuthUser | null;
   initialMemberships: readonly HubMembershipSeed[];
   children: ReactNode;
-  footer?: ReactNode;
 }) {
   const t = useTranslations("redesign.shell");
   const frame = useTranslations("redesign.hubFrame");
@@ -153,6 +152,8 @@ export function HubShell({
   const nav = useTranslations("nav");
   const auth = useTranslations("auth");
   const pathname = usePathname();
+  const locale = useLocale();
+  const landingCopy = useTranslations("redesign.landing");
   const search = useSearchParams();
   const messagesPage = isMessagesPath(pathname);
   const fromCommunity = messagesPage
@@ -259,6 +260,19 @@ export function HubShell({
   const drawerGroups = [
     { ...discoverGroup, items: [...discoverGroup.items, ...utilityItems] },
     ...drawerSections,
+    ...(landing && !user
+      ? [
+          {
+            label: t("account"),
+            items: [
+              {
+                href: `/auth/signin?${new URLSearchParams({ redirect: `/${locale}/messages` })}`,
+                label: nav("messages"),
+              },
+            ],
+          },
+        ]
+      : []),
   ];
 
   function counterparts(close: () => void) {
@@ -307,6 +321,7 @@ export function HubShell({
       >
         <ShellHeader
           hub
+          landing={landing}
           className="print:static"
           location={
             landing
@@ -373,7 +388,7 @@ export function HubShell({
                 onNavigate={close}
               />
               <a
-                href="https://github.com/ai-tech-community/aitcom"
+                href={AIT_SOURCE_URL}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="focus-visible:ring-ring hover:bg-secondary flex min-h-11 items-center gap-2.5 rounded-md px-3 text-sm focus-visible:ring-2"
@@ -391,10 +406,21 @@ export function HubShell({
           leading={
             <Link
               href="/"
-              aria-label={t("hub")}
-              className="hover:bg-secondary focus-visible:ring-ring flex min-h-11 min-w-11 shrink-0 items-center justify-start rounded-md outline-none focus-visible:ring-2 focus-visible:ring-inset"
+              aria-label={landing ? landingCopy("homeLabel") : t("hub")}
+              className="hover:bg-secondary focus-visible:ring-ring flex min-h-11 min-w-11 shrink-0 items-center justify-start gap-1.5 rounded-md outline-none focus-visible:ring-2 focus-visible:ring-inset"
             >
-              <AitLogo className="h-4 w-auto" aria-hidden />
+              <AitLogo
+                className={cn(
+                  "h-4 w-auto",
+                  landing && "h-5 sm:h-6 [&_circle]:fill-current",
+                )}
+                aria-hidden
+              />
+              {landing ? (
+                <span className="hidden text-sm font-semibold tracking-tight sm:text-base md:inline">
+                  {landingCopy("brand")}
+                </span>
+              ) : null}
             </Link>
           }
           trailing={
@@ -416,23 +442,30 @@ export function HubShell({
             </ShellDrawer>
           }
         />
-        <ShellMain
-          data-site-shell="hub"
-          id="shell-content"
-          tabIndex={-1}
-          className={cn(
-            "focus-visible:ring-ring relative w-full min-w-0 grow outline-none focus-visible:ring-2 focus-visible:ring-inset",
-            !messagesPage &&
-              "hub-content-width mx-auto px-(--hub-content-gutter) py-5 sm:py-7",
-            landing && "pb-0 sm:pb-0",
-          )}
-        >
-          {!messagesPage && !hasPageTrail && !sectionIndexes.has(pathname) ? (
-            <HubBreadcrumb trail={trail} />
-          ) : null}
-          {children}
-        </ShellMain>
-        {landing ? footer : <HubLinksFooter groups={publicGroups} />}
+        {landing ? (
+          children
+        ) : (
+          <>
+            <ShellMain
+              data-site-shell="hub"
+              id="shell-content"
+              tabIndex={-1}
+              className={cn(
+                "focus-visible:ring-ring relative w-full min-w-0 grow outline-none focus-visible:ring-2 focus-visible:ring-inset",
+                !messagesPage &&
+                  "hub-content-width mx-auto px-(--hub-content-gutter) py-5 sm:py-7",
+              )}
+            >
+              {!messagesPage &&
+              !hasPageTrail &&
+              !sectionIndexes.has(pathname) ? (
+                <HubBreadcrumb trail={trail} />
+              ) : null}
+              {children}
+            </ShellMain>
+            <HubLinksFooter groups={publicGroups} />
+          </>
+        )}
         <ShellMobileNav label={t("hubNavigation")}>
           {main.slice(0, 2).map((item) =>
             item.icon ? (

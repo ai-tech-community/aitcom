@@ -12,6 +12,7 @@ const state = vi.hoisted(() => ({
 }));
 vi.mock("@/i18n/navigation", () => ({
   usePathname: () => state.path,
+  useRouter: () => ({ replace: vi.fn() }),
   Link: (props: React.ComponentProps<"a">) => <a {...props} />,
 }));
 vi.mock("./shells/shell-unread", () => ({
@@ -21,16 +22,25 @@ vi.mock("./shells/shell-unread", () => ({
 vi.mock("next/navigation", () => ({
   useSelectedLayoutSegments: () => state.segments,
 }));
+vi.mock("sonner", async (importOriginal) => ({
+  ...(await importOriginal<typeof Sonner>()),
+  Toaster: ({ mobileOffset }: { mobileOffset?: { bottom: string } }) => (
+    <div data-testid="site-toaster" data-mobile-bottom={mobileOffset?.bottom} />
+  ),
+}));
+import type * as Sonner from "sonner";
 import {
   resolveSiteShell,
   SiteChromeGate,
   SiteContent,
   SiteShellProvider,
+  SiteToaster,
   type SiteShell,
 } from "./site-chrome-gate";
 import { PageMain, ShellMain } from "./page-main";
 import { Footer } from "./footer";
 import { FooterGate } from "./footer-gate";
+import { LandingPage } from "./home/landing/landing-page";
 import NotFound from "@/app/[locale]/not-found";
 import LocaleError from "@/app/[locale]/error";
 
@@ -40,23 +50,20 @@ function go(path: string) {
 }
 
 vi.mock("@/components/shells/hub-shell", () => ({
-  HubShell: ({
-    children,
-    footer,
-  }: {
-    children: ReactNode;
-    footer?: ReactNode;
-  }) => (
+  HubShell: ({ children }: { children: ReactNode }) => (
     <div data-hub-frame="">
       <header>
         <nav aria-label="Hub navigation">Hub nav</nav>
         <button>Find a page</button>
         <button>Account</button>
       </header>
-      <ShellMain data-site-shell="hub" id="shell-content">
-        {children}
-      </ShellMain>
-      {state.path === "/" ? footer : null}
+      {state.path === "/" ? (
+        children
+      ) : (
+        <ShellMain data-site-shell="hub" id="shell-content">
+          {children}
+        </ShellMain>
+      )}
       <nav aria-label="Hub shortcuts">Mobile nav</nav>
     </div>
   ),
@@ -69,7 +76,7 @@ function Frame({ children }: { children: ReactNode }) {
         <SiteChromeGate>
           <span>Legacy nav</span>
         </SiteChromeGate>
-        <SiteContent hubFooter={<Footer />}>{children}</SiteContent>
+        <SiteContent>{children}</SiteContent>
         <SiteChromeGate slot="session">
           <span>Session chrome</span>
         </SiteChromeGate>
@@ -150,16 +157,63 @@ describe("SiteChromeGate", () => {
     },
   );
 
-  it("keeps the site footer on the public landing page", async () => {
+  it("gives the public landing its own footer and hides the legacy footer", async () => {
     go("/");
     render(
       <Frame>
-        <PageMain>Landing page</PageMain>
+        <LandingPage
+          featuredCommunities={[]}
+          upcomingEvents={[]}
+          recentEvents={[]}
+          sponsors={[]}
+          counts={{
+            communities: 0,
+            profiles: 0,
+            events: 0,
+            workshops: 0,
+            hackathons: 0,
+            sponsors: 0,
+          }}
+          board={{ kind: "empty", label: "Next up", message: "Being planned" }}
+          boardLink={{ href: "/events", label: "All events" }}
+        />
+        <SiteChromeGate slot="footer">
+          <FooterGate>
+            <Footer />
+          </FooterGate>
+        </SiteChromeGate>
       </Frame>,
     );
     await screen.findByRole("banner");
     assertHubLandmarks();
-    expect(screen.getByRole("contentinfo")).toBeVisible();
+    const footer = screen.getByRole("contentinfo");
+    expect(footer.parentElement).toBe(screen.getByRole("main").parentElement);
+    const connect = within(footer).getByText(en.footer.connect, {
+      selector: "summary",
+    });
+    fireEvent.click(connect);
+    expect(
+      within(footer).getByRole("button", {
+        name: en.redesign.landing.terminal,
+      }),
+    ).toBeVisible();
+  });
+
+  it("offsets landing toasts above the shared mobile bar only with the Hub frame", () => {
+    go("/");
+    const { rerender } = render(
+      <SiteShellProvider>
+        <SiteToaster />
+      </SiteShellProvider>,
+    );
+    expect(screen.getByTestId("site-toaster")).toHaveAttribute(
+      "data-mobile-bottom",
+      "calc(var(--community-mobile-bar-height) + 12px)",
+    );
+    rerender(<SiteToaster />);
+    expect(screen.getByTestId("site-toaster")).not.toHaveAttribute(
+      "data-mobile-bottom",
+    );
   });
 
   it("restores site navigation when a reader leaves the issue", () => {

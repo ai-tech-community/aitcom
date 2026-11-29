@@ -195,7 +195,6 @@ const PAGINATION_FILE = join(dir, "startups-pagination.tsx");
 const SUBMIT_FILE = join(dir, "startups-submit-dialog.tsx");
 const OPS_DOC = join(dir, "../../../docs/ops/startups.md");
 const NAV_FILE = join(dir, "../site-nav.ts");
-const FOOTER_FILE = join(dir, "../footer.tsx");
 const CV_MIGRATION_FILE = join(
   dir,
   "../../migrations/20260921a_startup_member_cv.ts",
@@ -2670,7 +2669,6 @@ describe("Startups site integration", () => {
 
   it("lists sourced jobs at /jobs in the primary nav without colliding with Hub roles", () => {
     const nav = readFileSync(NAV_FILE, "utf8");
-    const footer = readFileSync(FOOTER_FILE, "utf8");
     const nextConfig = readFileSync(
       join(dir, "../../lib/site-redirects.js"),
       "utf8",
@@ -2689,10 +2687,7 @@ describe("Startups site integration", () => {
     expect(
       existsSync(join(appLocale, "communities/[slug]/jobs/page.tsx")),
     ).toBe(false);
-    expect(footer).toContain('href="/jobs"');
-    expect(footer).toContain('tNav("jobs")');
-    expect(footer).toContain('href="/startups"');
-    expect(footer).toContain('tNav("startups")');
+    // The footer's /jobs and /startups links are asserted by rendering it in footer.test.tsx.
     expect(en.nav.startups).toBe("Startups");
     expect(nl.nav.startups).toBe("Startups");
     expect(en.nav.jobs).toBe("Jobs");

@@ -87,3 +87,16 @@ export function keyboardNavItems(): NavItem[] {
   items.push(SPONSORS_LINK);
   return items;
 }
+
+export function accountKeyboardNavItems(signedIn: boolean) {
+  return signedIn
+    ? ([
+        {
+          href: "/dashboard",
+          shortcut: "D",
+          label: "redesign.shell.dashboard",
+        },
+        { href: "/dashboard/agent", shortcut: "A", label: "nav.myAgent" },
+      ] as const)
+    : ([{ href: JOIN_HREF, shortcut: "J", label: "nav.join" }] as const);
+}

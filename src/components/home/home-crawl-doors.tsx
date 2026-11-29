@@ -1,3 +1,4 @@
+import { useTranslations } from "next-intl";
 import { Link } from "@/i18n/navigation";
 import { SectionLabel } from "@/components/ui/section-label";
 import { AWESOME_AI_OSS_PATH } from "@/lib/investigations/awesome-ai-oss";
@@ -83,5 +84,44 @@ export function HomeCrawlDoors({
         ))}
       </div>
     </section>
+  );
+}
+
+export function LandingCrawlDoors({ signedIn }: { signedIn: boolean }) {
+  const t = useTranslations("redesign.landing");
+  const doors = useTranslations("hubDoors");
+  return (
+    <nav aria-labelledby="landing-start-here" className="mt-6 max-w-lg">
+      <SectionLabel as="h3" id="landing-start-here" bordered={false}>
+        {t("story.guides")}
+      </SectionLabel>
+      <ul className="border-border divide-border mt-2 divide-y border-y">
+        {HOME_CRAWL_DOORS.filter(
+          ({ href }) => !signedIn || href !== JOIN_PATH,
+        ).map(({ href, labelKey, descKey }) => (
+          <li key={href}>
+            <Link
+              href={href}
+              className="group block min-h-11 rounded-sm py-2 text-sm"
+              aria-labelledby={`landing-guide-${labelKey}`}
+              aria-describedby={`landing-guide-${descKey}`}
+            >
+              <span
+                id={`landing-guide-${labelKey}`}
+                className="font-medium underline-offset-4 group-hover:underline"
+              >
+                {doors(labelKey)}
+              </span>
+              <span
+                id={`landing-guide-${descKey}`}
+                className="text-muted-foreground block"
+              >
+                {doors(descKey)}
+              </span>
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </nav>
   );
 }

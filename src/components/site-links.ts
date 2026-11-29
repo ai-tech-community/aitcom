@@ -1,3 +1,6 @@
+export const AIT_GITHUB_URL = "https://github.com/ai-tech-community";
+export const AIT_SOURCE_URL = `${AIT_GITHUB_URL}/aitcom`;
+
 export const SITE_LEGAL_LINKS = [
   { href: "/privacy", label: "privacy" },
   { href: "/terms", label: "terms" },
@@ -5,7 +8,7 @@ export const SITE_LEGAL_LINKS = [
 ] as const;
 
 export const SITE_SOCIAL_LINKS = [
-  { href: "https://github.com/ai-tech-community", label: "github" },
+  { href: AIT_GITHUB_URL, label: "github" },
   { href: "https://discord.gg", label: "discord" },
   { href: "https://x.com", label: "x" },
   { href: "https://linkedin.com", label: "linkedin" },

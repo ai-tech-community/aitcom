@@ -649,10 +649,53 @@ body:has([data-shell-header])
   }
 }
 
-/* Hub content, header and the full-width landing footer share one inner edge. */
+/* The Hub app frame and the public landing have their own aligned content edges. */
 html:has([data-hub-frame]),
 [data-hub-frame] {
   --shell-top-offset: 3.5rem;
+}
+
+html:has([data-hub-landing]),
+[data-hub-landing] {
+  --shell-top-offset: 4rem;
+}
+
+@media (width >= 64rem) {
+  html:has([data-hub-landing]),
+  [data-hub-landing] {
+    --shell-top-offset: 4.5rem;
+  }
+}
+
+/* Expose the same disclosure content as static columns on wider screens. */
+@media (width >= 40rem) {
+  @supports selector(details::details-content) {
+    [data-footer-disclosure]::details-content {
+      content-visibility: visible;
+    }
+
+    [data-footer-disclosure] > summary {
+      display: none;
+    }
+
+    [data-footer-disclosure] [data-slot="section-label"] {
+      @apply not-sr-only;
+    }
+  }
+}
+
+/* Landing focus stays legible on the page, dark bands and portalled menus. */
+body:has([data-hub-landing])
+  :is(a, button, summary, input, textarea, select):focus-visible {
+  outline: 2px solid var(--foreground);
+  outline-offset: 2px;
+}
+
+@utility landing-width {
+  width: 100%;
+  max-width: 84rem;
+  margin-inline: auto;
+  padding-inline: var(--hub-content-gutter, 1rem);
 }
 
 @utility hub-content-width {

@@ -27,7 +27,7 @@ export function MessagesNavLink({
   signedIn = false,
   contextCommunity,
 }: {
-  presentation?: "legacy" | "desktop" | "bottom";
+  presentation?: "legacy" | "desktop" | "header" | "bottom";
   signedIn?: boolean;
   contextCommunity?: string;
 } = {}) {
@@ -103,7 +103,11 @@ export function MessagesNavLink({
           )}
         />
         {compact ? (
-          <ShellUnreadBadge count={count} label={unreadLabel} />
+          <ShellUnreadBadge
+            count={count}
+            label={unreadLabel}
+            countOnly={presentation === "header"}
+          />
         ) : null}
       </span>
       {bottom ? (

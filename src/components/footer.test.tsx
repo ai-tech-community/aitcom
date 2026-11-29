@@ -1,12 +1,17 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it, vi } from "vitest";
-import { render, screen, within } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
+import { Link } from "@/i18n/navigation";
 import en from "../../messages/en.json";
 import nl from "../../messages/nl.json";
 
+const replace = vi.hoisted(() => vi.fn());
+
 vi.mock("@/i18n/navigation", () => ({
+  usePathname: () => "/",
+  useRouter: () => ({ replace }),
   Link: ({
     href,
     children,
@@ -23,15 +28,30 @@ vi.mock("@/i18n/navigation", () => ({
 
 import { Footer } from "./footer";
 
-function renderIn(locale: "en" | "nl" = "en") {
+function renderIn(locale: "en" | "nl" = "en", hub = false, landing = false) {
   return render(
     <NextIntlClientProvider
       locale={locale}
       messages={locale === "en" ? en : nl}
     >
-      <Footer />
+      <Footer
+        hub={hub}
+        guides={landing ? <Link href="/join">Getting started</Link> : undefined}
+        disclosure={
+          landing ? <button type="button">Terminal</button> : undefined
+        }
+      />
     </NextIntlClientProvider>,
   );
+}
+
+function openColumn(label: string) {
+  const summary = screen.getByText(label, { selector: "summary" });
+  const details = summary.closest("details")!;
+  expect(details).not.toHaveAttribute("open");
+  fireEvent.click(summary);
+  expect(details).toHaveAttribute("open");
+  return details;
 }
 
 /** A neutral OKLCH token's lightness, read from a theme block of globals.css. */
@@ -121,6 +141,114 @@ describe("Footer", () => {
     expect(
       screen.getByRole("navigation", { name: nl.footer.legal }),
     ).toBeInTheDocument();
+  });
+
+  it("keeps every legacy destination in the full-width landing footer", () => {
+    const legacy = renderIn();
+    const before = screen
+      .getAllByRole("link")
+      .map((link) => link.getAttribute("href"));
+    legacy.unmount();
+
+    renderIn("en", true, true);
+    const footer = screen.getByRole("contentinfo");
+    expect(
+      Array.from(footer.querySelectorAll("a[href]"), (link) =>
+        link.getAttribute("href"),
+      ),
+    ).toEqual(expect.arrayContaining(before));
+    expect(
+      footer.querySelectorAll('a[href="https://github.com/ai-tech-community"]'),
+    ).toHaveLength(1);
+  });
+
+  it("names each landing link group", () => {
+    renderIn("en", true, true);
+    const expected = [
+      [en.redesign.landing.footer.discover, "/communities"],
+      [en.redesign.landing.footer.read, "/blog"],
+      [en.redesign.landing.footer.work, "/jobs"],
+      [en.footer.legal, "/security"],
+      [en.footer.connect, "https://github.com/ai-tech-community"],
+    ] as const;
+    for (const [name, href] of expected) {
+      const column = openColumn(name);
+      const group = within(within(column).getByRole("navigation", { name }));
+      expect(
+        group.getAllByRole("link").map((link) => link.getAttribute("href")),
+      ).toContain(href);
+    }
+  });
+
+  it("switches locale through the existing router while preserving the query and anchor", () => {
+    renderIn("en", true);
+    const language = screen.getByRole("combobox", { name: en.language.label });
+    const initialUrl = window.location.href;
+    window.history.replaceState({}, "", "/en?ref=home#upcoming-events");
+    try {
+      expect(language).toHaveAttribute("data-slot", "select-trigger");
+      fireEvent.keyDown(language, { key: "Enter" });
+      expect(
+        screen.getAllByRole("option").map((option) => option.textContent),
+      ).toEqual(["English", "Nederlands", "Français"]);
+      fireEvent.click(screen.getByRole("option", { name: "Français" }));
+      expect(replace).toHaveBeenCalledWith("/?ref=home#upcoming-events", {
+        locale: "fr",
+      });
+    } finally {
+      window.history.replaceState({}, "", initialUrl);
+    }
+  });
+
+  it("starts the landing phone disclosures closed and exposes Connect links when opened", () => {
+    renderIn("en", true, true);
+    const connect = openColumn(en.footer.connect);
+    expect(
+      within(connect).getByRole("link", { name: en.footer.github }),
+    ).toHaveAttribute("href", "https://github.com/ai-tech-community");
+    const footer = screen.getByRole("contentinfo");
+    expect(
+      within(footer).getAllByRole("button", { name: "Terminal", hidden: true }),
+    ).toHaveLength(1);
+    fireEvent.click(
+      within(connect).getByText(en.footer.connect, { selector: "summary" }),
+    );
+    expect(connect).not.toHaveAttribute("open");
+  });
+
+  it("uses the same text link treatment in Discover and Connect on the landing", () => {
+    renderIn("en", true, true);
+    const discover = within(openColumn(en.redesign.landing.footer.discover));
+    const connect = within(openColumn(en.footer.connect));
+    const linkClass = discover.getByRole("link", {
+      name: en.nav.home,
+    }).className;
+    const socials = connect.getAllByRole("link");
+    expect(socials).toHaveLength(4);
+    for (const link of socials) {
+      expect(link.className).toBe(linkClass);
+      expect(link.querySelector("svg")).toBeNull();
+      expect(link).toHaveAttribute("target", "_blank");
+      expect(link).toHaveAttribute("rel", "noopener noreferrer");
+    }
+  });
+
+  it("links sourced jobs and startups by their nav names in every footer", () => {
+    for (const [hub, landing] of [
+      [false, false],
+      [true, false],
+      [true, true],
+    ] as const) {
+      const view = renderIn("en", hub, landing);
+      const footer = screen.getByRole("contentinfo");
+      expect(
+        within(footer).getByRole("link", { name: en.nav.jobs }),
+      ).toHaveAttribute("href", "/jobs");
+      expect(
+        within(footer).getByRole("link", { name: en.nav.startups }),
+      ).toHaveAttribute("href", "/startups");
+      view.unmount();
+    }
   });
 
   it("links to sponsors from the footer", () => {

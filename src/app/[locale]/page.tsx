@@ -1,9 +1,7 @@
 import type { AppLocale } from "@/i18n/messages";
 import { getLocale, getTranslations } from "next-intl/server";
 import { Link } from "@/i18n/navigation";
-import { HubPageHeader } from "@/components/shells/hub-page-header";
 import { HeroTitle } from "@/components/hero-title";
-import { ArrowRight } from "lucide-react";
 import { isOpenCommunitiesEnabled } from "@/lib/communities/redesign-flag";
 import { Button } from "@/components/ui/button";
 import { HomeHeroPlaza } from "@/components/home/town-square/home-hero-plaza";
@@ -20,9 +18,10 @@ import {
 import { getPayloadClient } from "@/server/payload";
 import { db } from "@/server/db";
 import { communities, memberProfiles } from "@/server/db/schema";
-import { count, isNull } from "drizzle-orm";
+import { count, isNull, sql } from "drizzle-orm";
 import { publicRosterVisibility } from "@/server/members/public-roster";
 import type { Where } from "payload";
+import type { Event } from "@/payload-types";
 import type { Metadata } from "next";
 import { localeAlternates, buildOgMeta } from "@/lib/metadata";
 import { organizationJsonLd } from "@/lib/site-metadata";
@@ -34,12 +33,15 @@ import {
 } from "@/lib/events/public-event-access";
 import { loadHiddenEventCommunityIds } from "@/server/events/public-event-access";
 import { loadFeaturedCommunities } from "@/server/communities/featured-queries";
+import { publicDirectoryCommunitySql } from "@/server/communities/content-visibility-queries";
 import { toEventRowInput } from "@/components/events/rows/to-event-row-input";
 import { loadEventHostNames } from "@/server/events/event-hosts-queries";
 import { RECENT_GATHERINGS_SHOWN } from "@/components/home/recent-gatherings/recent-gatherings";
 import { HomeStats } from "@/components/home/home-stats";
 import { loadHomeNews } from "@/server/news/home";
 import { HomeSections } from "@/components/home/home-sections";
+import type { LandingEventMedia } from "@/components/home/landing/landing-events";
+import { LandingPage } from "@/components/home/landing/landing-page";
 import { loadHomepageMagazines } from "@/server/magazines/reading";
 import { resolveLocale } from "@/i18n/messages";
 import { toHomeSponsor } from "@/components/home/sponsors/home-sponsor";
@@ -62,10 +64,27 @@ const UPCOMING_EVENT_CANDIDATES = 50;
  */
 const RECENT_EVENT_CANDIDATES = 12;
 
+function landingEventMedia(
+  events: ReadonlyArray<Pick<Event, "id" | "coverImage" | "image">>,
+) {
+  const result = new Map<number, LandingEventMedia>();
+  for (const event of events) {
+    for (const media of [event.coverImage, event.image]) {
+      if (media && typeof media === "object" && media.url) {
+        result.set(event.id, { url: media.url, alt: media.alt ?? undefined });
+        break;
+      }
+    }
+  }
+  return result;
+}
+
 export async function generateMetadata(): Promise<Metadata> {
-  const t = await getTranslations("hero");
-  const title = t("metaTitle");
-  const description = t("description");
+  const t = await getTranslations();
+  const title = t("hero.metaTitle");
+  const description = isOpenCommunitiesEnabled()
+    ? `${t("redesign.landing.promise")} ${t("redesign.landing.intro")}`
+    : t("hero.description");
   return {
     title: { absolute: title },
     description,
@@ -75,6 +94,7 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export default async function Home() {
+  const redesigned = isOpenCommunitiesEnabled();
   const [locale, t, session] = await Promise.all([
     getLocale(),
     getTranslations(),
@@ -212,13 +232,22 @@ export default async function Home() {
       .then((r) => r.totalDocs),
   ]);
 
-  const [featuredCommunities, communityCount, hostNames] = await Promise.all([
+  const [featuredCommunities, communityCounts, hostNames] = await Promise.all([
     loadFeaturedCommunities(db, session?.user?.id ?? null),
     db
-      .select({ value: count() })
+      .select({
+        value: count(),
+        ...(redesigned && {
+          // Same eligible rows as /communities, counted in the existing aggregate.
+          directory:
+            sql<number>`count(*) filter (where ${publicDirectoryCommunitySql()})`.mapWith(
+              Number,
+            ),
+        }),
+      })
       .from(communities)
       .where(isNull(communities.deletedAt))
-      .then((r) => r[0]?.value ?? 0),
+      .then((r) => r[0]),
     // One lookup for the hosts of both upcoming and recent gatherings.
     loadEventHostNames(
       db,
@@ -255,91 +284,56 @@ export default async function Home() {
     })
     .then((r) => r.totalDocs);
 
-  const redesigned = isOpenCommunitiesEnabled();
-
-  const actions = (
-    <div
-      className={`grid grid-cols-1 gap-3 sm:flex sm:flex-wrap ${redesigned ? "" : "mt-6"}`}
-    >
-      <Button
-        asChild
-        variant="ink"
-        size="lg"
-        className={redesigned ? "min-h-11" : undefined}
-      >
-        <Link href="/communities">
-          {t("hero.cta")}
-          {redesigned ? <ArrowRight aria-hidden /> : null}
-        </Link>
-      </Button>
-      <Button
-        asChild
-        variant={redesigned ? "outline" : "ink"}
-        size="lg"
-        className={redesigned ? "min-h-11 shadow-none" : undefined}
-      >
-        <Link href={CREATE_COMMUNITY_HREF}>{t("hero.host")}</Link>
-      </Button>
-    </div>
-  );
+  const counts = {
+    communities: communityCounts?.value ?? 0,
+    profiles: memberCount,
+    events: eventCount,
+    workshops: workshopCount,
+    hackathons: hackathonCount,
+    sponsors: sponsorCount,
+  };
+  const sections = {
+    featuredCommunities,
+    upcomingEvents: upcomingEventRows,
+    recentEvents: recentEventRows,
+    latestNews,
+    sponsors: featuredSponsors.map(toHomeSponsor),
+    magazines,
+    signedIn: !!session?.user,
+    now,
+  };
 
   return (
     <>
       <JsonLd data={organizationJsonLd(locale)} />
-      {/* Hero: the town square */}
-      <HomeHeroPlaza
-        board={noticeBoard}
-        boardLink={boardLink}
-        redesigned={redesigned}
-      >
-        {redesigned ? (
-          <HubPageHeader
-            title={t("hero.title")}
-            description={
-              <>
-                <p className="text-foreground font-medium">
-                  {t("hero.subtitle")}
-                </p>
-                <p>{t("hero.description")}</p>
-              </>
-            }
-            actions={actions}
-            className="mb-0 max-w-xl flex-col items-start border-0 pb-0 [&>div:first-child]:basis-auto"
-          />
-        ) : (
-          <>
+      {redesigned ? (
+        <LandingPage
+          {...sections}
+          counts={{ ...counts, communities: communityCounts?.directory ?? 0 }}
+          eventMedia={landingEventMedia([...events, ...recentEvents])}
+          board={noticeBoard}
+          boardLink={boardLink}
+        />
+      ) : (
+        <>
+          <HomeHeroPlaza board={noticeBoard} boardLink={boardLink}>
             <HeroTitle title={t("hero.title")} tagline={t("hero.subtitle")} />
             <p className="text-muted-foreground mt-4 max-w-xl text-base leading-relaxed text-pretty sm:text-lg">
               {t("hero.description")}
             </p>
-            {actions}
-          </>
-        )}
-      </HomeHeroPlaza>
-
-      <HomeStats
-        redesigned={redesigned}
-        counts={{
-          communities: communityCount,
-          profiles: memberCount,
-          events: eventCount,
-          workshops: workshopCount,
-          hackathons: hackathonCount,
-          sponsors: sponsorCount,
-        }}
-      />
-
-      <HomeSections
-        featuredCommunities={featuredCommunities}
-        upcomingEvents={upcomingEventRows}
-        recentEvents={recentEventRows}
-        latestNews={latestNews}
-        sponsors={featuredSponsors.map(toHomeSponsor)}
-        magazines={magazines}
-        signedIn={!!session?.user}
-        redesigned={redesigned}
-        now={now}
-      />
+            <div className="mt-6 grid grid-cols-1 gap-3 sm:flex sm:flex-wrap">
+              <Button asChild variant="ink" size="lg">
+                <Link href="/communities">{t("hero.cta")}</Link>
+              </Button>
+              <Button asChild variant="ink" size="lg">
+                <Link href={CREATE_COMMUNITY_HREF}>{t("hero.host")}</Link>
+              </Button>
+            </div>
+          </HomeHeroPlaza>
+          <HomeStats counts={counts} />
+          <HomeSections {...sections} />
+        </>
+      )}
     </>
   );
 }

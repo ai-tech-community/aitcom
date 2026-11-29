@@ -16,6 +16,7 @@ import {
   MessageSquare,
   UserRound,
 } from "lucide-react";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { LanguageSwitcher } from "@/components/language-switcher";
 import { MessagesNavLink } from "@/components/inbox/messages-nav-link";
 import { INBOX_LIST_ID, useInbox } from "@/components/inbox/inbox-provider";
@@ -33,7 +34,11 @@ import { clearAllPostDrafts } from "@/lib/post-drafts";
 import { cn } from "@/lib/utils";
 import { authClient } from "@/server/better-auth/client";
 import type { HubAuthUser } from "@/server/better-auth/hub-session";
-import { JOIN_HREF, keyboardNavItems } from "@/components/site-nav";
+import {
+  accountKeyboardNavItems,
+  JOIN_HREF,
+  keyboardNavItems,
+} from "@/components/site-nav";
 import type { ShellDestination } from "./navigation";
 import { shellIconButton, ShellNavLink } from "./shell-navigation";
 import { PageFinder } from "./page-finder";
@@ -183,6 +188,7 @@ export function ShellHeader({
   communityNames,
   showGuestJoin = true,
   hub = false,
+  landing = false,
 }: {
   className?: string;
   location: string;
@@ -202,6 +208,7 @@ export function ShellHeader({
   communityNames?: ReadonlyMap<string, string>;
   showGuestJoin?: boolean;
   hub?: boolean;
+  landing?: boolean;
 }) {
   const t = useTranslations("redesign.shell");
   const nav = useTranslations("nav");
@@ -239,13 +246,8 @@ export function ShellHeader({
     const key = event.key.toUpperCase();
     const href =
       shortcuts.find((item) => item.shortcut === key)?.href ??
-      (key === "D" && user
-        ? "/dashboard"
-        : key === "A" && user
-          ? "/dashboard/agent"
-          : key === "J" && !user
-            ? JOIN_HREF
-            : undefined);
+      accountKeyboardNavItems(!!user).find((item) => item.shortcut === key)
+        ?.href;
     if (href) {
       event.preventDefault();
       router.push(href);
@@ -275,7 +277,9 @@ export function ShellHeader({
           !hub && "px-2 sm:px-4",
           community ? "min-h-12 sm:gap-3" : "h-12 sm:gap-2 2xl:gap-3",
           hub &&
+            !landing &&
             "hub-content-width mx-auto h-14 px-(--hub-content-gutter) lg:grid lg:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] lg:gap-3",
+          landing && "landing-width h-(--shell-top-offset) lg:gap-4",
         )}
       >
         <div
@@ -353,6 +357,26 @@ export function ShellHeader({
             hub && "justify-self-end",
           )}
         >
+          {landing && !user && showGuestJoin && (
+            <>
+              <Link
+                href="/auth/signin"
+                className={cn(
+                  buttonVariants({ variant: "ghost" }),
+                  "hidden min-h-11 whitespace-nowrap min-[360px]:inline-flex",
+                )}
+              >
+                {nav("signIn")}
+              </Link>
+              <Button
+                asChild
+                variant="outline"
+                className="min-h-11 shadow-none motion-reduce:transition-none"
+              >
+                <Link href={JOIN_HREF}>{nav("join")}</Link>
+              </Button>
+            </>
+          )}
           <PageFinder
             groups={searchable}
             communitySlug={communitySlug}
@@ -368,12 +392,12 @@ export function ShellHeader({
                 showLabel={showNotificationLabel}
               />
               <MessagesNavLink
-                presentation="desktop"
+                presentation={landing ? "header" : "desktop"}
                 signedIn
                 contextCommunity={messagesCommunitySlug}
               />
             </>
-          ) : !community && showGuestJoin ? (
+          ) : !landing && !community && showGuestJoin ? (
             <>
               {hub && (
                 <Link
@@ -394,7 +418,7 @@ export function ShellHeader({
               </Link>
             </>
           ) : null}
-          {hub && !user ? (
+          {hub && !user && !landing ? (
             <div className="hidden lg:block">
               <AccountMenu
                 user={user}
@@ -404,7 +428,7 @@ export function ShellHeader({
                 utilities={accountUtilities}
               />
             </div>
-          ) : (
+          ) : user || !landing ? (
             <AccountMenu
               user={user}
               links={account}
@@ -412,7 +436,7 @@ export function ShellHeader({
               itemDetail={accountItemDetail}
               utilities={accountUtilities}
             />
-          )}
+          ) : null}
           {trailing}
         </div>
       </div>

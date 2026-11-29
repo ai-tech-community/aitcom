@@ -4,7 +4,7 @@ import { describe, expect, it, vi } from "vitest";
 import en from "../../../messages/en.json";
 import nl from "../../../messages/nl.json";
 import type { MagazineCard } from "@/server/magazines/reading";
-import { HomeMagazines } from "./home-magazines";
+import { HomeMagazines, HomeMagazineShelf } from "./home-magazines";
 
 vi.mock("@/i18n/navigation", () => ({
   Link: ({ href, children, ...rest }: React.ComponentProps<"a">) => (
@@ -71,6 +71,66 @@ describe("HomeMagazines", () => {
   it("does not create an empty shelf", () => {
     expect(show([]).container).toBeEmptyDOMElement();
   });
+  it("brings the keyboard-focused issue into view in a scrolling shelf", () => {
+    render(
+      <NextIntlClientProvider
+        locale="en"
+        timeZone="Europe/Amsterdam"
+        messages={en}
+      >
+        <HomeMagazineShelf magazines={[magazine]} redesigned />
+      </NextIntlClientProvider>,
+    );
+    const shelf = screen.getByRole("list");
+    const [item] = screen.getAllByRole("listitem");
+    const scrollIntoView = vi.fn();
+    Object.defineProperties(shelf, {
+      clientWidth: { value: 350 },
+      scrollWidth: { value: 700 },
+    });
+    Object.defineProperty(item!, "scrollIntoView", { value: scrollIntoView });
+
+    screen.getByRole("link", { name: /Making useful agents/ }).focus();
+
+    expect(scrollIntoView).toHaveBeenCalledWith({
+      block: "nearest",
+      inline: "start",
+    });
+  });
+
+  it.each([1, 2, 3, 4])(
+    "ends a partial redesigned shelf with its directory link (%s issues)",
+    (count) => {
+      render(
+        <NextIntlClientProvider
+          locale="en"
+          timeZone="Europe/Amsterdam"
+          messages={en}
+        >
+          <HomeMagazineShelf
+            magazines={Array.from({ length: count }, (_, id) => ({
+              ...magazine,
+              id,
+            }))}
+            redesigned
+          />
+        </NextIntlClientProvider>,
+      );
+      const items = screen.getAllByRole("listitem");
+      const directory = screen.queryByRole("link", {
+        name: en.homeDiscovery.allMagazines,
+      });
+      if (count < 4) {
+        expect(items).toHaveLength(count + 1);
+        expect(items.at(-1)).toContainElement(directory);
+        expect(directory).toHaveAttribute("href", "/magazines");
+      } else {
+        expect(items).toHaveLength(4);
+        expect(directory).toBeNull();
+      }
+    },
+  );
+
   it("localizes the shelf in Dutch", () => {
     show([magazine], "nl");
     expect(

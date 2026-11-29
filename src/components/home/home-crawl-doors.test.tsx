@@ -1,10 +1,10 @@
 import { describe, expect, it, vi } from "vitest";
-import { readFileSync } from "node:fs";
-import { dirname, join } from "node:path";
-import { fileURLToPath } from "node:url";
-import { render, screen } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
+import { NextIntlClientProvider } from "next-intl";
 
 vi.mock("@/i18n/navigation", () => ({
+  usePathname: () => "/",
+  useRouter: () => ({ replace: vi.fn() }),
   Link: ({
     href,
     children,
@@ -24,6 +24,7 @@ import nl from "../../../messages/nl.json";
 import { AWESOME_AI_OSS_PATH } from "@/lib/investigations/awesome-ai-oss";
 import { GUIDE_PATHS, JOIN_PATH } from "@/lib/seo-guides";
 import { HOME_CRAWL_DOORS, HomeCrawlDoors } from "./home-crawl-doors";
+import { LandingPage } from "./landing/landing-page";
 
 const BANNED = [
   /product hunt/i,
@@ -38,8 +39,6 @@ const DENIALS =
 function tFrom(messages: typeof en.hubDoors) {
   return (key: string) => messages[key as keyof typeof messages];
 }
-
-const dir = dirname(fileURLToPath(import.meta.url));
 
 describe("homepage crawl doors", () => {
   it("hard-links join, the three live guides, and Awesome AI OSS", () => {
@@ -70,19 +69,54 @@ describe("homepage crawl doors", () => {
     expect(screen.getByText(en.hubDoors.awesomeLabel)).toBeInTheDocument();
   });
 
-  it("is mounted on the locale homepage so /en can crawl the doors", () => {
-    // The page is an async server component (Payload + DB), so this one
-    // wiring check reads its source; home-sections.test.tsx renders the
-    // doors inside the homepage sections for guests and hides them for
-    // members.
-    const homepage = readFileSync(
-      join(dir, "../../app/[locale]/page.tsx"),
-      "utf8",
-    );
-    expect(homepage).toContain("<HomeSections");
-    // Guest-only, keyed on the request session: crawlers (guests) keep it.
-    expect(homepage).toContain("signedIn={!!session?.user}");
-  });
+  it.each([false, true])(
+    "renders crawl doors in the new landing (signed in: %s)",
+    (signedIn) => {
+      render(
+        <NextIntlClientProvider locale="en" messages={en} timeZone="UTC">
+          <LandingPage
+            signedIn={signedIn}
+            featuredCommunities={[]}
+            upcomingEvents={[]}
+            recentEvents={[]}
+            sponsors={[]}
+            counts={{
+              communities: 0,
+              profiles: 0,
+              events: 0,
+              workshops: 0,
+              hackathons: 0,
+              sponsors: 0,
+            }}
+            board={{
+              kind: "empty",
+              label: "Next up",
+              message: "Being planned",
+            }}
+            boardLink={{ href: "/events", label: "All events" }}
+          />
+        </NextIntlClientProvider>,
+      );
+      const guides = within(
+        screen.getByRole("navigation", {
+          name: en.redesign.landing.story.guides,
+        }),
+      );
+      for (const { href, labelKey, descKey } of HOME_CRAWL_DOORS) {
+        if (signedIn && href === JOIN_PATH) {
+          expect(
+            screen.queryByRole("link", { name: en.hubDoors[labelKey] }),
+          ).toBeNull();
+        } else {
+          const link = guides.getByRole("link", {
+            name: en.hubDoors[labelKey],
+          });
+          expect(link).toHaveAttribute("href", href);
+          expect(within(link).getByText(en.hubDoors[descKey])).toBeVisible();
+        }
+      }
+    },
+  );
 
   it("renders for guests (and crawlers)", () => {
     render(<HomeCrawlDoors t={tFrom(en.hubDoors)} signedIn={false} />);
