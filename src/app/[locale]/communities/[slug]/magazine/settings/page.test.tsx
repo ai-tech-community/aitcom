@@ -21,6 +21,7 @@ vi.mock("next/font/google", () => {
 });
 vi.mock("server-only", () => ({}));
 vi.mock("next/navigation", () => ({
+  useSearchParams: () => new URLSearchParams(),
   notFound: () => {
     throw new Error("NEXT_NOT_FOUND");
   },

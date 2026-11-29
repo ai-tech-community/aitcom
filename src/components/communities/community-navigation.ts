@@ -19,10 +19,8 @@ import {
   Users,
 } from "lucide-react";
 import type { HubMembershipSeed } from "@/server/better-auth/hub-session";
-import {
-  BUILTIN_SURFACES,
-  resolveSpaceLabel,
-} from "@/server/communities/space-defaults";
+import { BUILTIN_SURFACES } from "@/server/communities/space-defaults";
+import { useCommunitySpaceLabel } from "./use-community-space-label";
 import { api } from "@/trpc/react";
 import type { ShellDestination } from "@/components/shells/navigation";
 
@@ -54,7 +52,7 @@ export function useCommunityNavigation({
   const t = useTranslations("communities.profile");
   const tRooms = useTranslations("communities.rooms");
   const shell = useTranslations("redesign.shell");
-  const courses = useTranslations("redesign.classroom");
+  const spaceLabel = useCommunitySpaceLabel(redesign);
   const basePath = `/communities/${slug}`;
   const roomAccess = allowed && signedIn;
   const isAdminOrOwner = memberRole === "owner" || memberRole === "admin";
@@ -84,10 +82,7 @@ export function useCommunityNavigation({
             ? [
                 {
                   href: `${basePath}/${s.slug}`,
-                  label:
-                    redesign && s.builtinSurface === "classroom"
-                      ? courses("courses")
-                      : resolveSpaceLabel(s, t),
+                  label: spaceLabel(s),
                   icon: surfaceIcons[s.builtinSurface],
                 },
               ]

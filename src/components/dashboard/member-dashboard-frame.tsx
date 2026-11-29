@@ -1,5 +1,7 @@
 import { getTranslations } from "next-intl/server";
 
+import { MemberDashboardHeading } from "@/components/dashboard/member-dashboard-heading";
+import { isOpenCommunitiesEnabled } from "@/lib/communities/redesign-flag";
 import { DashboardTabs } from "@/components/dashboard/dashboard-tabs";
 
 /**
@@ -12,19 +14,35 @@ import { DashboardTabs } from "@/components/dashboard/dashboard-tabs";
 export async function MemberDashboardFrame({
   name,
   children,
+  accountPages = false,
 }: {
   name: string;
   children: React.ReactNode;
+  accountPages?: boolean;
 }) {
   const t = await getTranslations("dashboard");
+  const redesigned = accountPages && isOpenCommunitiesEnabled();
+  const account = redesigned
+    ? await getTranslations("redesign.adminSettings.account")
+    : null;
+  const greeting = t("greeting", { name });
+
   return (
     <div className="px-4 py-8 sm:px-8">
-      <h1 className="text-2xl font-semibold tracking-tight text-balance sm:text-3xl">
-        {t("greeting", { name })}
-      </h1>
+      {account ? (
+        <MemberDashboardHeading
+          greeting={greeting}
+          overview={account("overview")}
+          settings={account("settings")}
+        />
+      ) : (
+        <h1 className="text-2xl font-semibold tracking-tight text-balance sm:text-3xl">
+          {greeting}
+        </h1>
+      )}
 
       <div className="mt-6">
-        <DashboardTabs />
+        <DashboardTabs accountPages={redesigned} />
       </div>
 
       <div className="mt-8">{children}</div>

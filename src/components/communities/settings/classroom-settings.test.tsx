@@ -1,5 +1,6 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
+import { ConfirmProvider } from "@/components/confirm-dialog";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import en from "../../../../messages/en.json";
@@ -7,6 +8,8 @@ import en from "../../../../messages/en.json";
 type Usage = { fileBytesStored: number; fileBytesAllowed: number };
 const m = vi.hoisted(() => ({
   mutate: vi.fn(),
+  reset: vi.fn(),
+  redesigned: false,
   usage: { data: undefined } as {
     data?: Usage;
     isError?: boolean;
@@ -14,6 +17,9 @@ const m = vi.hoisted(() => ({
   },
 }));
 
+vi.mock("@/lib/communities/redesign-flag", () => ({
+  isOpenCommunitiesEnabled: () => m.redesigned,
+}));
 vi.mock("@/trpc/react", () => ({
   api: {
     useUtils: () => ({ communities: { getBySlug: { invalidate: vi.fn() } } }),
@@ -28,7 +34,11 @@ vi.mock("@/trpc/react", () => ({
         }),
       },
       updateSettings: {
-        useMutation: () => ({ mutate: m.mutate, isPending: false }),
+        useMutation: () => ({
+          mutate: m.mutate,
+          reset: m.reset,
+          isPending: false,
+        }),
       },
     },
     classroomMaterials: { usage: { useQuery: () => m.usage } },
@@ -43,19 +53,59 @@ const settings = en.communities.settings.classroom;
 function renderSettings() {
   render(
     <NextIntlClientProvider locale="en" messages={en}>
-      <ClassroomSettings slug="town" />
+      <ConfirmProvider>
+        <ClassroomSettings slug="town" />
+      </ConfirmProvider>
     </NextIntlClientProvider>,
   );
 }
 
 beforeEach(() => {
   vi.clearAllMocks();
+  m.redesigned = false;
   m.usage = {
     data: { fileBytesStored: 1_288_490_189, fileBytesAllowed: 5 * 1024 ** 3 },
   };
 });
 
 describe("ClassroomSettings", () => {
+  it("saves only changed policies when the redesign is enabled", () => {
+    m.redesigned = true;
+    renderSettings();
+    const save = screen.getByRole("button", { name: "Save" });
+    const policy = screen.getByRole("combobox", { name: settings.policyTitle });
+    const original = Object.getOwnPropertyDescriptor(
+      HTMLElement.prototype,
+      "scrollIntoView",
+    );
+    Object.defineProperty(HTMLElement.prototype, "scrollIntoView", {
+      configurable: true,
+      value: vi.fn(),
+    });
+    try {
+      fireEvent.keyDown(policy, { key: "Enter" });
+      fireEvent.click(
+        screen.getByRole("option", { name: settings.policyAdminsOnly }),
+      );
+    } finally {
+      if (original)
+        Object.defineProperty(
+          HTMLElement.prototype,
+          "scrollIntoView",
+          original,
+        );
+      else Reflect.deleteProperty(HTMLElement.prototype, "scrollIntoView");
+    }
+    expect(m.mutate).not.toHaveBeenCalled();
+    fireEvent.click(save);
+    expect(m.mutate).toHaveBeenCalledExactlyOnceWith({
+      slug: "town",
+      classroomCreatePolicy: "admins_only",
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Discard" }));
+    expect(save).toBeDisabled();
+  });
+
   it("shows how much file storage the community uses", () => {
     renderSettings();
     expect(screen.getByText("1.2 GB of 5 GB used")).toBeInTheDocument();

@@ -1,5 +1,6 @@
 "use client";
 
+import { isOpenCommunitiesEnabled } from "@/lib/communities/redesign-flag";
 import { useTranslations } from "next-intl";
 import { type KeyboardEvent, useEffect, useId, useRef, useState } from "react";
 import { toast } from "sonner";
@@ -203,21 +204,29 @@ function SettingsEditor({
   /** Set when a topic chip's × was used: its button is gone after render. */
   const focusTopicInput = useRef(false);
 
-  const nameId = useId();
-  const slugId = useId();
+  const fieldLinks = !showOpenTabLink && isOpenCommunitiesEnabled();
+  const nameUid = useId();
+  const nameId = fieldLinks ? "magazine-name" : nameUid;
+  const slugUid = useId();
+  const slugId = fieldLinks ? "magazine-slug" : slugUid;
   const slugHintId = useId();
   const slugErrorId = useId();
-  const descriptionId = useId();
+  const descriptionUid = useId();
+  const descriptionId = fieldLinks ? "magazine-description" : descriptionUid;
   const descriptionHintId = useId();
-  const topicsId = useId();
+  const topicsUid = useId();
+  const topicsId = fieldLinks ? "magazine-topics" : topicsUid;
   const topicsHintId = useId();
   const visibilityHintId = useId();
-  const fontPairId = useId();
-  const accentId = useId();
+  const fontPairUid = useId();
+  const fontPairId = fieldLinks ? "magazine-font" : fontPairUid;
+  const accentUid = useId();
+  const accentId = fieldLinks ? "magazine-accent" : accentUid;
   const accentHintId = useId();
 
   const remove = api.magazines.deleteMagazine.useMutation({
     onSuccess: () => {
+      if (fieldLinks) void utils.magazines.getSettings.invalidate({ slug });
       router.push(communityMagazinePath(slug));
     },
     onError: (error) => setSaveError(tErrors(readEditorError(error).key)),
@@ -314,7 +323,11 @@ function SettingsEditor({
   };
 
   return (
-    <form onSubmit={handleSubmit} className="flex max-w-2xl flex-col gap-8">
+    <form
+      id={fieldLinks ? "magazine-settings-form" : undefined}
+      onSubmit={handleSubmit}
+      className="flex max-w-2xl flex-col gap-8"
+    >
       <div className="flex flex-col gap-2">
         <SectionLabel>{t("title")}</SectionLabel>
         <p className="text-muted-foreground text-sm">{t("intro")}</p>
@@ -521,7 +534,10 @@ function SettingsEditor({
       />
 
       <div className="flex flex-col gap-2">
-        <p className="text-sm leading-none font-medium">
+        <p
+          id={fieldLinks ? "magazine-visibility" : undefined}
+          className="text-sm leading-none font-medium"
+        >
           {t("visibilityLabel")}
         </p>
         <SegmentedControl<IssueVisibility>
@@ -569,6 +585,7 @@ function SettingsEditor({
         </Button>
         {magazine && (
           <ConfirmDeleteButton
+            id={fieldLinks ? "magazine-delete" : undefined}
             label={t("delete")}
             title={t("deleteTitle", { name: magazine.name })}
             description={t("deleteBody")}

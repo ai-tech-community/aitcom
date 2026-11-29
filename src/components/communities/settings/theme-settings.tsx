@@ -14,8 +14,11 @@ import {
   isCommunityThemeId,
   resolveCommunityTheme,
 } from "@/lib/communities/themes";
+import { isOpenCommunitiesEnabled } from "@/lib/communities/redesign-flag";
 import { api } from "@/trpc/react";
 
+import { SettingsSaveBar, useSettingsSaveFeedback } from "./settings-save-bar";
+import { useSettingsExitWarning } from "./use-settings-exit-warning";
 import { ThemeTile } from "./theme-tile";
 
 /** The tile grid, shared by the loading skeleton and the radio group. */
@@ -33,12 +36,18 @@ const TILE_GRID = "grid grid-cols-1 gap-4 @md:grid-cols-2 @3xl:grid-cols-3";
  */
 export function ThemeSettings({ slug }: { slug: string }) {
   const t = useTranslations("communities.settings.themes");
+  const redesigned = isOpenCommunitiesEnabled();
   const tLook = useTranslations("communities.themes");
   const titleId = useId();
   const introId = useId();
   const utils = api.useUtils();
   const community = api.communities.getBySlug.useQuery({ slug });
   const { previewId, setPreviewId } = useCommunityThemePreview();
+  const feedback = useSettingsSaveFeedback();
+  const savedId = resolveCommunityTheme(community.data?.themeId).id;
+  const chosenId = previewId ?? savedId;
+  const isPreviewing = chosenId !== savedId;
+  useSettingsExitWarning(isPreviewing);
 
   useEffect(() => () => setPreviewId(null), [setPreviewId]);
 
@@ -46,12 +55,13 @@ export function ThemeSettings({ slug }: { slug: string }) {
     // Clear the preview only once the frame has the saved look, so the
     // page does not flash back to the old one in between.
     onSuccess: async () => {
-      toast.success(t("saved"));
+      if (!redesigned) toast.success(t("saved"));
       await utils.communities.getBySlug.invalidate({ slug });
       setPreviewId(null);
+      if (redesigned) feedback.markSaved();
     },
     onError: () => {
-      toast.error(t("error"));
+      if (!redesigned) toast.error(t("error"));
     },
   });
 
@@ -91,10 +101,7 @@ export function ThemeSettings({ slug }: { slug: string }) {
     );
   }
 
-  const { name, bannerUrl, themeId } = community.data;
-  const savedId = resolveCommunityTheme(themeId).id;
-  const chosenId = previewId ?? savedId;
-  const isPreviewing = chosenId !== savedId;
+  const { name, bannerUrl } = community.data;
 
   return (
     <div className="@container space-y-6">
@@ -103,6 +110,7 @@ export function ThemeSettings({ slug }: { slug: string }) {
       {/* Locked while saving, so a newer choice cannot be dropped by the
           save of an older one. */}
       <RadioGroupPrimitive.Root
+        id={redesigned ? "theme-options" : undefined}
         value={chosenId}
         disabled={setTheme.isPending}
         onValueChange={(value) => {
@@ -124,11 +132,33 @@ export function ThemeSettings({ slug }: { slug: string }) {
         ))}
       </RadioGroupPrimitive.Root>
 
-      {isPreviewing ? (
+      {redesigned ? (
+        <div className="bg-background sticky bottom-[var(--shell-bottom-offset)] z-10">
+          {isPreviewing && (
+            <p className="pb-2 text-sm font-medium">
+              {t("previewing", { name: tLook(`${chosenId}.name`) })}
+            </p>
+          )}
+          <SettingsSaveBar
+            dirty={isPreviewing}
+            saved={feedback.saved}
+            pending={setTheme.isPending}
+            error={setTheme.isError && t("error")}
+            label={t("save")}
+            onSave={() => setTheme.mutate({ slug, themeId: chosenId })}
+            onDiscard={() => {
+              setTheme.reset();
+              setPreviewId(null);
+            }}
+          />
+        </div>
+      ) : isPreviewing ? (
         <div className="bg-card border-border sticky bottom-[calc(1rem+var(--shell-bottom-offset))] z-10 flex flex-wrap items-center justify-between gap-3 rounded-xl border px-4 py-3 shadow-md">
-          <p className="text-sm font-medium">
-            {t("previewing", { name: tLook(`${chosenId}.name`) })}
-          </p>
+          <div className="contents">
+            <p className="text-sm font-medium">
+              {t("previewing", { name: tLook(`${chosenId}.name`) })}
+            </p>
+          </div>
           <div className="flex gap-2">
             <Button
               variant="ghost"

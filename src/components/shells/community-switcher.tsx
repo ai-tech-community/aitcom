@@ -218,6 +218,7 @@ export function CommunitySwitchList({
   retryMemberships,
   onNavigate,
   inline = false,
+  shortcutLimit = inline ? 1 : 4,
   className,
 }: {
   memberships: readonly HubMembershipSeed[];
@@ -225,6 +226,7 @@ export function CommunitySwitchList({
   retryMemberships?: () => void;
   onNavigate?: () => void;
   inline?: boolean;
+  shortcutLimit?: number;
   className?: string;
 }) {
   const t = useTranslations("redesign.shell");
@@ -234,7 +236,7 @@ export function CommunitySwitchList({
   const others = usable.filter(({ slug }) => slug !== activeSlug);
   const shortcuts = (current ? [current, ...others] : others).slice(
     0,
-    inline ? 1 : 4,
+    shortcutLimit,
   );
 
   const seeAll = (

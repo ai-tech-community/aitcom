@@ -70,6 +70,7 @@ function SpaceGroup({
   failed,
   retry,
   onNavigate,
+  compact,
 }: {
   title: string;
   items: readonly ShellDestination[];
@@ -78,13 +79,18 @@ function SpaceGroup({
   failed?: boolean;
   retry?: () => void;
   onNavigate?: () => void;
+  compact: boolean;
 }) {
   const t = useTranslations("common");
   const id = useId();
   if (!items.length && !pending && !failed) return null;
 
   return (
-    <div role="group" aria-labelledby={id} className="mt-4 space-y-0.5">
+    <div
+      role="group"
+      aria-labelledby={id}
+      className={cn("mt-4 space-y-0.5", compact && "lg:mt-3")}
+    >
       <h2
         id={id}
         className="text-muted-foreground px-3 pb-1 text-xs font-semibold"
@@ -119,7 +125,7 @@ function SpaceGroup({
           item={item}
           active={active?.href === item.href}
           onNavigate={onNavigate}
-          className="min-h-12 lg:min-h-9"
+          className={compact ? "min-h-12 lg:min-h-8" : "min-h-12 lg:min-h-9"}
         />
       ))}
     </div>
@@ -183,6 +189,7 @@ export function CommunityShell({
   const invite = referrals[0];
   const homeActive = active === home;
   const firstSegment = pathname.slice(home.href.length).split("/")[1];
+  const inSettings = firstSegment === "settings";
   const sectionLabels = {
     match: profile("matching"),
     launchpad: profile("launchpad"),
@@ -225,7 +232,9 @@ export function CommunityShell({
             item={home}
             active={homeActive}
             onNavigate={onNavigate}
-            className="min-h-12 lg:min-h-9"
+            className={
+              inSettings ? "min-h-12 lg:min-h-8" : "min-h-12 lg:min-h-9"
+            }
           />
           <SpaceGroup
             title={t("communityGroup")}
@@ -235,6 +244,7 @@ export function CommunityShell({
             failed={spacesError}
             retry={() => void refetchSpaces()}
             onNavigate={onNavigate}
+            compact={inSettings}
           />
           <SpaceGroup
             title={t("spaces")}
@@ -244,12 +254,14 @@ export function CommunityShell({
             failed={roomsError}
             retry={() => void refetchRooms()}
             onNavigate={onNavigate}
+            compact={inSettings}
           />
           <SpaceGroup
             title={profile("manageGroup")}
             items={manage}
             active={active}
             onNavigate={onNavigate}
+            compact={inSettings}
           />
         </nav>
         {onNavigate && user ? (
@@ -276,6 +288,20 @@ export function CommunityShell({
     ) : null;
   }
 
+  const railUtilities = (
+    <div
+      className={cn(
+        "border-border space-y-1 border-t p-3",
+        !inSettings && "shrink-0",
+      )}
+    >
+      <ShellNavLink
+        item={{ href: "/communities", label: t("discover"), icon: Compass }}
+      />
+      {inviteAction()}
+    </div>
+  );
+
   const spacesLabel = homeActive
     ? t("spaces")
     : t("spacesCurrent", { section });
@@ -294,7 +320,12 @@ export function CommunityShell({
         <OnboardingReminderProvider enabled={!!user}>
           <div
             data-community-shell=""
-            className="grid grid-cols-1 pb-(--shell-bottom-offset) lg:grid-cols-[16.5rem_minmax(0,1fr)]"
+            className={cn(
+              "grid grid-cols-1 pb-(--shell-bottom-offset)",
+              inSettings
+                ? "lg:grid-cols-[14rem_minmax(0,1fr)]"
+                : "lg:grid-cols-[16.5rem_minmax(0,1fr)]",
+            )}
           >
             <ShellHeader
               className="col-span-full"
@@ -364,6 +395,7 @@ export function CommunityShell({
               {user ? (
                 <CommunitySwitchList
                   className="border-border shrink-0 border-b px-4 py-2"
+                  shortcutLimit={inSettings ? 0 : undefined}
                   memberships={memberships}
                   activeSlug={community.slug}
                   retryMemberships={retryMemberships}
@@ -379,17 +411,9 @@ export function CommunityShell({
               ) : null}
               <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain [scrollbar-width:thin]">
                 {renderRailNavigation()}
+                {inSettings && railUtilities}
               </div>
-              <div className="border-border shrink-0 space-y-1 border-t p-3">
-                <ShellNavLink
-                  item={{
-                    href: "/communities",
-                    label: t("discover"),
-                    icon: Compass,
-                  }}
-                />
-                {inviteAction()}
-              </div>
+              {!inSettings && railUtilities}
             </aside>
             <ShellMain
               data-site-shell="community"

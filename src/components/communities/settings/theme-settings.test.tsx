@@ -6,6 +6,7 @@ import {
   waitFor,
 } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
+import { ConfirmProvider } from "@/components/confirm-dialog";
 import { useCallback } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -21,6 +22,8 @@ type MutationOptions = {
 
 const m = vi.hoisted(() => ({
   mutate: vi.fn(),
+  reset: vi.fn(),
+  redesigned: false,
   invalidate: vi.fn(() => Promise.resolve()),
   setPreviewId: vi.fn(),
   mutationOptions: {} as MutationOptions,
@@ -39,6 +42,9 @@ const m = vi.hoisted(() => ({
   },
 }));
 
+vi.mock("@/lib/communities/redesign-flag", () => ({
+  isOpenCommunitiesEnabled: () => m.redesigned,
+}));
 vi.mock("@/trpc/react", () => ({
   api: {
     useUtils: () => ({
@@ -49,7 +55,7 @@ vi.mock("@/trpc/react", () => ({
       setTheme: {
         useMutation: (options: MutationOptions) => {
           m.mutationOptions = options;
-          return { mutate: m.mutate, isPending: m.isPending };
+          return { mutate: m.mutate, reset: m.reset, isPending: m.isPending };
         },
       },
     },
@@ -98,10 +104,12 @@ function ShownLook() {
 function Harness({ showSettings = true }: { showSettings?: boolean }) {
   return (
     <NextIntlClientProvider locale="en" messages={en}>
-      <CommunityThemePreviewProvider>
-        <ShownLook />
-        {showSettings ? <ThemeSettings slug="belong" /> : null}
-      </CommunityThemePreviewProvider>
+      <ConfirmProvider>
+        <CommunityThemePreviewProvider>
+          <ShownLook />
+          {showSettings ? <ThemeSettings slug="belong" /> : null}
+        </CommunityThemePreviewProvider>
+      </ConfirmProvider>
     </NextIntlClientProvider>
   );
 }
@@ -110,6 +118,7 @@ const radio = (name: string) => screen.getByRole("radio", { name });
 const shownLook = () => screen.getByTestId("shown-look").textContent;
 
 beforeEach(() => {
+  m.redesigned = false;
   vi.clearAllMocks();
   m.mutationOptions = {};
   m.isPending = false;
@@ -205,6 +214,20 @@ describe("ThemeSettings", () => {
     expect(m.setPreviewId).toHaveBeenLastCalledWith(null);
     expect(shownLook()).toBe("canal");
     expect(screen.queryByRole("button", { name: copy.save })).toBeNull();
+  });
+
+  it("shows a draft status while previewing the redesigned theme and discards it", () => {
+    m.redesigned = true;
+    render(<Harness />);
+    const save = screen.getByRole("button", { name: copy.save });
+    expect(save).toBeDisabled();
+    fireEvent.click(radio("Night"));
+    expect(screen.getByRole("status")).toHaveTextContent("Unsaved changes");
+    expect(save).toBeEnabled();
+    fireEvent.click(screen.getByRole("button", { name: "Discard" }));
+    expect(shownLook()).toBe("canal");
+    expect(m.mutate).not.toHaveBeenCalled();
+    expect(save).toBeDisabled();
   });
 
   it("saves exactly the previewed look", () => {

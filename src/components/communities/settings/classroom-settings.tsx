@@ -20,6 +20,10 @@ import type {
   ClassroomUploadPolicy,
 } from "@/lib/classroom";
 import { formatBytes } from "@/lib/classroom/material-rules";
+import { isOpenCommunitiesEnabled } from "@/lib/communities/redesign-flag";
+import { SettingsSaveBar, useSettingsSaveFeedback } from "./settings-save-bar";
+import { SettingsLoading } from "./settings-loading";
+import { useSettingsExitWarning } from "./use-settings-exit-warning";
 import { api } from "@/trpc/react";
 
 interface ClassroomSettingsProps {
@@ -33,6 +37,7 @@ interface ClassroomSettingsProps {
  */
 function StorageUsage({ slug }: { slug: string }) {
   const t = useTranslations("communities.settings.classroom");
+  const redesigned = isOpenCommunitiesEnabled();
   const usage = api.classroomMaterials.usage.useQuery({ slug });
   if (usage.isError) {
     return (
@@ -59,6 +64,7 @@ function StorageUsage({ slug }: { slug: string }) {
     <div className="space-y-2">
       <Label>{t("storageTitle")}</Label>
       <Progress
+        id={redesigned ? "classroom-storage" : undefined}
         value={percent}
         aria-label={t("storageTitle")}
         className="bg-muted"
@@ -76,9 +82,16 @@ function StorageUsage({ slug }: { slug: string }) {
 
 export function ClassroomSettings({ slug }: ClassroomSettingsProps) {
   const t = useTranslations("communities.settings.classroom");
+  const redesigned = isOpenCommunitiesEnabled();
+  const sidebar = useTranslations("communities.settings.sidebar");
   const utils = api.useUtils();
 
-  const { data: community, isLoading } = api.communities.getBySlug.useQuery({
+  const {
+    data: community,
+    isLoading,
+    isError,
+    refetch,
+  } = api.communities.getBySlug.useQuery({
     slug,
   });
 
@@ -86,6 +99,18 @@ export function ClassroomSettings({ slug }: ClassroomSettingsProps) {
   const [uploadPolicy, setUploadPolicy] =
     useState<ClassroomUploadPolicy>("admins_only");
   const [initialized, setInitialized] = useState(false);
+  const [lastSave, setLastSave] = useState<{
+    policy: ClassroomCreatePolicy;
+    uploadPolicy: ClassroomUploadPolicy;
+  }>();
+  const savedPolicy =
+    lastSave?.policy ?? community?.classroomCreatePolicy ?? "all_members";
+  const savedUpload =
+    lastSave?.uploadPolicy ?? community?.classroomUploadPolicy ?? "admins_only";
+  const dirty =
+    initialized && (policy !== savedPolicy || uploadPolicy !== savedUpload);
+  const feedback = useSettingsSaveFeedback();
+  useSettingsExitWarning(dirty);
 
   useEffect(() => {
     if (community && !initialized) {
@@ -97,24 +122,33 @@ export function ClassroomSettings({ slug }: ClassroomSettingsProps) {
 
   const updateMutation = api.communities.updateSettings.useMutation({
     onSuccess: () => {
-      toast.success(t("saved"));
+      if (redesigned) {
+        setLastSave({ policy, uploadPolicy });
+        feedback.markSaved();
+      } else {
+        toast.success(t("saved"));
+      }
       void utils.communities.getBySlug.invalidate({ slug });
     },
     onError: () => {
-      toast.error(t("saveFailed"));
+      if (!redesigned) toast.error(t("saveFailed"));
     },
   });
 
   const handleChange = (value: ClassroomCreatePolicy) => {
     setPolicy(value);
-    updateMutation.mutate({ slug, classroomCreatePolicy: value });
+    if (!redesigned)
+      updateMutation.mutate({ slug, classroomCreatePolicy: value });
   };
 
   const handleUploadPolicyChange = (value: ClassroomUploadPolicy) => {
     setUploadPolicy(value);
-    updateMutation.mutate({ slug, classroomUploadPolicy: value });
+    if (!redesigned)
+      updateMutation.mutate({ slug, classroomUploadPolicy: value });
   };
 
+  if (redesigned && isLoading) return <SettingsLoading />;
+  if (redesigned && isError) return <ErrorState onRetry={refetch} />;
   if (isLoading) {
     return (
       <div className="flex justify-center py-16">
@@ -125,6 +159,11 @@ export function ClassroomSettings({ slug }: ClassroomSettingsProps) {
 
   return (
     <div className="space-y-6">
+      {redesigned && (
+        <h2 className="font-community-heading text-lg font-semibold">
+          {sidebar("classroom")}
+        </h2>
+      )}
       <div className="space-y-2">
         <Label htmlFor="classroomCreatePolicy">{t("policyTitle")}</Label>
         <p className="text-muted-foreground text-sm">{t("policySubtitle")}</p>
@@ -171,7 +210,29 @@ export function ClassroomSettings({ slug }: ClassroomSettingsProps) {
 
       <StorageUsage slug={slug} />
 
-      {updateMutation.isPending && (
+      {redesigned && (
+        <SettingsSaveBar
+          dirty={dirty}
+          saved={feedback.saved}
+          pending={updateMutation.isPending}
+          error={updateMutation.isError && t("saveFailed")}
+          onDiscard={() => {
+            setPolicy(savedPolicy);
+            setUploadPolicy(savedUpload);
+            updateMutation.reset();
+          }}
+          onSave={() =>
+            updateMutation.mutate({
+              slug,
+              ...(policy !== savedPolicy && { classroomCreatePolicy: policy }),
+              ...(uploadPolicy !== savedUpload && {
+                classroomUploadPolicy: uploadPolicy,
+              }),
+            })
+          }
+        />
+      )}
+      {!redesigned && updateMutation.isPending && (
         <div className="text-muted-foreground flex items-center gap-2 text-sm">
           <Loader2 className="size-3.5 animate-spin" />
         </div>

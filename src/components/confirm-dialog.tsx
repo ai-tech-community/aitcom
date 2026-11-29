@@ -39,6 +39,8 @@ type ConfirmOptions = {
   cancelLabel?: React.ReactNode;
   /** Style the confirm button as destructive (for deletes/removals). */
   destructive?: boolean;
+  /** Optional classes for the confirmation surface. */
+  contentClassName?: string;
   /** Restore focus when the calling menu closes before the dialog. */
   returnFocus?: () => HTMLElement | null;
 };
@@ -107,6 +109,7 @@ export function ConfirmProvider({ children }: { children: React.ReactNode }) {
           }}
         >
           <AlertDialogContent
+            className={options.contentClassName}
             onCloseAutoFocus={(event) => {
               const target = options.returnFocus?.();
               if (target?.isConnected) {

@@ -1,9 +1,19 @@
 import { fireEvent, screen, waitFor, within } from "@testing-library/react";
-import { describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { renderWithIntl } from "@/components/magazines/test-intl";
+import { ConfirmProvider } from "@/components/confirm-dialog";
 import { PaymentsView, type PaymentsActions } from "./payments-view";
 import { samplePayments } from "./payments-preview";
 import type { PaymentsSnapshot } from "@/lib/payments";
+
+const state = vi.hoisted(() => ({ redesigned: false }));
+vi.mock("@/lib/communities/redesign-flag", () => ({
+  isOpenCommunitiesEnabled: () => state.redesigned,
+}));
+
+beforeEach(() => {
+  state.redesigned = false;
+});
 
 function renderView(
   overrides: Partial<PaymentsActions> = {},
@@ -22,31 +32,44 @@ function renderView(
     ...overrides,
   };
   renderWithIntl(
-    <PaymentsView slug="example" data={data} actions={actions} preview />,
+    <ConfirmProvider>
+      <PaymentsView slug="example" data={data} actions={actions} preview />
+    </ConfirmProvider>,
   );
   return actions;
 }
 
 describe("owner Payments screen", () => {
-  it("lets the owner disable paid entry after unpublishing the final plan", async () => {
-    const actions = renderView(
-      {},
-      {
-        ...samplePayments,
-        paidEntry: true,
-        offers: samplePayments.offers.map((offer) => ({
-          ...offer,
-          published: false,
-        })),
-      },
-    );
-    const toggle = screen.getByRole("checkbox", {
-      name: /Require a paid membership/,
-    });
-    expect(toggle).toBeEnabled();
-    fireEvent.click(toggle);
-    await waitFor(() => expect(actions.paidEntry).toHaveBeenCalledWith(false));
-  });
+  it.each([false, true])(
+    "lets the owner disable paid entry after unpublishing the final plan (redesign %s)",
+    async (redesigned) => {
+      state.redesigned = redesigned;
+      const actions = renderView(
+        {},
+        {
+          ...samplePayments,
+          paidEntry: true,
+          offers: samplePayments.offers.map((offer) => ({
+            ...offer,
+            published: false,
+          })),
+        },
+      );
+      const toggle = screen.getByRole("checkbox", {
+        name: /Require a paid membership/,
+      });
+      expect(toggle).toBeEnabled();
+      fireEvent.click(toggle);
+      if (redesigned) {
+        expect(actions.paidEntry).not.toHaveBeenCalled();
+        expect(screen.getByText("Unsaved changes")).toBeInTheDocument();
+        fireEvent.click(screen.getByRole("button", { name: "Save" }));
+      }
+      await waitFor(() =>
+        expect(actions.paidEntry).toHaveBeenCalledWith(false),
+      );
+    },
+  );
   it("labels sample data and clearly distinguishes AIT and provider fees", () => {
     renderView();
     expect(

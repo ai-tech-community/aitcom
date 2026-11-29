@@ -1,6 +1,7 @@
 "use client";
 import { SubscriptionAccessNotice } from "./subscription-access-notice";
 
+import { isOpenCommunitiesEnabled } from "@/lib/communities/redesign-flag";
 import { useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import {
@@ -11,6 +12,11 @@ import {
   Plus,
   RefreshCw,
 } from "lucide-react";
+import {
+  SettingsSaveBar,
+  useSettingsSaveFeedback,
+} from "@/components/communities/settings/settings-save-bar";
+import { useSettingsExitWarning } from "@/components/communities/settings/use-settings-exit-warning";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -56,6 +62,7 @@ export function PaymentsView({
 }) {
   const t = useTranslations("payments");
   const locale = useLocale();
+  const redesigned = isOpenCommunitiesEnabled();
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [showForm, setShowForm] = useState(false);
@@ -68,6 +75,14 @@ export function PaymentsView({
   );
   const [filter, setFilter] = useState("all");
   const [confirmRefund, setConfirmRefund] = useState<string | null>(null);
+  const [entryDraft, setEntryDraft] = useState<boolean | null>(null);
+  const paidEntry = entryDraft ?? data.paidEntry;
+  const entryDirty = redesigned && paidEntry !== data.paidEntry;
+  const canEnableEntry = data.offers.some(
+    (offer) => offer.kind === "membership" && offer.published,
+  );
+  const feedback = useSettingsSaveFeedback();
+  useSettingsExitWarning(entryDirty);
   async function run(key: string, action: () => Promise<void>) {
     setError(null);
     setBusy(key);
@@ -423,18 +438,15 @@ export function PaymentsView({
         <div className="border-border border-t pt-4">
           <label className="flex items-start gap-3">
             <input
+              id={redesigned ? "paid-entry" : undefined}
               type="checkbox"
-              checked={data.paidEntry}
-              disabled={
-                !!busy ||
-                (!data.paidEntry &&
-                  !data.offers.some(
-                    (offer) => offer.kind === "membership" && offer.published,
-                  ))
-              }
-              onChange={(event) =>
-                void run("entry", () => actions.paidEntry(event.target.checked))
-              }
+              checked={paidEntry}
+              disabled={!!busy || (!data.paidEntry && !canEnableEntry)}
+              onChange={(event) => {
+                const checked = event.target.checked;
+                if (redesigned) setEntryDraft(checked);
+                else void run("entry", () => actions.paidEntry(checked));
+              }}
               className="accent-primary mt-1 size-4"
             />
             <span>
@@ -444,6 +456,27 @@ export function PaymentsView({
               </span>
             </span>
           </label>
+          {redesigned && (
+            <SettingsSaveBar
+              className="mt-4"
+              dirty={entryDirty}
+              saved={feedback.saved}
+              pending={busy === "entry"}
+              disabled={!!busy}
+              saveDisabled={paidEntry && !canEnableEntry}
+              onDiscard={() => {
+                setEntryDraft(null);
+                setError(null);
+              }}
+              onSave={() =>
+                void run("entry", async () => {
+                  await actions.paidEntry(paidEntry);
+                  setEntryDraft(null);
+                  feedback.markSaved();
+                })
+              }
+            />
+          )}
         </div>
       </section>
       <section aria-labelledby="sales-heading" className="space-y-4">

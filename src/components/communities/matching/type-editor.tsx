@@ -1,6 +1,7 @@
 "use client";
 
 import { useId, useState } from "react";
+import { isOpenCommunitiesEnabled } from "@/lib/communities/redesign-flag";
 import { useTranslations } from "next-intl";
 import { toast } from "sonner";
 import { api } from "@/trpc/react";
@@ -39,7 +40,9 @@ export function ConnectionTypeEditor({
   types: ConnectionType[];
 }) {
   const t = useTranslations("communityMatching");
-  const id = useId();
+  const generatedId = useId();
+  const redesigned = isOpenCommunitiesEnabled();
+  const id = redesigned ? "matching" : generatedId;
   const utils = api.useUtils();
   const blank = {
     name: "",
@@ -104,7 +107,12 @@ export function ConnectionTypeEditor({
   return (
     <div className="max-w-3xl space-y-8">
       <div>
-        <h2 className="text-lg font-semibold">{t("typesTitle")}</h2>
+        <h2
+          id={redesigned ? "matching-types" : undefined}
+          className="text-lg font-semibold"
+        >
+          {t("typesTitle")}
+        </h2>
         <p className="text-muted-foreground mt-1 max-w-prose text-sm">
           {t("typesDescription")}
         </p>

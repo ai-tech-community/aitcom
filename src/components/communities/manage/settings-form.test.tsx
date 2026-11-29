@@ -1,18 +1,25 @@
 import { describe, expect, it, vi } from "vitest";
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
 
 import en from "../../../../messages/en.json";
 import { COMMUNITY_DESCRIPTION_MAX } from "@/lib/communities/description";
+import { ConfirmProvider } from "@/components/confirm-dialog";
 
-const mutate = vi.fn();
+const { mutate, state } = vi.hoisted(() => ({
+  mutate: vi.fn(),
+  state: { redesigned: false },
+}));
+vi.mock("@/lib/communities/redesign-flag", () => ({
+  isOpenCommunitiesEnabled: () => state.redesigned,
+}));
 
 vi.mock("@/trpc/react", () => ({
   api: {
     useUtils: () => ({ communities: { invalidate: vi.fn() } }),
     communities: {
       updateSettings: {
-        useMutation: () => ({ mutate, isPending: false }),
+        useMutation: () => ({ mutate, isPending: false, reset: vi.fn() }),
       },
     },
   },
@@ -36,7 +43,9 @@ describe("SettingsForm", () => {
   it("keeps the description limit and the banner on the general settings form", () => {
     render(
       <NextIntlClientProvider locale="en" messages={en}>
-        <SettingsForm slug="makers" initialData={initialData} />
+        <ConfirmProvider>
+          <SettingsForm slug="makers" initialData={initialData} />
+        </ConfirmProvider>
       </NextIntlClientProvider>,
     );
     expect(screen.getByLabelText("Description")).toHaveAttribute(
@@ -53,4 +62,35 @@ describe("SettingsForm", () => {
     ).toBeTruthy();
     expect(screen.getByRole("button", { name: "Upload banner" })).toBeEnabled();
   });
+});
+
+it("reports unsaved changes and submits the same community mutation", () => {
+  state.redesigned = true;
+  try {
+    render(
+      <NextIntlClientProvider locale="en" messages={en}>
+        <ConfirmProvider>
+          <SettingsForm slug="makers" initialData={initialData} />
+        </ConfirmProvider>
+      </NextIntlClientProvider>,
+    );
+    const description = screen.getByLabelText("Description");
+    const save = screen.getByRole("button", {
+      name: en.redesign.adminSettings.general.saveSettings,
+    });
+    expect(save).toBeDisabled();
+    fireEvent.change(description, { target: { value: "" } });
+    expect(screen.getByRole("status")).toHaveTextContent("Unsaved changes");
+    fireEvent.click(save);
+    expect(mutate).toHaveBeenCalledWith({
+      ...initialData,
+      slug: "makers",
+      description: undefined,
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Discard" }));
+    expect(description).toHaveValue(initialData.description);
+    expect(save).toBeDisabled();
+  } finally {
+    state.redesigned = false;
+  }
 });

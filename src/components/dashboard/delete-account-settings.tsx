@@ -16,6 +16,7 @@ import {
 } from "@/components/ui/alert-dialog";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { isOpenCommunitiesEnabled } from "@/lib/communities/redesign-flag";
 import { ACCOUNT_DELETION_CONFIRMATION } from "@/lib/account-deletion";
 import { authClient } from "@/server/better-auth/client";
 import { api } from "@/trpc/react";
@@ -63,7 +64,11 @@ export function DeleteAccountSettings() {
             {t("action")}
           </Button>
         </AlertDialogTrigger>
-        <AlertDialogContent>
+        <AlertDialogContent
+          className={
+            isOpenCommunitiesEnabled() ? "settings-confirm" : undefined
+          }
+        >
           <AlertDialogHeader>
             <AlertDialogTitle>{t("confirmTitle")}</AlertDialogTitle>
             <AlertDialogDescription>
