@@ -10,11 +10,16 @@ import {
   type ReactNode,
 } from "react";
 import { Globe, Search, SlidersHorizontal, X } from "lucide-react";
+import { useTranslations } from "next-intl";
 
 import { usePathname, useRouter } from "@/i18n/navigation";
 import { HubSortSelect } from "@/components/hub-extras/hub-filter-select";
 import { HubResultCount } from "@/components/hub-extras/hub-result-count";
 import { HubFilterBar } from "@/components/hub-extras/hub-filter-bar";
+import {
+  hubFilterChips,
+  type HubFilterField,
+} from "@/components/hub-extras/hub-filter-chips";
 import { useHubExtras } from "@/components/hub-extras/hub-extras-frame";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -99,6 +104,7 @@ export function StartupsJobsFilters({
   totals?: { roles: number; companies: number };
 }) {
   const redesigned = useHubExtras();
+  const slim = useTranslations("redesign.hubSlim");
   const router = useRouter();
   const pathname = usePathname();
   const ai = query.ai ?? "all";
@@ -206,67 +212,84 @@ export function StartupsJobsFilters({
     </Button>
   );
 
+  const filters: HubFilterField<StartupJobsQuery>[] = [
+    {
+      name: "company",
+      id: "jobs-company",
+      label: labels.company,
+      allLabel: labels.companyAll,
+      options: companies.map((company) => ({
+        value: company.slug,
+        label: company.name,
+      })),
+      change: (company) => ({ company: company === "all" ? "" : company }),
+    },
+    {
+      name: "location",
+      id: "jobs-location",
+      label: labels.location,
+      allLabel: labels.locationAll,
+      options: [
+        { value: STARTUP_JOBS_REMOTE, label: labels.locationRemote },
+        ...locations.map((location) => ({ value: location, label: location })),
+      ],
+      change: (location) => ({ location: location === "all" ? "" : location }),
+    },
+    {
+      name: "workType",
+      id: "jobs-work-type",
+      label: labels.workType,
+      allLabel: labels.workTypeAll,
+      options: workTypes.map((id) => ({
+        value: id,
+        label: STARTUP_WORK_TYPE_LABELS[id][locale],
+      })),
+      change: (workType) => ({ workType: workType === "all" ? "" : workType }),
+    },
+    {
+      name: "ai",
+      id: "jobs-ai",
+      label: labels.ai,
+      allLabel: labels.aiAll,
+      options: [
+        { value: "yes", label: labels.aiYes },
+        { value: "no", label: labels.aiNo },
+      ],
+      change: (value) => ({
+        ai: value === "yes" || value === "no" ? value : "all",
+      }),
+    },
+  ];
   const filterFields = (
     values: StartupJobsQuery,
     change: (changes: Partial<StartupJobsQuery>) => void,
   ) => (
     <>
-      <FilterSelect
-        id="jobs-company"
-        label={labels.company}
-        allLabel={labels.companyAll}
-        value={values.company || "all"}
-        options={companies.map((company) => ({
-          value: company.slug,
-          label: company.name,
-        }))}
-        onChange={(value) => change({ company: value === "all" ? "" : value })}
-      />
-      <FilterSelect
-        id="jobs-location"
-        label={labels.location}
-        allLabel={labels.locationAll}
-        value={values.location || "all"}
-        options={[
-          { value: STARTUP_JOBS_REMOTE, label: labels.locationRemote },
-          ...locations.map((location) => ({
-            value: location,
-            label: location,
-          })),
-        ]}
-        onChange={(value) => change({ location: value === "all" ? "" : value })}
-      />
-      <FilterSelect
-        id="jobs-work-type"
-        label={labels.workType}
-        allLabel={labels.workTypeAll}
-        value={values.workType || "all"}
-        options={workTypes.map((id) => ({
-          value: id,
-          label: STARTUP_WORK_TYPE_LABELS[id][locale],
-        }))}
-        onChange={(value) => change({ workType: value === "all" ? "" : value })}
-      />
-      <FilterSelect
-        id="jobs-ai"
-        label={labels.ai}
-        allLabel={labels.aiAll}
-        value={values.ai ?? "all"}
-        options={[
-          { value: "yes", label: labels.aiYes },
-          { value: "no", label: labels.aiNo },
-        ]}
-        onChange={(value) =>
-          change({
-            ai: value === "yes" || value === "no" ? value : "all",
-          })
-        }
-      />
+      {filters.map(({ name, id, label, allLabel, options, change: update }) => (
+        <FilterSelect
+          key={id}
+          id={id}
+          label={label}
+          allLabel={allLabel}
+          value={values[name]?.length ? values[name] : "all"}
+          options={options}
+          onChange={(value) => change(update(value))}
+        />
+      ))}
       {redesigned
         ? remote(values.location === STARTUP_JOBS_REMOTE, change)
         : null}
     </>
   );
+  const chips = redesigned ? hubFilterChips(query, filters) : [];
+  if (redesigned && query.q) {
+    chips.unshift({
+      id: "jobs-search",
+      label: slim("searchFilter"),
+      value: query.q,
+      clear: { q: "" },
+    });
+  }
 
   const searchField = (
     <div
@@ -311,6 +334,8 @@ export function StartupsJobsFilters({
           values={query}
           reset={resetFilters}
           activeCount={activeFilters}
+          searchActive={Boolean(query.q)}
+          chips={chips}
           onChange={replaceQuery}
           fields={filterFields}
         />

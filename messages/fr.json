@@ -6812,6 +6812,13 @@
   },
   "redesign": {
     "hubSlim": {
+      "footerNavigation": "Liens de pied de page du Hub",
+      "avatarLegal": "Liens juridiques du menu de compte",
+      "avatarConnect": "Réseaux sociaux du menu de compte",
+      "retryMemberships": "Impossible de charger vos communautés. Réessayer",
+      "appliedFilters": "Filtres appliqués",
+      "removeFilter": "Retirer {label} : {value}",
+      "searchFilter": "Recherche",
       "yourCommunities": "Vos communautés",
       "createCommunity": "Créer une communauté",
       "collectorsDescription": "Configurez la collecte automatique et consultez ses résultats.",

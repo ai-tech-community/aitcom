@@ -19,6 +19,8 @@ const data = vi.hoisted(() => ({
     { data: [{ builtinSurface: "forum", slug: "forum" }] },
   ],
   getSpaces: vi.fn(),
+  membershipsFailed: false,
+  refetchMemberships: vi.fn(),
 }));
 
 vi.mock("next/navigation", () => ({
@@ -45,6 +47,8 @@ vi.mock("@/trpc/react", () => ({
       getMyCommunities: {
         useQuery: () => ({
           data: undefined,
+          isError: data.membershipsFailed,
+          refetch: data.refetchMemberships,
         }),
       },
     },
@@ -72,6 +76,7 @@ vi.mock("./shell-header", () => ({
     showGuestJoin,
     navigation,
     account,
+    accountItemDetail,
     accountUtilities,
   }: {
     location: string;
@@ -82,6 +87,10 @@ vi.mock("./shell-header", () => ({
     showGuestJoin: boolean;
     navigation: React.ReactNode;
     account: { href: string; label: string }[];
+    accountItemDetail: (item: {
+      href: string;
+      label: string;
+    }) => React.ReactNode;
     accountUtilities: (close: () => void) => React.ReactNode;
   }) => (
     <header>
@@ -91,9 +100,10 @@ vi.mock("./shell-header", () => ({
       {navigation}
       <div data-testid="avatar-menu">
         {account.map(({ href, label }) => (
-          <Link key={href} href={href}>
-            {label}
-          </Link>
+          <div key={href}>
+            <Link href={href}>{label}</Link>
+            {accountItemDetail({ href, label })}
+          </div>
         ))}
         {accountUtilities(() => undefined)}
       </div>
@@ -117,7 +127,9 @@ vi.mock("./shell-navigation", async (importOriginal) => {
 beforeEach(() => {
   data.path = "/events";
   data.search = "";
+  data.membershipsFailed = false;
   data.getSpaces.mockClear();
+  data.refetchMemberships.mockClear();
   vi.stubGlobal(
     "ResizeObserver",
     class {
@@ -141,6 +153,16 @@ const memberPaths = [
   "/dashboard/agent",
   "/dashboard/jobs",
   "/dashboard/collectors",
+];
+const sitePaths = [
+  "/privacy",
+  "/security",
+  "/terms",
+  "https://github.com/ai-tech-community",
+  "https://discord.gg",
+  "https://x.com",
+  "https://linkedin.com",
+  "https://klevox.com",
 ];
 const memberships: HubMembershipSeed[] = [
   { slug: "workbench", name: "Workbench", role: "owner", status: "active" },
@@ -175,6 +197,19 @@ function topMenu() {
 }
 
 describe("Hub frame", () => {
+  it.each([false, true])(
+    "renders authorized public Hub destinations before hydration (signedIn=%s)",
+    (signedIn) => {
+      const html = renderToString(shell(signedIn));
+      const doc = new DOMParser().parseFromString(html, "text/html");
+      const footer = doc.querySelector("footer[data-hub-links-footer]")!;
+      const hrefs = [...footer.querySelectorAll("a[href]")].map((link) =>
+        link.getAttribute("href"),
+      );
+      expect(hrefs.sort()).toEqual(["/", ...publicPaths, ...sitePaths].sort());
+    },
+  );
+
   it.each([false, true])(
     "renders the slim header without rails (signedIn=%s)",
     (signedIn) => {
@@ -292,6 +327,74 @@ describe("Hub frame", () => {
     expect(footer.parentElement).toHaveAttribute("data-hub-landing");
     expect(footer.parentElement).not.toHaveAttribute("data-app-frame");
     expect(screen.getByRole("main")).not.toContainElement(footer);
+    expect(footer).not.toHaveAttribute("data-hub-links-footer");
+  });
+
+  it("labels landing footer, drawer, and avatar landmarks distinctly", () => {
+    data.path = "/";
+    render(
+      shell(
+        true,
+        "Page",
+        <footer>
+          <nav aria-label="Legal" />
+          <nav aria-label="Connect" />
+        </footer>,
+      ),
+    );
+    expect(screen.getAllByRole("navigation", { name: "Legal" })).toHaveLength(
+      1,
+    );
+    expect(screen.getAllByRole("navigation", { name: "Connect" })).toHaveLength(
+      1,
+    );
+    const avatar = within(screen.getByTestId("avatar-menu"));
+    expect(
+      avatar.getByRole("navigation", { name: en.redesign.hubSlim.avatarLegal }),
+    ).toBeVisible();
+    expect(
+      avatar.getByRole("navigation", {
+        name: en.redesign.hubSlim.avatarConnect,
+      }),
+    ).toBeVisible();
+  });
+
+  it("retries the existing membership query from Your communities", () => {
+    data.membershipsFailed = true;
+    render(shell(true));
+    const avatar = within(screen.getByTestId("avatar-menu"));
+    const communities = avatar.getByRole("link", { name: "Your communities" });
+    const retry = avatar.getByRole("button", {
+      name: en.redesign.hubSlim.retryMemberships,
+    });
+    expect(communities).toHaveAttribute("href", "/dashboard/communities");
+    expect(communities.parentElement).toContainElement(retry);
+    fireEvent.click(retry);
+    expect(data.refetchMemberships).toHaveBeenCalledExactlyOnceWith();
+  });
+
+  it("groups the drawer into Discover, Read, and Work and moves focus between groups", () => {
+    render(shell());
+    const drawer = within(screen.getAllByTestId("hub-drawer")[0]!);
+    const menu = within(
+      drawer.getByRole("navigation", { name: en.redesign.shell.hubNavigation }),
+    );
+    expect(
+      menu.getAllByRole("heading").map((heading) => heading.textContent),
+    ).toEqual([
+      expect.stringContaining("Discover"),
+      expect.stringContaining("Read"),
+      expect.stringContaining("Work"),
+    ]);
+    const signUp = menu.getByRole("link", { name: en.nav.join });
+    const news = menu.getByRole("link", { name: en.nav.news });
+    signUp.focus();
+    fireEvent.keyDown(signUp, { key: "ArrowDown" });
+    expect(news).toHaveFocus();
+    fireEvent.keyDown(news, { key: "ArrowUp" });
+    expect(signUp).toHaveFocus();
+    fireEvent.keyDown(signUp, { key: "End" });
+    expect(drawer.getByRole("link", { name: /Klevox/i })).toHaveFocus();
   });
 
   it("uses a keyboard-operated Work menu and keeps Jobs beside Roles", async () => {

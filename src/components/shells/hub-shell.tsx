@@ -32,12 +32,14 @@ import {
 } from "@/components/onboarding/onboarding-reminder";
 import { MessagesNavLink } from "@/components/inbox/messages-nav-link";
 import { SectionLabel } from "@/components/ui/section-label";
+import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import type { BuiltinSurface } from "@/server/communities/space-defaults";
 import { usableMemberships } from "./community-switcher";
 import { useHubNavigation } from "./hub-navigation";
 import { activeDestination, type ShellDestination } from "./navigation";
 import { HubTopMenu } from "./hub-top-menu";
+import { HubLinksFooter } from "./hub-links-footer";
 import { CommunitySiteLinks } from "./community-site-links";
 import { ShellHeader } from "./shell-header";
 import {
@@ -49,6 +51,7 @@ import {
   ShellDrawer,
   ShellNavGroups,
   ShellNavLink,
+  moveGroupFocus,
 } from "./shell-navigation";
 
 const sectionIndexes = new Set([
@@ -170,9 +173,9 @@ export function HubShell({
     main,
     publicPages,
     accountDestinations,
-    hubHome,
     topLinks,
     topMenus,
+    publicGroups,
     avatarItems,
   } = useHubNavigation(!!user);
   const landing = pathname === "/";
@@ -242,7 +245,6 @@ export function HubShell({
   }));
 
   const utilityItems = [
-    hubHome,
     ...(user
       ? [
           { href: "/dashboard/communities", label: slim("yourCommunities") },
@@ -253,12 +255,10 @@ export function HubShell({
           { href: "/auth/signup", label: nav("join") },
         ]),
   ];
+  const [discoverGroup, ...drawerSections] = publicGroups;
   const drawerGroups = [
-    ...topLinks.map((item) => ({
-      label: item.label,
-      items: item.href === "/communities" ? [item, ...utilityItems] : [item],
-    })),
-    ...topMenus,
+    { ...discoverGroup, items: [...discoverGroup.items, ...utilityItems] },
+    ...drawerSections,
   ];
 
   function counterparts(close: () => void) {
@@ -273,7 +273,12 @@ export function HubShell({
 
   function more(close: () => void) {
     return (
-      <>
+      <div
+        onKeyDownCapture={(event) => {
+          moveGroupFocus(event);
+          if (event.defaultPrevented) event.stopPropagation();
+        }}
+      >
         {counterparts(close)}
         <ShellNavGroups
           groups={drawerGroups}
@@ -285,10 +290,10 @@ export function HubShell({
         <CommunitySiteLinks
           onNavigate={close}
           showLanguage
-          legalLabel={landing ? frame("navigationLegal") : undefined}
-          connectLabel={landing ? frame("navigationConnect") : undefined}
+          legalLabel={frame("navigationLegal")}
+          connectLabel={frame("navigationConnect")}
         />
-      </>
+      </div>
     );
   }
 
@@ -333,6 +338,22 @@ export function HubShell({
             ),
           ]}
           account={avatarItems}
+          accountItemDetail={({ href }) =>
+            user &&
+            membershipQuery.isError &&
+            href === "/dashboard/communities" ? (
+              <div role="status" className="px-3 pb-2">
+                <Button
+                  type="button"
+                  variant="ghost"
+                  className="h-auto min-h-11 px-0 text-left whitespace-normal underline underline-offset-4"
+                  onClick={() => void membershipQuery.refetch()}
+                >
+                  {slim("retryMemberships")}
+                </Button>
+              </div>
+            ) : null
+          }
           navigation={
             <HubTopMenu
               links={topLinks}
@@ -360,7 +381,11 @@ export function HubShell({
                 <ArrowUpRight className="size-4" aria-hidden />
                 {t("source")}
               </a>
-              <CommunitySiteLinks onNavigate={close} />
+              <CommunitySiteLinks
+                onNavigate={close}
+                legalLabel={slim("avatarLegal")}
+                connectLabel={slim("avatarConnect")}
+              />
             </>
           )}
           leading={
@@ -407,7 +432,7 @@ export function HubShell({
           ) : null}
           {children}
         </ShellMain>
-        {landing ? footer : null}
+        {landing ? footer : <HubLinksFooter groups={publicGroups} />}
         <ShellMobileNav label={t("hubNavigation")}>
           {main.slice(0, 2).map((item) =>
             item.icon ? (

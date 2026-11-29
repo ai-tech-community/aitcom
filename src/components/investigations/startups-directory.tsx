@@ -15,6 +15,10 @@ import { useTranslations } from "next-intl";
 import { HubFilterSelect } from "@/components/hub-extras/hub-filter-select";
 import { HubResultCount } from "@/components/hub-extras/hub-result-count";
 import { HubFilterBar } from "@/components/hub-extras/hub-filter-bar";
+import {
+  hubFilterChips,
+  type HubFilterField,
+} from "@/components/hub-extras/hub-filter-chips";
 import { useHubExtras } from "@/components/hub-extras/hub-extras-frame";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
@@ -70,6 +74,7 @@ export function StartupsDirectory({
 }) {
   const t = useTranslations("investigationsStartups");
   const redesigned = useHubExtras();
+  const slim = useTranslations("redesign.hubSlim");
   const hubCopy = useTranslations("redesign.hubExtras.startups");
   const copy = useTranslations("redesign.hubExtras.filters");
   const router = useRouter();
@@ -159,80 +164,92 @@ export function StartupsDirectory({
   const [filtersOpen, setFiltersOpen] = useState(activeFilters > 0);
   const isMap = query.view === "map";
 
+  const filters: HubFilterField<StartupDirectoryQuery>[] = [
+    {
+      name: "ai",
+      id: "startup-ai",
+      label: t("filterAi"),
+      allLabel: t("filterAiAll"),
+      options: [
+        { value: "yes", label: t("filterAiYes") },
+        { value: "no", label: t("filterAiNo") },
+      ],
+      change: (value) => ({ ai: value as StartupAiFilter }),
+    },
+    {
+      name: "category",
+      id: "startup-filter",
+      label: t("filterLabel"),
+      allLabel: redesigned ? copy("category") : t("filterLabel"),
+      options: STARTUP_CATEGORY_IDS.map((id) => ({
+        value: id,
+        label: STARTUP_CATEGORY_LABELS[id][locale],
+      })),
+      change: (value) => ({ category: value as StartupCategoryId | "all" }),
+    },
+    {
+      name: "region",
+      id: "startup-region",
+      label: t("filterRegion"),
+      allLabel: redesigned ? copy("region") : t("filterRegion"),
+      options: regionOptions.map((region) => ({
+        value: region,
+        label: region,
+      })),
+      change: (region) => ({ region }),
+    },
+    {
+      name: "stage",
+      id: "startup-stage",
+      label: t("filterStage"),
+      allLabel: redesigned ? copy("stage") : t("filterStage"),
+      options: stageOptions.map((stage) => ({ value: stage, label: stage })),
+      change: (stage) => ({ stage }),
+    },
+    {
+      name: "status",
+      id: "startup-status",
+      label: t("filterExit"),
+      allLabel: t("filterExitAll"),
+      options: STARTUP_EXIT_FILTER_IDS.map((id) => ({
+        value: id,
+        label: STARTUP_EXIT_FILTER_LABELS[id][locale],
+      })),
+      change: (value) => ({ status: value as StartupExitFilter | "all" }),
+    },
+    {
+      name: "hiring",
+      id: "startup-hiring",
+      label: t("filterHiring"),
+      allLabel: t("filterHiringAll"),
+      options: [{ value: "hiring", label: t("filterHiringOpen") }],
+      change: (value) => ({ hiring: value as StartupHiringFilter }),
+    },
+  ];
   const filterFields = (
     values: StartupDirectoryQuery,
     change: (changes: Partial<StartupDirectoryQuery>) => void,
-  ) => (
-    <>
+  ) =>
+    filters.map(({ name, id, label, allLabel, options, change: update }) => (
       <FilterSelect
-        id="startup-ai"
-        label={t("filterAi")}
-        allLabel={t("filterAiAll")}
-        value={values.ai ?? "all"}
-        options={[
-          { value: "yes", label: t("filterAiYes") },
-          { value: "no", label: t("filterAiNo") },
-        ]}
-        onChange={(value) => change({ ai: value as StartupAiFilter })}
+        key={id}
+        id={id}
+        label={label}
+        allLabel={allLabel}
+        value={values[name] ?? "all"}
+        options={options}
+        onChange={(value) => change(update(value))}
       />
-      <FilterSelect
-        id="startup-filter"
-        label={t("filterLabel")}
-        allLabel={redesigned ? copy("category") : t("filterLabel")}
-        value={values.category}
-        options={STARTUP_CATEGORY_IDS.map((id) => ({
-          value: id,
-          label: STARTUP_CATEGORY_LABELS[id][locale],
-        }))}
-        onChange={(value) =>
-          change({ category: value as StartupCategoryId | "all" })
-        }
-      />
-      <FilterSelect
-        id="startup-region"
-        label={t("filterRegion")}
-        allLabel={redesigned ? copy("region") : t("filterRegion")}
-        value={values.region ?? "all"}
-        options={regionOptions.map((region) => ({
-          value: region,
-          label: region,
-        }))}
-        onChange={(value) => change({ region: value })}
-      />
-      <FilterSelect
-        id="startup-stage"
-        label={t("filterStage")}
-        allLabel={redesigned ? copy("stage") : t("filterStage")}
-        value={values.stage ?? "all"}
-        options={stageOptions.map((stage) => ({
-          value: stage,
-          label: stage,
-        }))}
-        onChange={(value) => change({ stage: value })}
-      />
-      <FilterSelect
-        id="startup-status"
-        label={t("filterExit")}
-        allLabel={t("filterExitAll")}
-        value={values.status ?? "all"}
-        options={STARTUP_EXIT_FILTER_IDS.map((id) => ({
-          value: id,
-          label: STARTUP_EXIT_FILTER_LABELS[id][locale],
-        }))}
-        onChange={(value) =>
-          change({ status: value as StartupExitFilter | "all" })
-        }
-      />
-      <FilterSelect
-        id="startup-hiring"
-        label={t("filterHiring")}
-        allLabel={t("filterHiringAll")}
-        value={values.hiring ?? "all"}
-        options={[{ value: "hiring", label: t("filterHiringOpen") }]}
-        onChange={(value) => change({ hiring: value as StartupHiringFilter })}
-      />
-    </>
-  );
+    ));
+  const chips = redesigned ? hubFilterChips(query, filters) : [];
+  if (redesigned && query.q) {
+    chips.unshift({
+      id: "startup-search",
+      label: slim("searchFilter"),
+      value: query.q,
+      clear: { q: "" },
+    });
+  }
 
   const search = (
     <div
@@ -330,6 +347,8 @@ export function StartupsDirectory({
           values={query}
           reset={resetFilters}
           activeCount={activeFilters}
+          searchActive={Boolean(query.q)}
+          chips={chips}
           onChange={replaceQuery}
           fields={filterFields}
         />

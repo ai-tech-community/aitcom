@@ -1,3 +1,9 @@
+export const SITE_LEGAL_LINKS = [
+  { href: "/privacy", label: "privacy" },
+  { href: "/terms", label: "terms" },
+  { href: "/security", label: "security" },
+] as const;
+
 export const SITE_SOCIAL_LINKS = [
   { href: "https://github.com/ai-tech-community", label: "github" },
   { href: "https://discord.gg", label: "discord" },

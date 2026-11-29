@@ -144,35 +144,50 @@ export function useHubNavigation(signedIn: boolean) {
     destination("/events"),
     destination("/magazines"),
   ];
+  const peopleLinks = [
+    menuItem("/members", UsersRound),
+    menuItem("/forum", MessagesSquare),
+  ];
+  const publicReadMenu = {
+    label: hub("read"),
+    items: [
+      menuItem("/news"),
+      menuItem("/investigations"),
+      menuItem("/blog", PenLine),
+      menuItem("/ideas", Lightbulb),
+      menuItem("/agents", Bot),
+      {
+        ...destination("/sponsors", Handshake),
+        description: slim("sponsorsDescription"),
+      },
+      { ...collectors, description: slim("collectorsDescription") },
+    ],
+  };
+  const workMenu = {
+    label: hub("work"),
+    items: [
+      menuItem("/jobs"),
+      menuItem("/startups", Sprout),
+      menuItem("/startups/ai-tools-list", Wrench),
+      menuItem("/roles", BookMarked),
+      menuItem("/launchpad"),
+    ],
+  };
   const topMenus: ShellNavGroup[] = [
     {
-      label: hub("read"),
-      items: [
-        menuItem("/news"),
-        menuItem("/investigations"),
-        menuItem("/blog", PenLine),
-        menuItem("/ideas", Lightbulb),
-        menuItem("/agents", Bot),
-        {
-          ...destination("/sponsors", Handshake),
-          description: slim("sponsorsDescription"),
-        },
-        { ...collectors, description: slim("collectorsDescription") },
-        menuItem("/members", UsersRound),
-        menuItem("/forum", MessagesSquare),
-      ],
+      ...publicReadMenu,
+      items: [...publicReadMenu.items, ...peopleLinks],
     },
-    {
-      label: hub("work"),
-      items: [
-        menuItem("/jobs"),
-        menuItem("/startups", Sprout),
-        menuItem("/startups/ai-tools-list", Wrench),
-        menuItem("/roles", BookMarked),
-        menuItem("/launchpad"),
-      ],
-    },
+    workMenu,
   ];
+  const publicGroups = [
+    {
+      label: t("discover"),
+      items: [hubHome, ...topLinks, ...peopleLinks],
+    },
+    publicReadMenu,
+    workMenu,
+  ] as const satisfies readonly ShellNavGroup[];
   const avatarItems = signedIn
     ? [
         ...account.filter(({ href }) => href !== "/dashboard/notifications"),
@@ -220,9 +235,9 @@ export function useHubNavigation(signedIn: boolean) {
     pages,
     account,
     groups,
-    hubHome,
     topLinks,
     topMenus,
+    publicGroups,
     avatarItems,
     publicPages,
     accountDestinations,

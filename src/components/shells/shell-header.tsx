@@ -1,6 +1,7 @@
 "use client";
 
 import {
+  Fragment,
   useEffect,
   useRef,
   useState,
@@ -60,11 +61,13 @@ function AccountInboxAction({ onOpen }: { onOpen: () => void }) {
 function AccountMenu({
   user,
   links,
+  itemDetail,
   utilities,
   hub,
 }: {
   user: HubAuthUser | null;
   links: readonly ShellDestination[];
+  itemDetail?: (item: ShellDestination) => ReactNode;
   utilities?: (close: () => void) => ReactNode;
   hub: boolean;
 }) {
@@ -121,11 +124,10 @@ function AccountMenu({
           </p>
         ) : null}
         {links.map((item) => (
-          <ShellNavLink
-            key={item.href}
-            item={item}
-            onNavigate={() => setOpen(false)}
-          />
+          <Fragment key={item.href}>
+            <ShellNavLink item={item} onNavigate={() => setOpen(false)} />
+            {itemDetail?.(item)}
+          </Fragment>
         ))}
         {user && !hub && (
           <AccountInboxAction
@@ -172,6 +174,7 @@ export function ShellHeader({
   showNotificationLabel,
   trailing,
   navigation,
+  accountItemDetail,
   accountUtilities,
   destinations,
   account,
@@ -190,6 +193,7 @@ export function ShellHeader({
   showNotificationLabel?: boolean;
   trailing?: ReactNode;
   navigation?: ReactNode;
+  accountItemDetail?: (item: ShellDestination) => ReactNode;
   accountUtilities?: (close: () => void) => ReactNode;
   destinations: readonly ShellDestination[];
   account: readonly ShellDestination[];
@@ -396,6 +400,7 @@ export function ShellHeader({
                 user={user}
                 links={account}
                 hub
+                itemDetail={accountItemDetail}
                 utilities={accountUtilities}
               />
             </div>
@@ -404,6 +409,7 @@ export function ShellHeader({
               user={user}
               links={account}
               hub={hub}
+              itemDetail={accountItemDetail}
               utilities={accountUtilities}
             />
           )}

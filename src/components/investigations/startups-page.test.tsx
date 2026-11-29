@@ -12,9 +12,17 @@ import type { StartupsClusterMapProps } from "./startups-cluster-map-view";
 import en from "../../../messages/en.json";
 import nl from "../../../messages/nl.json";
 
+const { replaceDirectoryQuery } = vi.hoisted(() => ({
+  replaceDirectoryQuery: vi.fn(),
+}));
+
 vi.mock("next/navigation", () => ({
   usePathname: () => "/en/startups",
-  useRouter: () => ({ replace: vi.fn(), push: vi.fn(), refresh: vi.fn() }),
+  useRouter: () => ({
+    replace: replaceDirectoryQuery,
+    push: vi.fn(),
+    refresh: vi.fn(),
+  }),
 }));
 
 // Client components get the real English translator, so ICU plurals,
@@ -148,6 +156,7 @@ import {
   STARTUPS_JOIN_HREF,
   STARTUPS_PATH,
   buildStartupProfilePath,
+  parseStartupDirectoryQuery,
   type StartupPublicCard,
 } from "@/lib/investigations/startups";
 import { StartupsProfilePage } from "./startups-profile";
@@ -979,6 +988,55 @@ describe("StartupsPage", () => {
         ?.textContent,
     ).toBe("FC");
   });
+
+  it.each(["category=models", "q=fixture", "q=fixture&category=models"])(
+    "opens the Startups filters for /startups?%s",
+    (search) => {
+      replaceDirectoryQuery.mockClear();
+      const query = parseStartupDirectoryQuery(
+        Object.fromEntries(new URLSearchParams(search)),
+      );
+      render(
+        <SiteShellContext.Provider value={{ shell: "hub", community: false }}>
+          <StartupsDirectory
+            companies={[FIXTURE_CARD]}
+            isModerator={false}
+            locale="en"
+            initialQuery={query}
+          />
+        </SiteShellContext.Provider>,
+      );
+      const [toggle] = screen.getAllByRole("button", { name: /^Filters/ });
+      expect(toggle).toHaveAttribute("aria-expanded", "true");
+      const chips = within(
+        screen.getByRole("list", { name: "Applied filters" }),
+      );
+      if (query.category === "models") {
+        expect(
+          screen.getByRole("combobox", {
+            name: en.investigationsStartups.filterLabel,
+          }),
+        ).toHaveTextContent("Models");
+        fireEvent.click(
+          chips.getByRole("button", {
+            name: "Remove Filter by category: Models",
+          }),
+        );
+        expect(replaceDirectoryQuery).toHaveBeenCalledExactlyOnceWith(
+          query.q ? "/en/startups?q=fixture" : "/en/startups",
+          { scroll: false },
+        );
+      } else {
+        fireEvent.click(
+          chips.getByRole("button", { name: "Remove Search: fixture" }),
+        );
+        expect(replaceDirectoryQuery).toHaveBeenCalledExactlyOnceWith(
+          "/en/startups",
+          { scroll: false },
+        );
+      }
+    },
+  );
 
   it("keeps Dutch Founders and Short description chrome on the directory table", () => {
     const { container } = render(

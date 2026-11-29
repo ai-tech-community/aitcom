@@ -96,7 +96,7 @@ it("shows design-system filters and clears the source through the existing archi
   const [desktop] = screen.getAllByRole("button", {
     name: "Filters (1 active)",
   });
-  fireEvent.click(desktop!);
+  expect(desktop).toHaveAttribute("aria-expanded", "true");
   const panel = within(
     document.querySelector<HTMLElement>("[data-hub-filter-panel]")!,
   );

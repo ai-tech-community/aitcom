@@ -204,6 +204,38 @@ it("opens the compact Jobs filters and applies the original Remote URL", () => {
   });
 });
 
+it("opens a filtered Jobs URL with removable chips for the active filters and search", () => {
+  replace.mockClear();
+  renderFilters(
+    { q: "engineer", location: "remote", sort: "role", page: "2" },
+    true,
+  );
+  const [trigger] = screen.getAllByRole("button", {
+    name: "Filters (1 active)",
+  });
+  expect(trigger).toHaveAttribute("aria-expanded", "true");
+  expect(
+    screen.getByRole("combobox", { name: LABELS.location }),
+  ).toHaveTextContent("Remote");
+  const chips = within(screen.getByRole("list", { name: "Applied filters" }));
+  expect(
+    chips.getByRole("button", { name: "Remove Search: engineer" }),
+  ).toBeVisible();
+  fireEvent.click(
+    chips.getByRole("button", { name: "Remove Filter by location: Remote" }),
+  );
+  expect(replace).toHaveBeenCalledExactlyOnceWith(
+    "/jobs?q=engineer&sort=role",
+    { scroll: false },
+  );
+});
+
+it("opens the Jobs filter panel for a search-only URL", () => {
+  renderFilters({ q: "engineer" }, true);
+  const [trigger] = screen.getAllByRole("button", { name: "Filters" });
+  expect(trigger).toHaveAttribute("aria-expanded", "true");
+});
+
 it("stages the Remote shortcut in the sheet and applies the same URL once", () => {
   replace.mockClear();
   renderFilters({ sort: "role", page: "2" }, true);

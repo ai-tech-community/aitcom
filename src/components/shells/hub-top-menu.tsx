@@ -61,7 +61,7 @@ export function HubTopMenu({
           <DropdownMenuContent
             align="center"
             sideOffset={10}
-            className="w-72 p-1.5 motion-reduce:animate-none!"
+            className="max-h-(--radix-dropdown-menu-content-available-height) w-84 max-w-[calc(100vw-1.5rem)] overflow-y-auto p-1.5 motion-reduce:animate-none!"
           >
             {items.map(({ href, label: name, description, icon: Icon }) => (
               <DropdownMenuItem
@@ -80,14 +80,13 @@ export function HubTopMenu({
                   aria-describedby={
                     description ? `${menuId}${href}` : undefined
                   }
-                  title={description}
                 >
                   {Icon ? <Icon aria-hidden /> : null}
                   <span className="min-w-0 flex-1">
                     <span className="block font-medium">{name}</span>
                     <span
                       id={`${menuId}${href}`}
-                      className="text-muted-foreground block truncate text-xs"
+                      className="text-muted-foreground block text-xs wrap-break-word whitespace-normal"
                     >
                       {description}
                     </span>

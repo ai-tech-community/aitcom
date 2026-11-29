@@ -3,7 +3,11 @@
 import { useTranslations } from "next-intl";
 import { Link } from "@/i18n/navigation";
 import { AitLogo } from "@/components/ait-logo";
-import { SITE_SOCIAL_LINKS, SITE_STUDIO_LINK } from "@/components/site-links";
+import {
+  SITE_LEGAL_LINKS,
+  SITE_SOCIAL_LINKS,
+  SITE_STUDIO_LINK,
+} from "@/components/site-links";
 import { SectionLabel } from "@/components/ui/section-label";
 import { cn } from "@/lib/utils";
 
@@ -140,24 +144,15 @@ export function Footer({ hub = false }: { hub?: boolean }) {
                 aria-labelledby="footer-legal"
                 className="flex flex-col gap-2"
               >
-                <Link
-                  href="/privacy"
-                  className="hover:text-primary text-sm transition-colors"
-                >
-                  {t("privacy")}
-                </Link>
-                <Link
-                  href="/terms"
-                  className="hover:text-primary text-sm transition-colors"
-                >
-                  {t("terms")}
-                </Link>
-                <Link
-                  href="/security"
-                  className="hover:text-primary text-sm transition-colors"
-                >
-                  {t("security")}
-                </Link>
+                {SITE_LEGAL_LINKS.map(({ href, label }) => (
+                  <Link
+                    key={href}
+                    href={href}
+                    className="hover:text-primary text-sm transition-colors"
+                  >
+                    {t(label)}
+                  </Link>
+                ))}
               </nav>
             </div>
           </div>

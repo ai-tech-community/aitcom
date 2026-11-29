@@ -12,6 +12,7 @@ import {
   SheetTrigger,
 } from "@/components/ui/sheet";
 import { cn } from "@/lib/utils";
+import { HubFilterChips, type HubFilterChip } from "./hub-filter-chips";
 
 type FilterBarProps<T> = {
   search: ReactNode;
@@ -20,6 +21,8 @@ type FilterBarProps<T> = {
   values: T;
   reset: Partial<T>;
   activeCount: number;
+  searchActive?: boolean;
+  chips?: readonly HubFilterChip<T>[];
   onChange: (changes: Partial<T>) => void;
   fields: (values: T, change: (changes: Partial<T>) => void) => ReactNode;
 };
@@ -31,15 +34,19 @@ export function HubFilterBar<T extends object>({
   values,
   reset,
   activeCount,
+  searchActive = false,
+  chips,
   onChange,
   fields,
 }: FilterBarProps<T>) {
   const t = useTranslations("redesign.hubSlim");
   const common = useTranslations("common");
   const panelId = useId();
-  const [expanded, setExpanded] = useState(false);
+  const [expanded, setExpanded] = useState<boolean>();
   const [sheetOpen, setSheetOpen] = useState(false);
   const [draft, setDraft] = useState<Partial<T>>({});
+  const active = activeCount > 0 || searchActive;
+  const open = expanded ?? active;
   const label = activeCount
     ? t("activeFilters", { count: activeCount })
     : t("filters");
@@ -75,8 +82,8 @@ export function HubFilterBar<T extends object>({
           className={cn(triggerClass, "hidden sm:inline-flex")}
           aria-label={label}
           aria-controls={panelId}
-          aria-expanded={expanded}
-          onClick={() => setExpanded(!expanded)}
+          aria-expanded={open}
+          onClick={() => setExpanded(!open)}
         >
           {triggerContent}
         </Button>
@@ -149,17 +156,21 @@ export function HubFilterBar<T extends object>({
           </div>
         )}
       </div>
+      {chips && <HubFilterChips chips={chips} onChange={onChange} />}
       <div
         id={panelId}
-        hidden={!expanded || sheetOpen}
+        hidden={!open || sheetOpen}
         data-hub-filter-panel=""
-        className="border-border border-y py-3 max-sm:hidden"
+        className={cn(
+          "border-border border-y py-3",
+          !active && "max-sm:hidden",
+        )}
       >
-        {expanded && !sheetOpen && (
+        {open && !sheetOpen && (
           <>
             <div
               data-hub-filter-grid=""
-              className="grid grid-cols-2 items-end gap-3 lg:grid-cols-3 xl:grid-cols-6 [&_[data-slot=select-trigger]]:w-full"
+              className="grid grid-cols-2 items-end gap-3 lg:grid-cols-3 xl:grid-cols-6 [&_[data-slot=select-trigger]]:w-full max-sm:[&_[data-slot=select-trigger]]:min-h-11"
             >
               {fields(values, onChange)}
             </div>
@@ -168,6 +179,7 @@ export function HubFilterBar<T extends object>({
                 type="button"
                 variant="ghost"
                 size="sm"
+                className="max-sm:min-h-11"
                 onClick={() => onChange(reset)}
               >
                 {t("clearAll")}

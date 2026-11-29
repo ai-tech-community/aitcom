@@ -6812,6 +6812,13 @@
   },
   "redesign": {
     "hubSlim": {
+      "footerNavigation": "Links onderaan de hub",
+      "avatarLegal": "Juridische links in het accountmenu",
+      "avatarConnect": "Sociale links in het accountmenu",
+      "retryMemberships": "Je communities konden niet worden geladen. Probeer opnieuw",
+      "appliedFilters": "Toegepaste filters",
+      "removeFilter": "Verwijder {label}: {value}",
+      "searchFilter": "Zoekterm",
       "yourCommunities": "Jouw communities",
       "createCommunity": "Een community aanmaken",
       "collectorsDescription": "Stel automatische verzameling in en bekijk de uitvoeringen.",

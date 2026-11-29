@@ -6812,6 +6812,13 @@
   },
   "redesign": {
     "hubSlim": {
+      "footerNavigation": "Hub footer links",
+      "avatarLegal": "Account menu legal links",
+      "avatarConnect": "Account menu social links",
+      "retryMemberships": "Couldn’t load your communities. Retry",
+      "appliedFilters": "Applied filters",
+      "removeFilter": "Remove {label}: {value}",
+      "searchFilter": "Search",
       "yourCommunities": "Your communities",
       "createCommunity": "Create a community",
       "collectorsDescription": "Set up automated collection and review its runs.",
