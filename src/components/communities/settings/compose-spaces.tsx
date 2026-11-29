@@ -11,7 +11,10 @@ import { EmptyState } from "@/components/ui/empty-state";
 import { cn } from "@/lib/utils";
 import { useSettingsExitWarning } from "./use-settings-exit-warning";
 import { SortableSpace, SpaceOrder } from "./space-order";
-import { SettingsSaveBar, useSettingsSaveFeedback } from "./settings-save-bar";
+import {
+  SettingsImmediateSaveStatus,
+  useSettingsImmediateSave,
+} from "./settings-immediate-save";
 import { SettingsLoading } from "./settings-loading";
 import { toast } from "sonner";
 import { api } from "@/trpc/react";
@@ -46,30 +49,12 @@ export function ComposeSpaces({ slug }: { slug: string }) {
     refetch: roomsRefetch,
   } = api.spaces.listRooms.useQuery({ slug });
 
-  const [order, setOrder] = useState<string[] | null>(null);
-  const [visibility, setVisibility] = useState<Record<string, boolean>>({});
-  const [savingSurfaces, setSavingSurfaces] = useState(false);
+  const feedback = useSettingsImmediateSave();
   const [restoringRoom, setRestoringRoom] = useState<string | null>(null);
-  const [surfaceError, setSurfaceError] = useState(false);
-  const feedback = useSettingsSaveFeedback();
-  const persisted = spaces ?? [];
-  const archivedRooms = persisted.filter(
+  const ordered = spaces ?? [];
+  const archivedRooms = ordered.filter(
     (space) => space.kind === "room" && !space.enabled,
   );
-  const byId = new Map(persisted.map((space) => [space.id, space]));
-  const ordered = order
-    ? [...new Set([...order, ...byId.keys()])].flatMap((id) => {
-        const space = byId.get(id);
-        return space ? [space] : [];
-      })
-    : persisted;
-  const orderDirty =
-    !!order && ordered.some(({ id }, index) => id !== persisted[index]?.id);
-  const visibilityEdits = persisted.filter(
-    ({ id, enabled }) =>
-      visibility[id] !== undefined && visibility[id] !== enabled,
-  );
-  const surfacesDirty = orderDirty || visibilityEdits.length > 0;
 
   const [editingId, setEditingId] = useState<string | null>(null);
   const [draftName, setDraftName] = useState("");
@@ -86,8 +71,7 @@ export function ComposeSpaces({ slug }: { slug: string }) {
   const [draftRoomPublic, setDraftRoomPublic] = useState(true);
 
   useSettingsExitWarning(
-    surfacesDirty ||
-      editingId !== null ||
+    editingId !== null ||
       editingRoomId !== null ||
       roomName.length > 0 ||
       roomPurpose.length > 0 ||
@@ -118,7 +102,7 @@ export function ComposeSpaces({ slug }: { slug: string }) {
   };
 
   const updateSurfaceOptions = {
-    onSuccess: redesigned ? undefined : invalidate,
+    onSuccess: invalidate,
     onError: redesigned ? undefined : failed,
   };
   const setEnabled = api.spaces.setEnabled.useMutation(updateSurfaceOptions);
@@ -171,78 +155,25 @@ export function ComposeSpaces({ slug }: { slug: string }) {
 
   if (isError) return <ErrorState onRetry={refetch} />;
 
+  const surfacesBusy =
+    feedback.pending || archiveRoom.isPending || !!restoringRoom;
   const reorderSpaces = (orderedIds: string[]) => {
-    if (savingSurfaces || reorder.isPending) return;
-    if (redesigned) {
-      setOrder(
-        orderedIds.some((id, index) => id !== persisted[index]?.id)
-          ? orderedIds
-          : null,
-      );
-    } else {
-      reorder.mutate({ slug, orderedIds });
-    }
+    if (reorder.isPending || (redesigned && surfacesBusy)) return;
+    const input = { slug, orderedIds };
+    if (redesigned) void feedback.save(() => reorder.mutateAsync(input));
+    else reorder.mutate(input);
   };
 
-  function discardSurfaces() {
-    setOrder(null);
-    setVisibility({});
-    setSurfaceError(false);
-  }
-
   async function restoreRoom(spaceId: string) {
-    if (restoringRoom || savingSurfaces) return;
+    if (surfacesBusy) return;
     setRestoringRoom(spaceId);
     try {
       await setEnabled.mutateAsync({ slug, spaceId, enabled: true });
-      await invalidate();
-      setVisibility(({ [spaceId]: _, ...remaining }) => remaining);
       toast.success(copy("restoredMessage"));
     } catch {
       toast.error(copy("error"));
     } finally {
       setRestoringRoom(null);
-    }
-  }
-
-  async function saveSurfaces() {
-    if (!surfacesDirty || savingSurfaces || restoringRoom) return;
-    setSavingSurfaces(true);
-    setSurfaceError(false);
-    // Keep unapplied edits available after a partial failure. The existing
-    // procedures commit each operation independently.
-    let savedOrder = false;
-    const savedVisibility = new Set<string>();
-    try {
-      if (orderDirty) {
-        await reorder.mutateAsync({
-          slug,
-          orderedIds: ordered.map(({ id }) => id),
-        });
-        savedOrder = true;
-      }
-      for (const { id } of visibilityEdits) {
-        await setEnabled.mutateAsync({
-          slug,
-          spaceId: id,
-          enabled: visibility[id]!,
-        });
-        savedVisibility.add(id);
-      }
-      feedback.markSaved();
-    } catch {
-      setSurfaceError(true);
-    } finally {
-      if (savedOrder || savedVisibility.size) {
-        await invalidate();
-        if (savedOrder) setOrder(null);
-        setVisibility((current) =>
-          Object.fromEntries(
-            Object.entries(current).filter(([id]) => !savedVisibility.has(id)),
-          ),
-        );
-      }
-      setSavingSurfaces(false);
     }
   }
 
@@ -315,6 +246,7 @@ export function ComposeSpaces({ slug }: { slug: string }) {
               visibility: roomPublic ? "public" : "private",
             })
           }
+          variant={redesigned ? "secondary" : "default"}
           disabled={createRoom.isPending || !roomName.trim()}
         >
           {tRooms("create")}
@@ -323,12 +255,10 @@ export function ComposeSpaces({ slug }: { slug: string }) {
     </div>
   );
 
-  const askArchive = (name: string, staged = false) =>
+  const askArchive = (name: string) =>
     confirm({
       title: copy("archiveTitle", { name }),
-      description: copy(
-        staged ? "archiveDraftDescription" : "archiveDescription",
-      ),
+      description: copy("archiveDescription"),
       confirmLabel: tRooms("archive"),
       destructive: true,
       contentClassName: "settings-confirm",
@@ -336,9 +266,31 @@ export function ComposeSpaces({ slug }: { slug: string }) {
 
   const spaceRows = ordered.map((space, index) => {
     const label = spaceLabel(space);
-    const enabled = visibility[space.id] ?? space.enabled;
+    const enabled = space.enabled;
     const statusId = `space-status-${space.id}`;
     const archived = !enabled && space.kind === "room";
+    const visibilitySwitch = (
+      <Switch
+        aria-describedby={
+          redesigned
+            ? archived
+              ? `${statusId} ${statusId}-archived`
+              : statusId
+            : undefined
+        }
+        checked={enabled}
+        onCheckedChange={(checked) => {
+          const input = { slug, spaceId: space.id, enabled: checked };
+          if (redesigned)
+            void feedback.save(() => setEnabled.mutateAsync(input));
+          else setEnabled.mutate(input);
+        }}
+        disabled={redesigned && surfacesBusy}
+        aria-label={
+          redesigned ? copy("toggle", { name: label }) : t("enabledToggle")
+        }
+      />
+    );
     const controls = (
       <>
         <div
@@ -351,7 +303,9 @@ export function ComposeSpaces({ slug }: { slug: string }) {
             aria-label={
               redesigned ? copy("moveUp", { name: label }) : t("moveUp")
             }
-            disabled={index === 0 || reorder.isPending || savingSurfaces}
+            disabled={
+              index === 0 || reorder.isPending || (redesigned && surfacesBusy)
+            }
             onClick={() => move(index, -1)}
             className={cn(
               "text-muted-foreground hover:text-foreground disabled:opacity-30",
@@ -369,7 +323,7 @@ export function ComposeSpaces({ slug }: { slug: string }) {
             disabled={
               index === ordered.length - 1 ||
               reorder.isPending ||
-              savingSurfaces
+              (redesigned && surfacesBusy)
             }
             onClick={() => move(index, 1)}
             className={cn(
@@ -400,6 +354,7 @@ export function ComposeSpaces({ slug }: { slug: string }) {
               />
               <Button
                 size="sm"
+                variant={redesigned ? "secondary" : "default"}
                 onClick={() =>
                   rename.mutate({
                     slug,
@@ -441,63 +396,21 @@ export function ComposeSpaces({ slug }: { slug: string }) {
           )}
         </div>
 
-        <div
-          className={
-            redesigned ? "flex shrink-0 items-center gap-2" : "contents"
-          }
-        >
-          {redesigned && (
+        {redesigned ? (
+          <div className="flex shrink-0 items-center gap-2">
             <span className="text-muted-foreground max-w-32 text-end text-xs lg:max-w-none">
               <span id={statusId}>{copy(enabled ? "shown" : "hidden")}</span>
               {archived && (
                 <span id={`${statusId}-archived`} className="block">
-                  {copy(space.enabled ? "willArchive" : "archived")}
+                  {copy("archived")}
                 </span>
               )}
             </span>
-          )}
-          <Switch
-            aria-describedby={
-              redesigned
-                ? archived
-                  ? `${statusId} ${statusId}-archived`
-                  : statusId
-                : undefined
-            }
-            checked={enabled}
-            onCheckedChange={async (checked) => {
-              if (
-                redesigned &&
-                !checked &&
-                space.enabled &&
-                space.kind === "room" &&
-                !(await askArchive(label, true))
-              )
-                return;
-              if (redesigned) {
-                setVisibility((current) => {
-                  const next = { ...current };
-                  if (checked === space.enabled) delete next[space.id];
-                  else next[space.id] = checked;
-                  return next;
-                });
-              } else {
-                setEnabled.mutate({
-                  slug,
-                  spaceId: space.id,
-                  enabled: checked,
-                });
-              }
-            }}
-            disabled={
-              redesigned &&
-              (savingSurfaces || archiveRoom.isPending || !!restoringRoom)
-            }
-            aria-label={
-              redesigned ? copy("toggle", { name: label }) : t("enabledToggle")
-            }
-          />
-        </div>
+            {visibilitySwitch}
+          </div>
+        ) : (
+          visibilitySwitch
+        )}
       </>
     );
 
@@ -505,7 +418,7 @@ export function ComposeSpaces({ slug }: { slug: string }) {
       <SortableSpace
         key={space.id}
         id={space.id}
-        disabled={reorder.isPending || savingSurfaces}
+        disabled={reorder.isPending || surfacesBusy}
       >
         {controls}
       </SortableSpace>
@@ -517,7 +430,7 @@ export function ComposeSpaces({ slug }: { slug: string }) {
   });
 
   return (
-    <div className={redesigned ? "space-y-8" : "space-y-10"}>
+    <div className={redesigned ? "space-y-4" : "space-y-10"}>
       {/* ── Surfaces section ── */}
       <div className="space-y-6">
         <div>
@@ -541,14 +454,9 @@ export function ComposeSpaces({ slug }: { slug: string }) {
               >
                 {spaceRows}
               </SpaceOrder>
-              <SettingsSaveBar
-                dirty={surfacesDirty}
-                pending={savingSurfaces}
-                saved={feedback.saved}
-                error={surfaceError}
-                disabled={archiveRoom.isPending || !!restoringRoom}
-                onSave={() => void saveSurfaces()}
-                onDiscard={discardSurfaces}
+              <SettingsImmediateSaveStatus
+                feedback={feedback}
+                disabled={surfacesBusy}
               />
             </>
           ) : (
@@ -649,6 +557,7 @@ export function ComposeSpaces({ slug }: { slug: string }) {
                     <div className="flex gap-2">
                       <Button
                         size="sm"
+                        variant={redesigned ? "secondary" : "default"}
                         onClick={() =>
                           updateRoom.mutate({
                             slug,
@@ -745,9 +654,7 @@ export function ComposeSpaces({ slug }: { slug: string }) {
                           archiveRoom.mutate({ slug, spaceId: room.id });
                         }}
                         disabled={
-                          archiveRoom.isPending ||
-                          savingSurfaces ||
-                          !!restoringRoom
+                          redesigned ? surfacesBusy : archiveRoom.isPending
                         }
                       >
                         {tRooms("archive")}
@@ -787,11 +694,7 @@ export function ComposeSpaces({ slug }: { slug: string }) {
                         variant="outline"
                         id={index === 0 ? "restore-first-room" : undefined}
                         aria-label={copy("restoreRoom", { name })}
-                        disabled={
-                          !!restoringRoom ||
-                          savingSurfaces ||
-                          archiveRoom.isPending
-                        }
+                        disabled={surfacesBusy}
                         onClick={() => void restoreRoom(room.id)}
                       >
                         {copy(

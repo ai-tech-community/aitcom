@@ -13,10 +13,9 @@ import {
   RefreshCw,
 } from "lucide-react";
 import {
-  SettingsSaveBar,
-  useSettingsSaveFeedback,
-} from "@/components/communities/settings/settings-save-bar";
-import { useSettingsExitWarning } from "@/components/communities/settings/use-settings-exit-warning";
+  SettingsImmediateSaveStatus,
+  useSettingsImmediateSave,
+} from "@/components/communities/settings/settings-immediate-save";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -63,7 +62,9 @@ export function PaymentsView({
   const t = useTranslations("payments");
   const locale = useLocale();
   const redesigned = isOpenCommunitiesEnabled();
-  const [busy, setBusy] = useState<string | null>(null);
+  const entry = useSettingsImmediateSave();
+  const [actionBusy, setBusy] = useState<string | null>(null);
+  const busy = actionBusy ?? (entry.pending ? "entry" : null);
   const [error, setError] = useState<string | null>(null);
   const [showForm, setShowForm] = useState(false);
   const [editing, setEditing] = useState<
@@ -75,14 +76,9 @@ export function PaymentsView({
   );
   const [filter, setFilter] = useState("all");
   const [confirmRefund, setConfirmRefund] = useState<string | null>(null);
-  const [entryDraft, setEntryDraft] = useState<boolean | null>(null);
-  const paidEntry = entryDraft ?? data.paidEntry;
-  const entryDirty = redesigned && paidEntry !== data.paidEntry;
   const canEnableEntry = data.offers.some(
     (offer) => offer.kind === "membership" && offer.published,
   );
-  const feedback = useSettingsSaveFeedback();
-  useSettingsExitWarning(entryDirty);
   async function run(key: string, action: () => Promise<void>) {
     setError(null);
     setBusy(key);
@@ -440,11 +436,12 @@ export function PaymentsView({
             <input
               id={redesigned ? "paid-entry" : undefined}
               type="checkbox"
-              checked={paidEntry}
+              checked={data.paidEntry}
               disabled={!!busy || (!data.paidEntry && !canEnableEntry)}
               onChange={(event) => {
                 const checked = event.target.checked;
-                if (redesigned) setEntryDraft(checked);
+                if (redesigned)
+                  void entry.save(() => actions.paidEntry(checked));
                 else void run("entry", () => actions.paidEntry(checked));
               }}
               className="accent-primary mt-1 size-4"
@@ -457,24 +454,9 @@ export function PaymentsView({
             </span>
           </label>
           {redesigned && (
-            <SettingsSaveBar
-              className="mt-4"
-              dirty={entryDirty}
-              saved={feedback.saved}
-              pending={busy === "entry"}
-              disabled={!!busy}
-              saveDisabled={paidEntry && !canEnableEntry}
-              onDiscard={() => {
-                setEntryDraft(null);
-                setError(null);
-              }}
-              onSave={() =>
-                void run("entry", async () => {
-                  await actions.paidEntry(paidEntry);
-                  setEntryDraft(null);
-                  feedback.markSaved();
-                })
-              }
+            <SettingsImmediateSaveStatus
+              feedback={entry}
+              disabled={!!busy || (!data.paidEntry && !canEnableEntry)}
             />
           )}
         </div>

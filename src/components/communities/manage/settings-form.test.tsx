@@ -64,7 +64,7 @@ describe("SettingsForm", () => {
   });
 });
 
-it("reports unsaved changes and submits the same community mutation", () => {
+it("blocks description removal and saves an edited description with the same payload", () => {
   state.redesigned = true;
   try {
     render(
@@ -80,12 +80,22 @@ it("reports unsaved changes and submits the same community mutation", () => {
     });
     expect(save).toBeDisabled();
     fireEvent.change(description, { target: { value: "" } });
+    expect(description).toHaveAccessibleDescription(
+      /A description can't be removed yet/,
+    );
+    expect(save).toBeDisabled();
+    fireEvent.submit(description.closest("form")!);
+    expect(mutate).not.toHaveBeenCalled();
+    expect(screen.queryByText("Saved")).toBeNull();
+
+    fireEvent.change(description, { target: { value: "Updated about." } });
+    expect(save).toBeEnabled();
     expect(screen.getByRole("status")).toHaveTextContent("Unsaved changes");
     fireEvent.click(save);
-    expect(mutate).toHaveBeenCalledWith({
+    expect(mutate).toHaveBeenCalledExactlyOnceWith({
       ...initialData,
       slug: "makers",
-      description: undefined,
+      description: "Updated about.",
     });
     fireEvent.click(screen.getByRole("button", { name: "Discard" }));
     expect(description).toHaveValue(initialData.description);

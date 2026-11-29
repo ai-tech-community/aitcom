@@ -34,6 +34,8 @@ These exceptions keep the existing permissions. Read-path changes run with the r
 
 - **Item 8, header search palette.** The client composes existing read APIs for forum threads, the member directory, community rosters and courses using their current permissions. Event discovery links to the existing events page. Server-side unified content search remains out of scope.
 
+- **Item 10, community settings index.** With the flag on, `/settings` shows the settings directory. Flag off keeps the redirect to `/settings/general`. Existing links to the index land on a page that lists General first in the redesign.
+
 ## Consequences
 
 Each slice must preserve the route inventory and workflow parity. Rollback selects the existing UI on the same routes and records. Capabilities that require behavior or data changes belong in separate work.

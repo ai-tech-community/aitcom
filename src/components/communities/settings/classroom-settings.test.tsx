@@ -36,6 +36,7 @@ vi.mock("@/trpc/react", () => ({
       updateSettings: {
         useMutation: () => ({
           mutate: m.mutate,
+          mutateAsync: m.mutate,
           reset: m.reset,
           isPending: false,
         }),
@@ -69,10 +70,9 @@ beforeEach(() => {
 });
 
 describe("ClassroomSettings", () => {
-  it("saves only changed policies when the redesign is enabled", () => {
+  it("saves only the changed policy immediately when the redesign is enabled", async () => {
     m.redesigned = true;
     renderSettings();
-    const save = screen.getByRole("button", { name: "Save" });
     const policy = screen.getByRole("combobox", { name: settings.policyTitle });
     const original = Object.getOwnPropertyDescriptor(
       HTMLElement.prototype,
@@ -96,14 +96,12 @@ describe("ClassroomSettings", () => {
         );
       else Reflect.deleteProperty(HTMLElement.prototype, "scrollIntoView");
     }
-    expect(m.mutate).not.toHaveBeenCalled();
-    fireEvent.click(save);
     expect(m.mutate).toHaveBeenCalledExactlyOnceWith({
       slug: "town",
       classroomCreatePolicy: "admins_only",
     });
-    fireEvent.click(screen.getByRole("button", { name: "Discard" }));
-    expect(save).toBeDisabled();
+    await screen.findByText("Saved");
+    expect(screen.queryByRole("button", { name: "Save" })).toBeNull();
   });
 
   it("shows how much file storage the community uses", () => {

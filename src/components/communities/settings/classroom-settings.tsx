@@ -21,9 +21,11 @@ import type {
 } from "@/lib/classroom";
 import { formatBytes } from "@/lib/classroom/material-rules";
 import { isOpenCommunitiesEnabled } from "@/lib/communities/redesign-flag";
-import { SettingsSaveBar, useSettingsSaveFeedback } from "./settings-save-bar";
+import {
+  SettingsImmediateSaveStatus,
+  useSettingsImmediateSave,
+} from "./settings-immediate-save";
 import { SettingsLoading } from "./settings-loading";
-import { useSettingsExitWarning } from "./use-settings-exit-warning";
 import { api } from "@/trpc/react";
 
 interface ClassroomSettingsProps {
@@ -99,18 +101,7 @@ export function ClassroomSettings({ slug }: ClassroomSettingsProps) {
   const [uploadPolicy, setUploadPolicy] =
     useState<ClassroomUploadPolicy>("admins_only");
   const [initialized, setInitialized] = useState(false);
-  const [lastSave, setLastSave] = useState<{
-    policy: ClassroomCreatePolicy;
-    uploadPolicy: ClassroomUploadPolicy;
-  }>();
-  const savedPolicy =
-    lastSave?.policy ?? community?.classroomCreatePolicy ?? "all_members";
-  const savedUpload =
-    lastSave?.uploadPolicy ?? community?.classroomUploadPolicy ?? "admins_only";
-  const dirty =
-    initialized && (policy !== savedPolicy || uploadPolicy !== savedUpload);
-  const feedback = useSettingsSaveFeedback();
-  useSettingsExitWarning(dirty);
+  const feedback = useSettingsImmediateSave();
 
   useEffect(() => {
     if (community && !initialized) {
@@ -122,12 +113,7 @@ export function ClassroomSettings({ slug }: ClassroomSettingsProps) {
 
   const updateMutation = api.communities.updateSettings.useMutation({
     onSuccess: () => {
-      if (redesigned) {
-        setLastSave({ policy, uploadPolicy });
-        feedback.markSaved();
-      } else {
-        toast.success(t("saved"));
-      }
+      if (!redesigned) toast.success(t("saved"));
       void utils.communities.getBySlug.invalidate({ slug });
     },
     onError: () => {
@@ -136,15 +122,29 @@ export function ClassroomSettings({ slug }: ClassroomSettingsProps) {
   });
 
   const handleChange = (value: ClassroomCreatePolicy) => {
-    setPolicy(value);
-    if (!redesigned)
-      updateMutation.mutate({ slug, classroomCreatePolicy: value });
+    const input = { slug, classroomCreatePolicy: value };
+    if (redesigned) {
+      void feedback.save(async () => {
+        await updateMutation.mutateAsync(input);
+        setPolicy(value);
+      });
+    } else {
+      setPolicy(value);
+      updateMutation.mutate(input);
+    }
   };
 
   const handleUploadPolicyChange = (value: ClassroomUploadPolicy) => {
-    setUploadPolicy(value);
-    if (!redesigned)
-      updateMutation.mutate({ slug, classroomUploadPolicy: value });
+    const input = { slug, classroomUploadPolicy: value };
+    if (redesigned) {
+      void feedback.save(async () => {
+        await updateMutation.mutateAsync(input);
+        setUploadPolicy(value);
+      });
+    } else {
+      setUploadPolicy(value);
+      updateMutation.mutate(input);
+    }
   };
 
   if (redesigned && isLoading) return <SettingsLoading />;
@@ -170,7 +170,7 @@ export function ClassroomSettings({ slug }: ClassroomSettingsProps) {
         <Select
           value={policy}
           onValueChange={(v) => handleChange(v as ClassroomCreatePolicy)}
-          disabled={updateMutation.isPending}
+          disabled={updateMutation.isPending || feedback.pending}
         >
           <SelectTrigger id="classroomCreatePolicy">
             <SelectValue />
@@ -192,7 +192,7 @@ export function ClassroomSettings({ slug }: ClassroomSettingsProps) {
           onValueChange={(v) =>
             handleUploadPolicyChange(v as ClassroomUploadPolicy)
           }
-          disabled={updateMutation.isPending}
+          disabled={updateMutation.isPending || feedback.pending}
         >
           <SelectTrigger id="classroomUploadPolicy">
             <SelectValue />
@@ -210,28 +210,7 @@ export function ClassroomSettings({ slug }: ClassroomSettingsProps) {
 
       <StorageUsage slug={slug} />
 
-      {redesigned && (
-        <SettingsSaveBar
-          dirty={dirty}
-          saved={feedback.saved}
-          pending={updateMutation.isPending}
-          error={updateMutation.isError && t("saveFailed")}
-          onDiscard={() => {
-            setPolicy(savedPolicy);
-            setUploadPolicy(savedUpload);
-            updateMutation.reset();
-          }}
-          onSave={() =>
-            updateMutation.mutate({
-              slug,
-              ...(policy !== savedPolicy && { classroomCreatePolicy: policy }),
-              ...(uploadPolicy !== savedUpload && {
-                classroomUploadPolicy: uploadPolicy,
-              }),
-            })
-          }
-        />
-      )}
+      {redesigned && <SettingsImmediateSaveStatus feedback={feedback} />}
       {!redesigned && updateMutation.isPending && (
         <div className="text-muted-foreground flex items-center gap-2 text-sm">
           <Loader2 className="size-3.5 animate-spin" />

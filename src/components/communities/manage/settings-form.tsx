@@ -89,6 +89,9 @@ export function SettingsForm({ slug, initialData }: SettingsFormProps) {
     (key) => draft[key] !== saved[key],
   );
 
+  const descriptionCannotBeRemoved =
+    redesigned && !!saved.description && !description;
+
   useSettingsExitWarning(dirty || isUploading || isUploadingBanner);
 
   function discard() {
@@ -167,7 +170,11 @@ export function SettingsForm({ slug, initialData }: SettingsFormProps) {
     e.preventDefault();
     if (
       redesigned &&
-      (!dirty || isUploading || isUploadingBanner || updateMutation.isPending)
+      (!dirty ||
+        descriptionCannotBeRemoved ||
+        isUploading ||
+        isUploadingBanner ||
+        updateMutation.isPending)
     )
       return;
     submitted.current = draft;
@@ -341,7 +348,12 @@ export function SettingsForm({ slug, initialData }: SettingsFormProps) {
           onChange={(e) => setDescription(e.target.value)}
           maxLength={COMMUNITY_DESCRIPTION_MAX}
           rows={4}
-          aria-describedby="community-description-hint"
+          aria-invalid={descriptionCannotBeRemoved || undefined}
+          aria-describedby={
+            descriptionCannotBeRemoved
+              ? "community-description-hint community-description-error"
+              : "community-description-hint"
+          }
         />
         <p
           id="community-description-hint"
@@ -349,6 +361,15 @@ export function SettingsForm({ slug, initialData }: SettingsFormProps) {
         >
           {t("descriptionHint", { max: COMMUNITY_DESCRIPTION_MAX })}
         </p>
+        {descriptionCannotBeRemoved && (
+          <p
+            id="community-description-error"
+            role="status"
+            className="text-destructive text-sm"
+          >
+            {copy("descriptionCannotBeRemoved")}
+          </p>
+        )}
       </div>
     </>
   );
@@ -485,6 +506,7 @@ export function SettingsForm({ slug, initialData }: SettingsFormProps) {
             pending={updateMutation.isPending}
             error={updateMutation.isError}
             disabled={isUploading || isUploadingBanner}
+            saveDisabled={descriptionCannotBeRemoved}
             label={copy("saveSettings")}
             onDiscard={discard}
           />

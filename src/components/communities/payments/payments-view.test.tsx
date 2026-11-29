@@ -60,14 +60,9 @@ describe("owner Payments screen", () => {
       });
       expect(toggle).toBeEnabled();
       fireEvent.click(toggle);
-      if (redesigned) {
-        expect(actions.paidEntry).not.toHaveBeenCalled();
-        expect(screen.getByText("Unsaved changes")).toBeInTheDocument();
-        fireEvent.click(screen.getByRole("button", { name: "Save" }));
-      }
-      await waitFor(() =>
-        expect(actions.paidEntry).toHaveBeenCalledWith(false),
-      );
+      expect(actions.paidEntry).toHaveBeenCalledExactlyOnceWith(false);
+      if (redesigned) await screen.findByText("Saved");
+      expect(screen.queryByRole("button", { name: "Save" })).toBeNull();
     },
   );
   it("labels sample data and clearly distinguishes AIT and provider fees", () => {

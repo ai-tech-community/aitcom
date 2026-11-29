@@ -6858,6 +6858,7 @@
         "deleteMagazine": "Open de magazine-instellingen om de publicatie te verwijderen"
       },
       "general": {
+        "descriptionCannotBeRemoved": "Je kunt een beschrijving nog niet verwijderen. Pas ze in plaats daarvan aan.",
         "saving": "Opslaan…",
         "moveUp": "Sectie omhoog verplaatsen",
         "moveDown": "Sectie omlaag verplaatsen",
@@ -6908,6 +6909,9 @@
         "count": " ({count, number})",
         "partialCount": " ({count, number}+)"
       },
+      "invites": {
+        "usedUp": "Opgebruikt"
+      },
       "spaces": {
         "surfaces": "Volgorde van pagina’s en kamers",
         "rooms": "Ruimtes",
@@ -6918,17 +6922,15 @@
         "toggle": "{name} tonen of verbergen",
         "rename": "{name} hernoemen",
         "archiveTitle": "{name} archiveren?",
-        "archiveDraftDescription": "Na het opslaan verdwijnt deze ruimte uit de navigatie en kunnen leden haar niet meer openen. Kies Herstellen bij Gearchiveerde ruimtes om haar weer beschikbaar te maken.",
         "archiveDescription": "Gearchiveerde ruimtes verdwijnen uit de navigatie en leden kunnen ze niet meer openen. Kies Herstellen bij Gearchiveerde ruimtes om deze ruimte weer beschikbaar te maken.",
         "emptyRooms": "Geen actieve ruimtes",
         "emptyRoomsHint": "Maak een ruimte aan of herstel er een bij Gearchiveerde ruimtes.",
         "createTitle": "Ruimte aanmaken",
         "archivedMessage": "Ruimte gearchiveerd",
-        "surfacesHint": "Sleep of gebruik de pijlen om pagina’s en ruimtes te rangschikken. Kies wat in de communitynavigatie verschijnt en sla je wijzigingen op.",
+        "surfacesHint": "Sleep of gebruik de pijlen om pagina’s en ruimtes te ordenen. Kies wat er in de communitynavigatie verschijnt. Wijzigingen worden automatisch opgeslagen.",
         "saved": "Wijzigingen opgeslagen",
         "error": "De wijziging kon niet worden opgeslagen. Probeer het opnieuw.",
         "shown": "Zichtbaar",
-        "willArchive": "Wordt gearchiveerd bij opslaan",
         "archivedRooms": "Gearchiveerde ruimtes",
         "noArchivedRooms": "Geen gearchiveerde ruimtes.",
         "restore": "Herstellen",
@@ -6978,6 +6980,8 @@
       },
       "searchResults": "Zoekresultaten",
       "save": {
+        "failed": "De wijziging kon niet worden opgeslagen.",
+        "retry": "Opnieuw proberen",
         "action": "Opslaan",
         "done": "Opgeslagen",
         "discard": "Verwerpen"

@@ -383,7 +383,7 @@ describe("community switcher", () => {
   });
 });
 
-it("uses Courses for the redesigned course destination and its page breadcrumb", () => {
+it("keeps the stored classroom name in the redesigned sidebar and breadcrumb", () => {
   m.pathname = "/communities/workbench-notes/classroom/repair";
   m.listSpaces.mockReturnValue({
     data: [
@@ -397,9 +397,9 @@ it("uses Courses for the redesigned course destination and its page breadcrumb",
     ],
   });
   renderShell(true, "member");
-  expect(screen.getByRole("link", { name: "Courses" })).toHaveAttribute(
+  expect(screen.getByRole("link", { name: "Course" })).toHaveAttribute(
     "href",
     "/communities/workbench-notes/classroom",
   );
-  expect(screen.getByRole("banner")).toHaveTextContent("/ Courses");
+  expect(screen.getByRole("banner")).toHaveTextContent("/ Course");
 });

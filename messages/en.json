@@ -6858,6 +6858,7 @@
         "deleteMagazine": "Open the magazine settings to delete the publication"
       },
       "general": {
+        "descriptionCannotBeRemoved": "A description can't be removed yet — edit it instead.",
         "saving": "Saving…",
         "moveUp": "Move section up",
         "moveDown": "Move section down",
@@ -6908,6 +6909,9 @@
         "count": " ({count, number})",
         "partialCount": " ({count, number}+)"
       },
+      "invites": {
+        "usedUp": "Used up"
+      },
       "spaces": {
         "surfaces": "Page and room order",
         "rooms": "Rooms",
@@ -6918,17 +6922,15 @@
         "toggle": "Show or hide {name}",
         "rename": "Rename {name}",
         "archiveTitle": "Archive {name}?",
-        "archiveDraftDescription": "After you save, this room will disappear from navigation and members will no longer be able to open it. Use Restore under Archived rooms to make it available again.",
         "archiveDescription": "Archived rooms disappear from navigation and members can no longer open them. Use Restore under Archived rooms to make this room available again.",
         "emptyRooms": "No rooms are active",
         "emptyRoomsHint": "Create a room or restore one from Archived rooms.",
         "createTitle": "Create a room",
         "archivedMessage": "Room archived",
-        "surfacesHint": "Drag or use the arrows to reorder pages and rooms. Set what appears in community navigation, then save.",
+        "surfacesHint": "Drag or use the arrows to reorder pages and rooms. Choose what appears in community navigation. Changes save automatically.",
         "saved": "Changes saved",
         "error": "Could not save the change. Try again.",
         "shown": "Shown",
-        "willArchive": "Will be archived when you save",
         "archivedRooms": "Archived rooms",
         "noArchivedRooms": "No archived rooms.",
         "restore": "Restore",
@@ -6978,6 +6980,8 @@
       },
       "searchResults": "Search results",
       "save": {
+        "failed": "Could not save the change.",
+        "retry": "Retry",
         "action": "Save",
         "done": "Saved",
         "discard": "Discard"

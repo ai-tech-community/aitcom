@@ -201,9 +201,10 @@ describe("ThemeSettings", () => {
     expect(m.setPreviewId).toHaveBeenCalledWith("night");
     expect(shownLook()).toBe("night");
     expect(radio("Night")).toHaveAttribute("aria-checked", "true");
-    expect(
-      screen.getByText(copy.previewing.replace("{name}", "Night")),
-    ).toBeInTheDocument();
+    const preview = screen.getByText(
+      copy.previewing.replace("{name}", "Night"),
+    );
+    expect(preview.parentElement).toHaveClass("sticky");
     expect(screen.getByRole("button", { name: copy.save })).toBeInTheDocument();
   });
 

@@ -43,6 +43,7 @@ export function InvitesSettings({ slug, joinPolicy }: InvitesSettingsProps) {
   const redesigned = isOpenCommunitiesEnabled();
   const labels = useTranslations("redesign.adminSettings.labels");
   const actions = useTranslations("redesign.adminSettings.actions");
+  const copy = useTranslations("redesign.adminSettings.invites");
   const common = useTranslations("common");
   const t = useTranslations("communities.settings.invites");
   const tRoles = useTranslations("communities.roles");
@@ -253,7 +254,7 @@ export function InvitesSettings({ slug, joinPolicy }: InvitesSettingsProps) {
             return (
               <div
                 key={invite.id}
-                className={`flex items-center justify-between gap-4 p-4 ${redesigned ? "flex-wrap" : inactive ? "opacity-50" : ""}`}
+                className={`flex items-center justify-between gap-4 p-4 ${redesigned ? (inactive ? "bg-muted/30 flex-wrap" : "flex-wrap") : inactive ? "opacity-50" : ""}`}
               >
                 <div className="min-w-0 flex-1">
                   <div
@@ -263,14 +264,42 @@ export function InvitesSettings({ slug, joinPolicy }: InvitesSettingsProps) {
                         : "flex items-center gap-2"
                     }
                   >
-                    <code className="font-mono text-sm">{invite.code}</code>
+                    <code
+                      className={
+                        redesigned && inactive
+                          ? "text-muted-foreground font-mono text-sm"
+                          : "font-mono text-sm"
+                      }
+                    >
+                      {invite.code}
+                    </code>
                     {expired && (
-                      <span className="text-destructive text-xs font-medium">
+                      <span
+                        className={
+                          redesigned
+                            ? "text-muted-foreground text-xs font-medium"
+                            : "text-destructive text-xs font-medium"
+                        }
+                      >
                         {t("expired")}
                       </span>
                     )}
+                    {redesigned && maxedOut && (
+                      <span className="text-muted-foreground text-xs font-medium">
+                        {copy("usedUp")}
+                      </span>
+                    )}
                     {invite.role && (
-                      <Badge variant="secondary" className="text-xs">
+                      <Badge
+                        variant={
+                          redesigned && inactive ? "outline" : "secondary"
+                        }
+                        className={
+                          redesigned && inactive
+                            ? "text-muted-foreground text-xs"
+                            : "text-xs"
+                        }
+                      >
                         {tRoles(invite.role)}
                       </Badge>
                     )}

@@ -6858,6 +6858,7 @@
         "deleteMagazine": "Ouvrir les paramètres du magazine pour supprimer la publication"
       },
       "general": {
+        "descriptionCannotBeRemoved": "La description ne peut pas encore être supprimée. Modifiez-la à la place.",
         "saving": "Enregistrement…",
         "moveUp": "Remonter la section",
         "moveDown": "Descendre la section",
@@ -6908,6 +6909,9 @@
         "count": " ({count, number})",
         "partialCount": " ({count, number}+)"
       },
+      "invites": {
+        "usedUp": "Épuisé"
+      },
       "spaces": {
         "surfaces": "Ordre des pages et des salons",
         "rooms": "Salons",
@@ -6918,17 +6922,15 @@
         "toggle": "Afficher ou masquer {name}",
         "rename": "Renommer {name}",
         "archiveTitle": "Archiver {name} ?",
-        "archiveDraftDescription": "Après l’enregistrement, ce salon disparaîtra de la navigation et les membres ne pourront plus l’ouvrir. Sélectionnez Restaurer dans Salons archivés pour le rendre de nouveau accessible.",
         "archiveDescription": "Les salons archivés disparaissent de la navigation et les membres ne peuvent plus les ouvrir. Sélectionnez Restaurer dans Salons archivés pour rendre ce salon de nouveau accessible.",
         "emptyRooms": "Aucun salon actif",
         "emptyRoomsHint": "Créez un salon ou restaurez-en un depuis la liste des salons archivés.",
         "createTitle": "Créer un salon",
         "archivedMessage": "Salon archivé",
-        "surfacesHint": "Faites glisser les pages et les salons ou utilisez les flèches pour les réorganiser. Choisissez les éléments visibles dans la navigation, puis enregistrez.",
+        "surfacesHint": "Faites glisser les pages et salons ou utilisez les flèches pour les réorganiser. Choisissez ce qui apparaît dans la navigation de la communauté. Les modifications sont enregistrées automatiquement.",
         "saved": "Modifications enregistrées",
         "error": "Impossible d’enregistrer la modification. Réessayez.",
         "shown": "Visible",
-        "willArchive": "Sera archivé à l’enregistrement",
         "archivedRooms": "Salons archivés",
         "noArchivedRooms": "Aucun salon archivé.",
         "restore": "Restaurer",
@@ -6978,6 +6980,8 @@
       },
       "searchResults": "Résultats de recherche",
       "save": {
+        "failed": "La modification n’a pas pu être enregistrée.",
+        "retry": "Réessayer",
         "action": "Enregistrer",
         "done": "Enregistré",
         "discard": "Annuler les modifications"

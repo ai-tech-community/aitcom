@@ -59,9 +59,12 @@ vi.mock("@/trpc/react", () => ({
         }),
       },
       setEnabled: {
-        useMutation: () => ({
+        useMutation: (options: { onSuccess: () => Promise<void> }) => ({
           mutate: mocks.setEnabled,
-          mutateAsync: mocks.setEnabled,
+          mutateAsync: async (input: unknown) => {
+            await mocks.setEnabled(input);
+            await options.onSuccess();
+          },
         }),
       },
       reorder: {
@@ -97,35 +100,33 @@ describe("Space settings", () => {
     mocks.redesigned = true;
   });
 
-  it("keeps disabled records in order and can restore them through the existing visibility mutation", async () => {
+  it("saves arrow ordering and restored visibility through the existing mutations", async () => {
     renderWithIntl(<ComposeSpaces slug="makers" />);
     const oldRoom = screen.getByRole("switch", {
       name: "Show or hide Old room",
     });
     expect(oldRoom).toHaveAccessibleDescription("Hidden Archived");
     expect(
-      screen.getByRole("switch", { name: "Show or hide Courses" }),
+      screen.getByRole("switch", { name: "Show or hide Course" }),
     ).toHaveAccessibleDescription("Shown");
     fireEvent.click(screen.getByRole("button", { name: "Move Old room up" }));
-    fireEvent.click(oldRoom);
-    expect(oldRoom).toHaveAccessibleDescription("Shown");
-    expect(mocks.reorder).not.toHaveBeenCalled();
-    expect(mocks.setEnabled).not.toHaveBeenCalled();
-    fireEvent.click(screen.getByRole("button", { name: "Save" }));
-    await waitFor(() => {
-      expect(mocks.reorder).toHaveBeenCalledExactlyOnceWith({
-        slug: "makers",
-        orderedIds: ["surface", "old-room", "room", "course"],
-      });
-      expect(mocks.setEnabled).toHaveBeenCalledExactlyOnceWith({
-        slug: "makers",
-        spaceId: "old-room",
-        enabled: true,
-      });
+    expect(mocks.reorder).toHaveBeenCalledExactlyOnceWith({
+      slug: "makers",
+      orderedIds: ["surface", "old-room", "room", "course"],
     });
+    await screen.findByText("Saved");
+    fireEvent.click(oldRoom);
+    await screen.findByText("Saved");
+    expect(mocks.setEnabled).toHaveBeenCalledExactlyOnceWith({
+      slug: "makers",
+      spaceId: "old-room",
+      enabled: true,
+    });
+    expect(screen.queryByRole("button", { name: "Save" })).toBeNull();
   });
 
-  it("stages drag reordering and discards it without calling the mutation", () => {
+  it("saves drag reordering immediately and retries the same order after a failure", async () => {
+    mocks.reorder.mockRejectedValueOnce(new Error("Offline"));
     renderWithIntl(<ComposeSpaces slug="makers" />);
     const onDragEnd = mocks.registerDragEnd.mock.lastCall?.[0];
     expect(onDragEnd).toEqual(expect.any(Function));
@@ -135,15 +136,29 @@ describe("Space settings", () => {
         over: { id: "surface" },
       } as DndKit.DragEndEvent);
     });
-    expect(screen.getByText("Unsaved changes")).toBeInTheDocument();
-    expect(
-      screen.getByRole("button", { name: "Move Old room up" }),
-    ).toBeDisabled();
-    fireEvent.click(screen.getByRole("button", { name: "Discard" }));
-    expect(
-      screen.getByRole("button", { name: "Move Old room up" }),
-    ).toBeEnabled();
-    expect(mocks.reorder).not.toHaveBeenCalled();
+    const input = {
+      slug: "makers",
+      orderedIds: ["old-room", "surface", "room", "course"],
+    };
+    expect(mocks.reorder).toHaveBeenCalledExactlyOnceWith(input);
+    const retry = await screen.findByRole("button", { name: "Retry" });
+    expect(screen.queryByText("Saved")).toBeNull();
+    fireEvent.click(retry);
+    await screen.findByText("Saved");
+    expect(mocks.reorder).toHaveBeenNthCalledWith(2, input);
+  });
+
+  it("uses secondary buttons for creating and renaming a room", () => {
+    renderWithIntl(<ComposeSpaces slug="makers" />);
+    expect(screen.getByRole("button", { name: "Create room" })).toHaveAttribute(
+      "data-variant",
+      "secondary",
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Rename Break room" }));
+    expect(screen.getByRole("button", { name: "Save" })).toHaveAttribute(
+      "data-variant",
+      "secondary",
+    );
   });
 
   it("pauses archiving for confirmation and only calls the original mutation on acceptance", async () => {
@@ -170,22 +185,17 @@ describe("Space settings", () => {
     );
   });
 
-  it("labels a staged archive without moving it into the saved archive", async () => {
-    mocks.confirm.mockResolvedValueOnce(true);
+  it("hides a room immediately using the original visibility mutation", async () => {
     renderWithIntl(<ComposeSpaces slug="makers" />);
-    const toggle = screen.getByRole("switch", {
-      name: "Show or hide Break room",
-    });
-    fireEvent.click(toggle);
-    await waitFor(() =>
-      expect(toggle).toHaveAccessibleDescription(
-        "Hidden Will be archived when you save",
-      ),
+    fireEvent.click(
+      screen.getByRole("switch", { name: "Show or hide Break room" }),
     );
-    expect(
-      screen.queryByRole("button", { name: "Restore Break room" }),
-    ).toBeNull();
-    expect(mocks.setEnabled).not.toHaveBeenCalled();
+    await screen.findByText("Saved");
+    expect(mocks.setEnabled).toHaveBeenCalledExactlyOnceWith({
+      slug: "makers",
+      spaceId: "room",
+      enabled: false,
+    });
   });
 
   it("restores archived rooms using the existing visibility mutation", async () => {
@@ -207,6 +217,10 @@ describe("Space settings", () => {
   it("retains the legacy archive control when the flag is off", () => {
     mocks.redesigned = false;
     renderWithIntl(<ComposeSpaces slug="makers" />);
+    const toggle = screen.getAllByRole("switch", {
+      name: "Toggle visibility",
+    })[0];
+    expect(toggle?.parentElement?.tagName).toBe("LI");
     fireEvent.click(screen.getByRole("button", { name: "Archive Break room" }));
     expect(mocks.confirm).not.toHaveBeenCalled();
     expect(

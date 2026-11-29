@@ -154,11 +154,9 @@ export function ThemeSettings({ slug }: { slug: string }) {
         </div>
       ) : isPreviewing ? (
         <div className="bg-card border-border sticky bottom-[calc(1rem+var(--shell-bottom-offset))] z-10 flex flex-wrap items-center justify-between gap-3 rounded-xl border px-4 py-3 shadow-md">
-          <div className="contents">
-            <p className="text-sm font-medium">
-              {t("previewing", { name: tLook(`${chosenId}.name`) })}
-            </p>
-          </div>
+          <p className="text-sm font-medium">
+            {t("previewing", { name: tLook(`${chosenId}.name`) })}
+          </p>
           <div className="flex gap-2">
             <Button
               variant="ghost"

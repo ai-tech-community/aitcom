@@ -1,13 +1,14 @@
 "use client";
 
-import { useState } from "react";
 import { useTranslations } from "next-intl";
 import { isOpenCommunitiesEnabled } from "@/lib/communities/redesign-flag";
 import { Skeleton } from "@/components/ui/skeleton";
 import { api } from "@/trpc/react";
 import { Switch } from "@/components/ui/switch";
-import { SettingsSaveBar, useSettingsSaveFeedback } from "./settings-save-bar";
-import { useSettingsExitWarning } from "./use-settings-exit-warning";
+import {
+  SettingsImmediateSaveStatus,
+  useSettingsImmediateSave,
+} from "./settings-immediate-save";
 import { ErrorState } from "@/components/ui/error-state";
 
 export function AutonomySettings({ slug }: { slug: string }) {
@@ -15,27 +16,21 @@ export function AutonomySettings({ slug }: { slug: string }) {
   const redesigned = isOpenCommunitiesEnabled();
   const labels = useTranslations("redesign.adminSettings.labels");
   const copy = useTranslations("redesign.adminSettings.autonomy");
-  const manage = useTranslations("communities.manage");
   const utils = api.useUtils();
   const communities = api.communities.getMyCommunities.useQuery();
   const community = communities.data?.find((c) => c.slug === slug);
-  const enabled = community?.autonomyLevel === "suggest";
-  const [draft, setDraft] = useState<boolean | null>(null);
-  const on = redesigned ? (draft ?? enabled) : enabled;
-  const dirty = on !== enabled;
-  const feedback = useSettingsSaveFeedback();
-  useSettingsExitWarning(dirty);
+  const feedback = useSettingsImmediateSave();
   const setLevel = api.communities.setAutonomyLevel.useMutation({
-    onSuccess: async () => {
-      await utils.communities.getMyCommunities.invalidate();
-      if (redesigned) {
-        setDraft(null);
-        feedback.markSaved();
-      }
-    },
+    onSuccess: () => utils.communities.getMyCommunities.invalidate(),
   });
-  const updateLevel = (checked: boolean) =>
-    setLevel.mutate({ slug, level: checked ? "suggest" : "off" });
+  const updateLevel = (checked: boolean) => {
+    const input = {
+      slug,
+      level: checked ? ("suggest" as const) : ("off" as const),
+    };
+    if (redesigned) void feedback.save(() => setLevel.mutateAsync(input));
+    else setLevel.mutate(input);
+  };
   if (communities.isError) {
     return <ErrorState onRetry={() => void communities.refetch()} />;
   }
@@ -70,24 +65,12 @@ export function AutonomySettings({ slug }: { slug: string }) {
         <Switch
           id={redesigned ? "agent-permissions" : undefined}
           aria-label={redesigned ? copy("enabled") : t("enabled")}
-          checked={on}
-          disabled={setLevel.isPending}
-          onCheckedChange={redesigned ? setDraft : updateLevel}
+          checked={community.autonomyLevel === "suggest"}
+          disabled={setLevel.isPending || feedback.pending}
+          onCheckedChange={updateLevel}
         />
       </div>
-      {redesigned && (
-        <SettingsSaveBar
-          dirty={dirty}
-          pending={setLevel.isPending}
-          saved={feedback.saved}
-          error={setLevel.isError && manage("settingsError")}
-          onSave={() => updateLevel(on)}
-          onDiscard={() => {
-            setDraft(null);
-            setLevel.reset();
-          }}
-        />
-      )}
+      {redesigned && <SettingsImmediateSaveStatus feedback={feedback} />}
     </div>
   );
 }

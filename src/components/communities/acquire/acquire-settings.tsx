@@ -4,10 +4,9 @@ import { useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
 import { isOpenCommunitiesEnabled } from "@/lib/communities/redesign-flag";
 import {
-  SettingsSaveBar,
-  useSettingsSaveFeedback,
-} from "@/components/communities/settings/settings-save-bar";
-import { useSettingsExitWarning } from "@/components/communities/settings/use-settings-exit-warning";
+  SettingsImmediateSaveStatus,
+  useSettingsImmediateSave,
+} from "@/components/communities/settings/settings-immediate-save";
 import { SettingsLoading } from "@/components/communities/settings/settings-loading";
 import { ErrorState } from "@/components/ui/error-state";
 import { api } from "@/trpc/react";
@@ -28,22 +27,12 @@ export function AcquireSettings({ slug }: { slug: string }) {
   });
   const [draft, setDraft] = useState<Config | null>(null);
 
-  const feedback = useSettingsSaveFeedback();
-  const dirty = !!(
-    redesigned &&
-    draft &&
-    data &&
-    (draft.crossPromote !== data.crossPromote ||
-      draft.referralsEnabled !== data.referralsEnabled)
-  );
-  useSettingsExitWarning(dirty);
+  const feedback = useSettingsImmediateSave();
 
   const set = api.acquireConfig.set.useMutation({
     onSuccess: async () => {
       if (redesigned) {
         await utils.acquireConfig.get.invalidate({ slug });
-        setDraft(null);
-        feedback.markSaved();
       } else {
         void utils.acquireConfig.get.invalidate({ slug });
       }
@@ -67,8 +56,13 @@ export function AcquireSettings({ slug }: { slug: string }) {
   const update = (patch: Partial<Config>) => {
     if (!current) return;
     const next = { ...current, ...patch };
-    setDraft(next);
-    if (!redesigned) set.mutate({ slug, ...next });
+    const input = { slug, ...next };
+    if (redesigned) {
+      void feedback.save(() => set.mutateAsync(input));
+    } else {
+      setDraft(next);
+      set.mutate(input);
+    }
   };
 
   return (
@@ -104,7 +98,7 @@ export function AcquireSettings({ slug }: { slug: string }) {
                   : "Allow your community to be recommended to members of similar communities."
               }
               checked={current.crossPromote}
-              disabled={set.isPending}
+              disabled={set.isPending || feedback.pending}
               onCheckedChange={(v) => update({ crossPromote: v })}
             />
             <Row
@@ -116,27 +110,13 @@ export function AcquireSettings({ slug }: { slug: string }) {
                   : "Allow members to refer others and earn XP credit when their referrals join."
               }
               checked={current.referralsEnabled}
-              disabled={set.isPending}
+              disabled={set.isPending || feedback.pending}
               onCheckedChange={(v) => update({ referralsEnabled: v })}
             />
           </div>
         )}
       </div>
-      {redesigned && (
-        <SettingsSaveBar
-          dirty={dirty}
-          pending={set.isPending}
-          saved={feedback.saved}
-          error={set.isError && copy("failed")}
-          onSave={() => {
-            if (draft) set.mutate({ slug, ...draft });
-          }}
-          onDiscard={() => {
-            setDraft(null);
-            set.reset();
-          }}
-        />
-      )}
+      {redesigned && <SettingsImmediateSaveStatus feedback={feedback} />}
     </div>
   );
 }
