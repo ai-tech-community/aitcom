@@ -3,6 +3,7 @@
 @import "shadcn/tailwind.css";
 
 @custom-variant dark (&:is(.dark *));
+@custom-variant hub-header-wrap ([data-site-frame="hub"]:has([data-hub-header-layout="wrap"]) &);
 
 @theme {
   --font-sans:
@@ -336,7 +337,7 @@ body:has([data-shell-header])
         :not([data-feed-submit]:disabled)
       ),
     [data-slot="checkbox"][data-tone="primary"][data-state="checked"],
-    [data-slot="switch"][data-state="checked"]
+    [data-slot="switch"]:not([data-tone="ink"])[data-state="checked"]
   ) {
   --shell-primary-ink: var(--foreground);
   color: var(--shell-primary-ink);

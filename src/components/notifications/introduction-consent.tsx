@@ -12,11 +12,14 @@ import {
 
 /**
  * Introductions an organizer suggested, waiting for the member's yes or no.
- * Supplementary and usually absent: nothing renders (no heading, no
- * skeleton) until there is one to answer, and a failed load leaves it out
- * instead of taking space from the notifications.
+ * The section stays hidden while loading or empty. The redesigned inbox
+ * shows a retryable error on failure. The legacy inbox hides the section.
  */
-export function IntroductionConsent() {
+export function IntroductionConsent({
+  redesigned = false,
+}: {
+  redesigned?: boolean;
+}) {
   const t = useTranslations("advisory");
   const tSection = useTranslations("dashboard.notifications");
   const utils = api.useUtils();
@@ -36,7 +39,7 @@ export function IntroductionConsent() {
     <DashboardSection
       title={tSection("introductionsTitle")}
       status={statusFromQueries(pending, { isEmpty: items.length === 0 })}
-      optional
+      optional={!redesigned}
       appearWhenReady
     >
       <ul className="divide-border -mt-3 divide-y">
@@ -54,6 +57,8 @@ export function IntroductionConsent() {
             <div className="flex shrink-0 gap-2">
               <Button
                 size="sm"
+                variant={redesigned ? "ink" : "default"}
+                className={redesigned ? "min-h-11" : undefined}
                 disabled={respond.isPending}
                 onClick={() =>
                   respond.mutate({ introId: p.introId, accept: true })
@@ -64,6 +69,7 @@ export function IntroductionConsent() {
               <Button
                 size="sm"
                 variant="ghost"
+                className={redesigned ? "min-h-11" : undefined}
                 disabled={respond.isPending}
                 onClick={() =>
                   respond.mutate({ introId: p.introId, accept: false })

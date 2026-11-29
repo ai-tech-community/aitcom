@@ -193,7 +193,7 @@ Layouts and loading states inherit their route's owner. Item 1 owns the localize
 
 ### Item 8 — Notifications and search
 
-- **Scope and routes.** Own `D/notifications`, `/unsubscribe` and the header bell. Keep mark read, preferences, digest opt-out, moderation notices and introduction consent. Make existing search controls easy to reach, including the Forum search and the community directory filter. The header page finder from item 1 filters visible navigation links.
+- **Scope and routes.** Own `D/notifications`, `/unsubscribe` and the header bell. Keep mark read, preferences, digest opt-out, moderation notices and introduction consent. Make existing search controls easy to reach, including the Forum search and the community directory filter. The header page finder filters visible navigation links and composes the existing reads for discussions, members and courses.
 - **Reuse and data.** Use `src/components/notifications/notification-panel.tsx`, `src/components/notifications/notification-prefs.tsx` and `src/server/api/routers/notifications.ts`. Reuse the existing search UI and queries in `src/components/forum/forum-page.tsx` and `src/components/communities/communities-directory.tsx` for their respective results and empty states.
 - **Reference and acceptance.** The blind critic picks AIT over the equivalent Circle tasks for finding a destination or a forum result and clearing a notice without losing place. The parity gate passes for preferences, opt-out, and results and notifications subject to existing visibility rules.
 
@@ -257,7 +257,7 @@ Layouts and loading states inherit their route's owner. Item 1 owns the localize
 - Custom space groups and group editing. Today's navigation has built-in spaces, rooms and role-gated links in their existing sections.
 - A discussion space type, space-linked feed posts, a feed post title field and detail route, discussion read cursors, and moving forum records into the feed. The forum stays available at its existing links.
 - Threaded room replies. Current rooms use a chronological timeline.
-- Unified Community/Hub content search. Current searches belong to individual surfaces such as Forum and the community directory.
+- Server-side unified Community/Hub content search. The header palette composes existing forum, member directory, community roster and classroom reads on the client with their existing permissions. Event discovery uses the existing events page.
 - A dedicated community creation route, automatic Welcome room and invite creation, and resumable or idempotent setup. The current create dialog seeds the existing built-in spaces and invites are created in Settings.
 - A general tenant REST API with community-issued credentials, community webhook subscriptions and delivery history, or additional MCP tools and grants. The current builder controls are agent-scoped, with community Luma setup in Integrations.
 - A single export of the entire community roster, content, settings and owned media, and importing or restoring that archive. There is no full community export or restore flow today. The current file actions are listed in item 14.

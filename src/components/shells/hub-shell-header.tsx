@@ -11,6 +11,7 @@ import { ArrowUpRight, Ellipsis } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useInitialAuthUser } from "@/components/auth/session-provider";
 import { Link, usePathname } from "@/i18n/navigation";
+import { searchCommunityNames } from "@/lib/communities/header-search";
 import { cn } from "@/lib/utils";
 import { authClient } from "@/server/better-auth/client";
 import {
@@ -205,6 +206,7 @@ export function HubShellHeader({
         }
         messagesCommunitySlug={fromCommunity}
         showNotificationLabel={messagesPage}
+        communityNames={searchCommunityNames(usable)}
         sectionInNavigation={primaryActive}
         user={user}
         destinations={[...pages, ...membershipHomes]}
@@ -237,7 +239,7 @@ export function HubShellHeader({
         navigation={
           messagesPage ? undefined : (
             <nav
-              className="hidden min-w-0 items-center gap-0.5 overflow-x-auto [scrollbar-width:none] lg:flex xl:gap-1"
+              className="hub-header-wrap:flex-wrap hub-header-wrap:justify-center hub-header-wrap:overflow-visible hidden min-w-0 items-center gap-0.5 overflow-x-auto [scrollbar-width:none] lg:flex xl:gap-1"
               aria-label={t("hubNavigation")}
             >
               {main.map((item) => (
@@ -246,7 +248,7 @@ export function HubShellHeader({
                   href={item.href}
                   aria-current={active === item ? "page" : undefined}
                   className={cn(
-                    "focus-visible:ring-ring inline-flex min-h-9 shrink-0 items-center rounded-md px-1.5 text-sm font-medium whitespace-nowrap outline-none focus-visible:ring-2 xl:px-3",
+                    "focus-visible:ring-ring xl:hub-header-wrap:px-1.5 inline-flex min-h-9 shrink-0 items-center rounded-md px-1.5 text-sm font-medium whitespace-nowrap outline-none focus-visible:ring-2 xl:px-3",
                     active === item
                       ? shellActiveTab
                       : "text-muted-foreground hover:bg-secondary hover:text-foreground",

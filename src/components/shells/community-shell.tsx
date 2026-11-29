@@ -31,6 +31,7 @@ import {
 } from "@/components/ui/popover";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Link, usePathname } from "@/i18n/navigation";
+import { searchCommunityNames } from "@/lib/communities/header-search";
 import { cn } from "@/lib/utils";
 import type {
   HubAuthUser,
@@ -293,7 +294,11 @@ export function CommunityShell({
               destinations={destinations}
               account={account}
               user={user}
-              community
+              communitySlug={community.slug}
+              communityNames={searchCommunityNames([
+                ...memberships,
+                { communityId: community.id, name: community.name },
+              ])}
               locationControl={
                 <h1
                   className="min-w-0 outline-none"

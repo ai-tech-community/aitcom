@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useCallback, useEffect, useRef } from "react";
+import { useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
 import {
   ArrowLeft,
@@ -49,12 +50,32 @@ interface ForumPageProps {
   memberRole?: "owner" | "admin" | "moderator" | "member" | null;
 }
 
-export function ForumPage({ communitySlug, memberRole }: ForumPageProps = {}) {
+export function ForumPage(props: ForumPageProps = {}) {
+  const params = useSearchParams();
+  const shell = useSiteShell();
+  const redesigned = shell === "community" || shell === "hub";
+  const initialSearch = redesigned
+    ? (params.get("q") ?? "").trim().slice(0, 200)
+    : "";
+  return (
+    <ForumPageContent
+      key={initialSearch}
+      {...props}
+      redesigned={redesigned}
+      initialSearch={initialSearch}
+    />
+  );
+}
+
+function ForumPageContent({
+  communitySlug,
+  memberRole,
+  redesigned,
+  initialSearch,
+}: ForumPageProps & { redesigned: boolean; initialSearch: string }) {
   const t = useTranslations("forum");
   const td = useTranslations("redesign.discussions");
   const { openRulesModal } = useRulesModal();
-  const shell = useSiteShell();
-  const redesigned = shell === "community" || shell === "hub";
   const { data: session } = authClient.useSession();
   const user = documentAuthUser(
     useInitialAuthUser(),
@@ -65,8 +86,8 @@ export function ForumPage({ communitySlug, memberRole }: ForumPageProps = {}) {
 
   const [category, setCategory] = useState<Category>("all");
   const [sort, setSort] = useState<Sort>("newest");
-  const [search, setSearch] = useState("");
-  const [debouncedSearch, setDebouncedSearch] = useState("");
+  const [search, setSearch] = useState(initialSearch);
+  const [debouncedSearch, setDebouncedSearch] = useState(initialSearch);
   const [page, setPage] = useState(1);
   const searchRef = useRef<HTMLInputElement>(null);
   const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);

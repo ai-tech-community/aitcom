@@ -5,6 +5,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 const state = vi.hoisted(() => ({
   shell: null as "community" | null,
   member: false,
+  search: "",
 }));
 const { mockUseQuery, pin, lock } = vi.hoisted(() => ({
   mockUseQuery: vi.fn(),
@@ -38,6 +39,9 @@ vi.mock("@/components/auth/session-provider", () => ({
 }));
 vi.mock("@/components/auth/auth-required-dialog", () => ({
   useRequireAuth: () => ({ promptAuth: vi.fn() }),
+}));
+vi.mock("next/navigation", () => ({
+  useSearchParams: () => new URLSearchParams(state.search),
 }));
 vi.mock("@/i18n/navigation", () => ({
   Link: ({ href, children, ...props }: ComponentProps<"a">) => (
@@ -91,6 +95,7 @@ describe("ForumPage", () => {
     mockUseQuery.mockReset();
     state.shell = null;
     state.member = false;
+    state.search = "";
   });
 
   it("shows a members-only note when the community forum is not readable", () => {
@@ -258,4 +263,30 @@ describe("ForumPage", () => {
     expect(retry(0, { data: { code: "INTERNAL_SERVER_ERROR" } })).toBe(true);
     expect(retry(3, { data: { code: "INTERNAL_SERVER_ERROR" } })).toBe(false);
   });
+});
+
+it("applies the palette query to the redesigned forum's existing search", () => {
+  state.shell = "community";
+  state.search = "q=bench+repair";
+  render(<ForumPage communitySlug="makers" />);
+  expect(screen.getByRole("searchbox")).toHaveValue("bench repair");
+  expect(mockUseQuery).toHaveBeenLastCalledWith(
+    expect.objectContaining({
+      search: "bench repair",
+      page: 1,
+      communitySlug: "makers",
+    }),
+    expect.anything(),
+  );
+});
+
+it("uses the legacy forum's defaults with the redesign off", () => {
+  state.shell = null;
+  state.search = "q=bench+repair";
+  render(<ForumPage />);
+  expect(screen.getByRole("textbox")).toHaveValue("");
+  expect(mockUseQuery).toHaveBeenLastCalledWith(
+    expect.objectContaining({ search: undefined, page: 1 }),
+    expect.anything(),
+  );
 });
