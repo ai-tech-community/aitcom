@@ -216,14 +216,22 @@ it("patches the affected cached page for read and unread, keeping the cursor", a
     pageParams: [null, "older"],
   };
   showInbox(true);
-  const row = screen.getByRole("link", { name: "Notice two" }).closest("li")!;
-  fireEvent.click(within(row).getByRole("button", { name: "Mark as read" }));
-  await within(row).findByRole("button", { name: "Mark as unread" });
+  // Re-query the row each step: patching the cache can re-render it.
+  const row = () =>
+    screen.getByRole("link", { name: "Notice two" }).closest("li")!;
+  fireEvent.click(within(row()).getByRole("button", { name: "Mark as read" }));
+  await waitFor(() =>
+    within(row()).getByRole("button", { name: "Mark as unread" }),
+  );
   expect(mock.markRead).toHaveBeenCalledWith({ id: "two" });
   expect(data.pages[0]!.notifications[0]!.readAt).toBeNull();
   expect(data.pages[1]!.notifications[0]!.readAt).toBeInstanceOf(Date);
-  fireEvent.click(within(row).getByRole("button", { name: "Mark as unread" }));
-  await within(row).findByRole("button", { name: "Mark as read" });
+  fireEvent.click(
+    within(row()).getByRole("button", { name: "Mark as unread" }),
+  );
+  await waitFor(() =>
+    within(row()).getByRole("button", { name: "Mark as read" }),
+  );
   expect(mock.markUnread).toHaveBeenCalledWith({ id: "two" });
   expect(data.pages[1]!.notifications[0]!.readAt).toBeNull();
   expect(data.pages[1]?.nextCursor).toBe("oldest");
