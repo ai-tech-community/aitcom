@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
 
 import en from "../../../messages/en.json";
@@ -81,6 +81,19 @@ function renderList(
 }
 
 describe("ConversationList", () => {
+  it("puts search before the inbox filters and opens the new-message flow", () => {
+    const onNewMessage = vi.fn();
+    renderList({ redesigned: true, onNewMessage });
+
+    const search = screen.getByRole("textbox");
+    const inbox = screen.getByRole("tab", { name: "Inbox" });
+    expect(
+      search.compareDocumentPosition(inbox) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "New message" }));
+    expect(onNewMessage).toHaveBeenCalledOnce();
+  });
+
   it("reads GIF for a last message that is only a GIF", () => {
     conversations.list = [dmWithBob({ content: "", attachmentKind: "gif" })];
 

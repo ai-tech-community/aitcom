@@ -171,19 +171,64 @@ export function ConversationList({
     }
   }
 
+  const searchField = (
+    <div
+      className={cn(
+        "bg-secondary focus-within:ring-ring flex items-center gap-2 rounded-full px-3 py-1.5 transition-shadow focus-within:ring-2",
+        redesigned && "bg-background min-h-11 rounded-md border",
+      )}
+    >
+      <SearchIcon className="text-muted-foreground h-3.5 w-3.5 shrink-0" />
+      <input
+        type="text"
+        value={search}
+        onChange={(e) => setSearch(e.target.value)}
+        placeholder={t("search")}
+        aria-label={t("search")}
+        className="text-foreground placeholder:text-muted-foreground w-full bg-transparent text-sm focus:outline-none"
+      />
+    </div>
+  );
+
   return (
     <div className="flex h-full min-h-0 flex-col">
       {/* Header */}
       <div
         className={cn(
           "border-border flex items-center justify-between gap-2 border-b px-4 py-3",
-          redesigned && "min-h-16 flex-wrap justify-end border-0 py-2",
+          redesigned && "min-h-16 shrink-0 py-2",
         )}
       >
         {!redesigned ? (
           <SectionLabel bordered={false}>{t("messagesKicker")}</SectionLabel>
         ) : null}
-        <div className="flex items-center gap-1">
+        <div
+          className={cn(
+            "flex items-center gap-1",
+            redesigned && "w-full justify-between",
+          )}
+        >
+          {redesigned ? (
+            <Button
+              type="button"
+              variant="ink"
+              className="min-h-11 shadow-none"
+              onClick={onNewMessage}
+            >
+              <PenSquareIcon aria-hidden />
+              {t("newMessage")}
+            </Button>
+          ) : (
+            <button
+              type="button"
+              onClick={onNewMessage}
+              className="text-muted-foreground hover:bg-secondary hover:text-foreground focus-visible:ring-ring rounded-md p-1.5 transition-colors focus-visible:ring-2 focus-visible:outline-none"
+              aria-label={t("newMessage")}
+              title={t("newMessage")}
+            >
+              <PenSquareIcon className="h-4 w-4" />
+            </button>
+          )}
           {hasUnread && (
             <button
               type="button"
@@ -200,27 +245,6 @@ export function ConversationList({
               <CheckCheckIcon className="h-4 w-4" />
             </button>
           )}
-          {redesigned ? (
-            <Button
-              type="button"
-              variant="ink"
-              className="min-h-11 shadow-none"
-              onClick={onNewMessage}
-            >
-              <PenSquareIcon aria-hidden />
-              {chat("write")}
-            </Button>
-          ) : (
-            <button
-              type="button"
-              onClick={onNewMessage}
-              className="text-muted-foreground hover:bg-secondary hover:text-foreground focus-visible:ring-ring rounded-md p-1.5 transition-colors focus-visible:ring-2 focus-visible:outline-none"
-              aria-label={t("newMessage")}
-              title={t("newMessage")}
-            >
-              <PenSquareIcon className="h-4 w-4" />
-            </button>
-          )}
         </div>
       </div>
 
@@ -228,22 +252,28 @@ export function ConversationList({
       <div
         className={cn(
           "border-border flex flex-col gap-2 border-b px-3 py-2.5",
-          redesigned && "flex-col-reverse gap-2 px-4 pt-0 pb-0",
+          redesigned && "gap-1 px-4 pt-3 pb-0",
         )}
       >
+        {redesigned && searchField}
         <Tabs
           value={tab}
           onValueChange={(v) => changeTab(v as "inbox" | "unread")}
         >
           <TabsList
             variant="line"
-            className="w-full justify-start"
+            className={cn(
+              "w-full justify-start",
+              redesigned && "p-0 group-data-[orientation=horizontal]/tabs:h-11",
+            )}
             aria-label={t("filterLabel")}
           >
             <TabsTrigger
               value="inbox"
               className={
-                redesigned ? "min-h-11 font-sans" : "font-mono text-xs"
+                redesigned
+                  ? "min-h-11 font-sans group-data-[orientation=horizontal]/tabs:after:bottom-0"
+                  : "font-mono text-xs"
               }
             >
               {t("inboxTab")}
@@ -251,7 +281,9 @@ export function ConversationList({
             <TabsTrigger
               value="unread"
               className={
-                redesigned ? "min-h-11 font-sans" : "font-mono text-xs"
+                redesigned
+                  ? "min-h-11 font-sans group-data-[orientation=horizontal]/tabs:after:bottom-0"
+                  : "font-mono text-xs"
               }
             >
               {t("unreadTab")}
@@ -268,22 +300,7 @@ export function ConversationList({
             </TabsTrigger>
           </TabsList>
         </Tabs>
-        <div
-          className={cn(
-            "bg-secondary focus-within:ring-ring flex items-center gap-2 rounded-full px-3 py-1.5 transition-shadow focus-within:ring-2",
-            redesigned && "bg-background min-h-11 rounded-md border",
-          )}
-        >
-          <SearchIcon className="text-muted-foreground h-3.5 w-3.5 shrink-0" />
-          <input
-            type="text"
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            placeholder={t("search")}
-            aria-label={t("search")}
-            className="text-foreground placeholder:text-muted-foreground w-full bg-transparent text-sm focus:outline-none"
-          />
-        </div>
+        {!redesigned && searchField}
       </div>
 
       {/* List */}

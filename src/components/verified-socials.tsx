@@ -20,6 +20,7 @@ type VerifiedSocialsProps = {
   githubLabel?: string;
   linkedinLabel?: string;
   websiteLabel?: string;
+  showWebsiteLabel?: boolean;
   verifiedLabel?: string;
 };
 
@@ -71,6 +72,7 @@ export function VerifiedSocials({
   githubLabel = "GitHub",
   linkedinLabel = "LinkedIn",
   websiteLabel = "Website",
+  showWebsiteLabel = false,
   verifiedLabel = "Verified",
 }: VerifiedSocialsProps) {
   if (!github && !linkedin && !websiteUrl) return null;
@@ -143,6 +145,7 @@ export function VerifiedSocials({
       {websiteUrl && (
         <SocialAnchor href={linked ? websiteUrl : null} label={websiteLabel}>
           <Globe className={compact ? "h-3.5 w-3.5" : "h-4 w-4"} />
+          {showWebsiteLabel && <span className="text-xs">{websiteLabel}</span>}
         </SocialAnchor>
       )}
     </div>

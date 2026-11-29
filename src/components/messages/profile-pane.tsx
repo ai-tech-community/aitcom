@@ -36,7 +36,7 @@ function MonoFact({
   children: React.ReactNode;
 }) {
   return (
-    <div className="flex items-center justify-between gap-3 py-0.5">
+    <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 py-0.5">
       <span className="text-muted-foreground font-mono text-xs tracking-wider uppercase">
         {label}
       </span>
@@ -54,6 +54,7 @@ export function ProfilePane({
   redesigned = false,
 }: ProfilePaneProps) {
   const t = useTranslations("inbox");
+  const members = useTranslations("members");
 
   const profileQuery = api.members.getPublicProfile.useQuery(
     { userId: peerUserId ?? "" },
@@ -187,8 +188,8 @@ export function ProfilePane({
       <div className="flex flex-col items-center gap-3 px-5 py-6 text-center">
         {redesigned ? (
           <ChatAvatar
-            name={fallbackName}
-            image={fallbackImage}
+            name={profile.displayName}
+            image={image}
             className="size-14"
           />
         ) : (
@@ -199,8 +200,8 @@ export function ProfilePane({
             </AvatarFallback>
           </Avatar>
         )}
-        <div>
-          <p className="text-foreground text-base font-semibold">
+        <div className="max-w-full min-w-0 wrap-anywhere">
+          <p dir="auto" className="text-foreground text-base font-semibold">
             {profile.displayName}
           </p>
           {profile.company && (
@@ -211,14 +212,29 @@ export function ProfilePane({
         </div>
 
         <VerifiedSocials
+          className="w-full justify-center gap-x-3 gap-y-2 [&_a]:max-w-full [&_span]:wrap-anywhere [&_svg]:shrink-0"
           github={data.social.github}
           linkedin={data.social.linkedin}
           websiteUrl={data.social.website?.url ?? profile.websiteUrl}
           githubLabel="GitHub"
           linkedinLabel="LinkedIn"
-          websiteLabel="Website"
+          websiteLabel={members("website")}
+          showWebsiteLabel={redesigned}
           verifiedLabel={t("verified")}
         />
+      </div>
+
+      {/* View full profile */}
+      <div className="px-5 pb-5">
+        <Link
+          href={`/members/${profile.userId}`}
+          className={cn(
+            "border-border hover:bg-secondary focus-visible:ring-ring flex items-center justify-center rounded-md border px-3 py-2 text-xs font-medium transition-colors focus-visible:ring-2 focus-visible:outline-none",
+            redesigned && "min-h-11",
+          )}
+        >
+          {t("viewFullProfile")}
+        </Link>
       </div>
 
       {/* Facts */}
@@ -239,7 +255,7 @@ export function ProfilePane({
           </SectionLabel>
           <p
             dir={redesigned ? "auto" : undefined}
-            className="text-muted-foreground text-sm leading-relaxed"
+            className="text-muted-foreground text-sm leading-relaxed wrap-anywhere"
           >
             {profile.bio}
           </p>
@@ -267,24 +283,6 @@ export function ProfilePane({
           </div>
         </div>
       )}
-
-      {/* View full profile */}
-      <div
-        className={cn(
-          "border-border border-t px-5 py-4",
-          !redesigned && "mt-auto",
-        )}
-      >
-        <Link
-          href={`/members/${profile.userId}`}
-          className={cn(
-            "border-border hover:bg-secondary focus-visible:ring-ring flex items-center justify-center rounded-md border px-3 py-2 text-xs font-medium transition-colors focus-visible:ring-2 focus-visible:outline-none",
-            redesigned && "min-h-11",
-          )}
-        >
-          {t("viewFullProfile")}
-        </Link>
-      </div>
     </div>
   );
 }
@@ -393,7 +391,7 @@ function Header({ label }: { label: string }) {
   return (
     <div
       data-profile-header=""
-      className="border-border flex items-center border-b px-5 py-3"
+      className="border-border bg-background sticky top-0 z-10 flex min-h-16 shrink-0 items-center border-b px-5 py-2"
     >
       <SectionLabel bordered={false}>{label}</SectionLabel>
     </div>
