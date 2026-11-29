@@ -8549,8 +8549,6 @@
       "checklist": {
         "label": "Aan de slag",
         "title": "Welkom bij {community}",
-        "emptyBody": "Begin bij het communityoverzicht om te zien wat leden delen.",
-        "openFeed": "Naar het communityoverzicht",
         "loadError": "We konden je welkomststappen niet laden.",
         "saveError": "We konden de stap niet afvinken. Probeer het opnieuw."
       },

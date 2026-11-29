@@ -8549,8 +8549,6 @@
       "checklist": {
         "label": "Getting started",
         "title": "Welcome to {community}",
-        "emptyBody": "Start with the community feed to see what members are sharing.",
-        "openFeed": "Find the community feed",
         "loadError": "We couldn’t load your welcome steps.",
         "saveError": "We couldn’t mark the step done. Try again."
       },

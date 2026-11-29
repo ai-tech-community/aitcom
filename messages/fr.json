@@ -8549,8 +8549,6 @@
       "checklist": {
         "label": "Premiers pas",
         "title": "Bienvenue dans {community}",
-        "emptyBody": "Ouvrez le fil de la communauté pour voir ce que les membres partagent.",
-        "openFeed": "Accéder au fil de la communauté",
         "loadError": "Impossible de charger les étapes de bienvenue.",
         "saveError": "Impossible de valider cette étape. Réessayez."
       },

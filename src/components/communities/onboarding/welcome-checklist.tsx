@@ -3,10 +3,9 @@
 import Link from "next/link";
 import { useTranslations } from "next-intl";
 import { api } from "@/trpc/react";
-import { ArrowDown, Check, Circle } from "lucide-react";
+import { Check, Circle } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { SectionLabel } from "@/components/ui/section-label";
-import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
 
 export function WelcomeChecklist({
@@ -58,24 +57,15 @@ export function WelcomeChecklist({
         </div>
       );
     }
-    if (stageQuery.isPending || isLoading) {
-      return (
-        <Skeleton
-          role="status"
-          aria-label={common("loading")}
-          className="h-32 w-full"
-        />
-      );
-    }
   }
 
   // Wait for stage; suppress (don't flash) until we know the member isn't activated.
   if (stage === undefined) return null;
   if (stage.stage === "activated") return null;
   if (isError) return null; // supplementary widget — may stay absent on error (No-Silent-Failure)
-  // Loading or no steps configured → render nothing.
-  if (isLoading || !steps || (!communityName && steps.length === 0))
-    return null;
+  // Loading or no steps configured → render nothing. With no steps the panel
+  // would only point at the feed that already sits right below it.
+  if (isLoading || !steps || steps.length === 0) return null;
 
   const total = steps.length;
   const done = steps.filter((s) => s.completed).length;
@@ -109,9 +99,9 @@ export function WelcomeChecklist({
             : t("welcomeTitle")}
         </h2>
         <p className="text-muted-foreground text-sm">
-          {total ? t("welcomeSubtitle", { done, total }) : join("emptyBody")}
+          {t("welcomeSubtitle", { done, total })}
         </p>
-        {communityName && total > 0 && (
+        {communityName && (
           <progress
             aria-label={t("welcomeSubtitle", { done, total })}
             value={done}
@@ -120,13 +110,6 @@ export function WelcomeChecklist({
           />
         )}
       </div>
-      {communityName && total === 0 && (
-        <Button asChild variant="ink" className="min-h-11">
-          <a href="#community-feed-heading">
-            {join("openFeed")} <ArrowDown aria-hidden="true" />
-          </a>
-        </Button>
-      )}
       {communityName && markComplete.isError && (
         <p role="alert" className="text-destructive text-sm">
           {join("saveError")}
