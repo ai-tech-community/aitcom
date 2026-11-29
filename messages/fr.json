@@ -6963,7 +6963,7 @@
         "insertVideo": "Insérer une vidéo",
         "bodyLabel": "Corps de l’article",
         "bodyPrompt": "Commencez à écrire votre article…",
-        "comments": "{count, plural, =0 {# commentaire} one {# commentaire} other {# commentaires}}",
+        "comments": "{count, plural, one {# commentaire} other {# commentaires}}",
         "byAuthor": "par {name}",
         "shareTwitter": "X",
         "shareLinkedIn": "LinkedIn",
