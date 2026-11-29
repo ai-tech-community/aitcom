@@ -649,7 +649,7 @@ body:has([data-shell-header])
   }
 }
 
-/* The Hub app frame and the public landing have their own aligned content edges. */
+/* The Hub and public landing reserve their respective sticky header heights. */
 html:has([data-hub-frame]),
 [data-hub-frame] {
   --shell-top-offset: 3.5rem;
@@ -691,15 +691,15 @@ body:has([data-hub-landing])
   outline-offset: 2px;
 }
 
-@utility landing-width {
-  width: 100%;
+@utility hub-content-width {
   max-width: 84rem;
-  margin-inline: auto;
-  padding-inline: var(--hub-content-gutter, 1rem);
 }
 
-@utility hub-content-width {
-  max-width: calc(var(--container-community) + 2 * var(--hub-content-gutter));
+@utility landing-width {
+  @apply hub-content-width;
+  width: 100%;
+  margin-inline: auto;
+  padding-inline: var(--hub-content-gutter, 1rem);
 }
 
 /* The Hub frame owns outer spacing. Child reading measures stay in the page. */
