@@ -20,6 +20,10 @@ vi.mock("@/components/inbox/messages-nav-link", () => ({
 vi.mock("@/components/notifications/notification-bell", () => ({
   NotificationBell: () => null,
 }));
+// The search palette reads through React Query; this file tests the account menu.
+vi.mock("./page-finder", () => ({
+  PageFinder: () => null,
+}));
 vi.mock("@/server/better-auth/client", () => ({
   authClient: { useSession: () => ({ data: { user: { id: "member" } } }) },
 }));
