@@ -815,6 +815,12 @@
     "navigation": "Navigation",
     "connect": "Nous retrouver",
     "legal": "Informations légales",
+    "github": "GitHub",
+    "discord": "Discord",
+    "x": "X (Twitter)",
+    "linkedin": "LinkedIn",
+    "studioName": "Klevox Studio",
+    "studio": "Réalisé par {name}",
     "privacy": "Politique de confidentialité",
     "terms": "Conditions d’utilisation",
     "newsletter": "Abonnez-vous à notre newsletter",
@@ -6805,6 +6811,12 @@
     }
   },
   "redesign": {
+    "communityRail": {
+      "navigation": "Communautés",
+      "create": "Créer une communauté",
+      "discover": "Découvrir les communautés",
+      "retryMemberships": "Impossible de charger vos communautés — réessayer"
+    },
     "hubExtras": {
       "breadcrumb": {
         "label": "Fil d’Ariane",

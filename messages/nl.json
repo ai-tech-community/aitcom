@@ -815,6 +815,12 @@
     "navigation": "Navigatie",
     "connect": "Verbinden",
     "legal": "Juridisch",
+    "github": "GitHub",
+    "discord": "Discord",
+    "x": "X (Twitter)",
+    "linkedin": "LinkedIn",
+    "studioName": "Klevox Studio",
+    "studio": "Gebouwd door {name}",
     "privacy": "Privacybeleid",
     "terms": "Algemene Voorwaarden",
     "newsletter": "Abonneer op onze nieuwsbrief",
@@ -6805,6 +6811,12 @@
     }
   },
   "redesign": {
+    "communityRail": {
+      "navigation": "Community’s",
+      "create": "Een community maken",
+      "discover": "Community’s ontdekken",
+      "retryMemberships": "Je community’s konden niet worden geladen — probeer opnieuw"
+    },
     "hubExtras": {
       "breadcrumb": {
         "label": "Broodkruimelpad",

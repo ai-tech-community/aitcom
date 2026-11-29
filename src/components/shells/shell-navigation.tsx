@@ -135,30 +135,31 @@ export function ShellNavLink({
   );
 }
 
-function moveGroupFocus(event: KeyboardEvent<HTMLDivElement>) {
+export function verticalFocusIndex(
+  { key, altKey, ctrlKey, metaKey }: KeyboardEvent<HTMLElement>,
+  current: number,
+  count: number,
+) {
+  if (current < 0 || altKey || ctrlKey || metaKey) return;
+  switch (key) {
+    case "ArrowDown":
+      return (current + 1) % count;
+    case "ArrowUp":
+      return (current - 1 + count) % count;
+    case "Home":
+      return 0;
+    case "End":
+      return count - 1;
+  }
+}
+
+export function moveGroupFocus(event: KeyboardEvent<HTMLElement>) {
   const links = Array.from(
     event.currentTarget.querySelectorAll<HTMLAnchorElement>("a[href]"),
   );
   const current = links.findIndex((link) => link === event.target);
-  if (current < 0) return;
-
-  let next: number;
-  switch (event.key) {
-    case "ArrowDown":
-      next = (current + 1) % links.length;
-      break;
-    case "ArrowUp":
-      next = (current - 1 + links.length) % links.length;
-      break;
-    case "Home":
-      next = 0;
-      break;
-    case "End":
-      next = links.length - 1;
-      break;
-    default:
-      return;
-  }
+  const next = verticalFocusIndex(event, current, links.length);
+  if (next === undefined) return;
   event.preventDefault();
   links[next]?.focus();
 }

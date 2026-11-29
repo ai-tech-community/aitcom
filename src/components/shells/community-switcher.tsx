@@ -48,18 +48,18 @@ export function usableMemberships(memberships: readonly HubMembershipSeed[]) {
   return memberships.filter((membership) => membership.status === "active");
 }
 
-function CommunitySwitcher({
+export function CommunitySwitcher({
   memberships,
-  unreadCommunities,
   retryMemberships,
   activeSlug,
   onNavigate,
+  fullWidth = false,
 }: {
   memberships: readonly HubMembershipSeed[];
-  unreadCommunities: ReadonlySet<string>;
   retryMemberships?: () => void;
   activeSlug?: string;
   onNavigate?: () => void;
+  fullWidth?: boolean;
 }) {
   const t = useTranslations("redesign.shell");
   const discovery = useTranslations("redesign.discovery");
@@ -67,6 +67,7 @@ function CommunitySwitcher({
   const common = useTranslations("common");
   const pathname = usePathname();
   const router = useRouter();
+  const { communities: unreadCommunities } = useShellUnread();
   const [open, setOpen] = useState(false);
   const input = useRef<HTMLInputElement>(null);
   const descriptionId = useId();
@@ -84,10 +85,13 @@ function CommunitySwitcher({
         <button
           type="button"
           aria-label={t("seeAllCommunities")}
-          className="text-muted-foreground hover:bg-secondary hover:text-foreground focus-visible:ring-ring inline-flex min-h-11 shrink-0 items-center gap-1 rounded-md px-2 text-xs font-medium outline-none focus-visible:ring-2 focus-visible:ring-inset lg:min-h-8"
+          className={cn(
+            "text-muted-foreground hover:bg-secondary hover:text-foreground focus-visible:ring-ring inline-flex min-h-11 shrink-0 items-center gap-1 rounded-md px-2 text-xs font-medium outline-none focus-visible:ring-2 focus-visible:ring-inset lg:min-h-8",
+            fullWidth && "w-full justify-between gap-2 px-3 text-start text-sm",
+          )}
         >
-          {t("seeAll")}
-          <ChevronDown aria-hidden className="size-3.5" />
+          {t(fullWidth ? "seeAllCommunities" : "seeAll")}
+          <ChevronDown aria-hidden className="size-3.5 shrink-0" />
         </button>
       </DialogTrigger>
       <DialogContent
@@ -245,7 +249,7 @@ function CommunitySwitcher({
   );
 }
 
-function CommunityUnreadDot() {
+export function CommunityUnreadDot() {
   return (
     <span
       aria-hidden
@@ -257,12 +261,14 @@ function CommunityUnreadDot() {
 export function CommunityMark({
   name,
   logoUrl,
+  className,
 }: {
   name: string;
   logoUrl?: string | null;
+  className?: string;
 }) {
   return (
-    <Avatar aria-hidden className="size-7 shrink-0 rounded-md">
+    <Avatar aria-hidden className={cn("size-7 shrink-0 rounded-md", className)}>
       {logoUrl ? (
         <AvatarImage src={logoUrl} alt="" className="object-cover" />
       ) : null}
@@ -303,7 +309,6 @@ export function CommunitySwitchList({
   const seeAll = (
     <CommunitySwitcher
       memberships={memberships}
-      unreadCommunities={communities}
       activeSlug={activeSlug}
       retryMemberships={retryMemberships}
       onNavigate={onNavigate}

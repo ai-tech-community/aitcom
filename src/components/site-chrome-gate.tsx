@@ -7,6 +7,7 @@ import { usePathname } from "@/i18n/navigation";
 import { isWorkspacePath } from "@/lib/communities/layout-variant";
 import { ShellUnreadProvider } from "@/components/shells/shell-unread";
 import { isMagazineReadingPath } from "@/lib/magazines/typography";
+import { Footer } from "./footer";
 import { ShellMain } from "./page-main";
 
 import {
@@ -112,6 +113,9 @@ export function SiteRecovery({ children }: { children: ReactNode }) {
     <SiteFrame route={{ shell, community: false }}>
       <SiteHubChrome />
       <SiteContent>{children}</SiteContent>
+      <SiteChromeGate slot="footer">
+        <Footer />
+      </SiteChromeGate>
     </SiteFrame>
   );
   return route.shell === "focus" ? (
@@ -178,7 +182,8 @@ export function SiteChromeGate({
   if (!shell) {
     return slot !== "hub" && !isMagazineReadingPath(pathname) ? children : null;
   }
-  if (slot === "hub") return shell === "hub" ? children : null;
+  if (slot === "hub" || slot === "footer")
+    return shell === "hub" ? children : null;
   if (slot === "legacy") return null;
   return shell === "community" || shell === "hub" ? children : null;
 }

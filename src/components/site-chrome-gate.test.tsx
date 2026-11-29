@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import { Component, type ReactNode } from "react";
 import { NextIntlClientProvider } from "next-intl";
@@ -27,6 +27,8 @@ import {
   type SiteShell,
 } from "./site-chrome-gate";
 import { PageMain, ShellMain } from "./page-main";
+import { Footer } from "./footer";
+import { FooterGate } from "./footer-gate";
 import NotFound from "@/app/[locale]/not-found";
 import LocaleError from "@/app/[locale]/error";
 
@@ -58,7 +60,7 @@ function Frame({ children }: { children: ReactNode }) {
         <SiteHubChrome />
         <SiteContent>{children}</SiteContent>
         <SiteChromeGate slot="footer">
-          <span>Footer</span>
+          <Footer />
         </SiteChromeGate>
         <SiteChromeGate slot="session">
           <span>Session chrome</span>
@@ -88,7 +90,26 @@ function assertHubLandmarks() {
 }
 
 describe("SiteChromeGate", () => {
+  it("keeps the original footer on community pages with the flag off", () => {
+    go("/communities/workbench-notes/forum");
+    render(
+      <NextIntlClientProvider locale="en" messages={en}>
+        <SiteChromeGate slot="footer">
+          <FooterGate>
+            <Footer />
+          </FooterGate>
+        </SiteChromeGate>
+      </NextIntlClientProvider>,
+    );
+    expect(
+      within(screen.getByRole("contentinfo")).getByRole("link", {
+        name: en.footer.privacy,
+      }),
+    ).toHaveAttribute("href", "/privacy");
+  });
+
   it("restores site navigation when a reader leaves the issue", () => {
+    go("/magazines/gazette/issue-1");
     const { rerender } = render(
       <SiteChromeGate>
         <nav>Site navigation</nav>
@@ -327,6 +348,7 @@ describe("resolveSiteShell", () => {
     );
     expect(screen.getAllByRole("main")).toHaveLength(1);
     expect(screen.queryByText("Hub nav")).toBeNull();
+    expect(screen.queryByRole("contentinfo")).toBeNull();
     expect(screen.getByText("Session chrome")).toBeInTheDocument();
 
     go("/communities/workbench-notes/events/new");
@@ -336,7 +358,7 @@ describe("resolveSiteShell", () => {
       </Frame>,
     );
     expect(screen.queryByText("Session chrome")).toBeNull();
-    expect(screen.queryByText("Footer")).toBeNull();
+    expect(screen.queryByRole("contentinfo")).toBeNull();
     expect(screen.getByRole("main")).toHaveAttribute(
       "data-site-shell",
       "focus",
@@ -349,7 +371,7 @@ describe("resolveSiteShell", () => {
       </Frame>,
     );
     expect(screen.queryByText("Hub nav")).toBeNull();
-    expect(screen.queryByText("Footer")).toBeNull();
+    expect(screen.queryByRole("contentinfo")).toBeNull();
 
     go("/communities");
     rerender(
@@ -358,7 +380,7 @@ describe("resolveSiteShell", () => {
       </Frame>,
     );
     expect(screen.getByText("Hub nav")).toBeInTheDocument();
-    expect(screen.getByText("Footer")).toBeInTheDocument();
+    expect(screen.getByRole("contentinfo")).toBeInTheDocument();
     assertHubLandmarks();
     expect(screen.getByRole("main")).toContainElement(
       screen.getByText("Hub page"),
@@ -375,6 +397,7 @@ describe("resolveSiteShell", () => {
       </Frame>,
     );
     assertHubLandmarks();
+    expect(screen.getByRole("contentinfo")).toBeInTheDocument();
     expect(screen.getByRole("main")).toContainElement(
       screen.getByRole("heading", { name: en.notFound.title }),
     );

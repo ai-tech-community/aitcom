@@ -8,9 +8,11 @@ import {
   Ellipsis,
   House,
   PanelLeft,
+  Plus,
   UserRound,
 } from "lucide-react";
 import { AitLogo } from "@/components/ait-logo";
+import { CREATE_COMMUNITY_HREF } from "@/components/communities/create-community-link";
 import type { CommunityIdentity } from "@/components/communities/community-identity";
 import { ShellMain } from "@/components/page-main";
 import { CommunityShellJoinContext } from "@/components/communities/extras/extra-action-context";
@@ -43,7 +45,19 @@ import type {
   HubAuthUser,
   HubMembershipSeed,
 } from "@/server/better-auth/hub-session";
-import { CommunityMark, CommunitySwitchList } from "./community-switcher";
+import {
+  CommunityFrame,
+  communityContentPadding,
+  communityRailPosition,
+} from "./community-frame";
+import { CommunityRail } from "./community-rail";
+import { CommunityRailScroll } from "./community-rail-scroll";
+import { CommunitySiteLinks } from "./community-site-links";
+import {
+  CommunityMark,
+  CommunitySwitcher,
+  CommunitySwitchList,
+} from "./community-switcher";
 import { useHubNavigation } from "./hub-navigation";
 import { activeDestination, type ShellDestination } from "./navigation";
 import { ShellHeader } from "./shell-header";
@@ -140,41 +154,6 @@ function SpaceGroup({
   );
 }
 
-function CommunityRailNavigation({ children }: { children: ReactNode }) {
-  const scrollport = useRef<HTMLDivElement>(null);
-  const end = useRef<HTMLDivElement>(null);
-  const [hasMore, setHasMore] = useState(false);
-
-  useEffect(() => {
-    if (
-      !scrollport.current ||
-      !end.current ||
-      typeof IntersectionObserver === "undefined"
-    )
-      return;
-    const observer = new IntersectionObserver(
-      ([entry]) => setHasMore(!entry?.isIntersecting),
-      { root: scrollport.current },
-    );
-    observer.observe(end.current);
-    return () => observer.disconnect();
-  }, []);
-
-  return (
-    <div
-      ref={scrollport}
-      data-community-rail-scroll=""
-      className={cn(
-        "min-h-0 flex-1 scroll-pb-4 overflow-y-auto overscroll-contain [scrollbar-width:thin]",
-        hasMore && "mask-b-from-[calc(100%-0.75rem)] mask-b-to-100%",
-      )}
-    >
-      {children}
-      <div ref={end} aria-hidden="true" className="h-px" />
-    </div>
-  );
-}
-
 export function CommunityShell({
   community,
   membershipStatus,
@@ -188,6 +167,7 @@ export function CommunityShell({
   children,
 }: CommunityShellProps) {
   const t = useTranslations("redesign.shell");
+  const rail = useTranslations("redesign.communityRail");
   const profile = useTranslations("communities.profile");
   const courses = useTranslations("redesign.classroom");
   const roles = useTranslations("communities.roles");
@@ -334,6 +314,17 @@ export function CommunityShell({
             onNavigate={onNavigate}
           />
         ) : null}
+        {onNavigate ? (
+          <ShellNavLink
+            item={{
+              href: CREATE_COMMUNITY_HREF,
+              label: rail("create"),
+              icon: Plus,
+            }}
+            className="mx-3"
+            onNavigate={onNavigate}
+          />
+        ) : null}
       </>
     );
   }
@@ -349,19 +340,20 @@ export function CommunityShell({
     ) : null;
   }
 
-  const railUtilities = (
-    <div
-      className={cn(
-        "border-border space-y-1 border-t p-3",
-        !inSettings && "shrink-0",
-      )}
-    >
-      <ShellNavLink
-        item={{ href: "/communities", label: t("discover"), icon: Compass }}
-      />
-      {inviteAction()}
-    </div>
-  );
+  const sidebarUtilities =
+    user || invite ? (
+      <div className="border-border shrink-0 space-y-1 border-t p-3">
+        {inviteAction()}
+        {user ? (
+          <CommunitySwitcher
+            memberships={memberships}
+            activeSlug={community.slug}
+            retryMemberships={retryMemberships}
+            fullWidth
+          />
+        ) : null}
+      </div>
+    ) : null;
 
   const spacesLabel = homeActive
     ? t("spaces")
@@ -369,27 +361,22 @@ export function CommunityShell({
 
   function renderHubNavigation(close: () => void) {
     return (
-      <ShellNavGroups groups={hubGroups} onNavigate={close}>
-        {user ? <OnboardingReminderRow /> : null}
-      </ShellNavGroups>
+      <>
+        <ShellNavGroups groups={hubGroups} onNavigate={close}>
+          {user ? <OnboardingReminderRow /> : null}
+        </ShellNavGroups>
+        <CommunitySiteLinks onNavigate={close} />
+      </>
     );
   }
 
   return (
     <CommunityThemePreviewProvider>
-      <CommunityThemeScope themeId={community.themeId} className="min-h-svh">
+      <CommunityThemeScope themeId={community.themeId}>
         <OnboardingReminderProvider enabled={!!user}>
-          <div
-            data-community-shell=""
-            className={cn(
-              "grid grid-cols-1 pb-(--shell-bottom-offset)",
-              inSettings
-                ? "lg:grid-cols-[14rem_minmax(0,1fr)]"
-                : "lg:grid-cols-[16.5rem_minmax(0,1fr)]",
-            )}
-          >
+          <CommunityFrame compact={inSettings}>
             <ShellHeader
-              className="col-span-full"
+              className="col-span-full print:static"
               location={identity.name}
               section={section}
               destinations={destinations}
@@ -449,19 +436,18 @@ export function CommunityShell({
                 </ShellDrawer>
               }
             />
+            <CommunityRail
+              memberships={user ? memberships : []}
+              activeSlug={community.slug}
+              retryMemberships={user ? retryMemberships : undefined}
+            />
             <aside
               data-community-rail=""
-              className="border-border bg-muted/20 hidden lg:sticky lg:top-[calc(var(--shell-top-offset)+var(--shell-header-border))] lg:flex lg:h-[calc(100dvh-var(--shell-top-offset)-var(--shell-header-border))] lg:flex-col lg:self-start lg:border-r"
+              className={cn(
+                "border-border bg-muted/20 hidden min-w-0 flex-col border-e lg:flex",
+                communityRailPosition,
+              )}
             >
-              {user ? (
-                <CommunitySwitchList
-                  className="border-border shrink-0 border-b px-4 py-2"
-                  shortcutLimit={inSettings ? 0 : undefined}
-                  memberships={memberships}
-                  activeSlug={community.slug}
-                  retryMemberships={retryMemberships}
-                />
-              ) : null}
               {showsJoin && !frontDoor ? (
                 <div className="shrink-0 px-4 pt-3">
                   <JoinButton
@@ -472,17 +458,24 @@ export function CommunityShell({
                   />
                 </div>
               ) : null}
-              <CommunityRailNavigation>
+              <CommunityRailScroll
+                data-community-rail-scroll=""
+                className="scroll-pb-4"
+              >
                 {renderRailNavigation()}
-                {inSettings && railUtilities}
-              </CommunityRailNavigation>
-              {!inSettings && railUtilities}
+                {inSettings && sidebarUtilities}
+              </CommunityRailScroll>
+              {!inSettings && sidebarUtilities}
             </aside>
             <ShellMain
               data-site-shell="community"
               id="shell-content"
               tabIndex={-1}
-              className="min-h-[calc(100svh-var(--shell-top-offset)-var(--shell-header-border))] min-w-0 scroll-mt-14 px-4 py-4 focus:outline-none sm:px-6 lg:px-8 lg:py-6"
+              className={cn(
+                // Anchor absolutely positioned page controls to the content.
+                "focus-visible:ring-ring relative min-w-0 outline-none focus-visible:ring-2 focus-visible:ring-inset",
+                communityContentPadding,
+              )}
             >
               {showsJoin && !frontDoor ? (
                 <div className="mb-4 lg:hidden [&_button]:min-h-11">
@@ -587,7 +580,7 @@ export function CommunityShell({
                 {renderHubNavigation}
               </ShellDrawer>
             </ShellMobileNav>
-          </div>
+          </CommunityFrame>
         </OnboardingReminderProvider>
       </CommunityThemeScope>
     </CommunityThemePreviewProvider>
