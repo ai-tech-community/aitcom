@@ -81,11 +81,11 @@ export function LandingCommunityCover({
 
 export function LandingCommunityLink({
   item,
-  cover = false,
+  directory = false,
   accent,
 }: {
   item: LandingCommunity;
-  cover?: boolean;
+  directory?: boolean;
   accent?: string | null;
 }) {
   const t = useTranslations("featuredCommunities");
@@ -94,58 +94,55 @@ export function LandingCommunityLink({
     <Link
       href={`/communities/${community.slug}`}
       className={cn(
-        "group focus-visible:ring-ring hover:bg-secondary/40 grid h-full min-w-0 rounded-xl outline-none focus-visible:ring-2",
-        cover
-          ? "border-border grid-rows-[auto_1fr] border"
-          : "grid-cols-[auto_minmax(0,1fr)] items-start gap-3 p-2 sm:gap-4",
+        "group focus-visible:ring-ring hover:bg-secondary/40 grid min-w-0 grid-cols-[auto_minmax(0,1fr)_auto] gap-3 outline-none focus-visible:ring-2 sm:gap-4",
+        directory
+          ? "items-center rounded-sm py-5 sm:gap-6 sm:py-6"
+          : "h-full items-start rounded-xl p-2",
       )}
     >
-      {cover ? (
-        <LandingCommunityCover
-          item={item}
-          accent={accent}
-          className="aspect-[2/1] max-h-60 w-full rounded-t-xl"
-        />
-      ) : (
-        <LandingCommunityMark
-          item={item}
-          accent={accent}
-          className="size-11 rounded-lg text-base sm:size-12"
-        />
-      )}
-      <div
-        className={cn(
-          "flex min-w-0 justify-between gap-2",
-          cover && "p-4 sm:p-5",
-        )}
-      >
-        <div className="min-w-0">
+      <LandingCommunityMark
+        item={item}
+        accent={accent}
+        className={
+          directory
+            ? "size-14 rounded-xl text-xl sm:size-20 sm:text-3xl"
+            : "size-11 rounded-lg text-base sm:size-12"
+        }
+      />
+      <div className="min-w-0">
+        <p
+          dir="auto"
+          className={cn(
+            "leading-tight font-semibold tracking-tight wrap-anywhere underline-offset-4 group-hover:underline",
+            directory ? "text-xl sm:text-2xl" : "text-lg sm:text-xl",
+          )}
+        >
+          {community.name}
+        </p>
+        {community.description && (
           <p
             dir="auto"
-            className="text-lg leading-tight font-semibold tracking-tight wrap-anywhere underline-offset-4 group-hover:underline sm:text-xl"
+            title={directory ? community.description : undefined}
+            className={cn(
+              "mt-1 text-sm leading-relaxed wrap-anywhere",
+              directory
+                ? "text-muted-foreground line-clamp-2 max-w-prose"
+                : "opacity-80",
+            )}
           >
-            {community.name}
+            {community.description}
           </p>
-          {community.description && (
-            <p
-              dir="auto"
-              title={cover ? community.description : undefined}
-              className={cn(
-                "mt-1 text-sm leading-relaxed wrap-anywhere opacity-80",
-                cover && "line-clamp-1",
-              )}
-            >
-              {community.description}
-            </p>
-          )}
-          {community.memberCount !== null && (
-            <p className="mt-2 font-mono text-xs">
-              {t("membersCount", { count: community.memberCount })}
-            </p>
-          )}
-        </div>
-        <ArrowRight aria-hidden className="mt-1 size-4 shrink-0" />
+        )}
+        {community.memberCount !== null && (
+          <p className="mt-2 font-mono text-xs">
+            {t("membersCount", { count: community.memberCount })}
+          </p>
+        )}
       </div>
+      <ArrowRight
+        aria-hidden
+        className={directory ? "size-5" : "mt-1 size-4"}
+      />
     </Link>
   );
 }

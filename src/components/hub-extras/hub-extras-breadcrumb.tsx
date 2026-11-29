@@ -98,7 +98,7 @@ function hubExtrasSection(pathname: string) {
 
 export type HubCrumb = { label: string; href?: string };
 
-export function useHubExtrasTrail(pathname: string): HubCrumb[] {
+export function useHubExtrasTrail(pathname: string) {
   const t = useTranslations("redesign.hubExtras.breadcrumb");
   const path = pathname.replace(/\/$/, "");
   const root = hubExtrasSection(path);
@@ -143,7 +143,7 @@ export function useHubExtrasTrail(pathname: string): HubCrumb[] {
   // A parent route can itself be the current page.
   return trail
     .filter((crumb, index) => crumb.href !== path || index === trail.length - 1)
-    .map(({ label, href }) => ({ label: t(label), href }));
+    .map(({ label, href }) => ({ key: label, label: t(label), href }));
 }
 
 export function HubBreadcrumb({ trail }: { trail: readonly HubCrumb[] }) {

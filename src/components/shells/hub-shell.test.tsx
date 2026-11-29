@@ -241,6 +241,12 @@ describe("Hub frame", () => {
       "Datacenters",
     ],
     ["/magazines/sample", "/magazines", "Magazines", "Publication"],
+    [
+      "/dashboard/communities",
+      "/dashboard/communities",
+      "Dashboard",
+      "My communities",
+    ],
     ["/dashboard/settings", "/dashboard/settings", "Dashboard", "Settings"],
     [
       "/dashboard/collectors/runs/sample",
@@ -267,7 +273,10 @@ describe("Hub frame", () => {
       });
       if (leaf) {
         expect(screen.getByTestId("section")).toHaveTextContent(leaf);
-        if (path === "/investigations/datacenters") {
+        if (
+          path.startsWith("/dashboard/") ||
+          path === "/investigations/datacenters"
+        ) {
           expect(breadcrumb).toBeNull();
           return;
         }
@@ -283,7 +292,7 @@ describe("Hub frame", () => {
   );
 
   it.each(["/startups/sample", "/investigations/startups/sample"])(
-    "keeps the startup directory return on %s",
+    "shows the company breadcrumb only in the header on %s",
     (path) => {
       data.path = path;
       render(shell());
@@ -291,12 +300,10 @@ describe("Hub frame", () => {
         "aria-current",
         "true",
       );
-      const breadcrumb = within(
-        screen.getByRole("navigation", { name: "Breadcrumb" }),
-      );
+      expect(screen.getByTestId("section")).toHaveTextContent("Company");
       expect(
-        breadcrumb.getByRole("link", { name: "Startups" }),
-      ).toHaveAttribute("href", "/startups");
+        screen.queryByRole("navigation", { name: "Breadcrumb" }),
+      ).toBeNull();
     },
   );
 

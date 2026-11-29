@@ -69,7 +69,6 @@ const sectionIndexes = new Set([
   "/investigations/datacenters/energy-growth",
   "/investigations/datacenters/market-power",
   "/investigations/datacenters/red-flags",
-  "/dashboard/collectors/runs",
 ]);
 
 const localSurfaces: Partial<Record<string, BuiltinSurface>> = {
@@ -155,6 +154,8 @@ export function HubShell({
   const locale = useLocale();
   const landingCopy = useTranslations("redesign.landing");
   const search = useSearchParams();
+  const dashboardPage =
+    pathname === "/dashboard" || pathname.startsWith("/dashboard/");
   const messagesPage = isMessagesPath(pathname);
   const fromCommunity = messagesPage
     ? messageCommunitySlug(search?.get("fromCommunity") ?? undefined)
@@ -457,6 +458,8 @@ export function HubShell({
               )}
             >
               {!messagesPage &&
+              extrasTrail.at(-1)?.key !== "company" &&
+              !dashboardPage &&
               !hasPageTrail &&
               !sectionIndexes.has(pathname) ? (
                 <HubBreadcrumb trail={trail} />

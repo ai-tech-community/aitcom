@@ -133,6 +133,6 @@ describe("DashboardTabs", () => {
     const link = screen.getByRole("link", { name: tabs.collectors });
     expect(link).toHaveAttribute("href", "/dashboard/collectors");
     expect(link).toHaveClass("border-foreground");
-    expect(screen.getByRole("navigation")).not.toHaveClass("flex-wrap");
+    expect(screen.getByRole("navigation")).toHaveClass("flex-wrap");
   });
 });

@@ -6855,7 +6855,7 @@
         "empty": "Aucun numéro public à la une pour le moment. Parcourez les publications dans l’annuaire des magazines."
       },
       "news": {
-        "title": "Suivez les discussions",
+        "title": "La lettre AIT",
         "intro": "Retrouvez l’actualité de l’IA et des technologies ainsi que les récits des communautés.",
         "empty": "Aucun titre récent à afficher. Poursuivez votre lecture dans Actualités ou Récits."
       },
@@ -6891,6 +6891,7 @@
         "proof": "{count, plural, one {# communauté sur AIT} other {# communautés sur AIT}}"
       },
       "proof": {
+        "heading": "AIT en chiffres",
         "label": "AIT Community en chiffres et en faits",
         "selfHost": "Auto-hébergeable",
         "mcp": "Agents connectés via MCP",
@@ -8549,8 +8550,6 @@
       "checklist": {
         "label": "Premiers pas",
         "title": "Bienvenue dans {community}",
-        "emptyBody": "Ouvrez le fil de la communauté pour voir ce que les membres partagent.",
-        "openFeed": "Accéder au fil de la communauté",
         "loadError": "Impossible de charger les étapes de bienvenue.",
         "saveError": "Impossible de valider cette étape. Réessayez."
       },

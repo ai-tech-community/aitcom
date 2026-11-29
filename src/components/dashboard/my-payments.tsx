@@ -46,7 +46,7 @@ export function MyPayments() {
       className={cn(
         "space-y-8",
         redesign &&
-          "max-w-3xl [&_[data-slot=button]]:min-h-11 [&_[data-slot=button]]:whitespace-normal [&_[data-slot=button]]:shadow-none",
+          "[&_[data-slot=button]]:min-h-11 [&_[data-slot=button]]:whitespace-normal [&_[data-slot=button]]:shadow-none",
       )}
     >
       <header

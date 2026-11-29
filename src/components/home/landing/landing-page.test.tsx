@@ -240,7 +240,13 @@ describe("redesigned landing", () => {
       "href",
       "/news/stories/a-story",
     );
-    expect(news.getByText("A summary")).toBeVisible();
+    expect(news.getByText("A summary")).toHaveClass("line-clamp-4");
+    expect(
+      news.getByRole("link", { name: en.homeNews.allStories }),
+    ).toHaveAttribute("href", "/news/stories");
+    expect(
+      news.getByRole("link", { name: en.homeNews.allNews }),
+    ).toHaveAttribute("href", "/news");
     expect(news.queryByRole("link", { name: "A headline" })).toBeNull();
     expect(screen.getAllByRole("link", { name: "A story" })).toHaveLength(1);
     const eventSection = screen.getByRole("region", {
@@ -275,9 +281,11 @@ describe("redesigned landing", () => {
       "/forum",
     );
     const proof = screen.getByTestId("home-stats");
-    expect(proof).toHaveTextContent(
-      "6 communities, 20 public profiles, and 11 events across AIT.",
-    );
+    expect(
+      within(proof)
+        .getAllByRole("term")
+        .map((term) => term.textContent),
+    ).toEqual(["Communities", "Public profiles", "Events"]);
     expect(
       Array.from(
         proof.querySelectorAll("[data-stat]"),
@@ -400,7 +408,7 @@ describe("redesigned landing", () => {
       if (memberCount === null) {
         expect(strip).toBeNull();
       } else {
-        expect(strip).toHaveTextContent(`${memberCount} members`);
+        expect(sidebar.getByText(`${memberCount} members`)).toBe(strip);
       }
     },
   );
@@ -646,21 +654,15 @@ describe("redesigned landing", () => {
       "/communities/neighbours",
       "/communities/club",
       "/communities/open-bench",
-      "/communities",
     ]);
     expect(
       gallery.getByRole("link", { name: "See all 6 communities" }),
     ).toHaveAttribute("href", "/communities");
     const covers = '[data-slot="landing-community-cover"]';
     const textCard = gallery.getByRole("link", { name: /^Repair Club/ });
-    const artwork = textCard.querySelector(covers);
     expect(
-      artwork?.querySelector('[data-slot="avatar-fallback"]'),
+      textCard.querySelector('[data-slot="avatar-fallback"]'),
     ).toHaveTextContent("RC");
-    expect(artwork?.querySelector('[data-slot="avatar"]')).toHaveClass(
-      "size-20",
-      "rounded-xl",
-    );
     expect(textCard).toHaveTextContent("Repairs together.");
     expect(within(textCard).getAllByText("Repair Club")).toHaveLength(1);
     expect(within(textCard).getAllByText("4 members")).toHaveLength(1);
@@ -854,7 +856,9 @@ describe("redesigned landing", () => {
         screen.getByRole("region", { name: copy.proof.label }),
       );
       expect(
-        proof.getAllByRole("listitem").map((item) => item.textContent),
+        within(proof.getByRole("list", { name: copy.proof.label }))
+          .getAllByRole("listitem")
+          .map((item) => item.textContent),
       ).toEqual([
         copy.proofLicense,
         copy.proof.selfHost,

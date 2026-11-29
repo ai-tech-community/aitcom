@@ -44,41 +44,41 @@ export function LandingPreview({
       aria-labelledby="landing-preview-title"
       className="dark border-border bg-background text-foreground border-y"
     >
-      <div className="landing-width py-12 sm:py-18 lg:py-22">
-        <div className="mb-6 max-w-3xl sm:mb-9">
+      <div className="landing-width py-12 sm:py-16">
+        <div className="mb-8 grid items-end gap-3 lg:mb-10 lg:grid-cols-[1.25fr_1fr] lg:gap-16">
           <h2
             id="landing-preview-title"
             className="text-3xl leading-tight font-semibold tracking-[-0.035em] text-balance sm:text-5xl"
           >
             {t("product.title")}
           </h2>
-          <p className="text-foreground/75 mt-3 max-w-xl text-base leading-relaxed text-pretty sm:text-lg">
+          <p className="text-foreground/75 max-w-[48ch] text-base leading-relaxed text-pretty sm:text-lg">
             {t("product.intro")}
           </p>
         </div>
-        <div className="border-border bg-card grid min-w-0 overflow-hidden rounded-2xl border sm:grid-cols-[minmax(12rem,1fr)_minmax(0,3fr)]">
+        <div className="grid min-w-0 items-start gap-8 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] lg:gap-16">
           <nav
             aria-label={t("product.sidebar")}
-            className="bg-background border-border min-w-0 border-b px-4 py-3 sm:border-r sm:border-b-0 sm:p-5 lg:p-6"
+            className="bg-card border-border min-w-0 rounded-xl border p-5 sm:p-7"
           >
-            <div className="border-border min-w-0 border-b pb-3 sm:pb-5">
+            <div className="border-border min-w-0 border-b pb-5">
               {community ? (
                 <>
                   <Link
                     href={`/communities/${community.community.slug}`}
-                    className="focus-visible:ring-ring flex min-h-11 min-w-0 items-center gap-3 rounded-md font-semibold wrap-anywhere underline-offset-4 outline-none hover:underline focus-visible:ring-2"
+                    className="focus-visible:ring-ring flex min-h-11 min-w-0 items-center gap-4 rounded-md text-xl leading-tight font-semibold tracking-tight wrap-anywhere underline-offset-4 outline-none hover:underline focus-visible:ring-2 sm:text-2xl"
                   >
                     <LandingCommunityMark
                       item={community}
                       accent={accent}
-                      className="size-10 shrink-0"
+                      className="size-14 shrink-0 rounded-lg text-xl"
                     />
                     <span dir="auto">{community.community.name}</span>
                   </Link>
                   {community.community.description && (
                     <p
                       dir="auto"
-                      className="text-muted-foreground mt-2 text-sm leading-relaxed wrap-anywhere"
+                      className="text-foreground/75 mt-4 line-clamp-3 text-base leading-relaxed wrap-anywhere"
                     >
                       {community.community.description}
                     </p>
@@ -93,13 +93,22 @@ export function LandingPreview({
                   <span className="font-semibold">{t("product.hub")}</span>
                 </div>
               )}
+              {memberCount != null && (
+                <p
+                  data-slot="landing-preview-members"
+                  className="text-foreground/85 mt-4 flex items-center gap-2 font-mono text-xs tabular-nums sm:mt-5"
+                >
+                  <UsersRound aria-hidden className="size-4 shrink-0" />
+                  {featured("membersCount", { count: memberCount })}
+                </p>
+              )}
             </div>
-            <ul className="mt-2 flex flex-wrap gap-x-2 sm:mt-3 sm:flex-col sm:gap-0.5">
+            <ul className="mt-2 flex flex-wrap gap-x-4">
               {sidebar.map(({ href, label, icon: Icon }) => (
                 <li key={href}>
                   <Link
                     href={href}
-                    className="text-foreground/80 hover:bg-muted hover:text-foreground focus-visible:ring-ring flex min-h-11 items-center gap-2 rounded-md px-2 text-sm font-medium wrap-anywhere outline-none focus-visible:ring-2"
+                    className="text-foreground/80 hover:bg-muted hover:text-foreground focus-visible:ring-ring flex min-h-11 items-center gap-2 rounded-sm text-sm font-medium wrap-anywhere outline-none focus-visible:ring-2"
                   >
                     <Icon aria-hidden className="size-4 shrink-0" />
                     {nav(label)}
@@ -108,26 +117,26 @@ export function LandingPreview({
               ))}
             </ul>
           </nav>
-          <div className="min-w-0 p-4 sm:p-6 lg:px-9">
+          <div className="min-w-0">
             <h3 className="text-xl font-semibold tracking-tight sm:text-2xl">
               {t("previewSpaces")}
             </h3>
-            <ul className="divide-border border-border mt-3 divide-y border-y">
+            <ul className="divide-border border-border mt-4 divide-y border-y">
               {channels.map(({ href, label, icon: Icon }) => (
                 <li key={href}>
                   <Link
                     href={href}
                     aria-labelledby={`landing-channel-${label}`}
                     aria-describedby={`landing-channel-${label}-description`}
-                    className="group hover:bg-muted focus-visible:ring-ring grid min-h-14 grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3 rounded-md py-2.5 outline-none focus-visible:ring-2 focus-visible:ring-inset sm:px-2"
+                    className="group hover:bg-muted focus-visible:ring-ring grid min-h-16 grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-4 rounded-sm py-3 outline-none focus-visible:ring-2 focus-visible:ring-inset"
                   >
-                    <span className="border-border text-foreground/85 grid size-8 place-items-center rounded-md border sm:size-9">
-                      <Icon aria-hidden className="size-4" />
+                    <span className="text-foreground/75 grid size-6 place-items-center">
+                      <Icon aria-hidden className="size-5" />
                     </span>
-                    <span className="grid min-w-0 gap-0.5 wrap-anywhere">
+                    <span className="grid min-w-0 items-baseline gap-x-4 gap-y-1 wrap-anywhere sm:grid-cols-[minmax(6rem,0.6fr)_minmax(0,1.4fr)]">
                       <span
                         id={`landing-channel-${label}`}
-                        className="text-sm font-semibold underline-offset-4 group-hover:underline"
+                        className="text-base font-semibold underline-offset-4 group-hover:underline"
                       >
                         {nav(label)}
                       </span>
@@ -148,15 +157,6 @@ export function LandingPreview({
                 </li>
               ))}
             </ul>
-            {memberCount != null && (
-              <p
-                data-slot="landing-preview-members"
-                className="text-foreground/85 mt-4 flex items-center gap-2 font-mono text-xs tabular-nums sm:mt-5"
-              >
-                <UsersRound aria-hidden className="size-4 shrink-0" />
-                {featured("membersCount", { count: memberCount })}
-              </p>
-            )}
           </div>
         </div>
       </div>

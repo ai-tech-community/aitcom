@@ -35,18 +35,13 @@ describe("welcome checklist", () => {
     mocks.mark.mockClear();
   });
 
-  it("offers something useful on the first landing without configured steps", () => {
-    const { rerender } = renderWithIntl(
+  it("hides the welcome panel when the community has no configured steps", () => {
+    const { container, rerender } = renderWithIntl(
       <WelcomeChecklist slug="workbench" communityName="Workbench Notes" />,
     );
-    expect(
-      screen.getByRole("heading", { name: "Welcome to Workbench Notes" }),
-    ).toBeVisible();
-    expect(
-      screen.getByRole("link", { name: "Find the community feed" }),
-    ).toHaveAttribute("href", "#community-feed-heading");
+    expect(container).toBeEmptyDOMElement();
     rerender(<WelcomeChecklist slug="workbench" />);
-    expect(screen.queryByRole("heading")).toBeNull();
+    expect(container).toBeEmptyDOMElement();
   });
 
   it("keeps configured links and manual completion", () => {

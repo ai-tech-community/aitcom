@@ -1,3 +1,4 @@
+import { ArrowRight, BookOpen } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { Link } from "@/i18n/navigation";
 import { SectionLabel } from "@/components/ui/section-label";
@@ -91,30 +92,38 @@ export function LandingCrawlDoors({ signedIn }: { signedIn: boolean }) {
   const t = useTranslations("redesign.landing");
   const doors = useTranslations("hubDoors");
   return (
-    <nav aria-labelledby="landing-start-here" className="mt-6 max-w-lg">
-      <SectionLabel as="h3" id="landing-start-here" bordered={false}>
+    <nav
+      aria-labelledby="landing-start-here"
+      className="bg-secondary/60 border-border min-w-0 rounded-xl border p-5 sm:p-8"
+    >
+      <h3
+        id="landing-start-here"
+        className="flex items-center gap-3 text-2xl font-semibold tracking-tight"
+      >
+        <BookOpen aria-hidden className="size-6 shrink-0" />
         {t("story.guides")}
-      </SectionLabel>
-      <ul className="border-border divide-border mt-2 divide-y border-y">
+      </h3>
+      <ul className="border-border divide-border mt-5 divide-y border-t">
         {HOME_CRAWL_DOORS.filter(
           ({ href }) => !signedIn || href !== JOIN_PATH,
         ).map(({ href, labelKey, descKey }) => (
           <li key={href}>
             <Link
               href={href}
-              className="group block min-h-11 rounded-sm py-2 text-sm"
+              className="group focus-visible:ring-ring grid min-h-11 grid-cols-[minmax(0,1fr)_auto] items-baseline gap-x-4 gap-y-1 rounded-sm py-4 focus-visible:ring-2 focus-visible:outline-none"
               aria-labelledby={`landing-guide-${labelKey}`}
               aria-describedby={`landing-guide-${descKey}`}
             >
               <span
                 id={`landing-guide-${labelKey}`}
-                className="font-medium underline-offset-4 group-hover:underline"
+                className="leading-snug font-semibold underline-offset-4 group-hover:underline"
               >
                 {doors(labelKey)}
               </span>
+              <ArrowRight aria-hidden className="size-4 self-center" />
               <span
                 id={`landing-guide-${descKey}`}
-                className="text-muted-foreground block"
+                className="text-muted-foreground text-sm leading-relaxed"
               >
                 {doors(descKey)}
               </span>

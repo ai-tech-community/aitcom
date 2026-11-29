@@ -5,26 +5,20 @@ import { MemberDashboardHeading } from "@/components/dashboard/member-dashboard-
 import { isOpenCommunitiesEnabled } from "@/lib/communities/redesign-flag";
 import { DashboardTabs } from "@/components/dashboard/dashboard-tabs";
 
-/**
- * The member dashboard frame, shared by its route groups: greeting (the
- * page's one h1), the tabs, then the group's content. `(member)` puts the
- * side panel beside its tabs; `(member-wide)` (the collector workspace) uses
- * the full content width.
- */
 export async function MemberDashboardFrame({
   name,
   children,
-  accountPages = false,
+  sidePanel,
   contentHeading = false,
 }: {
   name: string;
   children: React.ReactNode;
-  accountPages?: boolean;
+  sidePanel?: React.ReactNode;
   contentHeading?: boolean;
 }) {
   const t = await getTranslations("dashboard");
   const hubAligned = isOpenCommunitiesEnabled();
-  const redesigned = accountPages && hubAligned;
+  const redesigned = !!sidePanel && hubAligned;
   const account = redesigned
     ? await getTranslations("redesign.adminSettings.account")
     : null;
@@ -32,26 +26,35 @@ export async function MemberDashboardFrame({
 
   const content = (
     <>
-      {account ? (
-        <MemberDashboardHeading
-          greeting={greeting}
-          overview={account("overview")}
-          settings={account("settings")}
-        />
-      ) : contentHeading ? null : (
-        <h1 className="text-2xl font-semibold tracking-tight text-balance sm:text-3xl">
+      {!redesigned && !contentHeading && (
+        <h1 className="mb-6 text-2xl font-semibold tracking-tight text-balance sm:text-3xl">
           {greeting}
         </h1>
       )}
 
-      <div className={contentHeading ? undefined : "mt-6"}>
-        <DashboardTabs
-          accountPages={redesigned}
-          activeTone={contentHeading ? "ink" : undefined}
-        />
+      <DashboardTabs
+        accountPages={redesigned}
+        activeTone={contentHeading ? "ink" : undefined}
+      />
+      <div
+        className={
+          sidePanel
+            ? "mt-8 grid gap-8 lg:grid-cols-[minmax(0,1fr)_20rem]"
+            : "mt-8"
+        }
+      >
+        <div className="min-w-0">
+          {account && (
+            <MemberDashboardHeading
+              greeting={greeting}
+              overview={account("overview")}
+              settings={account("settings")}
+            />
+          )}
+          {children}
+        </div>
+        {sidePanel}
       </div>
-
-      <div className="mt-8">{children}</div>
     </>
   );
 

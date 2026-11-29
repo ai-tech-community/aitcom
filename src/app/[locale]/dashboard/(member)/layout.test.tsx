@@ -23,12 +23,15 @@ vi.mock("@/components/dashboard/member-dashboard-frame", () => ({
   MemberDashboardFrame: ({
     name,
     children,
+    sidePanel,
   }: {
     name: string;
     children: React.ReactNode;
+    sidePanel: React.ReactNode;
   }) => (
     <div data-testid="frame" data-name={name}>
       {children}
+      {sidePanel}
     </div>
   ),
 }));

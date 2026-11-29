@@ -348,7 +348,7 @@ function MessagesContent({
             aria-label={t("profileKicker")}
             className={cn(
               "border-border bg-background w-80 shrink-0 flex-col border-l",
-              redesigned && "bg-muted/20 w-52",
+              redesigned && "bg-muted/20 w-72",
               // Docked only at xl+; under xl the profile is an overlay (below).
               "hidden xl:flex",
             )}

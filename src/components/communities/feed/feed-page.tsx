@@ -59,7 +59,7 @@ export function FeedPage({
   const th = useTranslations("redesign.homeFeed");
   const { promptAuth } = useRequireAuth();
   const [activeTopic, setActiveTopic] = useState("all");
-  const heading = useRef<HTMLHeadingElement>(null);
+  const feedSection = useRef<HTMLElement>(null);
   const currentUserId = user?.id;
   const isAuthenticated = !!currentUserId;
   const isMember = !!memberRole;
@@ -120,7 +120,7 @@ export function FeedPage({
               topicLabels,
               resetTopic: () => {
                 setActiveTopic("all");
-                heading.current?.focus();
+                feedSection.current?.focus();
               },
             }
           : undefined
@@ -172,29 +172,26 @@ export function FeedPage({
       )}
     >
       {isMember && user && (
-        <section aria-labelledby="community-feed-heading" className="min-w-0">
+        <section
+          ref={feedSection}
+          aria-label={th("title")}
+          tabIndex={-1}
+          className="focus-visible:ring-ring/50 min-w-0 scroll-mt-20 rounded-sm outline-none focus-visible:ring-[3px]"
+        >
           <div className="mb-5 space-y-4 [&:empty]:hidden">{onboarding}</div>
-          <header className="border-border mb-4 flex flex-wrap items-center justify-between gap-x-2 border-b pb-3 sm:mb-5 sm:pb-4">
-            <h1
-              ref={heading}
-              id="community-feed-heading"
-              tabIndex={-1}
-              className="font-community-heading focus-visible:ring-ring/50 scroll-mt-20 rounded-sm text-3xl leading-tight font-semibold tracking-[-0.035em] outline-none focus-visible:ring-[3px] sm:text-4xl"
-            >
-              {th("title")}
-            </h1>
+          <div className="mb-4 flex justify-end xl:hidden">
             <Button
               asChild
               variant="ghost"
               size="sm"
-              className="text-muted-foreground min-h-11 px-2 xl:hidden"
+              className="text-muted-foreground min-h-11 px-2"
             >
               <a href="#community-feed-details">
                 {th("details")}
                 <ArrowDown aria-hidden="true" className="size-3.5" />
               </a>
             </Button>
-          </header>
+          </div>
 
           <div className="space-y-5">
             {!canPost ? (
