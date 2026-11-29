@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, type RefObject } from "react";
 import { useTranslations } from "next-intl";
-import { LogIn, Clock, LogOut, Loader2 } from "lucide-react";
+import { ArrowRight, LogIn, Clock, LogOut, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useRouter } from "@/i18n/navigation";
 import type {
@@ -26,6 +26,7 @@ interface JoinButtonProps {
   size?: "default" | "compact";
   /** Style of the join, request, or accept action. */
   actionVariant?: "default" | "outline";
+  redesign?: boolean;
   /**
    * Where focus goes once a join, a request to join or an invitation answer
    * goes through and this control is replaced, e.g. the community's heading.
@@ -49,9 +50,11 @@ export function JoinButton({
   memberRole,
   size = "default",
   actionVariant,
+  redesign = false,
   focusAfterChange,
 }: JoinButtonProps) {
   const t = useTranslations("communities.profile");
+  const entry = useTranslations("redesign.join.frontDoor");
   const router = useRouter();
   const controlRef = useRef<HTMLButtonElement>(null);
   const answered = useRef(false);
@@ -98,11 +101,19 @@ export function JoinButton({
           variant={size === "compact" ? "compact" : "page"}
           acceptVariant={actionVariant}
           onAnswered={onAnswered}
+          redesign={redesign}
         />
       );
     case "pending":
       return (
-        <Button ref={controlRef} variant="outline" disabled>
+        <Button
+          ref={controlRef}
+          variant="outline"
+          disabled
+          className={
+            redesign ? "min-h-11 whitespace-normal shadow-none" : undefined
+          }
+        >
           <Clock className="size-4" />
           {t("pending")}
         </Button>
@@ -140,13 +151,24 @@ export function JoinButton({
             void run();
           }}
           disabled={busy}
+          aria-busy={redesign && busy ? true : undefined}
+          className={redesign ? "min-h-11 whitespace-normal" : undefined}
         >
-          {busy ? (
-            <Loader2 className="size-4 animate-spin" />
+          {redesign ? (
+            <>
+              {busy ? entry("working") : entry(action.kind)}
+              <ArrowRight aria-hidden="true" />
+            </>
           ) : (
-            <LogIn className="size-4" />
+            <>
+              {busy ? (
+                <Loader2 className="size-4 animate-spin" />
+              ) : (
+                <LogIn className="size-4" />
+              )}
+              {action.kind === "request" ? t("requestToJoin") : t("join")}
+            </>
           )}
-          {action.kind === "request" ? t("requestToJoin") : t("join")}
         </Button>
       );
   }

@@ -5,10 +5,14 @@ import en from "../../../../../messages/en.json";
 
 const mocks = vi.hoisted(() => ({
   session: vi.fn(),
+  redesign: vi.fn(),
   landing: vi.fn(),
   redirect: vi.fn((path: string) => {
     throw new Error(`redirect:${path}`);
   }),
+}));
+vi.mock("@/lib/communities/redesign-flag", () => ({
+  isOpenCommunitiesEnabled: mocks.redesign,
 }));
 vi.mock("@/server/db", () => ({ db: {} }));
 vi.mock("@/server/better-auth/server", () => ({ getSession: mocks.session }));
@@ -17,11 +21,13 @@ vi.mock("@/server/communities/referral-email/landing", () => ({
 }));
 vi.mock("next/navigation", () => ({ redirect: mocks.redirect }));
 vi.mock("next-intl/server", () => ({
-  getTranslations: async () =>
+  getTranslations: async (
+    namespace: "referral.guest" | "redesign.join.invitation",
+  ) =>
     createTranslator({
       locale: "en",
       messages: en,
-      namespace: "referral.guest",
+      namespace,
     }),
 }));
 vi.mock("next/link", () => ({
@@ -79,6 +85,7 @@ function page(query: Record<string, string> = {}) {
 }
 beforeEach(() => {
   vi.clearAllMocks();
+  mocks.redesign.mockReturnValue(false);
   mocks.session.mockResolvedValue(null);
   mocks.landing.mockResolvedValue({
     kind: "valid",
@@ -156,6 +163,37 @@ describe("personal guest invitation entry", () => {
       screen.queryByRole("link", { name: "Join AIT Amsterdam" }),
     ).toBeNull();
   });
+  it("gives new and existing accounts distinct invitation continuations", async () => {
+    mocks.redesign.mockReturnValue(true);
+    render(await page({ delivery }));
+    expect(
+      screen.getByRole("heading", { name: "AIT Amsterdam" }),
+    ).toBeVisible();
+    expect(screen.getByText("M")).toBeVisible();
+    expect(screen.getByText("Maya")).toBeVisible();
+    for (const key of [
+      "personal",
+      "preserved",
+      "body",
+      "communityBody",
+      "tagline",
+    ] as const) {
+      expect(screen.getByText(en.referral.guest[key])).toBeVisible();
+    }
+    for (const [name, mode] of [
+      ["Create an account", "signup"],
+      ["Sign in with an existing account", "signin"],
+    ]) {
+      const link = new URL(
+        screen.getByRole("link", { name }).getAttribute("href")!,
+        "https://www.aitcommunity.org",
+      );
+      expect(link.searchParams.get("mode")).toBe(mode);
+      expect(link.searchParams.get("locale")).toBe("fr");
+      expect(link.searchParams.get("delivery")).toBe(delivery);
+    }
+  });
+
   it("does not disclose inviter or community details when the grant is expired", async () => {
     mocks.landing.mockResolvedValue({ kind: "expired" });
     render(await page());

@@ -118,7 +118,15 @@ export function CommunityOverviewPageClient({
         memberRole={memberRole}
         user={user}
         feedPostPolicy={community?.feedPostPolicy ?? "all_members"}
-        home={home ? { communityName: home.name, liveness } : undefined}
+        home={
+          home
+            ? {
+                communityName: home.name,
+                visitorPreview: home.viewerMembershipStatus !== "active",
+                liveness,
+              }
+            : undefined
+        }
         composerTextareaId={firstWeek ? COMMUNITY_FIRST_POST_ID : undefined}
         renderFirstWeek={
           firstWeek && community

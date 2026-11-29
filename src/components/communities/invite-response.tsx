@@ -21,8 +21,8 @@ export type InviteResponseVariant = "page" | "compact" | "row";
  *   a list of invitations is not a column of orange. `describedBy` points
  *   at the row's community name for screen readers.
  *
- * Only the answer being sent shows a spinner and `aria-busy`; both buttons
- * are disabled meanwhile. `onAnswered` runs after a successful answer —
+ * The answer being sent exposes `aria-busy` and, in the legacy view,
+ * a spinner. Both buttons are disabled meanwhile. `onAnswered` runs after a successful answer —
  * the place to refresh data and move focus, as this control goes away.
  */
 type InviteResponseProps = {
@@ -33,6 +33,7 @@ type InviteResponseProps = {
   describedBy?: string;
   onAnswered?: (answer: InviteAnswer) => void;
   className?: string;
+  redesign?: boolean;
 };
 
 export function InviteResponse({
@@ -52,6 +53,7 @@ export function InviteResponseView({
   acceptVariant,
   describedBy,
   className,
+  redesign = false,
   response,
 }: Omit<InviteResponseProps, "slug" | "onAnswered"> & {
   response: ReturnType<typeof useInviteResponse>;
@@ -63,7 +65,7 @@ export function InviteResponseView({
   const size = variant === "page" ? "default" : "sm";
 
   const spinnerOr = (answer: InviteAnswer, icon: React.ReactNode) =>
-    pending === answer ? (
+    pending === answer && !redesign ? (
       <Loader2 aria-hidden className="size-4 animate-spin" />
     ) : (
       icon
@@ -75,6 +77,7 @@ export function InviteResponseView({
         type="button"
         size={size}
         variant={acceptVariant ?? (variant === "row" ? "secondary" : "default")}
+        className={redesign ? "min-h-11 whitespace-normal" : undefined}
         disabled={pending !== null}
         aria-busy={pending === "accept" || undefined}
         aria-describedby={describes}
@@ -87,6 +90,9 @@ export function InviteResponseView({
         type="button"
         size={size}
         variant="outline"
+        className={
+          redesign ? "min-h-11 whitespace-normal shadow-none" : undefined
+        }
         disabled={pending !== null}
         aria-busy={pending === "decline" || undefined}
         aria-describedby={describes}
@@ -124,9 +130,16 @@ export function InviteResponseView({
     <div
       data-slot="invite-response"
       data-variant="page"
-      className={cn("flex flex-col gap-2 sm:items-end", className)}
+      className={cn(
+        "flex flex-col gap-2",
+        !redesign && "sm:items-end",
+        className,
+      )}
     >
-      <p id={sentenceId} className="text-sm font-medium text-pretty">
+      <p
+        id={sentenceId}
+        className={redesign ? "sr-only" : "text-sm font-medium text-pretty"}
+      >
         {name
           ? t("invitedTitle", { community: name })
           : t("invitedTitleGeneric")}

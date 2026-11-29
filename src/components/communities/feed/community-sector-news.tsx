@@ -29,6 +29,7 @@ export function CommunitySectorNews({
   home?: boolean;
 }) {
   const t = useTranslations("communities.profile");
+  const entry = useTranslations("redesign.join.frontDoor");
   const sectors = useTranslations("newsSectors");
   const locale = useLocale();
   const { data, isLoading } = api.news.communityStories.useQuery({ slug });
@@ -50,7 +51,9 @@ export function CommunitySectorNews({
   return (
     <section data-sidebar-section="news">
       <div className="border-border flex flex-wrap items-center justify-between gap-x-3 border-b pb-2">
-        <SectionLabel bordered={false}>{t("news")}</SectionLabel>
+        <SectionLabel bordered={false}>
+          {home ? entry("communityNews") : t("news")}
+        </SectionLabel>
         {hasSectorLink ? (
           <Link
             href={`/news?sector=${data.sector}`}

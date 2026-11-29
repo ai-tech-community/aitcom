@@ -1,3 +1,5 @@
+import { EntryFrame, TownSquareEntryArt } from "@/components/join/entry-frame";
+import { isOpenCommunitiesEnabled } from "@/lib/communities/redesign-flag";
 import { PageMain } from "@/components/page-main";
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
@@ -38,15 +40,36 @@ export default async function RedeemInvitePage({
   const query = await searchParams;
   const attribution = inviteAttributionSearch(query);
   const t = await getTranslations("referral.guest");
+  const redesign = isOpenCommunitiesEnabled();
+  const entry = redesign
+    ? await getTranslations("redesign.join.invitation")
+    : null;
   const session = await getSession();
   const landing = await loadInviteLanding(db, token, session?.user?.id);
-  if (landing.kind !== "valid")
+  if (landing.kind !== "valid") {
+    const title = t(
+      landing.kind === "expired" ? "expiredTitle" : "invalidTitle",
+    );
+    if (entry) {
+      return (
+        <EntryFrame
+          label={entry("label")}
+          title={title}
+          description={entry("unavailable")}
+          illustrated
+        >
+          <Button asChild className="min-h-11 whitespace-normal">
+            <Link href="/communities">
+              {t("explore")} <ArrowRight aria-hidden="true" />
+            </Link>
+          </Button>
+        </EntryFrame>
+      );
+    }
     return (
       <PageMain className="mx-auto flex min-h-[60vh] max-w-xl flex-col items-center justify-center gap-6 px-6 py-16 text-center">
         <Link2 className="text-muted-foreground size-8" aria-hidden="true" />
-        <h1 className="text-3xl font-semibold tracking-tight">
-          {t(landing.kind === "expired" ? "expiredTitle" : "invalidTitle")}
-        </h1>
+        <h1 className="text-3xl font-semibold tracking-tight">{title}</h1>
         <p className="text-muted-foreground leading-relaxed">
           {t("unavailableBody")}
         </p>
@@ -58,6 +81,7 @@ export default async function RedeemInvitePage({
         </Button>
       </PageMain>
     );
+  }
   const callbackQuery = new URLSearchParams(attribution);
   callbackQuery.set("accept", "1");
   const callback = `/${locale}/invite/${encodeURIComponent(token)}?${callbackQuery}`;
@@ -68,9 +92,99 @@ export default async function RedeemInvitePage({
   const signin = `/api/referral-invites/start?${startQuery}&mode=signin`;
   if (query.accept === "1") {
     if (!session?.user) redirect(signup);
-    return <RedeemInviteClient token={token} attribution={attribution} />;
+    return (
+      <RedeemInviteClient
+        token={token}
+        attribution={attribution}
+        community={
+          redesign
+            ? { name: landing.communityName, slug: landing.communitySlug }
+            : undefined
+        }
+      />
+    );
   }
   const name = (landing.inviterName?.trim() ?? "") || t("member");
+  if (entry) {
+    return (
+      <EntryFrame
+        label={entry("label")}
+        title={landing.communityName}
+        description={t("body")}
+        illustration={
+          <div className="mx-auto mt-6 w-full max-w-[26rem] lg:my-0 lg:max-w-none">
+            <TownSquareEntryArt />
+            <p className="text-muted-foreground text-sm leading-relaxed lg:mt-4">
+              {t("tagline")}
+            </p>
+          </div>
+        }
+      >
+        <div className="border-border flex items-center gap-3 border-t pt-4">
+          <Avatar size="lg" aria-hidden="true">
+            <AvatarFallback>{getInitials(name)}</AvatarFallback>
+          </Avatar>
+          <div className="min-w-0">
+            <p dir="auto" className="text-sm font-medium wrap-break-word">
+              {name}
+            </p>
+            <p className="text-muted-foreground text-sm">
+              {t(landing.inviterName ? "personal" : "welcome")}
+            </p>
+          </div>
+        </div>
+        <p className="text-muted-foreground text-sm leading-relaxed">
+          {t("communityBody")}
+        </p>
+        {landing.alreadyMember ? (
+          <>
+            <p className="text-sm">{entry("memberBody")}</p>
+            <Button
+              asChild
+              className="min-h-11 w-full justify-between text-start whitespace-normal"
+            >
+              <Link href={`/communities/${landing.communitySlug}`}>
+                {t("open", { community: landing.communityName })}
+                <ArrowRight aria-hidden="true" />
+              </Link>
+            </Button>
+          </>
+        ) : (
+          <>
+            <Button
+              asChild
+              className="min-h-11 w-full justify-between text-start whitespace-normal"
+            >
+              <NextLink
+                prefetch={false}
+                href={session?.user ? callback : signup}
+              >
+                {session?.user ? entry("continue") : entry("createAccount")}
+                <ArrowRight aria-hidden="true" />
+              </NextLink>
+            </Button>
+            {!session?.user && (
+              <>
+                <Button
+                  asChild
+                  variant="outline"
+                  className="min-h-11 w-full justify-between text-start whitespace-normal shadow-none"
+                >
+                  <NextLink prefetch={false} href={signin}>
+                    {entry("existingAccount")}
+                    <ArrowRight aria-hidden="true" />
+                  </NextLink>
+                </Button>
+                <p className="text-muted-foreground text-sm leading-relaxed">
+                  {t("preserved")}
+                </p>
+              </>
+            )}
+          </>
+        )}
+      </EntryFrame>
+    );
+  }
   return (
     <PageMain className="mx-auto max-w-6xl px-6 py-12 sm:px-8 sm:py-16">
       <div className="grid items-center gap-10 md:grid-cols-2 md:gap-12">

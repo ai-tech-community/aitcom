@@ -8055,6 +8055,174 @@
         "contributionsUnit": "Contributions par jour",
         "growthUnit": "Évolutions des adhésions par jour"
       }
+    },
+    "join": {
+      "auth": {
+        "label": "Accès au compte",
+        "signinTitle": "Connectez-vous à votre compte",
+        "signupTitle": "Créez votre compte",
+        "signinDescription": "Reprenez là où vous en étiez dans AIT Community.",
+        "signupDescription": "Un seul compte pour les communautés, événements et conversations auxquels vous participez.",
+        "passwordHelp": "Utilisez au moins 8 caractères.",
+        "showPassword": "Afficher le mot de passe",
+        "hidePassword": "Masquer le mot de passe",
+        "signinError": "La connexion a échoué. Vérifiez vos identifiants ou demandez un nouveau mot de passe.",
+        "signupError": "La création du compte a échoué. Vérifiez vos informations et réessayez.",
+        "accountExists": "Un compte existe déjà avec cette adresse e-mail.",
+        "verifyTitle": "Vérifiez vos e-mails",
+        "verifyBody": "Ouvrez le lien de vérification envoyé à {email}.",
+        "verifyNext": "Après avoir vérifié votre adresse e-mail, vous pourrez découvrir les communautés.",
+        "editEmail": "Utiliser une autre adresse e-mail",
+        "resetSentTitle": "Consultez votre boîte de réception",
+        "resetRequestError": "La demande de lien a échoué. Réessayez dans un instant.",
+        "resetInvalidTitle": "Ce lien de réinitialisation n’est plus valide",
+        "requestNewLink": "Demander un nouveau lien",
+        "resetError": "La modification du mot de passe a échoué. Réessayez ou demandez un nouveau lien.",
+        "destination": {
+          "invitation": "Vous retrouverez votre invitation après vous être connecté ou avoir vérifié votre adresse e-mail.",
+          "checkout": "Vous retrouverez l’offre après vous être connecté ou avoir vérifié votre adresse e-mail.",
+          "page": "Vous retrouverez la page précédente après vous être connecté ou avoir vérifié votre adresse e-mail."
+        },
+        "signinCommunityTitle": "Connectez-vous pour rejoindre {community}",
+        "signupCommunityTitle": "Créez un compte pour rejoindre {community}",
+        "signinContinueTitle": "Connectez-vous pour accéder à {community}",
+        "signupContinueTitle": "Créez un compte pour accéder à {community}",
+        "approvalContinuation": "Un organisateur examine les demandes d’adhésion. Revenez sur la page de la communauté pour suivre votre demande.",
+        "communityBenefit": "Rencontrez les membres et participez aux discussions.",
+        "communitySpaces": "Découvrez {spaces}.",
+        "or": "ou",
+        "continuing": "Connexion en cours…",
+        "signIn": "Se connecter",
+        "signUp": "S’inscrire",
+        "fullName": "Nom complet",
+        "forgotPassword": "Mot de passe oublié ?",
+        "forgotPasswordTitle": "Réinitialisez votre mot de passe",
+        "resetPasswordTitle": "Choisissez un nouveau mot de passe",
+        "sendResetLink": "Envoyer le lien de réinitialisation",
+        "sendingResetLink": "Envoi en cours…",
+        "backToSignIn": "Retour à la connexion",
+        "newPassword": "Nouveau mot de passe",
+        "resetPassword": "Réinitialiser le mot de passe",
+        "resettingPassword": "Réinitialisation en cours…"
+      },
+      "frontDoor": {
+        "about": "À propos",
+        "existingAccount": "Déjà membre ? Connectez-vous",
+        "viewOffers": "Voir les offres d’adhésion",
+        "browse": "Découvrir les communautés",
+        "working": "Veuillez patienter…",
+        "state": {
+          "join": {
+            "title": "Adhésion ouverte"
+          },
+          "request": {
+            "title": "Approbation requise",
+            "body": "Un organisateur examinera votre demande. Revenez ici pour connaître la décision."
+          },
+          "pending": {
+            "title": "Votre demande est en attente"
+          },
+          "invited": {
+            "title": "Vous avez une invitation"
+          },
+          "invite_only": {
+            "title": "Sur invitation uniquement"
+          },
+          "unavailable": {
+            "title": "Adhésion indisponible"
+          },
+          "member": {
+            "title": "Votre accès en tant que membre a expiré"
+          }
+        },
+        "publicOpenBody": "Vous devenez membre tout de suite. Le fil de la communauté est réservé aux membres.",
+        "addDescription": "Ajouter une description à la communauté",
+        "members": "{count, plural, one {# membre} other {# membres}}",
+        "events": "{count, plural, one {# événement à venir} other {# événements à venir}}",
+        "courses": "{count, plural, one {# cours} other {# cours}}",
+        "coursesAtLeast": "{count}+ cours",
+        "spaces": "{count, plural, one {# espace} other {# espaces}}",
+        "publicPreview": "Un aperçu de la communauté",
+        "galleryPreview": "Dans la galerie publique",
+        "exploreSpaces": "Découvrez les espaces",
+        "discussions": "Discussions publiques récentes",
+        "memberFeed": "Le fil de la communauté est accessible aux membres.",
+        "communityNews": "Actualités suivies par cette communauté",
+        "join": "Rejoindre la communauté",
+        "request": "Demander à rejoindre"
+      },
+      "invitation": {
+        "label": "Invitation à une communauté",
+        "inviter": "{name} vous a envoyé cette invitation.",
+        "memberBody": "Vous faites déjà partie de cette communauté.",
+        "communityLink": "Ce lien vous permet de poursuivre votre demande d’adhésion.",
+        "signedInBody": "Utilisez votre compte AIT Community pour poursuivre avec cette invitation.",
+        "guestBody": "Continuez avec votre compte actuel ou créez-en un.",
+        "continue": "Poursuivre avec l’invitation",
+        "createAccount": "Créer un compte",
+        "existingAccount": "Se connecter avec un compte existant",
+        "unavailable": "Demandez un nouveau lien à la personne qui vous a invité ou découvrez d’autres communautés.",
+        "paymentTitle": "Choisissez une formule d’adhésion",
+        "paymentBody": "Pour rejoindre {community}, choisissez une formule payante.",
+        "viewRequest": "Voir votre demande",
+        "accepting": "Ouverture de votre invitation",
+        "joined": "Vous avez rejoint {community}.",
+        "pending": "Un responsable de {community} examinera votre demande. Revenez sur la page de la communauté pour en suivre l’état.",
+        "browse": "Découvrir les communautés"
+      },
+      "questions": {
+        "title": "Personnalisez votre expérience",
+        "body": "Répondez à trois questions pour nous dire ce que vous recherchez. Vous pouvez aussi passer directement au tableau de bord.",
+        "progress": "Question {step} sur {total}",
+        "back": "Retour",
+        "saving": "Enregistrement…",
+        "saveError": "Impossible d’enregistrer votre choix. Réessayez.",
+        "interest": {
+          "ai": "IA et apprentissage automatique",
+          "automation": "Automatisation et DevOps",
+          "web": "Développement web",
+          "data": "Ingénierie des données",
+          "cloud": "Infrastructure cloud"
+        }
+      },
+      "checklist": {
+        "label": "Premiers pas",
+        "title": "Bienvenue dans {community}",
+        "emptyBody": "Ouvrez le fil de la communauté pour voir ce que les membres partagent.",
+        "openFeed": "Accéder au fil de la communauté",
+        "loadError": "Impossible de charger les étapes de bienvenue.",
+        "saveError": "Impossible de valider cette étape. Réessayez."
+      },
+      "checkout": {
+        "label": "Offres de la communauté",
+        "receipt": "Votre reçu sera envoyé à {email}.",
+        "opening": "Ouverture de la page de paiement…",
+        "tryAgain": "Impossible d’ouvrir la page de paiement. Vérifiez vos informations et réessayez.",
+        "statusUnavailable": "État du paiement indisponible",
+        "statusHelp": "Actualisez pour vérifier à nouveau ou revenez à la communauté.",
+        "paymentFailed": "Cette tentative s’est terminée sans paiement confirmé. Vous pouvez réessayer ci-dessous.",
+        "refundPending": "Votre prestataire de paiement traite le remboursement.",
+        "openCommunity": "Accéder à la communauté",
+        "includes": {
+          "membership": "Vous avez accès à la communauté tant que votre abonnement est actif. Les conditions d’adhésion restent applicables.",
+          "course": "Cet achat donne accès au cours sélectionné.",
+          "event": "Cet achat correspond à un billet pour l’événement sélectionné."
+        },
+        "interval": {
+          "month": "par mois",
+          "year": "par an",
+          "once": "paiement unique"
+        }
+      },
+      "accountPayments": {
+        "label": "Facturation et reçus",
+        "history": "Historique des paiements",
+        "receipt": "Voir le reçu",
+        "browse": "Découvrir les communautés"
+      },
+      "hub": {
+        "signIn": "Vous avez déjà un compte ? Connectez-vous"
+      }
     }
   }
 }

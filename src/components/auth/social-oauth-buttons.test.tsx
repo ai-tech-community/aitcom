@@ -28,7 +28,11 @@ import { SocialOAuthButtons } from "./social-oauth-buttons";
 
 type Enabled = { google: boolean; github: boolean; linkedin: boolean };
 
-function renderButtons(enabled: Enabled, locale: "en" | "nl" = "en") {
+function renderButtons(
+  enabled: Enabled,
+  locale: "en" | "nl" = "en",
+  redesign = false,
+) {
   return render(
     <NextIntlClientProvider
       locale={locale}
@@ -37,6 +41,7 @@ function renderButtons(enabled: Enabled, locale: "en" | "nl" = "en") {
       <SocialOAuthButtons
         callbackURL="/en/dashboard"
         enabledProviders={enabled}
+        redesign={redesign}
       />
     </NextIntlClientProvider>,
   );
@@ -59,6 +64,18 @@ describe("SocialOAuthButtons", () => {
 
     const labels = screen.getAllByRole("button").map((b) => b.textContent);
     expect(labels).toEqual(["Continue with Google", "Continue with GitHub"]);
+  });
+
+  it("shows the redesigned divider only when a provider is available", () => {
+    const disabled = { google: false, github: false, linkedin: false };
+    const { container, unmount } = renderButtons(disabled, "en", true);
+    expect(container).toBeEmptyDOMElement();
+    unmount();
+
+    renderButtons({ ...disabled, github: true }, "nl", true);
+    expect(screen.getAllByRole("button")).toHaveLength(1);
+    expect(screen.getByRole("button", { name: nl.auth.github })).toBeVisible();
+    expect(screen.getByText(nl.redesign.join.auth.or)).toBeVisible();
   });
 
   it("starts the Google flow with the callback URL", () => {

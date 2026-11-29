@@ -72,6 +72,7 @@ vi.mock("./shell-header", () => ({
     sectionInNavigation,
     navigation,
     trailing,
+    showGuestJoin,
   }: {
     location: string;
     leading: React.ReactNode;
@@ -80,6 +81,7 @@ vi.mock("./shell-header", () => ({
     sectionInNavigation?: boolean;
     navigation: React.ReactNode;
     trailing: React.ReactNode;
+    showGuestJoin: boolean;
   }) => (
     <header>
       {locationControl ?? location}
@@ -89,6 +91,7 @@ vi.mock("./shell-header", () => ({
       </span>
       {navigation}
       {trailing}
+      {showGuestJoin && <Link href="/auth/signup">Header join</Link>}
     </header>
   ),
 }));
@@ -240,6 +243,27 @@ describe("Hub shell header", () => {
       data.path = previousPath;
     }
   });
+
+  it.each([
+    ["signin", en.auth.signIn],
+    ["signup", en.auth.signUp],
+    ["forgot-password", en.auth.forgotPasswordTitle],
+    ["reset-password", en.auth.resetPasswordTitle],
+  ])(
+    "shows the page label and leaves the primary action to /auth/%s",
+    (route, label) => {
+      const path = data.path;
+      data.path = `/auth/${route}`;
+      render(
+        <NextIntlClientProvider locale="en" messages={en}>
+          <HubShellHeader initialUser={null} initialMemberships={[]} />
+        </NextIntlClientProvider>,
+      );
+      data.path = path;
+      expect(screen.getByTestId("section")).toHaveTextContent(label);
+      expect(screen.queryByRole("link", { name: "Header join" })).toBeNull();
+    },
+  );
 
   it("keeps Hub Events active and links to a permitted local Events space", () => {
     render(

@@ -171,6 +171,7 @@ export function ShellHeader({
   user,
   communitySlug,
   communityNames,
+  showGuestJoin = true,
 }: {
   className?: string;
   location: string;
@@ -187,6 +188,7 @@ export function ShellHeader({
   user: HubAuthUser | null;
   communitySlug?: string;
   communityNames?: ReadonlyMap<string, string>;
+  showGuestJoin?: boolean;
 }) {
   const t = useTranslations("redesign.shell");
   const nav = useTranslations("nav");
@@ -348,7 +350,7 @@ export function ShellHeader({
                 contextCommunity={messagesCommunitySlug}
               />
             </>
-          ) : !community ? (
+          ) : !community && showGuestJoin ? (
             <Link
               href={JOIN_HREF}
               className="focus-visible:ring-ring hover:bg-secondary inline-flex min-h-11 items-center rounded-md px-2.5 text-sm font-medium whitespace-nowrap outline-none focus-visible:ring-2"

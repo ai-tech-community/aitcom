@@ -1,8 +1,9 @@
-import { render, screen, within } from "@testing-library/react";
-import { NextIntlClientProvider } from "next-intl";
-import { beforeEach, expect, it, vi } from "vitest";
+import { fireEvent, screen, waitFor, within } from "@testing-library/react";
+import { renderWithIntl } from "@/components/magazines/test-intl";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import en from "../../../../messages/en.json";
 import { CommunityOffers } from "./community-offers";
+import { samplePayments } from "./payments-preview";
 
 const mocks = vi.hoisted(() => ({
   redesign: true,
@@ -10,6 +11,8 @@ const mocks = vi.hoisted(() => ({
   purchases: vi.fn(),
   offers: vi.fn(),
   order: vi.fn(),
+  checkout: vi.fn(),
+  session: vi.fn(),
 }));
 
 vi.mock("@/lib/communities/redesign-flag", () => ({
@@ -18,31 +21,31 @@ vi.mock("@/lib/communities/redesign-flag", () => ({
 vi.mock("@/components/communities/use-community-join", () => ({
   useViewerSignedIn: () => mocks.signedIn,
 }));
+vi.mock("@/server/better-auth/client", () => ({
+  authClient: { useSession: mocks.session },
+}));
 vi.mock("@/trpc/react", () => ({
   api: {
     communityPayments: {
       publicOffers: { useQuery: mocks.offers },
       mine: { useQuery: mocks.purchases },
       orderStatus: { useQuery: mocks.order },
-      checkout: { useMutation: () => ({}) },
+      checkout: { useMutation: () => ({ mutateAsync: mocks.checkout }) },
     },
   },
 }));
 
 function show() {
-  return render(
-    <NextIntlClientProvider locale="en" messages={en}>
-      <CommunityOffers slug="workbench" />
-    </NextIntlClientProvider>,
-  );
+  return renderWithIntl(<CommunityOffers slug="workbench" />);
 }
 
 beforeEach(() => {
-  vi.clearAllMocks();
+  vi.resetAllMocks();
   mocks.redesign = true;
   mocks.signedIn = true;
   mocks.offers.mockReturnValue({ data: { name: "Workbench", offers: [] } });
-  mocks.order.mockReturnValue({});
+  mocks.order.mockReturnValue({ isPending: true });
+  mocks.session.mockReturnValue({ data: null });
 });
 
 it("keeps the footer links quiet and in a fixed order without reading orders", () => {
@@ -103,4 +106,76 @@ it("only offers a community return to signed-out viewers", () => {
     within(screen.getByRole("navigation")).getAllByRole("link"),
   ).toHaveLength(1);
   expect(mocks.purchases).not.toHaveBeenCalled();
+});
+
+describe("offer checkout and payment status", () => {
+  const offer = samplePayments.offers[0]!;
+  const detail = {
+    data: { offers: [offer], admitted: true, name: "Workbench" },
+  };
+
+  it("leaves the legacy receipt field blank for a signed-in viewer", () => {
+    mocks.redesign = false;
+    mocks.offers.mockReturnValue(detail);
+    mocks.session.mockReturnValue({
+      data: { user: { email: "live@example.com" } },
+    });
+    renderWithIntl(<CommunityOffers slug="workbench" offerId={offer.id} />);
+    expect(screen.getByLabelText("Email for your receipt")).toHaveValue("");
+    expect(mocks.session).not.toHaveBeenCalled();
+  });
+
+  it("takes the live session address and sends the edited address through checkout", async () => {
+    mocks.offers.mockReturnValue(detail);
+    const view = <CommunityOffers slug="workbench" offerId={offer.id} />;
+    const { rerender } = renderWithIntl(view);
+    const email = screen.getByLabelText("Email for your receipt");
+    expect(email).toHaveValue("");
+    mocks.session.mockReturnValue({
+      data: { user: { email: "live@example.com" } },
+    });
+    rerender(<CommunityOffers slug="workbench" offerId={offer.id} />);
+    expect(email).toHaveValue("live@example.com");
+
+    mocks.checkout.mockRejectedValue(new Error("Checkout unavailable"));
+    fireEvent.change(email, { target: { value: "receipts@example.com" } });
+    fireEvent.click(screen.getByRole("checkbox"));
+    fireEvent.click(
+      screen.getByRole("button", { name: "Continue to secure checkout" }),
+    );
+    await waitFor(() =>
+      expect(mocks.checkout).toHaveBeenCalledWith({
+        offerId: offer.id,
+        email: "receipts@example.com",
+        amount: undefined,
+        consent: true,
+        requestKey: expect.any(String),
+        locale: "en",
+      }),
+    );
+  });
+
+  it("thanks paid buyers while fulfillment is pending and marks required refunds in danger", () => {
+    mocks.offers.mockReturnValue(detail);
+    mocks.order.mockReturnValue({
+      data: { status: "paid", fulfillment: "pending" },
+    });
+    const { rerender } = renderWithIntl(
+      <CommunityOffers slug="workbench" offerId={offer.id} orderId="order" />,
+    );
+    expect(
+      screen.getByRole("heading", { name: "Your payment status" }),
+    ).toBeVisible();
+    expect(screen.getByText(/thank you/i)).toBeVisible();
+
+    mocks.order.mockReturnValue({
+      data: { status: "paid", fulfillment: "refund_required" },
+    });
+    rerender(
+      <CommunityOffers slug="workbench" offerId={offer.id} orderId="order" />,
+    );
+    expect(
+      screen.getByText(/payment received; fulfillment needs a refund/i),
+    ).toHaveClass("text-destructive");
+  });
 });

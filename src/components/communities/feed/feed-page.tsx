@@ -36,7 +36,11 @@ interface FeedPageProps {
   user?: HubAuthUser | null;
   feedPostPolicy: "all_members" | "admins_only";
   feedFirst?: boolean;
-  home?: { communityName: string; liveness?: ReactNode };
+  home?: {
+    communityName: string;
+    visitorPreview: boolean;
+    liveness?: ReactNode;
+  };
   composerTextareaId?: string;
   renderFirstWeek?: (disclosure: PostComposerDisclosure) => ReactNode;
 }
@@ -127,7 +131,11 @@ export function FeedPage({
   const about = (
     <CommunityAbout
       slug={slug}
-      showMemberCount={!!home}
+      showMemberCount={!!home && isMember}
+      showDescription={!home || isMember}
+      canEditDescription={
+        !!home && (memberRole === "owner" || memberRole === "admin")
+      }
       className={
         home || firstWeek ? undefined : "xl:col-start-2 xl:row-start-1 xl:mb-8"
       }
@@ -137,43 +145,57 @@ export function FeedPage({
   const onboarding = isAuthenticated && isMember && (
     <>
       <HubFirstSessionPath slug={slug} isMember secondary={!!home} />
-      <WelcomeChecklist slug={slug} secondary={!!home} />
+      <WelcomeChecklist
+        slug={slug}
+        secondary={!!home}
+        communityName={home?.communityName}
+      />
     </>
   );
   const reels = <ReelsEntry slug={slug} secondary={!!home} />;
   const sidebar = (
-    <CommunitySidebar slug={slug} home={!!home} hideEmptyNews={firstWeek} />
+    <CommunitySidebar
+      slug={slug}
+      home={!!home}
+      hideEmptyNews={firstWeek}
+      showEvents={!home?.visitorPreview}
+    />
   );
 
   const homeFeed = home ? (
     <div
       data-community-home-feed=""
-      className="max-w-community mx-auto grid w-full items-start gap-x-8 gap-y-10 xl:grid-cols-[minmax(0,1fr)_17rem] 2xl:gap-x-12"
+      className={cn(
+        "max-w-community mx-auto w-full",
+        isMember &&
+          "grid items-start gap-x-8 gap-y-10 xl:grid-cols-[minmax(0,1fr)_17rem] 2xl:gap-x-12",
+      )}
     >
-      <section aria-labelledby="community-feed-heading" className="min-w-0">
-        <header className="border-border mb-4 flex flex-wrap items-center justify-between gap-x-2 border-b pb-3 sm:mb-5 sm:pb-4">
-          <h1
-            ref={heading}
-            id="community-feed-heading"
-            tabIndex={-1}
-            className="font-community-heading focus-visible:ring-ring/50 scroll-mt-20 rounded-sm text-3xl leading-tight font-semibold tracking-[-0.035em] outline-none focus-visible:ring-[3px] sm:text-4xl"
-          >
-            {th("title")}
-          </h1>
-          <Button
-            asChild
-            variant="ghost"
-            size="sm"
-            className="text-muted-foreground min-h-11 px-2 xl:hidden"
-          >
-            <a href="#community-feed-details">
-              {th("details")}
-              <ArrowDown aria-hidden="true" className="size-3.5" />
-            </a>
-          </Button>
-        </header>
+      {isMember && user && (
+        <section aria-labelledby="community-feed-heading" className="min-w-0">
+          <div className="mb-5 space-y-4 [&:empty]:hidden">{onboarding}</div>
+          <header className="border-border mb-4 flex flex-wrap items-center justify-between gap-x-2 border-b pb-3 sm:mb-5 sm:pb-4">
+            <h1
+              ref={heading}
+              id="community-feed-heading"
+              tabIndex={-1}
+              className="font-community-heading focus-visible:ring-ring/50 scroll-mt-20 rounded-sm text-3xl leading-tight font-semibold tracking-[-0.035em] outline-none focus-visible:ring-[3px] sm:text-4xl"
+            >
+              {th("title")}
+            </h1>
+            <Button
+              asChild
+              variant="ghost"
+              size="sm"
+              className="text-muted-foreground min-h-11 px-2 xl:hidden"
+            >
+              <a href="#community-feed-details">
+                {th("details")}
+                <ArrowDown aria-hidden="true" className="size-3.5" />
+              </a>
+            </Button>
+          </header>
 
-        {isMember && user ? (
           <div className="space-y-5">
             {!canPost ? (
               <p className="border-border text-muted-foreground flex items-center gap-2 rounded-lg border p-3 text-sm">
@@ -202,39 +224,23 @@ export function FeedPage({
 
             {activity}
           </div>
-        ) : (
-          <div className="border-border space-y-2 rounded-lg border p-4">
-            <h2 className="font-semibold">
-              {t(user ? "joinTitle" : "signInTitle")}
-            </h2>
-            <p className="text-muted-foreground text-sm">
-              {t(user ? "joinDescription" : "signInDescription")}
-            </p>
-            {!user ? (
-              <Button
-                variant="ink"
-                className="min-h-11"
-                onClick={() => promptAuth(t("signInTitle"))}
-              >
-                <LogIn aria-hidden="true" /> {t("signIn")}
-              </Button>
-            ) : null}
-          </div>
-        )}
-      </section>
+        </section>
+      )}
 
       <aside
         id="community-feed-details"
         tabIndex={-1}
         aria-label={th("details")}
         data-feed-side-panel=""
-        className="border-border focus-visible:ring-ring/50 min-w-0 scroll-mt-24 space-y-6 border-t pt-5 focus-visible:ring-[3px] xl:border-s xl:border-t-0 xl:ps-6 xl:pt-0"
+        className={cn(
+          "border-border focus-visible:ring-ring/50 min-w-0 scroll-mt-24 space-y-6 focus-visible:ring-[3px] [&:empty]:hidden",
+          isMember && "border-t pt-5 xl:border-s xl:border-t-0 xl:ps-6 xl:pt-0",
+        )}
       >
-        {about}
-        {home.liveness}
-        <div className="space-y-4 [&:empty]:hidden">{onboarding}</div>
-        {reels}
+        {isMember && about}
         {sidebar}
+        {home.liveness}
+        {reels}
       </aside>
     </div>
   ) : null;

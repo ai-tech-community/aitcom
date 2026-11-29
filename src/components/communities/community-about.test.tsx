@@ -1,8 +1,13 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { fireEvent, render, screen } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
+import type { ComponentProps } from "react";
 
 import en from "../../../messages/en.json";
+
+vi.mock("@/i18n/navigation", () => ({
+  Link: (props: ComponentProps<"a">) => <a {...props} />,
+}));
 
 const m = vi.hoisted(() => ({
   community: { description: "Practitioners shipping models." } as {
@@ -35,10 +40,14 @@ const faces = [
   { userId: "b", displayName: "Bo", image: null },
 ];
 
-function renderAbout(showMemberCount = false) {
+function renderAbout(showMemberCount = false, canEditDescription = false) {
   return render(
     <NextIntlClientProvider locale="en" messages={en}>
-      <CommunityAbout slug="mlops" showMemberCount={showMemberCount} />
+      <CommunityAbout
+        slug="mlops"
+        showMemberCount={showMemberCount}
+        canEditDescription={canEditDescription}
+      />
     </NextIntlClientProvider>,
   );
 }
@@ -85,6 +94,18 @@ describe("CommunityAbout", () => {
     m.stack = { data: { faces: [], total: 1 }, isLoading: false };
     const { container } = renderAbout();
     expect(container).toBeEmptyDOMElement();
+  });
+
+  it("links owners to General settings when the description is missing", () => {
+    m.community = { description: " " };
+    m.stack = { data: { faces: [], total: 1 }, isLoading: false };
+    renderAbout(false, true);
+    const link = screen.getByRole("link", {
+      name: en.redesign.join.frontDoor.addDescription,
+    });
+    expect(link.getAttribute("href")).toMatch(
+      /\/communities\/mlops\/settings\/general$/,
+    );
   });
 
   it("does not flash an empty heading while the faces load", () => {
