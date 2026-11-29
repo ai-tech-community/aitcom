@@ -6864,7 +6864,7 @@
       "list": {
         "filters": "Filtres",
         "activeFilters": "{count, plural, one {Filtres, # actif} other {Filtres, # actifs}}",
-        "results": "{count, plural, =0 {# résultat} one {# résultat} other {# résultats}}",
+        "results": "{count, plural, one {# résultat} other {# résultats}}",
         "page": "Page {page, number} sur {total, number}",
         "jobsResults": "{roles, plural, one {# poste à pourvoir} other {# postes à pourvoir}} dans {companies, plural, one {# entreprise} other {# entreprises}}",
         "notListed": "Non renseigné",
