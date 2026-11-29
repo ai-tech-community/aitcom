@@ -51,6 +51,7 @@ type ArticleCommentsProps = {
   articleId: number;
   initialComments: Comment[];
   currentUserId?: string;
+  editorial?: boolean;
 };
 
 // ---------------------------------------------------------------------------
@@ -307,6 +308,7 @@ export function ArticleComments({
   articleId,
   initialComments,
   currentUserId,
+  editorial = false,
 }: ArticleCommentsProps) {
   const t = useTranslations("blog.comments");
   const { data: session } = authClient.useSession();
@@ -332,7 +334,7 @@ export function ArticleComments({
   const isSignedIn = !!session?.user;
 
   return (
-    <div className="mt-8 space-y-4">
+    <div className={editorial ? "space-y-4 border-t pt-5" : "mt-8 space-y-4"}>
       {/* Section header */}
       <h2 className="text-muted-foreground font-mono text-xs font-medium tracking-wider">
         / {t("title")}
@@ -347,11 +349,23 @@ export function ArticleComments({
           onRulesRequired={openRulesModal}
         />
       ) : (
-        <p className="text-muted-foreground font-mono text-xs">
+        <p
+          className={
+            editorial
+              ? "text-muted-foreground font-sans text-sm"
+              : "text-muted-foreground font-mono text-xs"
+          }
+        >
           <button
             type="button"
-            onClick={() => promptAuth("Sign in to comment")}
-            className="hover:text-foreground underline transition-colors"
+            onClick={() =>
+              promptAuth(editorial ? t("signIn") : "Sign in to comment")
+            }
+            className={
+              editorial
+                ? "hover:text-foreground min-h-11 font-medium underline underline-offset-4"
+                : "hover:text-foreground underline transition-colors"
+            }
           >
             {t("signIn")}
           </button>
@@ -360,7 +374,13 @@ export function ArticleComments({
 
       {/* Comments list */}
       {topLevel.length === 0 ? (
-        <p className="text-muted-foreground py-4 text-center font-mono text-xs">
+        <p
+          className={
+            editorial
+              ? "text-muted-foreground py-4 text-center font-sans text-sm"
+              : "text-muted-foreground py-4 text-center font-mono text-xs"
+          }
+        >
           {t("empty")}
         </p>
       ) : (

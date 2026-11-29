@@ -13,6 +13,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import { cn } from "@/lib/utils";
 import { Input } from "@/components/ui/input";
 import { Link } from "@/i18n/navigation";
 import {
@@ -51,6 +52,8 @@ export type PublishDialogProps = {
   error: string | null;
   /** The issue's reading page, linked after a successful publish. */
   readingHref: string;
+  onPreview?: () => void;
+  issueTitle?: string;
 };
 
 type Phase = "review" | "working" | "published" | "scheduled" | "unscheduled";
@@ -78,8 +81,12 @@ export function PublishDialog({
   onUnschedule,
   error,
   readingHref,
+  onPreview,
+  issueTitle,
 }: PublishDialogProps) {
   const t = useTranslations("magazineEditor.builder.publishDialog");
+  const tBuilder = useTranslations("magazineEditor.builder");
+  const tRedesign = useTranslations("redesign.magazine.builder");
   const tPublish = useTranslations("magazineEditor.builder.publish");
   const tErrors = useTranslations("magazineEditor.errors");
   const displayTime = useScheduleTime();
@@ -96,6 +103,7 @@ export function PublishDialog({
   );
   const [timeError, setTimeError] = useState<string | null>(null);
   const [scheduledAt, setScheduledAt] = useState<string | null>(null);
+  const previewRequested = useRef(false);
   const keepEditingRef = useRef<HTMLButtonElement>(null);
   useEffect(() => {
     if (!open) return;
@@ -112,6 +120,7 @@ export function PublishDialog({
   }, [phase]);
 
   const blocked = blockers.length > 0;
+  const trimmedTitle = issueTitle?.trim();
 
   const changeOpen = (next: boolean) => {
     // A request in flight is not interrupted; its result decides.
@@ -154,7 +163,23 @@ export function PublishDialog({
 
   return (
     <Dialog open={open} onOpenChange={changeOpen}>
-      <DialogContent showCloseButton={phase !== "working"}>
+      <DialogContent
+        showCloseButton={phase !== "working"}
+        className={cn(
+          onPreview &&
+            "max-h-[calc(100dvh-2rem)] overflow-y-auto motion-reduce:animate-none [&_[data-slot=button]]:min-h-11",
+        )}
+        onCloseAutoFocus={
+          onPreview &&
+          ((event) => {
+            if (previewRequested.current) {
+              previewRequested.current = false;
+              event.preventDefault();
+              onPreview();
+            }
+          })
+        }
+      >
         {phase === "scheduled" || phase === "unscheduled" ? (
           <>
             <DialogHeader>
@@ -211,6 +236,28 @@ export function PublishDialog({
               </DialogDescription>
             </DialogHeader>
 
+            {onPreview && (
+              <div className="flex flex-wrap items-center justify-between gap-2 border-y py-2">
+                <p className="min-w-0 flex-1 text-sm font-semibold [overflow-wrap:anywhere]">
+                  {trimmedTitle == null || trimmedTitle.length === 0
+                    ? tBuilder("preview.untitled")
+                    : trimmedTitle}
+                </p>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  disabled={phase === "working"}
+                  onClick={() => {
+                    previewRequested.current = true;
+                    changeOpen(false);
+                  }}
+                >
+                  {tRedesign("preview")}
+                </Button>
+              </div>
+            )}
+
             {blocked ? (
               <div className="flex flex-col gap-2">
                 <p className="text-sm font-medium">{t("blockersTitle")}</p>
@@ -251,7 +298,13 @@ export function PublishDialog({
             >
               <legend className="mb-3 text-sm font-medium">{t("when")}</legend>
               {(["now", "later"] as const).map((choice) => (
-                <label key={choice} className="flex items-center gap-2 text-sm">
+                <label
+                  key={choice}
+                  className={cn(
+                    "flex items-center gap-2 text-sm",
+                    onPreview && "min-h-11 sm:min-h-8",
+                  )}
+                >
                   <input
                     type="radio"
                     name={`${id}-when`}

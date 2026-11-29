@@ -1,27 +1,41 @@
+import type { ReactNode } from "react";
 import { useFormatter, useTranslations } from "next-intl";
 import { Link } from "@/i18n/navigation";
 import { LexicalRenderer } from "@/lib/lexical";
+import { cn } from "@/lib/utils";
+import { MagazineArtwork } from "./magazine-artwork";
 import { magazinePath } from "@/lib/magazines/paths";
 import { EDITOR_NOTE_ANCHOR } from "./anchors";
 import { hasEditorNote, type IssueHeroIssue } from "./issue-hero";
-import { issueNumberText } from "./issue-dateline";
+import { CoverEdition } from "./cover-edition";
 
 /** The real cover and issue text, composed as the opening of a publication. */
 export function IssueEditorialHero({
   issue,
   titleId,
   titleAs: Title = "h1",
+  afterCover,
+  artworkFallback = false,
 }: {
   issue: IssueHeroIssue;
   titleId?: string;
   titleAs?: "h1" | "h2";
+  afterCover?: ReactNode;
+  artworkFallback?: boolean;
 }) {
   const t = useTranslations("magazines.issue");
   const format = useFormatter();
+  const coverUrl = artworkFallback
+    ? issue.coverImageUrl?.trim()
+    : issue.coverImageUrl;
   return (
     <header className="magazine-issue-hero">
       <div className="magazine-dateline">
-        <span>{t("number", { number: issueNumberText(issue.number) })}</span>
+        <span
+          className={artworkFallback ? "magazine-dateline-edition" : undefined}
+        >
+          <CoverEdition number={issue.number} />
+        </span>
         <span>{t("byCommunity", { community: issue.community.name })}</span>
         {issue.publishedAt && (
           <time dateTime={issue.publishedAt}>
@@ -36,13 +50,22 @@ export function IssueEditorialHero({
         )}
       </div>
       <div
-        className={`magazine-cover ${issue.coverImageUrl ? "magazine-cover-image" : "magazine-cover-typeset"}`}
-      >
-        {issue.coverImageUrl && (
-          // An editor may use a cover on any image host.
-          // eslint-disable-next-line @next/next/no-img-element
-          <img src={issue.coverImageUrl} alt="" fetchPriority="high" />
+        className={cn(
+          "magazine-cover",
+          artworkFallback && "magazine-cover-letterpress",
+          coverUrl && !artworkFallback
+            ? "magazine-cover-image"
+            : "magazine-cover-typeset",
         )}
+      >
+        {coverUrl &&
+          (artworkFallback ? (
+            <MagazineArtwork src={coverUrl} alt="" priority />
+          ) : (
+            // An editor may use a cover on any image host.
+            // eslint-disable-next-line @next/next/no-img-element
+            <img src={coverUrl} alt="" fetchPriority="high" />
+          ))}
         <Link
           href={magazinePath(issue.magazine)}
           className="magazine-masthead magazine-display"
@@ -56,7 +79,13 @@ export function IssueEditorialHero({
         >
           {issue.title}
         </Title>
+        {artworkFallback && (
+          <p className="magazine-cover-edition font-mono text-xs">
+            <CoverEdition number={issue.number} />
+          </p>
+        )}
       </div>
+      {afterCover}
       {hasEditorNote(issue.editorNote) && (
         <section
           id={EDITOR_NOTE_ANCHOR}

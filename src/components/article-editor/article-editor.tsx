@@ -17,6 +17,7 @@ import {
 import { SectionLabel } from "@/components/ui/section-label";
 import { api } from "@/trpc/react";
 import { useRouter } from "@/i18n/navigation";
+import { cn } from "@/lib/utils";
 
 import {
   $createParagraphNode,
@@ -148,10 +149,14 @@ export function ArticleEditor({
   initialData,
   isTrustedAuthor,
   destination = BLOG_DESTINATION,
+  appearance,
 }: ArticleEditorProps) {
   const t = useTranslations("articleEditor");
   const tErrors = useTranslations("magazineEditor.errors");
+  const tMagazine = useTranslations("redesign.magazine.writer");
+  const editorial = appearance === "magazine-editorial";
   const router = useRouter();
+  const handInButton = useRef<HTMLButtonElement>(null);
   // Every difference between the blog and a magazine comes from here.
   const behaviour = useMemo(
     () => destinationBehaviour(destination),
@@ -826,7 +831,14 @@ export function ArticleEditor({
       )}
 
       {/* Sticky top bar */}
-      <div className="bg-background/95 border-border/50 sticky top-28 z-30 -mx-6 border-b px-6 py-2.5 backdrop-blur sm:-mx-12 sm:px-12 lg:top-14">
+      <div
+        className={cn(
+          "sticky z-30 border-b py-2.5",
+          editorial
+            ? "bg-background top-[calc(var(--shell-top-offset)+var(--shell-header-border))]"
+            : "bg-background/95 border-border/50 top-28 -mx-6 px-6 backdrop-blur sm:-mx-12 sm:px-12 lg:top-14",
+        )}
+      >
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex flex-wrap items-center gap-3 text-xs">
             <span
@@ -846,7 +858,13 @@ export function ArticleEditor({
               {t("slashHint")}
             </span>
           </div>
-          <div className="flex items-center gap-2">
+          <div
+            className={cn(
+              "flex items-center gap-2",
+              editorial &&
+                "flex-wrap [&_button]:min-h-11 [&_button]:font-sans [&_button]:tracking-normal sm:[&_button]:min-h-8",
+            )}
+          >
             <button
               type="button"
               onMouseDown={(event) => event.preventDefault()}
@@ -879,10 +897,11 @@ export function ArticleEditor({
             </button>
             <button
               type="button"
+              ref={editorial ? handInButton : undefined}
               onClick={() => setPublishDialogOpen(true)}
               className="bg-foreground text-background hover:bg-foreground/90 rounded px-4 py-1.5 font-mono text-xs tracking-wider transition-colors"
             >
-              {submitLabel.toUpperCase()}
+              {editorial ? submitLabel : submitLabel.toUpperCase()}
             </button>
           </div>
         </div>
@@ -952,8 +971,14 @@ export function ArticleEditor({
               payload: e.target.value,
             })
           }
+          aria-label={editorial ? tMagazine("titleLabel") : undefined}
           placeholder={t("articleTitlePlaceholder")}
-          className="placeholder:text-muted-foreground/40 mt-8 w-full bg-transparent text-3xl leading-tight font-semibold tracking-tight focus:outline-none"
+          className={cn(
+            "mt-8 w-full bg-transparent text-3xl leading-tight font-semibold tracking-tight",
+            editorial
+              ? "placeholder:text-muted-foreground focus-visible:outline-ring rounded-sm focus-visible:outline-2 focus-visible:outline-offset-4"
+              : "placeholder:text-muted-foreground/40 focus:outline-none",
+          )}
         />
       )}
 
@@ -973,7 +998,12 @@ export function ArticleEditor({
               })
             }
             placeholder="https://..."
-            className="border-border rounded border bg-transparent px-2 py-1.5 text-sm focus:outline-none"
+            className={cn(
+              "border-border rounded border bg-transparent px-2 py-1.5 text-sm",
+              editorial
+                ? "focus-visible:outline-ring min-h-11 focus-visible:outline-2 sm:min-h-9"
+                : "focus:outline-none",
+            )}
           />
         </label>
       )}
@@ -1002,9 +1032,22 @@ export function ArticleEditor({
           <RichTextPlugin
             contentEditable={
               <ContentEditable
-                className="min-h-[60vh] pl-14 text-sm leading-relaxed focus:outline-none"
+                aria-label={editorial ? tMagazine("bodyLabel") : undefined}
+                className={cn(
+                  "min-h-[60vh] pl-14 leading-relaxed",
+                  editorial
+                    ? "focus-visible:outline-ring rounded-sm pr-2 text-base focus-visible:outline-2 focus-visible:outline-offset-4"
+                    : "text-sm focus:outline-none",
+                )}
                 onKeyDown={handleEditorKeyDown}
               />
+            }
+            placeholder={
+              editorial ? (
+                <p className="text-muted-foreground pointer-events-none absolute top-0 left-14 text-base">
+                  {tMagazine("emptyBody")}
+                </p>
+              ) : undefined
             }
             ErrorBoundary={LexicalErrorBoundary}
           />
@@ -1041,6 +1084,8 @@ export function ArticleEditor({
 
       <PrePublishDialog
         open={publishDialogOpen}
+        editorial={editorial}
+        returnFocus={handInButton}
         onClose={() => setPublishDialogOpen(false)}
         onSubmit={handleSubmit}
         submitting={submitting}

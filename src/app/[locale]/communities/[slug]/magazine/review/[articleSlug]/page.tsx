@@ -3,7 +3,9 @@ import { notFound, redirect } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 
 import { ArticleReviewView } from "@/components/magazines/editor/review/article-review-view";
+import { MagazineFonts } from "@/components/magazines/magazine-fonts";
 import { resolveLocale } from "@/i18n/messages";
+import { isOpenCommunitiesEnabled } from "@/lib/communities/redesign-flag";
 import { magazineReviewPath } from "@/lib/magazines/paths";
 import { getSession } from "@/server/better-auth/server";
 import { db } from "@/server/db";
@@ -41,11 +43,20 @@ export default async function MagazineReviewPage({
     );
   }
 
+  const payload = await getPayloadClient();
   const data = await loadArticleForReview(
-    { db, payload: await getPayloadClient() },
+    { db, payload },
     { communitySlug: slug, articleSlug, viewerId: session.user.id },
   );
   if (!data) notFound();
 
-  return <ArticleReviewView data={data} communitySlug={slug} />;
+  if (!isOpenCommunitiesEnabled()) {
+    return <ArticleReviewView data={data} communitySlug={slug} />;
+  }
+
+  return (
+    <MagazineFonts>
+      <ArticleReviewView data={data} communitySlug={slug} />
+    </MagazineFonts>
+  );
 }

@@ -11,6 +11,7 @@ import { Label } from "@/components/ui/label";
 import { Skeleton } from "@/components/ui/skeleton";
 import { resolveLocale } from "@/i18n/messages";
 import { Link, usePathname } from "@/i18n/navigation";
+import { isOpenCommunitiesEnabled } from "@/lib/communities/redesign-flag";
 import { SUBSCRIBER_EMAIL_MAX } from "@/lib/magazines/subscriptions";
 import { cn } from "@/lib/utils";
 import { api } from "@/trpc/react";
@@ -28,6 +29,7 @@ export function SubscribeButton({
   className?: string;
 }) {
   const t = useTranslations("magazines.subscribe");
+  const subscribeVariant = isOpenCommunitiesEnabled() ? "outline" : "ink";
   const locale = resolveLocale(useLocale());
   const pathname = usePathname();
   const utils = api.useUtils();
@@ -139,7 +141,7 @@ export function SubscribeButton({
             <Button
               ref={subscribeRef}
               type="button"
-              variant="ink"
+              variant={subscribeVariant}
               size="sm"
               disabled={pending}
               aria-describedby={inboxHelpId}
@@ -178,7 +180,7 @@ export function SubscribeButton({
         <>
           <Button
             type="button"
-            variant="ink"
+            variant={subscribeVariant}
             size="sm"
             aria-expanded={emailOpen}
             aria-controls={formId}
@@ -224,7 +226,7 @@ export function SubscribeButton({
               )}
               <Button
                 type="submit"
-                variant="ink"
+                variant={subscribeVariant}
                 size="sm"
                 disabled={subscribeByEmail.isPending}
               >

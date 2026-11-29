@@ -1,6 +1,11 @@
 // A magazine's shelf: who makes it, then every issue the viewer may read.
 import { screen, within } from "@testing-library/react";
-import { describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+const redesign = vi.hoisted(() => vi.fn(() => false));
+vi.mock("@/lib/communities/redesign-flag", () => ({
+  isOpenCommunitiesEnabled: redesign,
+}));
+beforeEach(() => redesign.mockReturnValue(false));
 
 vi.mock("./subscribe-button", () => ({
   SubscribeButton: ({
@@ -36,6 +41,18 @@ function issueList() {
 }
 
 describe("MagazineShelf", () => {
+  it("typesets the publication, title and edition when an issue has no photo", () => {
+    redesign.mockReturnValue(true);
+    renderWithIntl(
+      <MagazineShelf
+        data={shelfData({ issues: [issueCard({ coverImageUrl: null })] })}
+      />,
+    );
+    const art = issueList()[0]?.querySelector('[aria-hidden="true"]');
+    expect(art).toHaveTextContent("Agents Weekly");
+    expect(art).toHaveTextContent("Issue 04");
+    expect(art).toHaveTextContent(issueCard().title);
+  });
   it("shows the magazine cover and logo alt text", () => {
     renderWithIntl(
       <MagazineShelf

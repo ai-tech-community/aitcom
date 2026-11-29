@@ -1,8 +1,18 @@
 "use client";
 
 import { useTranslations } from "next-intl";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import {
+  useCallback,
+  useEffect,
+  useId,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 
+import { isOpenCommunitiesEnabled } from "@/lib/communities/redesign-flag";
+import { cn } from "@/lib/utils";
+import { useConfirm } from "@/components/confirm-dialog";
 import { ErrorState } from "@/components/ui/error-state";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useUnsavedChangesGuard } from "@/components/use-autosave";
@@ -237,6 +247,7 @@ function IssueWorkspace({
   const translate = useTranslations();
 
   const router = useRouter();
+  const confirm = useConfirm();
   const utils = api.useUtils();
   const [initial] = useState(() => initialStateOf(data));
   // Every write to this issue (details, items, publish) shares one version.
@@ -657,6 +668,40 @@ function IssueWorkspace({
     }
   };
 
+  const redesign = isOpenCommunitiesEnabled();
+  const tRedesign = useTranslations("redesign.magazine.builder");
+  const workspaceId = useId();
+  const detailsId = `${workspaceId}-details`;
+  const previewId = `${workspaceId}-preview`;
+  const confirmLeave =
+    redesign && unsaved
+      ? async (href: string) => {
+          const trigger = document.activeElement;
+          if (
+            await confirm({
+              description: tRedesign("leaveUnsaved"),
+              confirmLabel: tRedesign("leaveConfirm"),
+              destructive: true,
+              returnFocus: () =>
+                trigger instanceof HTMLElement ? trigger : null,
+            })
+          ) {
+            router.push(href);
+          }
+        }
+      : undefined;
+  const showPreview = () => {
+    const preview = document.getElementById(previewId);
+    preview?.focus({ preventScroll: true });
+    preview?.scrollIntoView({ block: "start" });
+  };
+  const addItems = (
+    <AddItemsPanel
+      communitySlug={communitySlug}
+      referencesInIssue={referencesInIssue}
+      onAdd={handleAdd}
+    />
+  );
   const displayStatus =
     paused && (autosave.status === "saved" || autosave.status === "idle")
       ? "dirty"
@@ -692,6 +737,9 @@ function IssueWorkspace({
         publishDisabled={
           imageUploading || optInPending || autosave.status === "conflict"
         }
+        editorial={redesign}
+        publicationOpen={redesign && publishOpen}
+        onLeave={confirmLeave}
         trailing={
           canIssue(issue.status, "delete") ? (
             <ConfirmDeleteButton
@@ -712,10 +760,28 @@ function IssueWorkspace({
       {/* Not <main>: the root layout already provides the main landmark. */}
       <section
         aria-label={t("workspaceLabel")}
-        className="grid flex-1 gap-8 px-4 py-6 sm:px-6 lg:grid-cols-[24rem_minmax(0,1fr)] xl:grid-cols-[24rem_minmax(0,1fr)_18rem]"
+        className={cn(
+          "grid flex-1 gap-8 px-4 py-6 sm:px-6",
+          redesign
+            ? "mx-auto w-full max-w-[1600px] grid-cols-[minmax(0,1fr)] items-start sm:px-8 lg:grid-cols-[minmax(18rem,1fr)_minmax(0,1.6fr)]"
+            : "lg:grid-cols-[24rem_minmax(0,1fr)] xl:grid-cols-[24rem_minmax(0,1fr)_18rem]",
+        )}
       >
-        <div className="flex min-w-0 flex-col gap-8">
+        <div
+          id={redesign ? detailsId : undefined}
+          tabIndex={redesign ? -1 : undefined}
+          className={cn(
+            "flex min-w-0 flex-col gap-8",
+            redesign &&
+              "scroll-mt-8 sm:scroll-mt-28 [&_[data-slot=button]]:min-h-11 sm:[&_[data-slot=button]]:min-h-8 [&_[data-slot=input]]:min-h-11 sm:[&_[data-slot=input]]:min-h-9 [&_[data-slot=segmented-control-item]]:min-h-11 sm:[&_[data-slot=segmented-control-item]]:min-h-8 [&_[data-slot=tabs-trigger]]:min-h-11 sm:[&_[data-slot=tabs-trigger]]:min-h-8",
+          )}
+        >
           <IssueDetails
+            coverIdentity={
+              redesign
+                ? { number: Number(issue.number), magazine: data.magazine }
+                : undefined
+            }
             details={details}
             onChange={(patch) => setDetails((d) => ({ ...d, ...patch }))}
             initialEditorNote={initial.details.editorNote}
@@ -737,6 +803,8 @@ function IssueWorkspace({
                 scheduledFor={issue.scheduledFor ?? null}
                 onStop={() => void stopAutomaticPublish()}
                 stopping={stopping}
+                editorial={redesign}
+                onLeave={confirmLeave}
               />
               {stopFailed && publishError && (
                 <p role="alert" className="text-destructive text-sm">
@@ -775,10 +843,18 @@ function IssueWorkspace({
               />
             </div>
           )}
+          {redesign && addItems}
         </div>
 
-        <div className="min-w-0 lg:col-start-2 lg:row-span-2 xl:row-span-1">
+        <div
+          className={cn(
+            "min-w-0",
+            !redesign && "lg:col-start-2 lg:row-span-2 xl:row-span-1",
+          )}
+        >
           <LivePreview
+            previewId={redesign ? previewId : undefined}
+            editHref={redesign ? `#${detailsId}` : undefined}
             magazine={data.magazine}
             community={data.community}
             issue={{
@@ -792,13 +868,11 @@ function IssueWorkspace({
           />
         </div>
 
-        <aside className="min-w-0 lg:col-start-1 xl:col-start-3 xl:row-start-1">
-          <AddItemsPanel
-            communitySlug={communitySlug}
-            referencesInIssue={referencesInIssue}
-            onAdd={handleAdd}
-          />
-        </aside>
+        {!redesign && (
+          <aside className="min-w-0 lg:col-start-1 xl:col-start-3 xl:row-start-1">
+            {addItems}
+          </aside>
+        )}
       </section>
 
       <PublishDialog
@@ -812,6 +886,8 @@ function IssueWorkspace({
         onSchedule={schedule}
         onUnschedule={unschedule}
         error={publishError}
+        onPreview={redesign ? showPreview : undefined}
+        issueTitle={redesign ? details.title : undefined}
         readingHref={issuePath(data.magazine, { slug: issue.slug })}
       />
     </div>

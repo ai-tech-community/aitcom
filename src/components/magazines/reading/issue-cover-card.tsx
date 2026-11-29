@@ -2,97 +2,18 @@ import type { ReactNode } from "react";
 
 import { Link } from "@/i18n/navigation";
 import { issuePath } from "@/lib/magazines/paths";
+import { isOpenCommunitiesEnabled } from "@/lib/communities/redesign-flag";
 import { cn } from "@/lib/utils";
 import type { IssueCard } from "@/server/magazines/reading";
 
-import { issueNumberText, useIssueDateline } from "./issue-dateline";
+import { IssueCoverArt } from "./issue-cover-art";
+import { useIssueDateline } from "./issue-dateline";
 
-/** What a cover is drawn from. */
-export type CoverArtIssue = Pick<IssueCard, "number" | "coverImageUrl"> & {
-  title: string;
-  magazine: { name: string };
-  coverAlt?: string | null;
-};
-
-/**
- * How large a cover is drawn. `thumb` is a small row thumbnail (the stand-in
- * shows the issue number only); `card` a shelf or grid cover; `hero` the
- * issue page's large cover, whose stand-in is typeset like a printed cover:
- * issue number, masthead and the issue title as its lead.
- */
-export type CoverArtSize = "thumb" | "card" | "hero";
-
-/**
- * The cover art of an issue: its cover image, or a typeset stand-in with the
- * magazine name and issue number.
- *
- * Alt text is the cover's own description when an editor wrote one. An empty
- * alt stays decorative: the card or page heading already names the issue.
- */
-export function IssueCoverArt({
-  issue,
-  size = "card",
-  className,
-}: {
-  issue: CoverArtIssue;
-  size?: CoverArtSize;
-  className?: string;
-}) {
-  return (
-    <div
-      className={cn(
-        "bg-secondary relative aspect-[3/4] w-full overflow-hidden rounded-lg border",
-        className,
-      )}
-    >
-      {issue.coverImageUrl ? (
-        // Any host an editor links to: next/image only serves listed hosts.
-        // eslint-disable-next-line @next/next/no-img-element
-        <img
-          src={issue.coverImageUrl}
-          alt={issue.coverAlt ?? ""}
-          className="size-full object-cover"
-        />
-      ) : size === "thumb" ? (
-        <div
-          aria-hidden="true"
-          className="text-muted-foreground flex size-full items-center justify-center font-mono text-xs"
-        >
-          {issueNumberText(issue.number)}
-        </div>
-      ) : size === "hero" ? (
-        <div
-          aria-hidden="true"
-          className="flex size-full flex-col justify-between gap-6 p-6 @3xl:p-8"
-        >
-          <span className="text-muted-foreground font-mono text-xs">
-            {issueNumberText(issue.number)}
-          </span>
-          <span className="flex flex-col gap-3">
-            <span className="text-3xl leading-none font-bold tracking-tight break-words @3xl:text-4xl">
-              {issue.magazine.name}
-            </span>
-            <span className="line-clamp-4 text-lg leading-snug font-semibold text-balance break-words">
-              {issue.title}
-            </span>
-          </span>
-        </div>
-      ) : (
-        <div
-          aria-hidden="true"
-          className="flex size-full flex-col justify-between p-3"
-        >
-          <span className="text-muted-foreground font-mono text-xs">
-            {issueNumberText(issue.number)}
-          </span>
-          <span className="line-clamp-3 text-sm leading-tight font-semibold tracking-tight break-words">
-            {issue.magazine.name}
-          </span>
-        </div>
-      )}
-    </div>
-  );
-}
+export {
+  IssueCoverArt,
+  type CoverArtIssue,
+  type CoverArtSize,
+} from "./issue-cover-art";
 
 /**
  * One issue as a cover card that links to its reading page: the cover,
@@ -130,6 +51,7 @@ export function IssueCoverCard({
       <IssueCoverArt
         issue={issue}
         size={row ? "thumb" : "card"}
+        artworkFallback={isOpenCommunitiesEnabled()}
         className={cn(row && "w-14 shrink-0")}
       />
       <span className="flex min-w-0 flex-col gap-1">

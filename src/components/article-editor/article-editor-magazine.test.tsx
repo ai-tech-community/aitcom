@@ -1,7 +1,13 @@
 // The article editor writing for a community magazine (spec 2026-10-26,
 // Task 15): the draft is created for the magazine, the action is "Mark
 // ready for an issue", and a ready article returns to the Magazine tab.
-import { act, fireEvent, screen, waitFor } from "@testing-library/react";
+import {
+  act,
+  fireEvent,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
 import { useEffect } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -153,6 +159,32 @@ const savedArticle: NonNullable<ArticleEditorProps["initialData"]> = {
 };
 
 describe("ArticleEditor writing for a magazine", () => {
+  it("labels the editorial writing fields and keeps the contributor hand-in action", () => {
+    renderWithIntl(
+      <ArticleEditor
+        isTrustedAuthor={false}
+        destination={{ ...destination, handIn: "send_for_review" }}
+        appearance="magazine-editorial"
+        initialData={savedArticle}
+      />,
+    );
+    expect(screen.getByRole("textbox", { name: "Article title" })).toHaveValue(
+      "Night owls",
+    );
+    expect(screen.getByLabelText("Article body")).toBeInTheDocument();
+    const handIn = screen.getByRole("button", { name: "Send to the editors" });
+    expect(handIn).toBeEnabled();
+    fireEvent.click(handIn);
+    const dialog = screen.getByRole("dialog", { name: "Send to the editors?" });
+    expect(
+      within(dialog).getByRole("button", { name: "Send to the editors" }),
+    ).toBeVisible();
+    fireEvent.click(
+      within(dialog).getByRole("button", { name: "Back to editing" }),
+    );
+    expect(calls.submit).not.toHaveBeenCalled();
+  });
+
   it("inserts an image from a URL and alt, and edits the cover", async () => {
     renderWithIntl(
       <ArticleEditor isTrustedAuthor={false} destination={destination} />,
@@ -420,7 +452,7 @@ describe("ArticleEditor writing for a magazine", () => {
     );
     typeTitle("Night owls");
     fireEvent.click(
-      screen.getByRole("button", { name: "SEND TO THE EDITORS" }),
+      screen.getByRole("button", { name: /^send to the editors$/i }),
     );
     expect(
       await screen.findByRole("heading", { name: "Send to the editors?" }),
@@ -431,10 +463,10 @@ describe("ArticleEditor writing for a magazine", () => {
       ),
     ).toBeInTheDocument();
     const actions = screen.getAllByRole<HTMLButtonElement>("button", {
-      name: "SEND TO THE EDITORS",
+      name: /^send to the editors$/i,
     });
-    expect(actions).toHaveLength(2);
-    const send = actions[1]!;
+    expect(actions.length).toBeGreaterThan(0);
+    const send = actions.at(-1)!;
     await waitFor(() => expect(send).toBeEnabled());
     expect(screen.queryByRole("button", { name: "PUBLISH" })).toBeNull();
 

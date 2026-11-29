@@ -8223,6 +8223,59 @@
       "hub": {
         "signIn": "Al een account? Log in"
       }
+    },
+    "magazine": {
+      "readerShelf": "Ga naar de edities",
+      "emptyEditor": "Maak de eerste editie met Nieuw nummer in de redactietafel.",
+      "reviewLead": "Elke inzending wacht op beoordeling door een redacteur.",
+      "browseMagazines": "Bekijk tijdschriften",
+      "next": {
+        "draft": "De auteur schrijft nog",
+        "pending_review": "Een redacteur beoordeelt de inzending",
+        "changes_requested": "De auteur is aan zet",
+        "rejected": "Beoordeling afgesloten",
+        "approved": "Klaar om in een editie op te nemen"
+      },
+      "sendBack": "Terugsturen naar de schrijver",
+      "desk": {
+        "current": "Redactie",
+        "continueEditing": "Verder bewerken",
+        "draftName": "— {title}",
+        "rowActions": "Acties voor {title}",
+        "stats": "Leescijfers",
+        "statsLink": "Leescijfers <sr>voor nummer {number}</sr>",
+        "scheduledCount": "{count, plural, =0 {Nog niets ingepland} one {# nummer ingepland} other {# nummers ingepland}}",
+        "reviewCount": "{count, plural, one {# artikel ter beoordeling} other {# artikelen ter beoordeling}}"
+      },
+      "article": {
+        "actions": "Delen of abonneren"
+      },
+      "review": {
+        "approvedStatus": "Goedgekeurd",
+        "approvedNext": "Open een nummer op de redactiepagina en voeg dit artikel toe via de artikelkiezer.",
+        "approvedPlaced": "Dit artikel staat al in een nummer.",
+        "openIssues": "Bekijk de nummers op de redactiepagina",
+        "sendBackWithNote": "Terugsturen met een opmerking"
+      },
+      "writer": {
+        "titleLabel": "Artikeltitel",
+        "bodyLabel": "Artikeltekst",
+        "emptyBody": "Begin met schrijven…",
+        "removeTag": "Verwijder {tag}"
+      },
+      "builder": {
+        "issueStatus": "Editie {number} · {status}",
+        "preview": "Voorbeeld van editie",
+        "backToEditing": "Terug naar bewerken",
+        "reviewPublication": "Publicatie controleren",
+        "leaveUnsaved": "Sommige wijzigingen zijn nog niet opgeslagen. Wil je de editie-editor verlaten en die wijzigingen verwerpen?",
+        "leaveConfirm": "Nummereditor verlaten"
+      },
+      "agent": {
+        "review": "Goedkeuren en publiceren…",
+        "confirmBody": "Hiermee publiceer je de editie en zet je de aankondiging voor abonnees klaar.",
+        "cancel": "Verder beoordelen"
+      }
     }
   }
 }

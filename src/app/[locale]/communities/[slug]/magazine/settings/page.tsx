@@ -3,10 +3,15 @@ import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 
-import { isOpenCommunitiesEnabled } from "@/lib/communities/redesign-flag";
 import { SettingsFieldFocus } from "@/components/communities/settings/settings-field-focus";
 import { MagazineSettingsForm } from "@/components/magazines/editor/magazine-settings-form";
 import { MagazineFonts } from "@/components/magazines/magazine-fonts";
+import {
+  EDITORIAL_CONTROLS,
+  EditorialHeader,
+} from "@/components/magazines/editor/editorial-page";
+import { isOpenCommunitiesEnabled } from "@/lib/communities/redesign-flag";
+import { cn } from "@/lib/utils";
 import { Link } from "@/i18n/navigation";
 import { resolveLocale } from "@/i18n/messages";
 import {
@@ -58,28 +63,42 @@ export default async function MagazineSettingsPage({
     locale: resolveLocale(locale),
     namespace: "magazineEditor.settings",
   });
-  const redesigned = isOpenCommunitiesEnabled();
+  const redesign = isOpenCommunitiesEnabled();
   return (
     <div
-      className="flex min-w-0 flex-col gap-6"
-      data-settings-fields={redesigned ? "" : undefined}
+      className={cn(
+        "flex min-w-0 flex-col gap-6",
+        redesign && "mx-auto w-full max-w-4xl gap-8",
+        redesign && EDITORIAL_CONTROLS,
+      )}
+      data-settings-fields={redesign ? "" : undefined}
     >
-      {redesigned && (
+      {redesign && (
         <Suspense fallback={null}>
           <SettingsFieldFocus />
         </Suspense>
       )}
-      <Link
-        href={communityMagazinePath(slug)}
-        className="text-muted-foreground w-fit text-sm underline underline-offset-4"
-      >
-        {t("back")}
-      </Link>
-      <header>
-        <h1 className="font-community-heading text-2xl font-semibold tracking-tight">
-          {t("title")}
-        </h1>
-      </header>
+      {redesign ? (
+        <EditorialHeader
+          backHref={communityMagazinePath(slug)}
+          backLabel={t("back")}
+          title={t("title")}
+        />
+      ) : (
+        <>
+          <Link
+            href={communityMagazinePath(slug)}
+            className="text-muted-foreground w-fit text-sm underline underline-offset-4"
+          >
+            {t("back")}
+          </Link>
+          <header>
+            <h1 className="font-community-heading text-2xl font-semibold tracking-tight">
+              {t("title")}
+            </h1>
+          </header>
+        </>
+      )}
       <MagazineFonts>
         <MagazineSettingsForm slug={slug} showOpenTabLink={false} />
       </MagazineFonts>

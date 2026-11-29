@@ -1,4 +1,4 @@
-import { fireEvent, screen, within } from "@testing-library/react";
+import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { localDateTimeToIso } from "@/lib/magazines/schedule";
@@ -24,6 +24,12 @@ const trpc = vi.hoisted(() => ({
   countsLoading: false,
   countsError: false,
   countsInput: vi.fn(),
+  deleteArticle: vi.fn(),
+  redesign: false,
+}));
+
+vi.mock("@/lib/communities/redesign-flag", () => ({
+  isOpenCommunitiesEnabled: () => trpc.redesign,
 }));
 
 const query = (data: unknown) => ({
@@ -53,7 +59,9 @@ vi.mock("@/trpc/react", () => ({
       },
     }),
     articles: {
-      delete: { useMutation: () => ({ mutate: vi.fn(), isPending: false }) },
+      delete: {
+        useMutation: () => ({ mutate: trpc.deleteArticle, isPending: false }),
+      },
     },
     magazines: {
       subscriberCounts: {
@@ -135,6 +143,7 @@ vi.mock("@/trpc/react", () => ({
               slug: "half-done",
               title: "Half done",
               reviewStatus: "changes_requested",
+              reviewNote: "Add a link to the source.",
               updatedAt: "2026-10-19T00:00:00.000Z",
             },
           ]),
@@ -168,9 +177,54 @@ beforeEach(() => {
   trpc.countsLoading = false;
   trpc.countsError = false;
   trpc.countsInput.mockReset();
+  trpc.deleteArticle.mockReset();
+  trpc.redesign = false;
 });
 
 describe("EditorDesk", () => {
+  it("continues to the existing editor and confirms deletion from keyboard overflow", async () => {
+    trpc.redesign = true;
+    renderWithIntl(<EditorDesk slug="amsterdam-ai" canManage />);
+    expect(
+      screen.getByRole("link", { name: /Continue editing.*Half done/ }),
+    ).toHaveAttribute(
+      "href",
+      "/communities/amsterdam-ai/magazine/articles/half-done/edit",
+    );
+    expect(screen.getByText("Add a link to the source.")).toBeVisible();
+    const stats = screen.getByRole("link", {
+      name: "Reader stats for issue 3",
+    });
+    expect(stats).toHaveAttribute(
+      "href",
+      "/communities/amsterdam-ai/magazine/issues/8/stats",
+    );
+    expect(stats.closest("li")?.querySelector("a")?.getAttribute("href")).toBe(
+      "/communities/amsterdam-ai/magazine/issues/8/edit",
+    );
+    expect(screen.getByText("Nothing scheduled yet")).toBeVisible();
+    expect(
+      screen.getByRole("link", { name: "Desk", current: "page" }),
+    ).toHaveAttribute("href", "/communities/amsterdam-ai/magazine");
+    const more = screen.getByRole("button", { name: "Actions for Half done" });
+    more.focus();
+    fireEvent.keyDown(more, { key: "Enter" });
+    const remove = await screen.findByRole("menuitem", { name: "Delete" });
+    fireEvent.click(remove);
+    const dialog = await screen.findByRole("alertdialog");
+    expect(trpc.deleteArticle).not.toHaveBeenCalled();
+    fireEvent.keyDown(dialog, { key: "Escape" });
+    await waitFor(() => expect(more).toHaveFocus());
+    fireEvent.keyDown(more, { key: "Enter" });
+    fireEvent.click(await screen.findByRole("menuitem", { name: "Delete" }));
+    fireEvent.click(
+      within(await screen.findByRole("alertdialog")).getByRole("button", {
+        name: "Delete",
+      }),
+    );
+    expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument();
+    expect(trpc.deleteArticle).toHaveBeenCalledExactlyOnceWith({ id: 6 });
+  });
   it("shows Automatic drafts to every editor", () => {
     renderWithIntl(<EditorDesk slug="amsterdam-ai" canManage={false} />);
     expect(
@@ -283,12 +337,14 @@ describe("EditorDesk", () => {
     expect(stamp).toHaveAttribute("datetime", "2026-10-21T00:00:00.000Z");
     const lists = screen.getAllByRole("region").slice(1);
     expect(
-      lists.map((list) => within(list).getByRole("heading").textContent),
+      lists.map((list) =>
+        within(list).getByRole("heading").textContent.replace(/^\/ /, ""),
+      ),
     ).toEqual([
-      "/ Waiting for you",
-      "/ Issues",
-      "/ Ready for an issue",
-      "/ Your drafts",
+      "Waiting for you",
+      "Issues",
+      "Ready for an issue",
+      "Your drafts",
     ]);
   });
 

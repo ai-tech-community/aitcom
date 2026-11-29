@@ -7,6 +7,7 @@ import type { ReactNode } from "react";
 import { Button } from "@/components/ui/button";
 import { SectionLabel } from "@/components/ui/section-label";
 import type { AutosaveStatus } from "@/components/use-autosave";
+import { cn } from "@/lib/utils";
 import { Link } from "@/i18n/navigation";
 import { communityMagazinePath } from "@/lib/magazines/paths";
 import {
@@ -38,6 +39,9 @@ export type BuilderTopBarProps = {
   /** Publish waits (e.g. for the public opt-in or after a conflict). */
   publishDisabled: boolean;
   trailing?: ReactNode;
+  editorial?: boolean;
+  publicationOpen?: boolean;
+  onLeave?: (href: string) => Promise<void>;
 };
 
 /**
@@ -62,36 +66,81 @@ export function BuilderTopBar({
   onPublish,
   publishDisabled,
   trailing,
+  editorial = false,
+  publicationOpen,
+  onLeave,
 }: BuilderTopBarProps) {
   const t = useTranslations("magazineEditor.builder");
+  const tRedesign = useTranslations("redesign.magazine.builder");
   const displayTime = useScheduleTime();
+  const href = communityMagazinePath(communitySlug);
 
   return (
     <header className="bg-background border-border sticky top-(--shell-top-offset) z-40 border-b">
-      <div className="flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-2 sm:px-6">
-        <div className="flex min-w-0 basis-full items-center gap-3 sm:flex-1 sm:basis-auto">
+      <div
+        className={cn(
+          "flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-2 sm:px-6",
+          editorial && "mx-auto max-w-[1600px] sm:px-8",
+        )}
+      >
+        <div
+          className={cn(
+            "flex min-w-0 basis-full items-center gap-3 sm:flex-1 sm:basis-auto",
+            editorial && "flex-wrap gap-y-1",
+          )}
+        >
           <Link
-            href={communityMagazinePath(communitySlug)}
-            className="text-muted-foreground hover:text-foreground focus-visible:ring-ring/50 inline-flex shrink-0 items-center gap-1 rounded-sm text-sm outline-none focus-visible:ring-[3px]"
+            href={href}
+            className={cn(
+              "text-muted-foreground hover:text-foreground focus-visible:ring-ring/50 inline-flex shrink-0 items-center gap-1 rounded-sm text-sm outline-none focus-visible:ring-[3px]",
+              editorial &&
+                "min-h-11 max-w-full min-w-0 shrink whitespace-normal sm:min-h-9",
+            )}
+            {...(onLeave && {
+              onNavigate: (event: { preventDefault: () => void }) => {
+                event.preventDefault();
+                void onLeave(href);
+              },
+            })}
           >
             <ArrowLeft className="size-4" aria-hidden="true" />
             {t("backToMagazine", { magazine: magazineName })}
           </Link>
           <div className="flex min-w-0 flex-col">
-            <SectionLabel as="p" bordered={false} className="truncate">
-              {t("kicker", {
-                magazine: magazineName,
-                number: issueNumber,
-                status: t(`status.${status}`),
-              })}
+            <SectionLabel
+              as="p"
+              bordered={false}
+              className={editorial ? "break-words" : "truncate"}
+            >
+              {editorial
+                ? tRedesign("issueStatus", {
+                    number: issueNumber,
+                    status: t(`status.${status}`),
+                  })
+                : t("kicker", {
+                    magazine: magazineName,
+                    number: issueNumber,
+                    status: t(`status.${status}`),
+                  })}
             </SectionLabel>
-            <h1 className="truncate text-base leading-tight font-semibold tracking-tight">
+            <h1
+              className={cn(
+                "text-base leading-tight font-semibold tracking-tight",
+                editorial ? "line-clamp-2 break-words" : "truncate",
+              )}
+            >
               {title.trim() || t("preview.untitled")}
             </h1>
           </div>
         </div>
 
-        <div className="flex flex-wrap items-center gap-3">
+        <div
+          className={cn(
+            "flex flex-wrap items-center gap-3",
+            editorial &&
+              "[&_[data-slot=button]]:min-h-11 sm:[&_[data-slot=button]]:min-h-8",
+          )}
+        >
           <SaveStatusText
             status={saveStatus}
             onRetry={onRetry}
@@ -123,9 +172,10 @@ export function BuilderTopBar({
               type="button"
               size="sm"
               onClick={onPublish}
+              variant={publicationOpen ? "ink" : "default"}
               disabled={publishDisabled}
             >
-              {t("publish.label")}
+              {editorial ? tRedesign("reviewPublication") : t("publish.label")}
             </Button>
           )}
         </div>

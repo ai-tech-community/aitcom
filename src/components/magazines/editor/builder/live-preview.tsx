@@ -3,6 +3,8 @@
 import { useTranslations } from "next-intl";
 import { useId, useState, type CSSProperties } from "react";
 
+import { ArrowUp } from "lucide-react";
+import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
 import { SectionLabel } from "@/components/ui/section-label";
 import { SegmentedControl } from "@/components/ui/segmented-control";
@@ -21,6 +23,8 @@ import { cn } from "@/lib/utils";
 
 import { isUnavailableItem } from "../../items/registry";
 import { LAYOUTS } from "../../layouts/registry";
+import { IssueContents } from "../../reading/issue-contents";
+import { hasEditorNote } from "../../reading/issue-hero";
 import { IssueEditorialHero } from "../../reading/issue-editorial-hero";
 import { MagazineJoinPromptView } from "../../reading/magazine-join-prompt";
 import { builderPreviewView } from "./items/registry";
@@ -77,6 +81,8 @@ export function LivePreview({
   items,
   savedViews,
   audience,
+  previewId,
+  editHref,
 }: {
   magazine: { name: string; slug: string; font?: MagazineFont | null };
   community: { name: string; slug: string };
@@ -87,8 +93,11 @@ export function LivePreview({
   savedViews: ReadonlyMap<string, EditorItemView>;
   /** Who will be able to read the issue (its effective visibility). */
   audience: IssueVisibility;
+  previewId?: string;
+  editHref?: string;
 }) {
   const t = useTranslations("magazineEditor.builder.preview");
+  const tRedesign = useTranslations("redesign.magazine.builder");
   const labelId = useId();
   const [mode, setMode] = useState<PreviewMode>("member");
   const font = resolveMagazineFont(magazine.font);
@@ -123,13 +132,25 @@ export function LivePreview({
     mode === "visitor" && loadedViews.length > 0 && views.length === 0;
 
   return (
-    <section aria-labelledby={labelId} className="flex min-w-0 flex-col gap-4">
+    <section
+      id={previewId}
+      tabIndex={previewId ? -1 : undefined}
+      aria-labelledby={labelId}
+      className={cn(
+        "flex min-w-0 flex-col gap-4",
+        previewId && "scroll-mt-8 sm:scroll-mt-28",
+      )}
+    >
       <div className="flex flex-wrap items-center justify-between gap-3">
         <SectionLabel id={labelId} bordered={false}>
           {t("label")}
         </SectionLabel>
         <SegmentedControl<PreviewMode>
           size="sm"
+          className={cn(
+            previewId &&
+              "h-auto flex-wrap [&_label]:min-h-11 sm:[&_label]:min-h-8",
+          )}
           aria-label={t("mode")}
           value={mode}
           onValueChange={setMode}
@@ -139,6 +160,19 @@ export function LivePreview({
             { value: "visitor", label: t("visitor") },
           ]}
         />
+        {editHref && (
+          <Button
+            variant="ghost"
+            size="sm"
+            asChild
+            className="min-h-11 sm:min-h-8"
+          >
+            <a href={editHref}>
+              <ArrowUp aria-hidden="true" />
+              {tRedesign("backToEditing")}
+            </a>
+          </Button>
+        )}
       </div>
 
       <div
@@ -157,7 +191,10 @@ export function LivePreview({
           <div className="flex flex-col gap-6">
             <div
               inert
-              className="magazine-publication magazine-preview @container flex flex-col gap-6"
+              className={cn(
+                "magazine-publication magazine-preview @container flex flex-col gap-6",
+                previewId && "magazine-editorial-v2",
+              )}
               data-font={font}
               style={
                 {
@@ -167,6 +204,19 @@ export function LivePreview({
             >
               <IssueEditorialHero
                 titleAs="h2"
+                artworkFallback={Boolean(previewId)}
+                afterCover={
+                  previewId && (
+                    <div className="magazine-issue-contents">
+                      <IssueContents
+                        items={views}
+                        hasEditorNote={hasEditorNote(details.editorNote)}
+                        articleHref={href}
+                        editorial
+                      />
+                    </div>
+                  )
+                }
                 issue={{
                   number: issue.number,
                   title: details.title.trim() || t("untitled"),

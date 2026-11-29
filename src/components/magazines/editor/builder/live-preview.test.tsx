@@ -31,6 +31,46 @@ import { LivePreview, visibleToVisitors } from "./live-preview";
 import type { BuilderItem } from "./items-model";
 
 describe("LivePreview", () => {
+  it("counts the current audience's picked items and leaves the editor note unnumbered", () => {
+    const article = articleView(1);
+    const event = { ...eventView(), membersOnly: true };
+    renderWithIntl(
+      <LivePreview
+        magazine={{ name: "Gazette", slug: "gazette" }}
+        community={{ name: "Night Owls", slug: "night-owls" }}
+        issue={{ number: 5, publishedAt: null }}
+        details={{
+          title: "A new issue",
+          slug: "a-new-issue",
+          coverImageUrl: null,
+          editorNote: editorialView(1).body,
+          layout: "digest",
+          visibility: "public",
+        }}
+        items={[
+          { kind: "article", articleId: 1, key: article.itemId },
+          { kind: "event", eventId: 2, key: event.itemId },
+          { kind: "article", articleId: 3, key: "waiting-for-save" },
+        ]}
+        savedViews={
+          new Map<string, EditorItemView>([
+            [article.itemId, article],
+            [event.itemId, event],
+          ])
+        }
+        audience="public"
+        previewId="preview"
+      />,
+    );
+    const contents = within(
+      screen.getByTestId("issue-preview").querySelector("nav")!,
+    );
+    expect(contents.getAllByRole("listitem", { hidden: true })).toHaveLength(3);
+    expect(contents.getByText("2 items")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("radio", { name: "Visitor" }));
+    expect(contents.getAllByRole("listitem", { hidden: true })).toHaveLength(2);
+    expect(contents.getByText("1 item")).toBeInTheDocument();
+  });
   it("the layout choice changes the preview", () => {
     const article = articleView(1);
     const props = {

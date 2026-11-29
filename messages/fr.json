@@ -8223,6 +8223,59 @@
       "hub": {
         "signIn": "Vous avez déjà un compte ? Connectez-vous"
       }
+    },
+    "magazine": {
+      "readerShelf": "Aller aux numéros",
+      "emptyEditor": "Créez le premier numéro avec Nouveau numéro dans l’espace de rédaction.",
+      "reviewLead": "Chaque proposition attend la relecture de la rédaction.",
+      "browseMagazines": "Parcourir les magazines",
+      "next": {
+        "draft": "En cours de rédaction",
+        "pending_review": "La rédaction doit relire le texte",
+        "changes_requested": "Le texte doit être révisé",
+        "rejected": "Relecture terminée",
+        "approved": "Prêt à être intégré à un numéro"
+      },
+      "sendBack": "Renvoyer à l’auteur",
+      "desk": {
+        "current": "Rédaction",
+        "continueEditing": "Reprendre la rédaction",
+        "draftName": "— {title}",
+        "rowActions": "Actions pour {title}",
+        "stats": "Statistiques de lecture",
+        "statsLink": "Statistiques de lecture <sr>du numéro {number}</sr>",
+        "scheduledCount": "{count, plural, =0 {Aucun numéro programmé} one {# numéro programmé} other {# numéros programmés}}",
+        "reviewCount": "{count, plural, one {# article en relecture} other {# articles en relecture}}"
+      },
+      "article": {
+        "actions": "Partager ou s’abonner"
+      },
+      "review": {
+        "approvedStatus": "Approuvé",
+        "approvedNext": "Ouvrez un numéro depuis la rédaction et ajoutez cet article avec le sélecteur.",
+        "approvedPlaced": "Cet article figure déjà dans un numéro.",
+        "openIssues": "Voir les numéros à la rédaction",
+        "sendBackWithNote": "Renvoyer avec une note"
+      },
+      "writer": {
+        "titleLabel": "Titre de l’article",
+        "bodyLabel": "Texte de l’article",
+        "emptyBody": "Commencer à écrire…",
+        "removeTag": "Supprimer {tag}"
+      },
+      "builder": {
+        "issueStatus": "Numéro {number} · {status}",
+        "preview": "Aperçu du numéro",
+        "backToEditing": "Revenir à la rédaction",
+        "reviewPublication": "Vérifier la publication",
+        "leaveUnsaved": "Certaines modifications restent à enregistrer. Quitter l’éditeur du numéro et perdre ces modifications ?",
+        "leaveConfirm": "Quitter l’éditeur de numéro"
+      },
+      "agent": {
+        "review": "Approuver et publier…",
+        "confirmBody": "Cette action publie le numéro et programme l’annonce destinée aux abonnés.",
+        "cancel": "Poursuivre la relecture"
+      }
     }
   }
 }

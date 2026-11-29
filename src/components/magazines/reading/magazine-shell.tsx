@@ -2,6 +2,8 @@ import type { CSSProperties, ReactNode } from "react";
 import { ArrowLeft, List } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { Link } from "@/i18n/navigation";
+import { isOpenCommunitiesEnabled } from "@/lib/communities/redesign-flag";
+import { cn } from "@/lib/utils";
 import { issuePath, magazinePath } from "@/lib/magazines/paths";
 import {
   MAGAZINE_FONT_OPTIONS,
@@ -31,7 +33,12 @@ export function MagazineShell({
   } as CSSProperties;
   return (
     <div className="magazine-publication" data-font={font} style={style}>
-      <header className="magazine-nav">
+      <header
+        className={cn(
+          "magazine-nav",
+          isOpenCommunitiesEnabled() && "magazine-nav-v2",
+        )}
+      >
         <Link href={`/communities/${community.slug}`} className="magazine-back">
           <ArrowLeft aria-hidden="true" />
           {t("backToCommunity")}

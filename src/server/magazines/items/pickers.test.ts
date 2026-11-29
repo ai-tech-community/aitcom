@@ -18,6 +18,8 @@ import type {
   SuggestContext,
 } from "./types";
 
+// These units pass their own database through Deps.
+vi.mock("@/server/db", () => ({ db: {} }));
 vi.mock("./suggesters");
 
 function context(payload = {} as PayloadClient): PickerContext {

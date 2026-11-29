@@ -4,6 +4,13 @@ import { notFound, redirect } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 
 import { AgentIssueReviewActions } from "@/components/magazines/editor/agent-issue-review-actions";
+import {
+  EDITORIAL_CONTROLS,
+  EditorialHeader,
+} from "@/components/magazines/editor/editorial-page";
+import { Badge } from "@/components/ui/badge";
+import { isOpenCommunitiesEnabled } from "@/lib/communities/redesign-flag";
+import { cn } from "@/lib/utils";
 import { SectionLabel } from "@/components/ui/section-label";
 import { Link } from "@/i18n/navigation";
 import { resolveLocale } from "@/i18n/messages";
@@ -55,25 +62,59 @@ export default async function AgentIssueReviewPage({
       : review.status === "rejected"
         ? "rejected"
         : "pending";
+  const redesign = isOpenCommunitiesEnabled();
+  const attribution = t("proposedBy", { agent: review.agentName });
+  const draftReference = t("draftId", { id: review.draftId });
+  const status = t(statusKey);
   return (
-    <PageMain className="mx-auto flex max-w-3xl flex-col gap-6 px-6 py-12">
-      <SectionLabel>{t("kicker")}</SectionLabel>
-      <div>
-        <Link
-          href={communityMagazinePath(slug)}
-          className="text-muted-foreground text-sm underline underline-offset-4"
+    <PageMain
+      className={cn(
+        "mx-auto flex max-w-3xl flex-col gap-6 px-6 py-12",
+        redesign && "w-full px-0 py-0",
+        redesign && EDITORIAL_CONTROLS,
+      )}
+    >
+      {!redesign && <SectionLabel>{t("kicker")}</SectionLabel>}
+      {redesign && (
+        <EditorialHeader
+          backHref={communityMagazinePath(slug)}
+          backLabel={t("back")}
+          title={review.title}
         >
-          {t("back")}
-        </Link>
-        <h1 className="mt-6 text-3xl font-semibold">{review.title}</h1>
-        <p className="text-muted-foreground mt-3 text-sm">
-          {t("proposedBy", { agent: review.agentName })}
-        </p>
-        <p className="text-muted-foreground mt-1 font-mono text-xs">
-          {t("draftId", { id: review.draftId })}
-        </p>
-        <p className="mt-4 text-sm">{t(statusKey)}</p>
-        <p className="text-muted-foreground mt-6 max-w-prose text-sm leading-relaxed">
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+            <Badge variant="outline" className="font-normal">
+              {status}
+            </Badge>
+            <p className="text-muted-foreground text-sm">{attribution}</p>
+          </div>
+          <p className="text-muted-foreground font-mono text-xs [overflow-wrap:anywhere]">
+            {draftReference}
+          </p>
+        </EditorialHeader>
+      )}
+      <div>
+        {!redesign && (
+          <>
+            <Link
+              href={communityMagazinePath(slug)}
+              className="text-muted-foreground text-sm underline underline-offset-4"
+            >
+              {t("back")}
+            </Link>
+            <h1 className="mt-6 text-3xl font-semibold">{review.title}</h1>
+            <p className="text-muted-foreground mt-3 text-sm">{attribution}</p>
+            <p className="text-muted-foreground mt-1 font-mono text-xs">
+              {draftReference}
+            </p>
+            <p className="mt-4 text-sm">{status}</p>
+          </>
+        )}
+        <p
+          className={cn(
+            "text-muted-foreground max-w-prose text-sm leading-relaxed",
+            !redesign && "mt-6",
+          )}
+        >
           {review.isEditor ? t("editorNote") : t("ownerNote")}
         </p>
         <AgentIssueReviewActions

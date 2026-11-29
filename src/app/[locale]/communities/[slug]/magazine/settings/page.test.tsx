@@ -11,6 +11,8 @@ const state = vi.hoisted(() => ({
   session: null as { user: { id: string } } | null,
   desk: null as MagazineDesk | null,
   gateCalls: [] as unknown[],
+  redesign: false,
+  search: "",
 }));
 // Next compiles font loaders; route unit tests provide their generated classes.
 vi.mock("next/font/google", () => {
@@ -19,9 +21,12 @@ vi.mock("next/font/google", () => {
   });
   return { Italiana: font, Bodoni_Moda: font, Cormorant_Garamond: font };
 });
+vi.mock("@/lib/communities/redesign-flag", () => ({
+  isOpenCommunitiesEnabled: () => state.redesign,
+}));
 vi.mock("server-only", () => ({}));
 vi.mock("next/navigation", () => ({
-  useSearchParams: () => new URLSearchParams(),
+  useSearchParams: () => new URLSearchParams(state.search),
   notFound: () => {
     throw new Error("NEXT_NOT_FOUND");
   },
@@ -75,7 +80,17 @@ vi.mock("@/components/magazines/editor/magazine-settings-form", () => ({
       data-testid="settings"
       data-slug={slug}
       data-show-open-tab={String(showOpenTabLink)}
-    />
+    >
+      <button
+        type="button"
+        id="magazine-delete"
+        ref={(button) => {
+          if (button) button.scrollIntoView = vi.fn();
+        }}
+      >
+        Delete magazine
+      </button>
+    </div>
   ),
 }));
 
@@ -86,6 +101,8 @@ const params = () => Promise.resolve({ locale: "en", slug: "night-owls" });
 beforeEach(() => {
   state.session = { user: { id: "viewer-1" } };
   state.gateCalls = [];
+  state.redesign = false;
+  state.search = "";
   state.desk = {
     community: {
       id: "c1",
@@ -171,6 +188,19 @@ describe("magazine settings page", () => {
         viewerId: "viewer-1",
       })),
     );
+  });
+
+  it("keeps settings search field focus in the editorial frame", async () => {
+    state.redesign = true;
+    state.search = "setting=magazine-delete";
+    renderWithIntl(await Page({ params: params() }));
+    const field = screen.getByRole("button", { name: "Delete magazine" });
+    expect(field.closest("[data-settings-fields]")).toBeInTheDocument();
+    expect(field).toHaveFocus();
+    expect(screen.getByRole("heading", { name: "Magazine" })).toBeVisible();
+    expect(
+      screen.getByRole("link", { name: "Back to the Magazine tab" }),
+    ).toHaveAttribute("href", "/communities/night-owls/magazine");
   });
 
   it("sends guests to sign in", async () => {

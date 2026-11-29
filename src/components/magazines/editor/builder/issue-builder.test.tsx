@@ -1,6 +1,7 @@
 import { act, fireEvent, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { ConfirmProvider } from "@/components/confirm-dialog";
 import type { EditorItemView, ItemProblem } from "@/lib/magazines/item-views";
 import type { MagazineIssue } from "@/payload-types";
 import { localDateTimeToIso } from "@/lib/magazines/schedule";
@@ -36,6 +37,11 @@ type EditingData = {
   openHrefs: Record<string, string>;
 };
 
+const redesignEnabled = vi.hoisted(() => vi.fn(() => false));
+vi.mock("@/lib/communities/redesign-flag", () => ({
+  isOpenCommunitiesEnabled: redesignEnabled,
+}));
+
 const trpc = vi.hoisted(() => ({
   editing: null as unknown,
   pending: false,
@@ -47,6 +53,8 @@ const trpc = vi.hoisted(() => ({
   scheduleIssue: vi.fn(),
   unscheduleIssue: vi.fn(),
   invalidate: vi.fn(),
+  push: vi.fn(),
+  deleteDraftIssue: vi.fn(),
   removeItem: null as ((key: string) => void) | null,
   upload: vi.fn(),
 }));
@@ -56,12 +64,25 @@ vi.mock("@/lib/upload-shared-image", () => ({
 
 vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
 vi.mock("@/i18n/navigation", () => ({
-  Link: ({ href, children, ...props }: React.ComponentProps<"a">) => (
-    <a href={href} {...props}>
+  Link: ({
+    href,
+    children,
+    onNavigate,
+    ...props
+  }: React.ComponentProps<"a"> & {
+    onNavigate?: (event: { preventDefault: () => void }) => void;
+  }) => (
+    <a
+      href={href}
+      {...props}
+      onClick={(event) =>
+        onNavigate?.({ preventDefault: () => event.preventDefault() })
+      }
+    >
       {children}
     </a>
   ),
-  useRouter: () => ({ push: vi.fn() }),
+  useRouter: () => ({ push: trpc.push }),
 }));
 // Lexical does not need to run here: rich text is a plain textarea that
 // takes its name the way the real writing surface does.
@@ -135,7 +156,10 @@ vi.mock("@/trpc/react", () => ({
         useMutation: () => ({ mutateAsync: trpc.unscheduleIssue }),
       },
       deleteDraftIssue: {
-        useMutation: () => ({ mutate: vi.fn(), isPending: false }),
+        useMutation: () => ({
+          mutate: trpc.deleteDraftIssue,
+          isPending: false,
+        }),
       },
     },
   },
@@ -262,7 +286,9 @@ function refusal(code: string, itemIndex: number | null = null) {
 
 function renderBuilder() {
   return renderWithIntl(
-    <IssueBuilder communitySlug="night-owls" issueId={5} />,
+    <ConfirmProvider>
+      <IssueBuilder communitySlug="night-owls" issueId={5} />
+    </ConfirmProvider>,
   );
 }
 
@@ -281,6 +307,7 @@ async function openRowMenu(title: string) {
 }
 
 beforeEach(() => {
+  redesignEnabled.mockReturnValue(false);
   vi.useFakeTimers({ shouldAdvanceTime: true });
   trpc.pending = false;
   trpc.upload.mockReset();
@@ -288,6 +315,8 @@ beforeEach(() => {
   trpc.candidates = [];
   trpc.refetch.mockReset();
   trpc.invalidate.mockReset();
+  trpc.push.mockReset();
+  trpc.deleteDraftIssue.mockReset();
   trpc.updateIssue.mockReset();
   trpc.setIssueItems.mockReset();
   trpc.publishIssue.mockReset();
@@ -416,7 +445,7 @@ describe("IssueBuilder", () => {
   });
 
   it("previews a layout immediately and saves only its changed value", async () => {
-    renderWithIntl(<IssueBuilder communitySlug="night-owls" issueId={5} />);
+    renderBuilder();
     const preview = screen.getByTestId("issue-preview");
     fireEvent.click(screen.getByRole("radio", { name: "Digest" }));
     expect(within(preview).getByRole("list", { hidden: true }).tagName).toBe(
@@ -1244,6 +1273,29 @@ describe("IssueBuilder", () => {
     expect(picture).toHaveTextContent("A magazine by Night Owls");
   });
 
+  it("uses the saved issue cover in both previews and falls back if it fails", () => {
+    redesignEnabled.mockReturnValue(true);
+    const coverImageUrl = "/images/issue-cover.png";
+    trpc.editing = twoArticles({ issue: issue({ coverImageUrl }) });
+    renderBuilder();
+    const covers = Array.from(
+      document.querySelectorAll<HTMLImageElement>(
+        `img[src="${coverImageUrl}"]`,
+      ),
+    );
+    expect(covers).toHaveLength(2);
+    const [thumbnail, hero] = covers;
+    const thumbnailFrame = thumbnail!.parentElement!;
+    expect(hero).toBeVisible();
+    expect(hero).not.toHaveStyle("opacity: 0");
+    fireEvent.error(thumbnail!);
+    expect(thumbnail).not.toBeInTheDocument();
+    expect(within(thumbnailFrame).getByText("02")).toBeInTheDocument();
+    fireEvent.error(hero!);
+    expect(hero).not.toBeInTheDocument();
+    expect(screen.getByTestId("issue-preview")).toHaveTextContent("Issue 02");
+  });
+
   it("opens the cover picker from its one visible, labelled button", () => {
     renderBuilder();
     const input =
@@ -1265,6 +1317,118 @@ describe("IssueBuilder", () => {
       screen.getByRole("link", { name: "Back to The Gazette" }),
     ).toHaveAttribute("href", "/communities/night-owls/magazine");
   });
+
+  it("links the checked publication to its preview and submits only after confirmation", async () => {
+    redesignEnabled.mockReturnValue(true);
+    trpc.publishIssue.mockResolvedValue(
+      issue({ status: "published", updatedAt: T2 }),
+    );
+    renderBuilder();
+
+    expect(screen.queryByRole("link", { name: "Preview issue" })).toBeNull();
+    const preview = screen.getByRole("region", { name: "Preview" });
+    preview.scrollIntoView = vi.fn();
+    expect(preview).toHaveAttribute("tabindex", "-1");
+
+    const open = () =>
+      fireEvent.click(
+        screen.getByRole("button", { name: "Review publication" }),
+      );
+    await act(async () => {
+      open();
+    });
+    const dialog = screen.getByRole("dialog");
+    expect(within(dialog).getByText("Summer")).toBeVisible();
+    const previewFromDialog = within(dialog).getByRole("button", {
+      name: "Preview issue",
+    });
+    await act(async () => {
+      fireEvent.click(previewFromDialog);
+      await vi.advanceTimersByTimeAsync(1);
+    });
+    expect(trpc.publishIssue).not.toHaveBeenCalled();
+    expect(preview).toHaveFocus();
+
+    await act(async () => {
+      open();
+    });
+    await act(async () => {
+      fireEvent.click(
+        within(screen.getByRole("dialog")).getByRole("button", {
+          name: "Publish",
+        }),
+      );
+    });
+    expect(trpc.publishIssue).toHaveBeenCalledExactlyOnceWith({
+      slug: "night-owls",
+      issueId: 5,
+      expectedUpdatedAt: T0,
+    });
+  });
+
+  it.each([
+    ["Back to The Gazette", "/communities/night-owls/magazine"],
+    ["Change what gets picked", "/communities/night-owls/magazine/auto-draft"],
+  ])("confirms leaving unsaved work via %s", async (name, href) => {
+    redesignEnabled.mockReturnValue(true);
+    trpc.editing = { ...twoArticles(), autoDraft: automaticDraft() };
+    renderBuilder();
+    fireEvent.change(screen.getByLabelText("Title"), {
+      target: { value: "Unsaved title" },
+    });
+    const link = screen.getByRole("link", { name });
+    expect(link).toHaveAttribute("href", href);
+    link.focus();
+    expect(fireEvent.click(link)).toBe(false);
+    const dialog = screen.getByRole("alertdialog");
+    fireEvent.click(within(dialog).getByRole("button", { name: "Cancel" }));
+    expect(trpc.push).not.toHaveBeenCalled();
+    expect(screen.getByLabelText("Title")).toHaveValue("Unsaved title");
+
+    expect(fireEvent.click(link)).toBe(false);
+    await act(async () => {
+      fireEvent.click(
+        screen.getByRole("button", { name: "Leave issue builder" }),
+      );
+    });
+    expect(trpc.push).toHaveBeenCalledExactlyOnceWith(href);
+  });
+
+  it("keeps the actions sticky and announces Saved after the first successful save", async () => {
+    redesignEnabled.mockReturnValue(true);
+    renderBuilder();
+    const publish = screen.getByRole("button", { name: "Review publication" });
+    expect(publish.closest("header")).toHaveClass("sticky");
+    expect(screen.queryByText("Saved", { exact: true })).toBeNull();
+    fireEvent.change(screen.getByLabelText("Title"), {
+      target: { value: "A new title" },
+    });
+    await settleSaves();
+    expect(trpc.updateIssue).toHaveBeenCalledOnce();
+    expect(screen.getByText("Saved", { exact: true })).toBeVisible();
+  });
+
+  it.each([false, true])(
+    "keeps confirmed draft deletion (redesign: %s)",
+    (redesign) => {
+      redesignEnabled.mockReturnValue(redesign);
+      renderBuilder();
+      const trigger = screen.getByRole("button", { name: "Delete draft" });
+      expect(trigger).toHaveAttribute("data-variant", "ghost");
+      expect(trigger).toHaveClass("text-destructive");
+      fireEvent.click(trigger);
+      expect(trpc.deleteDraftIssue).not.toHaveBeenCalled();
+      fireEvent.click(
+        within(screen.getByRole("alertdialog")).getByRole("button", {
+          name: "Delete draft",
+        }),
+      );
+      expect(trpc.deleteDraftIssue).toHaveBeenCalledExactlyOnceWith({
+        slug: "night-owls",
+        issueId: 5,
+      });
+    },
+  );
 
   it("publishes with the latest version and then shows Published", async () => {
     trpc.publishIssue.mockResolvedValue(

@@ -17,6 +17,7 @@ export interface ArticleEditorProps {
   isTrustedAuthor: boolean;
   /** Where the article is written for; the blog when left out. */
   destination?: ArticleDestination;
+  appearance?: "magazine-editorial";
 }
 
 export type SaveState = "idle" | "unsaved" | "saving" | "saved" | "error";

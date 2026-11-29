@@ -3,6 +3,7 @@
  * Use --forum-only, --feed-timestamps-only, --feed-topics-only or --module-titles-only for
  * targeted updates of the local aitcom_test preview.
  * Pass --parity-fixtures to create isolated accounts and route fixtures.
+ * Pass --magazine-polish-fixtures to extend the isolated magazine workshop.
  */
 import { createHash } from "node:crypto";
 import { isDeepStrictEqual } from "node:util";
@@ -282,6 +283,13 @@ async function seedForumOnly() {
 }
 
 async function main() {
+  if (process.argv.includes("--magazine-polish-fixtures")) {
+    const { seedRedesignMagazinePolish } =
+      await import("./fixtures/seed-redesign-parity");
+    await seedRedesignMagazinePolish();
+    return;
+  }
+
   if (process.argv.includes("--parity-fixtures")) {
     const { seedRedesignParity } =
       await import("./fixtures/seed-redesign-parity");

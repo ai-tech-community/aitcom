@@ -2,6 +2,8 @@ import { describe, expect, it, vi } from "vitest";
 
 vi.mock("@/i18n/navigation", () => ({ Link: () => null }));
 vi.mock("@/trpc/react", () => ({ api: {} }));
+// The server registry supplies schemas for this contract test. No source is queried.
+vi.mock("@/server/db", () => ({ db: {} }));
 
 import { ITEM_KINDS } from "@/server/magazines/items/registry";
 import type { InputOf } from "@/server/magazines/items/registry";

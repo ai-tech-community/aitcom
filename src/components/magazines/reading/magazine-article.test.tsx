@@ -20,6 +20,11 @@ import { screen, within } from "@testing-library/react";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 
 const commentProps = vi.hoisted(() => ({ last: null as unknown }));
+const redesign = vi.hoisted(() => vi.fn(() => false));
+
+vi.mock("@/lib/communities/redesign-flag", () => ({
+  isOpenCommunitiesEnabled: redesign,
+}));
 
 import type * as JoinPrompt from "./magazine-join-prompt";
 
@@ -428,10 +433,38 @@ describe("MagazineArticle", () => {
       articleId: 1,
       initialComments: comments,
       currentUserId: "user-1",
+      editorial: false,
     });
     expect(
       screen.queryByText("Draft — only editors can see this"),
     ).not.toBeInTheDocument();
+  });
+
+  it("uses a reader heading and the editorial comment controls behind the flag", () => {
+    redesign.mockReturnValueOnce(true);
+    renderWithIntl(
+      <MagazineArticle
+        url="https://example.test/en/magazines/agents-weekly/issue-4/article-1"
+        data={articlePage()}
+        comments={comments}
+      />,
+    );
+    const next = screen.getByRole("region", { name: "Next in this issue" });
+    expect(
+      within(next).getByRole("heading", {
+        name: "Next in this issue",
+        level: 2,
+      }),
+    ).toBeVisible();
+    const actions = screen.getByRole("group", { name: "Share or subscribe" });
+    expect(actions).toContainElement(screen.getByTestId("subscribe"));
+    expect(
+      within(actions).getByRole("button", { name: "Copy link" }),
+    ).toHaveAttribute("data-variant", "outline");
+    for (const link of within(actions).queryAllByRole("link")) {
+      expect(link).toHaveAttribute("data-variant", "outline");
+    }
+    expect(commentProps.last).toMatchObject({ editorial: true });
   });
 
   it("an unpublished article (editors only) has the draft note and no comment thread", () => {

@@ -32,6 +32,7 @@ export function ImageUploadField({
   text,
   uploadAlt,
   renderPreview,
+  emptyPreview,
   onUploadingChange,
   disabled = false,
 }: {
@@ -42,6 +43,7 @@ export function ImageUploadField({
   uploadAlt: string;
   /** The image as the field shows it; only called with a value. */
   renderPreview: (url: string) => ReactNode;
+  emptyPreview?: ReactNode;
   /** Lets a form wait for an upload in progress before it saves. */
   onUploadingChange?: (uploading: boolean) => void;
   /** An upload may still be active after its original editor was closed. */
@@ -80,7 +82,7 @@ export function ImageUploadField({
         {text.label}
       </p>
       <div className="flex flex-wrap items-center gap-3">
-        {value && renderPreview(value)}
+        {value ? renderPreview(value) : emptyPreview}
         <input
           ref={fileInputRef}
           type="file"
