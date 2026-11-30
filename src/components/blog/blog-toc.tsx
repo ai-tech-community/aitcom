@@ -14,10 +14,12 @@ export function BlogToc({
   headings,
   label,
   redesigned = false,
+  hideLabel = false,
 }: {
   headings: Heading[];
   label: string;
   redesigned?: boolean;
+  hideLabel?: boolean;
 }) {
   const [activeSlug, setActiveSlug] = useState<string>(headings[0]?.slug ?? "");
 
@@ -69,9 +71,11 @@ export function BlogToc({
         aria-label={label}
         className={redesigned ? undefined : "sticky top-24"}
       >
-        <h2 className="text-muted-foreground mb-3 font-mono text-xs font-medium tracking-wider">
-          / {label}
-        </h2>
+        {!hideLabel && (
+          <h2 className="text-muted-foreground mb-3 font-mono text-xs font-medium tracking-wider">
+            / {label}
+          </h2>
+        )}
         <ul className="border-border border-l">
           {headings.map((heading) => {
             const isActive = heading.slug === activeSlug;

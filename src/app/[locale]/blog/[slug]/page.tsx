@@ -1,5 +1,5 @@
-import { getInitials } from "@/lib/avatar";
-import { Avatar, AvatarFallback } from "@/components/ui/avatar";
+import { BlogByline } from "@/components/blog/blog-byline";
+import { articleReadingContent } from "@/lib/blog-content";
 import { hubListMeta } from "@/components/hub-extras/hub-result-count";
 import { cn } from "@/lib/utils";
 import { HubExtrasFrame } from "@/components/hub-extras/hub-extras-frame";
@@ -110,7 +110,10 @@ export default async function ArticleDetailPage({
     ? (article.tags as { id?: string; tag: string }[]).map((t) => t.tag)
     : [];
 
-  const headings = extractHeadings(article.content);
+  const content = redesigned
+    ? articleReadingContent(article.content, article.title)
+    : article.content;
+  const headings = extractHeadings(content);
   const showToc = headings.length >= 2;
 
   // Fetch related articles
@@ -192,7 +195,7 @@ export default async function ArticleDetailPage({
 
   const author = article.authorType === "member" ? article.authorName : null;
   const hasOutline = redesigned ? headings.length > 0 : showToc;
-  const hasRail = Boolean(author) || hasOutline || relatedArticles.length > 0;
+  const hasRail = hasOutline || relatedArticles.length > 0;
   const related = relatedArticles.length > 0 && (
     <div className={redesigned ? "border-border border-t pt-4" : "mt-8"}>
       <h2 className="text-muted-foreground mb-3 font-mono text-xs font-medium tracking-wider">
@@ -262,20 +265,25 @@ export default async function ArticleDetailPage({
         </Link>
       )}
 
+      {redesigned && (
+        <BlogByline
+          author={author ?? null}
+          date={article.publishedAt}
+          locale={locale}
+        />
+      )}
       {/* Meta line */}
       <div
         className={
           redesigned
-            ? "text-muted-foreground flex flex-wrap items-center gap-3 text-sm"
+            ? "text-muted-foreground mt-4 flex flex-wrap items-center gap-3 text-sm"
             : "text-muted-foreground mt-6 flex flex-wrap items-center gap-3 font-mono text-xs tracking-wider"
         }
       >
-        {article.publishedAt && (
+        {!redesigned && article.publishedAt && (
           <>
-            <span className={redesigned ? "font-mono text-xs" : undefined}>
-              {formatDate(article.publishedAt)}
-            </span>
-            {!redesigned ? <span className="text-border">|</span> : null}
+            <span>{formatDate(article.publishedAt)}</span>
+            <span className="text-border">|</span>
           </>
         )}
         <span
@@ -284,19 +292,10 @@ export default async function ArticleDetailPage({
         >
           {typeLabels[article.type] ?? article.type}
         </span>
-        {article.authorType === "member" && article.authorName && (
+        {!redesigned && author && (
           <>
-            {!redesigned ? <span className="text-border">|</span> : null}
-            <span
-              data-hub-prose={redesigned ? "" : undefined}
-              className={redesigned ? "lg:hidden" : undefined}
-            >
-              {redesigned ? (
-                copy("byAuthor", { name: article.authorName })
-              ) : (
-                <>by {article.authorName}</>
-              )}
-            </span>
+            <span className="text-border">|</span>
+            <span>by {author}</span>
           </>
         )}
         {!redesigned ? <span className="text-border">|</span> : null}
@@ -309,8 +308,9 @@ export default async function ArticleDetailPage({
 
       {/* Title */}
       <h1
+        dir="auto"
         data-hub-page-title={redesigned ? "" : undefined}
-        className="mt-4 text-4xl font-semibold tracking-tight"
+        className="mt-4 text-4xl font-semibold tracking-tight wrap-anywhere"
       >
         {article.title}
       </h1>
@@ -355,9 +355,17 @@ export default async function ArticleDetailPage({
       )}
 
       {redesigned && hasOutline ? (
-        <div className="mt-5 lg:hidden">
-          <BlogToc headings={headings} label={listCopy("outline")} redesigned />
-        </div>
+        <details className="border-border mt-5 rounded-lg border px-3 lg:hidden">
+          <summary className="cursor-pointer py-3 text-sm font-medium">
+            {listCopy("outline")}
+          </summary>
+          <BlogToc
+            headings={headings}
+            label={listCopy("outline")}
+            redesigned
+            hideLabel
+          />
+        </details>
       ) : null}
 
       {/* Content area */}
@@ -369,7 +377,7 @@ export default async function ArticleDetailPage({
           data-hub-reading-measure={redesigned ? "" : undefined}
           className={!redesigned && showToc ? "min-w-0 flex-1" : ""}
         >
-          <LexicalRenderer content={article.content} />
+          <LexicalRenderer content={content} />
         </div>
 
         {/* Table of Contents sidebar */}
@@ -480,23 +488,6 @@ export default async function ArticleDetailPage({
           <div className="min-w-0">{articleBody}</div>
           {hasRail ? (
             <aside className="min-w-0 space-y-6 lg:pt-1">
-              {author ? (
-                <div className="border-border bg-muted/30 flex min-w-0 items-center gap-3 rounded-lg border p-4">
-                  <Avatar aria-hidden className="size-10">
-                    <AvatarFallback className="bg-background text-foreground">
-                      {getInitials(author)}
-                    </AvatarFallback>
-                  </Avatar>
-                  <div className="min-w-0">
-                    <p className="text-muted-foreground text-xs">
-                      {listCopy("author")}
-                    </p>
-                    <p className="text-sm font-medium wrap-break-word">
-                      {author}
-                    </p>
-                  </div>
-                </div>
-              ) : null}
               {hasOutline ? (
                 <div className="hidden lg:block">
                   <BlogToc

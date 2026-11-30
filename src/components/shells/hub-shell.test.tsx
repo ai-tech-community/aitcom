@@ -291,6 +291,18 @@ describe("Hub frame", () => {
     },
   );
 
+  it("keeps one article trail with a Blog return link", () => {
+    data.path = "/blog/field-notes";
+    render(shell());
+    expect(screen.getByTestId("section")).toHaveTextContent("Article");
+    expect(
+      screen
+        .getAllByRole("link", { name: "Blog" })
+        .some((link) => link.getAttribute("href") === "/blog"),
+    ).toBe(true);
+    expect(screen.queryByRole("navigation", { name: "Breadcrumb" })).toBeNull();
+  });
+
   it.each(["/startups/sample", "/investigations/startups/sample"])(
     "shows the company breadcrumb only in the header on %s",
     (path) => {

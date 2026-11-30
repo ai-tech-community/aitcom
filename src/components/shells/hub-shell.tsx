@@ -210,6 +210,7 @@ export function HubShell({
   ];
   const contextual = activeDestination(pathname, contextualDestinations);
   const extrasTrail = useHubExtrasTrail(pathname);
+  const blogArticle = extrasTrail.at(-1)?.key === "article";
   const mainSection = active ?? contextual;
   const sectionHref = mainSection?.href;
   // These routes own contextual navigation, including their resolved host,
@@ -339,6 +340,13 @@ export function HubShell({
           locationControl={
             messagesPage ? (
               <MessagesHeaderIdentity fromCommunity={fromCommunity} />
+            ) : blogArticle ? (
+              <Link
+                href="/blog"
+                className="focus-visible:ring-ring inline-flex min-h-11 items-center rounded-sm text-sm font-semibold underline-offset-4 hover:underline focus-visible:ring-2"
+              >
+                {extrasTrail[0]?.label}
+              </Link>
             ) : undefined
           }
           messagesCommunitySlug={fromCommunity}
@@ -459,6 +467,7 @@ export function HubShell({
             >
               {!messagesPage &&
               extrasTrail.at(-1)?.key !== "company" &&
+              !blogArticle &&
               !dashboardPage &&
               !hasPageTrail &&
               !sectionIndexes.has(pathname) ? (
