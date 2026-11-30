@@ -127,34 +127,25 @@ describe("DirectoryMemberRow", () => {
     expect(await screen.findByText(text)).toBeInTheDocument();
   });
 
-  it("shows browseable skills and keeps the message action separate from the profile link", () => {
+  it("keeps details in the preview and messaging outside the profile link", async () => {
     const row = member();
-    show(
-      member({
-        profile: {
-          ...row.profile!,
-          skills: ["Community building", "Events", "Meetups", "Facilitation"],
-        },
-      }),
-      "en",
-      "viewer",
-    );
-    expect(screen.getByRole("list", { name: "Skills" })).toHaveTextContent(
-      "Community building",
-    );
+    show(row, "en", "viewer");
+    const link = screen.getByRole("link", { name: "Naomi Kimhi" });
+    expect(link).toHaveAttribute("href", "/members/naomi-id");
+    expect(screen.queryByText(row.bio!)).toBeNull();
+    expect(screen.queryByText(/Acme/)).toBeNull();
+    expect(screen.queryByRole("list", { name: "Skills" })).toBeNull();
+    expect(screen.getByText("New")).toBeInTheDocument();
     expect(
       screen.getByRole("button", { name: "Message Naomi Kimhi" }).closest("a"),
     ).toBeNull();
-    expect(screen.getByRole("link", { name: "Naomi Kimhi" })).toHaveAttribute(
-      "href",
-      "/members/naomi-id",
+
+    fireEvent.focus(link);
+    expect(await screen.findByText(row.bio!)).toBeInTheDocument();
+    expect(screen.getByText("@ Acme")).toBeInTheDocument();
+    expect(screen.getByRole("list", { name: "Skills" })).toHaveTextContent(
+      "Events",
     );
-    expect(screen.getByRole("list", { name: "Skills" }).children).toHaveLength(
-      3,
-    );
-    expect(screen.queryByText("Facilitation")).not.toBeInTheDocument();
-    expect(screen.getByText("New")).toBeInTheDocument();
-    expect(screen.queryByText(/Joined Nov/)).not.toBeInTheDocument();
   });
 
   it("omits the new badge for long-time members", () => {

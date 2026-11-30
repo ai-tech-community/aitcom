@@ -12,7 +12,7 @@ import { EmptyState } from "@/components/ui/empty-state";
 import { SectionLabel } from "@/components/ui/section-label";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Link } from "@/i18n/navigation";
-import { memberHeadline, rosterCaptions } from "@/lib/member-directory";
+import { rosterCaptions } from "@/lib/member-directory";
 import type { SearchParamsRecord } from "@/lib/search-params-record";
 import { getSession } from "@/server/better-auth/server";
 import { viewerCanReadRoster } from "@/server/communities/content-visibility-queries";
@@ -233,7 +233,7 @@ async function CommunityRoster({
     items.map((member) => ({
       userId: member.userId,
       name: member.displayName ?? matching("memberFallback"),
-      headline: memberHeadline(member.profile?.company, member.bio),
+      headline: member.canOpenProfile ? member.profile?.company : null,
       role: roles(member.role),
       joinedAt: member.joinedAt,
     })),
