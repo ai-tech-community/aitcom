@@ -22,7 +22,7 @@ import { lexicalToForumBody } from "@/server/communities/forum-body";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ForumBackLink } from "./discussion-ui";
 import { ThreadActions } from "./thread-actions";
-import { ThreadConversation, conversationFrame } from "./thread-conversation";
+import { ThreadConversation } from "./thread-conversation";
 import { DiscussionEditForm } from "./discussion-edit-form";
 import { authClient } from "@/server/better-auth/client";
 import { Badge } from "@/components/ui/badge";
@@ -157,7 +157,12 @@ export function ThreadDetail({
 
   if (redesigned) {
     return (
-      <div className={cn(conversationFrame, "hub:mx-0 pt-1")}>
+      <div
+        className={cn(
+          "mx-auto min-w-0 pt-1 pb-10",
+          communitySlug ? "max-w-community" : "hub:mx-0 max-w-3xl",
+        )}
+      >
         <ForumBackLink href={backHref} />
         {threadLoading ? (
           <div aria-busy="true" className="mt-5 space-y-4">
