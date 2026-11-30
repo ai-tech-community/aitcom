@@ -6270,3 +6270,28 @@ export const eventMatchingAgendas = appSchema.table(
       .notNull(),
   }),
 );
+
+export const portfolioPieces = appSchema.table(
+  "portfolio_piece",
+  (d) => ({
+    id: d.uuid().primaryKey().defaultRandom(),
+    ownerId: d
+      .varchar({ length: 255 })
+      .notNull()
+      .references(() => memberProfiles.userId, { onDelete: "cascade" }),
+    title: d.text().notNull(),
+    description: d.text().notNull(),
+    link: d.text(),
+    images: d.text().array().notNull(),
+    available: d.boolean().notNull().default(false),
+    featured: d.boolean().notNull().default(false),
+    createdAt: d.timestamp({ withTimezone: true }).notNull().defaultNow(),
+  }),
+  (t) => [
+    index("portfolio_owner_idx").on(t.ownerId),
+    index("portfolio_recent_idx").on(t.createdAt, t.id),
+    uniqueIndex("portfolio_featured_idx")
+      .on(t.ownerId)
+      .where(sql`${t.featured}`),
+  ],
+);

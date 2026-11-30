@@ -166,6 +166,7 @@ export function useHubNavigation(signedIn: boolean) {
   const workMenu = {
     label: hub("work"),
     items: [
+      menuItem("/work", Folders),
       menuItem("/jobs"),
       menuItem("/startups", Sprout),
       menuItem("/startups/ai-tools-list", Wrench),
