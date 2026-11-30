@@ -67,8 +67,10 @@ describe("MyEventsList", () => {
     const { container } = renderIn([DEEP_DIVE]);
     const time = container.querySelector("time");
     expect(time).toHaveAttribute("dateTime", "2026-10-05");
-    expect(time).toHaveTextContent(/^05 Oct/);
-    expect(time).toHaveTextContent("10:00 CEST");
+    expect(time).toHaveTextContent("Oct05");
+    expect(
+      screen.getByRole("link", { name: /RAG deep-dive/ }),
+    ).toHaveTextContent("10:00 CEST");
   });
 
   it("links the row to the event and names type and status", () => {
