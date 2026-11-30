@@ -39,6 +39,13 @@ it("shows blog covers and bylines from the existing listing read", async () => {
     authorType: "member",
     authorId: "dana",
     authorName: "Dana",
+    content: {
+      root: {
+        children: [
+          { type: "paragraph", children: [{ text: "Opening paragraph." }] },
+        ],
+      },
+    },
     mediaUrl: "/covers/field-notes.jpg",
   };
   find.mockResolvedValue({
@@ -66,8 +73,10 @@ it("shows blog covers and bylines from the existing listing read", async () => {
 
   const withCover = screen.getByRole("link", { name: /Field notes/ });
   expect(withCover).toHaveAttribute("href", "/blog/field-notes");
-  expect(within(withCover).getByText("by Dana")).toBeVisible();
-  const cover = within(withCover).getByAltText("");
+  const post = withCover.closest("article")!;
+  expect(within(post).getByText("Dana")).toBeVisible();
+  expect(within(post).getByText("Opening paragraph.")).toBeVisible();
+  const cover = within(post).getByAltText("");
   expect(cover).toHaveAttribute(
     "src",
     expect.stringContaining(
@@ -76,7 +85,9 @@ it("shows blog covers and bylines from the existing listing read", async () => {
   );
   expect(cover).toHaveAttribute("sizes", "(min-width: 640px) 112px, 96px");
   const withoutCover = screen.getByRole("link", { name: /Reading notes/ });
-  expect(within(withoutCover).queryByAltText("")).not.toBeInTheDocument();
+  expect(
+    within(withoutCover.closest("article")!).queryByAltText(""),
+  ).not.toBeInTheDocument();
   expect(find).toHaveBeenCalledExactlyOnceWith({
     collection: "articles",
     where: { and: [publicArticleWhere()] },
@@ -124,9 +135,8 @@ it("keeps a saved cover from a host outside the optimizer allowlist", async () =
       </SiteShellContext.Provider>
     </NextIntlClientProvider>,
   );
-  expect(
-    within(screen.getByRole("link", { name: /Off-site cover/ })).getByAltText(
-      "",
-    ),
-  ).toHaveAttribute("src", coverUrl);
+  expect(within(screen.getByRole("article")).getByAltText("")).toHaveAttribute(
+    "src",
+    coverUrl,
+  );
 });

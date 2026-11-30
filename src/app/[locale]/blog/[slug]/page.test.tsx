@@ -198,6 +198,11 @@ it("fills the redesigned reading rail from the existing article and related resu
           children: [
             {
               type: "heading",
+              tag: "h1",
+              children: [{ type: "text", text: "Our funding plans" }],
+            },
+            {
+              type: "heading",
               tag: "h2",
               children: [{ type: "text", text: "What changed" }],
             },
@@ -211,8 +216,11 @@ it("fills the redesigned reading rail from the existing article and related resu
   render(await ArticleDetailPage({ params: params() }));
 
   const rail = screen.getByRole("complementary");
-  expect(within(rail).getByText("Daan V.")).toBeInTheDocument();
-  expect(within(rail).getByText("DV")).toBeInTheDocument();
+  expect(
+    screen.getAllByRole("heading", { name: "Our funding plans" }),
+  ).toHaveLength(1);
+  expect(screen.getByText("Daan V.")).toBeInTheDocument();
+  expect(screen.getByText("DV")).toBeInTheDocument();
   expect(within(rail).queryByAltText("")).not.toBeInTheDocument();
   expect(
     screen.getByRole("img", { name: "Our funding plans" }),
