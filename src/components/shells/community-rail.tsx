@@ -11,7 +11,6 @@ import {
 } from "react";
 import { useTranslations } from "next-intl";
 import { Compass, Plus, RotateCw } from "lucide-react";
-import { AitLogo } from "@/components/ait-logo";
 import { CREATE_COMMUNITY_HREF } from "@/components/communities/create-community-link";
 import {
   Tooltip,
@@ -169,18 +168,20 @@ function CommunityRailTiles({
   const currentIndex = membershipTiles.findIndex(
     ({ slug }) => slug === activeSlug,
   );
-  const currentId = activeSlug ? membershipTiles[currentIndex]?.id : "hub";
+  const currentId = membershipTiles[currentIndex]?.id;
   const rail = useRef<HTMLElement>(null);
   const list = useRef<HTMLDivElement>(null);
   const [focusedId, setFocusedId] = useState<string>();
   const retryAvailable = !!retryMemberships;
   const focusedTileExists =
-    focusedId === "hub" ||
     (focusedId === "create" && allowCreate) ||
     focusedId === "discover" ||
     (focusedId === "retry" && retryAvailable) ||
     membershipTiles.some(({ id }) => id === focusedId);
-  const tabStop = focusedTileExists ? focusedId : "hub";
+  const firstTile =
+    membershipTiles[0]?.id ??
+    (retryAvailable ? "retry" : allowCreate ? "create" : "discover");
+  const tabStop = focusedTileExists ? focusedId : firstTile;
 
   useLayoutEffect(() => {
     const scrollArea = list.current;
@@ -253,23 +254,12 @@ function CommunityRailTiles({
       }}
     >
       <TooltipProvider>
-        <div className="grid shrink-0 justify-items-center px-2 pt-3">
-          <RailTile
-            id="hub"
-            href="/"
-            label={shell("hub")}
-            current={currentId === "hub"}
-            tabIndex={tabStop === "hub" ? 0 : -1}
-          >
-            <AitLogo className="h-3.5 w-auto" aria-hidden />
-          </RailTile>
-        </div>
         <CommunityRailScroll
           ref={list}
           data-community-switch-scroll=""
           className="scroll-py-3 [scrollbar-gutter:stable]"
         >
-          <div className="grid justify-items-center gap-2 px-1.5 pt-2 pb-3">
+          <div className="grid justify-items-center gap-2 px-1.5 py-3">
             {membershipTiles.map(({ id, slug, name, logoUrl }) => {
               const label = name ?? slug;
               const current = id === currentId;
