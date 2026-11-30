@@ -1,5 +1,15 @@
 {
   "portfolio": {
+    "publish": "Publish project",
+    "portfolioBy": "Portfolio by {name}",
+    "message": "Your message",
+    "to": "To {name}",
+    "addImages": "Add images",
+    "imageLimits": "Up to 4 images · 2 MB each",
+    "uploading": "Uploading…",
+    "intro": "Discover what members make and who’s available for similar work.",
+    "readMore": "Read project description",
+    "viewImage": "View image {number} of {title}",
     "explore": "Explore Work",
     "portfolio": "Portfolio",
     "edit": "Edit project",

@@ -1,7 +1,7 @@
 import "server-only";
 import { and, desc, eq, getTableColumns } from "drizzle-orm";
 import { db } from "@/server/db";
-import { memberProfiles, portfolioPieces } from "@/server/db/schema";
+import { memberProfiles, portfolioPieces, user } from "@/server/db/schema";
 import { publicRosterVisibility } from "./public-roster";
 import { getSession } from "@/server/better-auth/server";
 
@@ -19,12 +19,14 @@ export async function readPortfolio({
     .select({
       ...getTableColumns(portfolioPieces),
       name: memberProfiles.displayName,
+      avatarUrl: user.image,
     })
     .from(portfolioPieces)
     .innerJoin(
       memberProfiles,
       eq(memberProfiles.userId, portfolioPieces.ownerId),
     )
+    .innerJoin(user, eq(user.id, portfolioPieces.ownerId))
     .where(
       and(
         ownerId ? eq(portfolioPieces.ownerId, ownerId) : undefined,

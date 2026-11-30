@@ -10,13 +10,9 @@ export default async function ExploreWork({
 }: {
   searchParams: Promise<{ hire?: string; page?: string }>;
 }) {
-  const [t, query] = await Promise.all([
-    getTranslations("portfolio"),
-    searchParams,
-  ]);
+  const query = await searchParams;
   return (
-    <div className="mx-auto max-w-6xl space-y-7 px-4 py-10 sm:px-8">
-      <h1 className="text-4xl font-semibold">{t("explore")}</h1>
+    <div className="mx-auto w-full max-w-7xl px-4 py-6 sm:px-8 sm:py-10">
       <PortfolioList available={query.hire === "1"} pageValue={query.page} />
     </div>
   );

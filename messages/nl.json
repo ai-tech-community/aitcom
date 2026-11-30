@@ -1,5 +1,15 @@
 {
   "portfolio": {
+    "publish": "Project publiceren",
+    "portfolioBy": "Portfolio van {name}",
+    "message": "Je bericht",
+    "to": "Aan {name}",
+    "addImages": "Afbeeldingen toevoegen",
+    "imageLimits": "Maximaal 4 afbeeldingen · 2 MB per afbeelding",
+    "uploading": "Bezig met uploaden…",
+    "intro": "Ontdek wat leden maken en wie beschikbaar is voor vergelijkbare opdrachten.",
+    "readMore": "Lees de projectbeschrijving",
+    "viewImage": "Bekijk afbeelding {number} van {title}",
     "explore": "Ontdek werk",
     "portfolio": "Portfolio",
     "edit": "Project bewerken",

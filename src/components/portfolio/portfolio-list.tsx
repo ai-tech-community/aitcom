@@ -6,7 +6,8 @@ import { db } from "@/server/db";
 import { getPathname, Link } from "@/i18n/navigation";
 import { readPortfolio } from "@/server/members/portfolio";
 import { PieceEditor } from "./piece-editor";
-import { PieceInquiry } from "./piece-inquiry";
+import { PortfolioGallery } from "./portfolio-gallery";
+import { Button } from "@/components/ui/button";
 
 export async function PortfolioList({
   ownerId,
@@ -32,7 +33,10 @@ export async function PortfolioList({
   const href = (n: number) =>
     base +
     "?" +
-    new URLSearchParams({ ...(available && { hire: "1" }), page: String(n) });
+    new URLSearchParams({
+      ...(available && { hire: "1" }),
+      page: String(n),
+    }).toString();
   const signIn =
     "/auth/signin?redirect=" +
     encodeURIComponent(
@@ -43,133 +47,41 @@ export async function PortfolioList({
       ? await loadProfileGate(db, { userId: viewerId, viewerId })
       : null;
   return (
-    <section aria-label={t("portfolio")} className="space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        {ownerId ? (
-          <>
-            <h2 className="text-2xl font-semibold">{t("portfolio")}</h2>
-            <Link className="underline" href="/work">
-              {t("explore")}
-            </Link>
-          </>
+    <PortfolioGallery
+      pieces={pieces}
+      ownerId={ownerId}
+      viewerId={viewerId}
+      available={available}
+      signIn={signIn}
+      notice={viewerGate && <OwnerOnlyNotice reach={viewerGate.reach} />}
+      shareAction={
+        (isOwner || !ownerId) &&
+        (viewerId && (isOwner || viewerGate) ? (
+          <PieceEditor />
         ) : (
-          <nav className="flex gap-2" aria-label={t("filter")}>
-            {(
-              [
-                [false, t("all")],
-                [true, t("hire")],
-              ] as const
-            ).map(([value, label]) => (
-              <Link
-                key={label}
-                href={value ? "/work?hire=1" : "/work"}
-                aria-current={value === available ? "page" : undefined}
-                className={
-                  value === available
-                    ? "bg-foreground text-background rounded-full px-4 py-2"
-                    : "rounded-full border px-4 py-2"
-                }
-              >
-                {label}
-              </Link>
-            ))}
-          </nav>
-        )}
-      </div>
-      {viewerGate && <OwnerOnlyNotice reach={viewerGate.reach} />}
-      {(isOwner || !ownerId) &&
-        (viewerId ? (
-          isOwner || viewerGate ? (
-            <PieceEditor />
-          ) : (
-            <Link className="underline" href={PROFILE_SETTINGS_HREF}>
-              {t("setup")}
+          <Button asChild variant="ink" className="rounded-full">
+            <Link href={viewerId ? PROFILE_SETTINGS_HREF : signIn}>
+              {t(viewerId ? "setup" : "signInShare")}
             </Link>
-          )
-        ) : (
-          <Link className="underline" href={signIn}>
-            {t("signInShare")}
-          </Link>
-        ))}
-      {!pieces.length && (
-        <p className="text-muted-foreground py-8">
-          {t(available ? "emptyHire" : "empty")}
-        </p>
-      )}
-      <div className="grid gap-5 sm:grid-cols-2">
-        {pieces.map((piece) => (
-          <article
-            key={piece.id}
-            className="bg-card min-w-0 space-y-3 rounded-xl border p-5"
-          >
-            {piece.images.length > 0 && (
-              <div className="grid gap-2">
-                {piece.images.map((url, i) => (
-                  <img
-                    key={i}
-                    src={url}
-                    loading="lazy"
-                    alt={t("imageAlt", { title: piece.title, number: i + 1 })}
-                    className="max-h-72 w-full rounded object-contain"
-                  />
-                ))}
-              </div>
+          </Button>
+        ))
+      }
+      pagination={
+        (more || page > 1) && (
+          <div className="mt-6 flex justify-center gap-3">
+            {page > 1 && (
+              <Button asChild variant="outline">
+                <Link href={href(page - 1)}>{t("previous")}</Link>
+              </Button>
             )}
-            {ownerId && piece.featured && (
-              <p className="text-xs font-semibold uppercase">{t("featured")}</p>
+            {more && (
+              <Button asChild variant="outline">
+                <Link href={href(page + 1)}>{t("next")}</Link>
+              </Button>
             )}
-            <h3 className="text-xl font-semibold break-words">{piece.title}</h3>
-            {!ownerId && (
-              <Link
-                className="text-sm underline"
-                href={`/members/${piece.ownerId}/work`}
-              >
-                {piece.name}
-              </Link>
-            )}
-            <p className="break-words whitespace-pre-wrap">
-              {piece.description}
-            </p>
-            {piece.link && (
-              <a
-                className="block underline"
-                href={piece.link}
-                rel="ugc noopener noreferrer"
-                target="_blank"
-              >
-                {t("visit")}
-              </a>
-            )}
-            {piece.available && (
-              <p className="text-sm font-medium">{t("available")}</p>
-            )}
-            {piece.ownerId === viewerId ? (
-              <PieceEditor piece={piece} />
-            ) : (
-              piece.available &&
-              (viewerId ? (
-                <PieceInquiry ownerId={piece.ownerId} title={piece.title} />
-              ) : (
-                <Link className="underline" href={signIn}>
-                  {t("ask")}
-                </Link>
-              ))
-            )}
-          </article>
-        ))}
-      </div>
-      <div className="flex gap-4">
-        {page > 1 && (
-          <Link className="underline" href={href(page - 1)}>
-            {t("previous")}
-          </Link>
-        )}
-        {more && (
-          <Link className="underline" href={href(page + 1)}>
-            {t("next")}
-          </Link>
-        )}
-      </div>
-    </section>
+          </div>
+        )
+      }
+    />
   );
 }

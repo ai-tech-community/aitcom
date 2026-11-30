@@ -24,10 +24,19 @@ vi.mock("@/components/inbox/inbox-provider", () => ({
 it("sends the project title and question to the maker only after submission", async () => {
   render(
     <NextIntlClientProvider locale="en" messages={en}>
-      <PieceInquiry ownerId="maker" title="Portrait series" />
+      <PieceInquiry
+        ownerId="maker"
+        title="Portrait series"
+        makerName="Lee Kent"
+      />
     </NextIntlClientProvider>,
   );
   fireEvent.click(screen.getByRole("button", { name: "Ask about this work" }));
+  expect(
+    screen.getByRole("dialog", { name: "Ask about this work" }),
+  ).toBeVisible();
+  expect(screen.getByText("To Lee Kent")).toBeVisible();
+  expect(screen.getByRole("button", { name: "Send inquiry" })).toBeDisabled();
   expect(start).not.toHaveBeenCalled();
   fireEvent.change(screen.getByRole("textbox"), {
     target: { value: "Can you photograph our workshop?" },
