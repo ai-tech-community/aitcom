@@ -129,8 +129,8 @@ export function EventEditor({
       : emptyAgenda);
   const original = editData.data;
   const changedWindow =
-    original &&
-    form &&
+    !!original &&
+    !!form &&
     (original.date !== form.date ||
       original.startTime !== form.startTime ||
       original.endTime !== form.endTime ||
@@ -139,7 +139,7 @@ export function EventEditor({
   const needsAgendaSave =
     !external &&
     canEditAgenda &&
-    (agendaEdits ||
+    (agendaEdits !== undefined ||
       ((changedWindow || storedAgenda.data?.stale) && agenda.enabled));
   const preparedAgenda =
     form && needsAgendaSave
