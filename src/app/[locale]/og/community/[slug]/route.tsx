@@ -26,10 +26,12 @@ export async function GET(
     readCommunityThemeId(db, community.id),
     loadShareArtwork(logoUrl, "logo"),
   ]);
+  const description = community.description?.trim() ?? "";
   const image = renderCircleCard(
     community.name,
-    community.description?.trim() ||
-      t("detailDescription", { name: community.name }),
+    description.length > 0
+      ? description
+      : t("detailDescription", { name: community.name }),
     { themeId, logo },
   );
   image.headers.set("Cache-Control", "public, max-age=300, s-maxage=300");
