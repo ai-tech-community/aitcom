@@ -1,4 +1,40 @@
 {
+  "portfolio": {
+    "explore": "Découvrir les réalisations",
+    "portfolio": "Portfolio",
+    "edit": "Modifier le projet",
+    "share": "Partager un projet",
+    "invalid": "Saisissez un titre et une description. Si vous ajoutez un lien, utilisez une adresse web valide.",
+    "saved": "Projet enregistré.",
+    "failed": "Une erreur est survenue. Réessayez.",
+    "title": "Titre du projet",
+    "description": "Qu’avez-vous réalisé ou apporté au projet ?",
+    "link": "Lien vers le projet (facultatif)",
+    "removeImage": "Retirer l’image {number}",
+    "images": "Ajouter des images (4 maximum, 2 Mo chacune)",
+    "uploadFailed": "Échec du transfert. Vérifiez le fichier et réessayez.",
+    "available": "Disponible pour des projets similaires",
+    "feature": "Mettre ce projet en avant sur mon profil",
+    "setup": "Configurez votre profil pour publier",
+    "save": "Enregistrer le projet",
+    "cancel": "Annuler",
+    "confirm": "Supprimer « {title} » de votre portfolio ?",
+    "delete": "Supprimer le projet",
+    "ask": "Poser une question sur ce projet",
+    "subject": "À propos de « {title} »",
+    "send": "Envoyer la demande",
+    "filter": "Filtrer les réalisations",
+    "all": "Toutes les réalisations",
+    "hire": "Disponibles pour une mission",
+    "signInShare": "Connectez-vous pour partager un projet",
+    "emptyHire": "Aucun projet ne propose actuellement de mission similaire.",
+    "empty": "Aucun projet dans ce portfolio pour le moment.",
+    "imageAlt": "{title}, image {number}",
+    "featured": "Projet à la une",
+    "visit": "Voir le projet",
+    "previous": "Page précédente",
+    "next": "Page suivante"
+  },
   "agendaTableColors": {
     "blue": "Bleu",
     "green": "Vert",
@@ -64,6 +100,7 @@
     "magazines": "Parcourir les magazines"
   },
   "nav": {
+    "exploreWork": "Découvrir les réalisations",
     "home": "Accueil",
     "communities": "Communautés",
     "explore": "Explorer",
@@ -100,6 +137,7 @@
       "work": "Travail"
     },
     "descriptions": {
+      "exploreWork": "Parcourir les portfolios des membres",
       "explore": "Découvrez les communautés à rejoindre.",
       "members": "Faites connaissance avec les membres.",
       "agents": "Découvrez ce que les agents peuvent faire.",

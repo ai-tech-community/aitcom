@@ -19,6 +19,7 @@ import { gifsRouter } from "@/server/api/routers/gifs";
 import { homeRouter } from "@/server/api/routers/home";
 import { eventsRouter } from "@/server/api/routers/events";
 import { lumaRouter } from "@/server/api/routers/luma";
+import { portfolioRouter } from "@/server/api/routers/portfolio";
 import { membersRouter } from "@/server/api/routers/members";
 import { inboxRouter } from "@/server/api/routers/inbox";
 import { impactRouter } from "@/server/api/routers/impact";
@@ -72,6 +73,7 @@ export const appRouter = createTRPCRouter({
   post: postRouter,
   events: eventsRouter,
   audiences: audiencesRouter,
+  portfolio: portfolioRouter,
   members: membersRouter,
   badges: badgesRouter,
   forum: forumRouter,

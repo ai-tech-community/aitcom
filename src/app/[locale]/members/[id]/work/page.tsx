@@ -1,3 +1,4 @@
+import { PortfolioList } from "@/components/portfolio/portfolio-list";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
@@ -50,7 +51,13 @@ const WORK_SECTIONS: readonly {
 ];
 
 /** What the member built here, newest first, as this viewer may see it. */
-export default async function MemberWorkPage({ params }: { params: Params }) {
+export default async function MemberWorkPage({
+  params,
+  searchParams,
+}: {
+  params: Params;
+  searchParams: Promise<{ page?: string }>;
+}) {
   const { id, locale } = await params;
   const [data, work, t] = await Promise.all([
     requireMemberProfile(id),
@@ -72,6 +79,7 @@ export default async function MemberWorkPage({ params }: { params: Params }) {
 
   return (
     <div className="space-y-10">
+      <PortfolioList ownerId={id} pageValue={(await searchParams).page} />
       {sections.map(({ list, ownerCta }) => (
         <DashboardSection
           headingStyle={headingStyle}

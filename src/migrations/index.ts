@@ -1,3 +1,4 @@
+import * as migration_20261130c_member_portfolio from "./20261130c_member_portfolio";
 import * as migration_20261130b_event_agenda_tables from "./20261130b_event_agenda_tables";
 import * as migration_20261130a_event_matching_agenda from "./20261130a_event_matching_agenda";
 import * as migration_20261128a_community_theme from "./20261128a_community_theme";
@@ -1272,5 +1273,9 @@ export const migrations = [
     up: migration_20261130b_event_agenda_tables.up,
     down: migration_20261130b_event_agenda_tables.down,
     name: "20261130b_event_agenda_tables",
+  },
+  {
+    ...migration_20261130c_member_portfolio,
+    name: "20261130c_member_portfolio",
   },
 ];

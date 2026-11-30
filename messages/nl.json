@@ -1,4 +1,40 @@
 {
+  "portfolio": {
+    "explore": "Ontdek werk",
+    "portfolio": "Portfolio",
+    "edit": "Project bewerken",
+    "share": "Een project delen",
+    "invalid": "Vul een titel en beschrijving in. Gebruik een geldig webadres als je een link toevoegt.",
+    "saved": "Project opgeslagen.",
+    "failed": "Er ging iets mis. Probeer het opnieuw.",
+    "title": "Projecttitel",
+    "description": "Wat heb je gemaakt of bijgedragen?",
+    "link": "Projectlink (optioneel)",
+    "removeImage": "Afbeelding {number} verwijderen",
+    "images": "Afbeeldingen toevoegen (maximaal 4, elk 2 MB)",
+    "uploadFailed": "Uploaden mislukt. Controleer het bestand en probeer het opnieuw.",
+    "available": "Beschikbaar voor vergelijkbaar werk",
+    "feature": "Dit project bovenaan mijn profiel tonen",
+    "setup": "Stel je ledenprofiel in om te publiceren",
+    "save": "Project opslaan",
+    "cancel": "Annuleren",
+    "confirm": "‘{title}’ uit je portfolio verwijderen?",
+    "delete": "Project verwijderen",
+    "ask": "Vraag naar dit werk",
+    "subject": "Over ‘{title}’",
+    "send": "Vraag versturen",
+    "filter": "Werk filteren",
+    "all": "Al het werk",
+    "hire": "Beschikbaar voor opdrachten",
+    "signInShare": "Log in om een project te delen",
+    "emptyHire": "Er zijn momenteel geen projecten beschikbaar voor vergelijkbare opdrachten.",
+    "empty": "Hier staan nog geen portfolioprojecten.",
+    "imageAlt": "{title}, afbeelding {number}",
+    "featured": "Uitgelicht project",
+    "visit": "Bekijk project",
+    "previous": "Vorige pagina",
+    "next": "Volgende pagina"
+  },
   "agendaTableColors": {
     "blue": "Blauw",
     "green": "Groen",
@@ -64,6 +100,7 @@
     "magazines": "Bekijk magazines"
   },
   "nav": {
+    "exploreWork": "Ontdek werk",
     "home": "Home",
     "communities": "Communities",
     "explore": "Verkennen",
@@ -100,6 +137,7 @@
       "work": "Werk"
     },
     "descriptions": {
+      "exploreWork": "Ontdek portfolio’s van leden",
       "explore": "Bekijk communities om bij te sluiten.",
       "members": "De mensen die hier meedoen.",
       "agents": "Wat agents hier kunnen.",
