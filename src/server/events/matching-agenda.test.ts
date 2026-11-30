@@ -49,6 +49,7 @@ const prior: Snapshot = {
   eventWindow: { start: booking.start, end: booking.start + 3600000 },
   enabled: true,
   meetingMinutes: 10,
+  tables: [],
   attendeeIds: ["a", "b", "c"],
   program,
   meetings: [booking],
@@ -169,12 +170,121 @@ describe("event matching agenda access and persistence", () => {
     expect(saved.notices).toEqual([]);
     await expect(myMatchingAgenda(db, "b", 1)).resolves.toEqual({
       program,
-      meetings: [{ start: booking.start, end: booking.end, partnerName: "A" }],
+      meetings: [
+        {
+          start: booking.start,
+          end: booking.end,
+          partnerName: "A",
+          table: null,
+        },
+      ],
     });
     await expect(myMatchingAgenda(db, "c", 1)).resolves.toEqual({
       program,
       meetings: [],
     });
+  });
+  it("stores program locations and shows the same table to both partners across legacy client saves", async () => {
+    const { db, saved } = storage(null);
+    saved.exclusions = [{ pairKey: "a|c" }, { pairKey: "b|c" }];
+    const table = { id: "table-1", label: "1", color: "blue" } as const;
+    const activities = [{ ...program[0]!, location: "Main hall" }];
+    const options = {
+      ...input,
+      enabled: true,
+      program: activities,
+      attendeeIds: attendees.map((m) => m.userId),
+    };
+    await saveMatchingAgenda(db, "org", { ...options, tables: [table] });
+    await saveMatchingAgenda(db, "org", { ...options, program });
+    expect(saved.snapshot?.tables).toEqual([table]);
+    expect(saved.snapshot?.meetings).toEqual([
+      { ...booking, tableId: table.id, table },
+    ]);
+    for (const [viewer, partnerName] of [
+      ["a", "B"],
+      ["b", "A"],
+    ] as const) {
+      await expect(myMatchingAgenda(db, viewer, 1)).resolves.toEqual({
+        program: activities,
+        meetings: [
+          { start: booking.start, end: booking.end, partnerName, table },
+        ],
+      });
+    }
+  });
+  it("blocks a different table taking an occupied label only until its meeting ends", async () => {
+    const occupied = { id: "a", label: "North", color: "blue" } as const;
+    const second = { id: "b", label: "South", color: "red" } as const;
+    const { db, saved } = storage({
+      ...prior,
+      tables: [occupied, second],
+      meetings: [{ ...booking, tableId: occupied.id, table: occupied }],
+    });
+    const updated = {
+      ...input,
+      enabled: true,
+      attendeeIds: prior.attendeeIds,
+      tables: [
+        { ...occupied, label: "West" },
+        { ...second, label: " NORTH " },
+      ],
+    };
+    vi.mocked(Date.now).mockReturnValue(booking.start);
+    await expect(saveMatchingAgenda(db, "org", updated)).rejects.toMatchObject({
+      code: "BAD_REQUEST",
+    });
+    expect(saved.snapshot?.tables).toEqual([occupied, second]);
+    vi.mocked(Date.now).mockReturnValue(booking.end);
+    await expect(saveMatchingAgenda(db, "org", updated)).resolves.toEqual({
+      ok: true,
+    });
+  });
+  it("keeps the directions for a meeting already underway if its table is removed", async () => {
+    const table = { id: "table-1", label: "1", color: "blue" } as const;
+    const { db, saved } = storage({
+      ...prior,
+      tables: [table],
+      meetings: [{ ...booking, tableId: table.id, table }],
+    });
+    vi.mocked(Date.now).mockReturnValue(booking.start + 1000);
+    await saveMatchingAgenda(db, "org", input);
+    expect(saved.snapshot?.tables).toEqual([]);
+    expect(saved.snapshot?.meetings).toEqual([
+      { ...booking, tableId: table.id, table },
+    ]);
+    await expect(myMatchingAgenda(db, "a", 1)).resolves.toMatchObject({
+      meetings: [{ table }],
+    });
+  });
+  it("validates table identities, labels, colors and location input at the API boundary", () => {
+    const table = { id: "t1", label: " North ", color: "blue" };
+    const options = {
+      ...input,
+      tables: [table, { id: "t2", label: "South", color: "blue" }],
+      program: [{ ...program[0]!, location: " Hall " }],
+    };
+    expect(saveMatchingAgendaInput.parse(options)).toMatchObject({
+      tables: [{ label: "North" }, { label: "South" }],
+      program: [{ location: "Hall" }],
+    });
+    for (const duplicate of [
+      { ...table, label: "South" },
+      { ...table, id: "t2", label: "north" },
+    ]) {
+      expect(
+        saveMatchingAgendaInput.safeParse({
+          ...input,
+          tables: [table, duplicate],
+        }).success,
+      ).toBe(false);
+    }
+    expect(
+      saveMatchingAgendaInput.safeParse({
+        ...input,
+        tables: [{ ...table, color: "pinkish" }],
+      }).success,
+    ).toBe(false);
   });
   it("writes cancellations for both participants only once when a save is retried", async () => {
     const { saved, db } = storage();
@@ -212,7 +322,14 @@ describe("event matching agenda access and persistence", () => {
     });
     await expect(myMatchingAgenda(db, "a", 1)).resolves.toEqual({
       program,
-      meetings: [{ start: booking.start, end: booking.end, partnerName: "B" }],
+      meetings: [
+        {
+          start: booking.start,
+          end: booking.end,
+          partnerName: "B",
+          table: null,
+        },
+      ],
     });
     await expect(myMatchingAgenda(db, "outsider", 1)).resolves.toBeNull();
   });

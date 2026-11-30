@@ -6,12 +6,26 @@ import {
   formatInstantInZone,
 } from "@/lib/event-time";
 
+import type { AgendaTable } from "@/lib/events/agenda-tables";
+
 export type AgendaMember = { userId: string; name: string };
-export type AgendaActivity = { title: string; start: string; end: string };
+export type AgendaActivity = {
+  title: string;
+  start: string;
+  end: string;
+  location?: string;
+};
+type StoredActivity = {
+  title: string;
+  start: number;
+  end: number;
+  location?: string;
+};
 export type AgendaDraft = {
   enabled: boolean;
   minutes: string;
   attendees: AgendaMember[];
+  tables: AgendaTable[];
   program: AgendaActivity[];
 };
 
@@ -31,6 +45,7 @@ export const emptyAgenda: AgendaDraft = {
   enabled: false,
   minutes: "10",
   attendees: [],
+  tables: [],
   program: [],
 };
 
@@ -44,7 +59,8 @@ export function agendaFromServer(
     configured: boolean;
     meetingMinutes: number;
     attendees: AgendaMember[];
-    program: { title: string; start: number; end: number }[];
+    tables?: AgendaTable[];
+    program: StoredActivity[];
   },
   timezone: string,
 ): AgendaDraft {
@@ -52,7 +68,9 @@ export function agendaFromServer(
     enabled: stored.configured,
     minutes: String(stored.meetingMinutes),
     attendees: stored.attendees,
-    program: stored.program.map(({ title, start, end }) => ({
+    tables: stored.tables ?? [],
+    program: stored.program.map(({ title, start, end, location }) => ({
+      location,
       title,
       start: localTimestamp(start, timezone),
       end: localTimestamp(end, timezone),
@@ -82,12 +100,18 @@ type PreparedAgenda =
         enabled: boolean;
         meetingMinutes: number;
         attendeeIds: string[];
-        program: { title: string; start: number; end: number }[];
+        tables: AgendaTable[];
+        program: StoredActivity[];
       };
       error?: undefined;
     }
   | {
-      error: "invalidWindow" | "invalidMinutes" | "invalidActivity";
+      error:
+        | "invalidWindow"
+        | "invalidMinutes"
+        | "invalidActivity"
+        | "invalidTables"
+        | "invalidLocation";
       data?: undefined;
     };
 
@@ -103,6 +127,7 @@ export function prepareAgenda(
         enabled: false,
         meetingMinutes: 10,
         attendeeIds: [],
+        tables: [],
         program: [],
       },
     };
@@ -131,8 +156,25 @@ export function prepareAgenda(
   ) {
     return { error: "invalidMinutes" };
   }
+  const tables = draft.tables.map((table) => ({
+    ...table,
+    label: table.label.trim(),
+  }));
+  if (
+    tables.some((table) => !table.label || table.label.length > 255) ||
+    new Set(tables.map((table) => table.label.normalize("NFKC").toLowerCase()))
+      .size !== tables.length
+  ) {
+    return { error: "invalidTables" };
+  }
+  if (
+    draft.program.some((block) => (block.location?.trim().length ?? 0) > 255)
+  ) {
+    return { error: "invalidLocation" };
+  }
   const program = draft.program.map((block) => ({
     title: block.title.trim(),
+    ...(block.location?.trim() ? { location: block.location.trim() } : {}),
     start: toInstant(block.start, zone),
     end: toInstant(block.end, zone),
   }));
@@ -154,6 +196,7 @@ export function prepareAgenda(
       enabled: true,
       meetingMinutes,
       attendeeIds: draft.attendees.map(({ userId }) => userId),
+      tables,
       program,
     },
   };

@@ -209,6 +209,99 @@ describe("event matching agenda", () => {
     }
   });
 
+  it("assigns the same table to both partners and never exceeds physical table capacity", () => {
+    const matches = [pair("a", "b", 10), pair("c", "d", 8), pair("e", "f", 1)];
+    const input = {
+      ...defaults,
+      end: 20 * minute,
+      tableIds: ["red", "blue"],
+      matches,
+    };
+    const { bookings } = buildMatchingAgenda(input);
+    expect(bookings).toEqual([
+      { ...meet("a", "b", 0), tableId: "red" },
+      { ...meet("c", "d", 0), tableId: "blue" },
+      { ...meet("e", "f", 10), tableId: "red" },
+    ]);
+    expect(
+      buildMatchingAgenda({ ...input, tableIds: [] }).bookings.map(
+        (b) => b.tableId,
+      ),
+    ).toEqual([undefined, undefined, undefined]);
+  });
+
+  it("uses the single available table for the highest-scoring eligible pair on a large graph", () => {
+    const matches = [
+      pair("a", "b", 100),
+      pair("a", "c", 45),
+      pair("b", "d", 45),
+      ...Array.from({ length: 20 }, (_, i) => pair("x" + i, "y" + i)),
+    ];
+    expect(
+      buildMatchingAgenda({
+        ...defaults,
+        end: 10 * minute,
+        tableIds: ["blue"],
+        matches,
+      }).bookings,
+    ).toEqual([{ ...meet("a", "b", 0), tableId: "blue" }]);
+  });
+
+  it("first reassigns removed tables at their original time and moves only overflow meetings", () => {
+    const previous = [
+      { ...meet("a", "b", 10), tableId: "retired-one" },
+      { ...meet("c", "d", 10), tableId: "blue" },
+      { ...meet("e", "f", 10), tableId: "retired-two" },
+    ];
+    const { bookings, canceled } = buildMatchingAgenda({
+      ...defaults,
+      now: 5 * minute,
+      tableIds: ["blue", "green"],
+      previous,
+      matches: previous.map((b) => pair(b.userIdA, b.userIdB)),
+    });
+    expect(bookings).toEqual([
+      { ...meet("a", "b", 10), tableId: "green" },
+      previous[1],
+      { ...meet("e", "f", 20), tableId: "blue" },
+    ]);
+    expect(canceled).toEqual([]);
+  });
+
+  it("keeps a relocated pair at its original table when that table is free", () => {
+    const previous = [{ ...meet("a", "b", 10), tableId: "blue" }];
+    const result = buildMatchingAgenda({
+      ...defaults,
+      now: 5 * minute,
+      program: [interval(10, 20)],
+      tableIds: ["red", "blue"],
+      previous,
+      matches: [pair("a", "b")],
+    });
+    expect(result.bookings).toEqual([
+      { ...meet("a", "b", 20), tableId: "blue" },
+    ]);
+  });
+
+  it("preserves available table assignments across equally ranked relocations", () => {
+    const previous = [
+      { ...meet("a", "b", 10), tableId: "retired" },
+      { ...meet("c", "d", 10), tableId: "blue" },
+    ];
+    const result = buildMatchingAgenda({
+      ...defaults,
+      now: 5 * minute,
+      program: [interval(10, 20)],
+      tableIds: ["blue", "red"],
+      previous,
+      matches: [pair("a", "b"), pair("c", "d")],
+    });
+    expect(result.bookings).toEqual([
+      { ...meet("a", "b", 20), tableId: "red" },
+      { ...meet("c", "d", 20), tableId: "blue" },
+    ]);
+  });
+
   it("rejects invalid event bounds, durations and backwards program blocks", () => {
     expect(() =>
       buildMatchingAgenda({ ...defaults, matches: [], end: 0 }),

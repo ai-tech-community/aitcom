@@ -36,6 +36,25 @@ it("interleaves the participant’s meetings and shared activities in event time
   expect(within(rows[1]!).getByText("Opening talk")).toBeVisible();
 });
 
+it("identifies the table by color name and label and shows shared activity locations", () => {
+  show({
+    program: [
+      { title: "Welcome", start: 0, end: 600000, location: "Main stage" },
+    ],
+    meetings: [
+      {
+        partnerName: "Maya",
+        start: 600000,
+        end: 1200000,
+        table: { id: "t2", label: "Table 2", color: "blue" },
+      },
+    ],
+  });
+  const [activity, meeting] = screen.getAllByRole("listitem");
+  expect(within(activity!).getByText("Main stage")).toBeVisible();
+  expect(within(meeting!).getByText("Blue · Table 2")).toBeVisible();
+});
+
 it("shows shared activities when a participant has no meetings", () => {
   show({
     program: [{ title: "Workshop", start: 0, end: 600000 }],

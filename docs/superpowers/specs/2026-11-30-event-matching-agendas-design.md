@@ -4,6 +4,8 @@
 
 The event organizer selects attending members from the event’s community and sets one meeting length for the event. The default is 10 minutes. The organizer can enter timed activities before or during the event. For a networking-only event, the organizer can leave the shared program empty.
 
+The organizer can add physical meeting tables, each with a label and a color that correspond to the signs at the venue. They can also give shared activities a location such as “Main stage.”
+
 ## Generating personal agendas
 
 Use the community’s existing Find a match profiles, opt-in setting and matching rules to find eligible pairs among the selected attendees. Preserve the visibility of private profile answers. Compute candidates across the attending group so the matcher’s default top-50 result limit cannot hide someone’s only eligible partner.
@@ -14,7 +16,7 @@ When time is scarce, prioritize giving as many attendees as possible a first mee
 
 ## Reading and updating an agenda
 
-Each attendee can see their agenda before the event starts. It combines shared activities with the time and partner for each personal meeting. Both participants see the same meeting booking.
+Each attendee can see their agenda before the event starts. It combines shared activities with the time and partner for each personal meeting. When tables are configured, each booking reserves a table for its duration. Both participants see the same table label, color name and swatch. Events with no configured tables retain their existing scheduling capacity.
 
 When the program changes during the event, preserve meetings already underway or completed and keep unaffected future bookings in place. Move displaced future meetings into available slots where both participants are free. If no slot fits, remove the displaced booking from both agendas and inform both attendees.
 

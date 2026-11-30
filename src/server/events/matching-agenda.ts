@@ -1,3 +1,4 @@
+import { TABLE_COLORS, type AgendaTable } from "@/lib/events/agenda-tables";
 import { TRPCError } from "@trpc/server";
 import { and, eq, inArray, isNull, sql } from "drizzle-orm";
 import { z } from "zod";
@@ -8,7 +9,7 @@ import {
   isValidTimeZone,
 } from "@/lib/event-time";
 import type { Event } from "@/payload-types";
-import { findAgendaMatches } from "@/lib/communities/matching";
+import { findAgendaMatches, matchingPairKey } from "@/lib/communities/matching";
 import {
   buildMatchingAgenda,
   type AgendaBooking,
@@ -35,14 +36,48 @@ import { getPayloadClient } from "@/server/payload";
 type Database = typeof db;
 type Reader = Pick<Database, "select">;
 type StoredAgenda = typeof eventMatchingAgendas.$inferSelect;
+const normalizedTableLabel = (label: string) =>
+  label.normalize("NFKC").trim().toLowerCase();
+
+const tablesInput = z
+  .array(
+    z.object({
+      id: z.string().trim().min(1).max(255),
+      label: z.string().trim().min(1).max(255),
+      color: z.enum(TABLE_COLORS),
+    }),
+  )
+  .superRefine((tables, ctx) => {
+    const ids = new Set<string>();
+    const labels = new Set<string>();
+    tables.forEach((table, index) => {
+      const label = normalizedTableLabel(table.label);
+      if (ids.has(table.id))
+        ctx.addIssue({
+          code: "custom",
+          path: [index, "id"],
+          message: "Each table needs a unique ID.",
+        });
+      if (labels.has(label))
+        ctx.addIssue({
+          code: "custom",
+          path: [index, "label"],
+          message: "Use a different label for each table.",
+        });
+      ids.add(table.id);
+      labels.add(label);
+    });
+  });
 export const saveMatchingAgendaInput = z.object({
   eventId: z.number().int().positive(),
   enabled: z.boolean().default(true),
   attendeeIds: z.array(z.string().min(1).max(255)),
   meetingMinutes: z.number().int().positive().max(2147483647).default(10),
+  tables: tablesInput.optional(),
   program: z.array(
     z.object({
       title: z.string().trim().min(1).max(255),
+      location: z.string().trim().max(255).optional(),
       start: z.number().int().safe(),
       end: z.number().int().safe(),
     }),
@@ -141,6 +176,7 @@ export async function matchingAgendaForEdit(
     attendeeIds: members.map((m) => m.userId),
     attendees: members.map(({ userId, name }) => ({ userId, name })),
     program: agenda?.enabled ? agenda.program : [],
+    tables: agenda?.enabled ? agenda.tables : [],
   };
 }
 
@@ -163,7 +199,12 @@ function personalAgenda(
     const partner = people.get(partnerId);
     if (!partner?.optedIn || !viewer.optedIn) return [];
     return [
-      { start: booking.start, end: booking.end, partnerName: partner.name },
+      {
+        start: booking.start,
+        end: booking.end,
+        partnerName: partner.name,
+        table: booking.table ?? null,
+      },
     ];
   });
   return { program: agenda.program, meetings };
@@ -238,6 +279,50 @@ async function eligibleMatches(
   });
 }
 
+/** A live meeting keeps the directions its attendees are already using. */
+function guardOccupiedLabels(
+  previous: StoredAgenda | undefined,
+  tables: AgendaTable[],
+  now: number,
+) {
+  const configured = new Map(
+    tables.map((t) => [normalizedTableLabel(t.label), t.id]),
+  );
+  for (const meeting of previous?.meetings ?? []) {
+    if (meeting.start > now || meeting.end <= now || !meeting.table) continue;
+    const occupant = meeting.table;
+    const configuredId = configured.get(normalizedTableLabel(occupant.label));
+    if (configuredId && configuredId !== occupant.id)
+      throw new TRPCError({
+        code: "BAD_REQUEST",
+        message: `Table “${occupant.label}” is in use. Choose another label until the meeting ends.`,
+      });
+  }
+}
+
+// Keep a meeting's original directions after it starts, even if the
+// organizer subsequently renames, recolors or removes its table.
+function attachTableDetails(
+  bookings: AgendaBooking[],
+  previous: StoredAgenda["meetings"],
+  tables: AgendaTable[],
+  now: number,
+): StoredAgenda["meetings"] {
+  const tablesById = new Map(tables.map((t) => [t.id, t]));
+  const started = new Map(
+    previous
+      .filter((b) => b.start <= now && b.table)
+      .map((b) => [matchingPairKey(b.userIdA, b.userIdB), b.table]),
+  );
+  return bookings.map(({ userIdA, userIdB, start, end, tableId }) => {
+    const booking = { userIdA, userIdB, start, end };
+    const original =
+      start <= now ? started.get(matchingPairKey(userIdA, userIdB)) : undefined;
+    const table = original ?? (tableId ? tablesById.get(tableId) : undefined);
+    return table ? { ...booking, tableId: table.id, table } : booking;
+  });
+}
+
 function cancellationNotices(
   bookings: AgendaBooking[],
   event: { id: number; title: string; slug: string; timezone: string | null },
@@ -308,6 +393,10 @@ export async function saveMatchingAgenda(
     const communityId = event.communityId;
     const previous = await readSnapshot(tx, input.eventId);
     const now = Date.now();
+    const tables = input.enabled
+      ? (input.tables ?? previous?.tables ?? [])
+      : [];
+    guardOccupiedLabels(previous, tables, now);
     const ids = input.enabled ? [...new Set(input.attendeeIds)].sort() : [];
     const members = ids.length
       ? await selectedMembers(tx, communityId, ids)
@@ -320,6 +409,23 @@ export async function saveMatchingAgenda(
     const program = input.enabled
       ? [...input.program].sort((a, b) => a.start - b.start || a.end - b.end)
       : [];
+    // Older editors omit the tables field and know nothing about activity
+    // locations. Keep directions for blocks those clients left untouched.
+    if (input.tables === undefined && previous) {
+      const activityKey = (block: {
+        title: string;
+        start: number;
+        end: number;
+      }) => JSON.stringify([block.title, block.start, block.end]);
+      const locations = new Map(
+        previous.program.map((b) => [activityKey(b), b.location]),
+      );
+      for (const [index, block] of program.entries()) {
+        const location = locations.get(activityKey(block));
+        if (block.location === undefined && location)
+          program[index] = { ...block, location };
+      }
+    }
     let bookings: AgendaBooking[], canceled: AgendaBooking[];
     const window = input.enabled ? eventWindow(event) : null;
     if (input.enabled) {
@@ -346,6 +452,7 @@ export async function saveMatchingAgenda(
         meetingMinutes: input.meetingMinutes,
         matches: await eligibleMatches(tx, communityId, ids),
         previous: previous?.meetings,
+        tableIds: tables.map((t) => t.id),
         now,
       }));
     } else {
@@ -361,7 +468,13 @@ export async function saveMatchingAgenda(
       meetingMinutes: input.meetingMinutes,
       attendeeIds,
       program,
-      meetings: bookings,
+      tables,
+      meetings: attachTableDetails(
+        bookings,
+        previous?.meetings ?? [],
+        tables,
+        now,
+      ),
     };
     await tx
       .insert(eventMatchingAgendas)

@@ -1,0 +1,32 @@
+diff --git a/app/blossom.js b/app/blossom.js
+index b46ee279fc1681601e2a9f1ef9ff9ff6439b80e0..cf08204c78aaca7393251dba6bac4df2e85cb120 100644
+--- a/app/blossom.js
++++ b/app/blossom.js
+@@ -1,11 +1,11 @@
+ /*Converted to JS from Python by Matt Krick. Original: http://jorisvr.nl/maximummatching.html*/
+ 
+-module.exports = function (edges, maxCardinality) {
++module.exports = function (edges, maxCardinality, maxPairs) {
+   if (edges.length === 0) {
+     return edges;
+   }
+   var edmonds = new Edmonds(edges, maxCardinality);
+-  return edmonds.maxWeightMatching();
++  return edmonds.maxWeightMatching(maxPairs);
+ 
+ };
+ 
+@@ -16,8 +16,11 @@ var Edmonds = function (edges, maxCardinality) {
+   this.init();
+ };
+ 
+-Edmonds.prototype.maxWeightMatching = function () {
+-  for (var t = 0; t < this.nVertex; t++) {
++Edmonds.prototype.maxWeightMatching = function (maxPairs) {
++  // Each completed augmentation yields an optimal matching at that cardinality.
++  // Stop once all available meeting tables have been assigned.
++  var stages = maxPairs === undefined ? this.nVertex : Math.min(maxPairs, this.nVertex);
++  for (var t = 0; t < stages; t++) {
+     //console.log('DEBUG: STAGE ' + t);
+     this.label = filledArray(2 * this.nVertex, 0);
+     this.bestEdge = filledArray(2 * this.nVertex, -1);

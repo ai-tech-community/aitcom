@@ -1,5 +1,26 @@
 {
+  "agendaTableColors": {
+    "blue": "Blauw",
+    "green": "Groen",
+    "orange": "Oranje",
+    "purple": "Paars",
+    "red": "Rood",
+    "yellow": "Geel",
+    "pink": "Roze",
+    "teal": "Blauwgroen"
+  },
   "eventMatchingEditor": {
+    "tables": "Ontmoetingstafels",
+    "tablesHint": "Voeg de tafels toe die beschikbaar zijn voor ontmoetingen. Per ronde zit er één duo aan een tafel.",
+    "tableLabel": "Tafelnaam",
+    "tableColor": "Tafelkleur",
+    "numberedTable": "Tafel {number}",
+    "addTable": "Tafel toevoegen",
+    "removeTable": "Tafel verwijderen",
+    "removeNamedTable": "{label} verwijderen",
+    "activityLocation": "Locatie van de activiteit (optioneel)",
+    "invalidTables": "Geef elke tafel een unieke naam van maximaal 255 tekens.",
+    "invalidLocation": "Gebruik maximaal 255 tekens per locatie.",
     "stale": "De tijden van het evenement zijn gewijzigd. Controleer het programma en sla de agenda op om de ontmoetingen bij te werken.",
     "externalEvent": "Netwerkagenda’s zijn beschikbaar voor evenementen die in deze community worden georganiseerd.",
     "title": "Netwerkagenda",

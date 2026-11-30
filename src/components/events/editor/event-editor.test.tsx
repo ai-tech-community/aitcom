@@ -258,6 +258,19 @@ describe("EventEditor — saving", () => {
     expect(minutes).toHaveValue(10);
     fireEvent.change(minutes, { target: { value: "15" } });
     fireEvent.click(screen.getByLabelText("Alice"));
+    fireEvent.click(
+      screen.getByRole("button", { name: en.eventMatchingEditor.addTable }),
+    );
+    expect(
+      screen.getByLabelText(en.eventMatchingEditor.tableLabel),
+    ).toHaveValue("Table 1");
+    fireEvent.change(screen.getByLabelText(en.eventMatchingEditor.tableLabel), {
+      target: { value: "Atrium" },
+    });
+    fireEvent.change(screen.getByLabelText(en.eventMatchingEditor.tableColor), {
+      target: { value: "purple" },
+    });
+
     m.saveAgenda
       .mockRejectedValueOnce(new Error("Try again"))
       .mockResolvedValueOnce({});
@@ -268,6 +281,7 @@ describe("EventEditor — saving", () => {
       enabled: true,
       meetingMinutes: 15,
       attendeeIds: ["one"],
+      tables: [{ id: expect.any(String), label: "Atrium", color: "purple" }],
       program: [],
     });
     expect(screen.getByRole("alert")).toHaveTextContent(
@@ -277,6 +291,7 @@ describe("EventEditor — saving", () => {
     save(en.eventMatchingEditor.save);
     await waitFor(() => expect(m.push).toHaveBeenCalled());
     expect(m.saveAgenda).toHaveBeenCalledTimes(2);
+    expect(m.saveAgenda.mock.calls[1]).toEqual(m.saveAgenda.mock.calls[0]);
     expect(m.create).toHaveBeenCalledTimes(1);
   });
 
@@ -416,6 +431,7 @@ describe("EventEditor — editing", () => {
       enabled: true,
       meetingMinutes: 10,
       attendeeIds: [],
+      tables: [],
       program: [],
     });
   });
@@ -426,9 +442,11 @@ describe("EventEditor — editing", () => {
       configured: true,
       meetingMinutes: 20,
       attendees: [{ userId: "elsewhere", name: "Bob" }],
+      tables: [{ id: "table-b", label: "Booth B", color: "green" }],
       program: [
         {
           title: "Kickoff",
+          location: "Stage A",
           start: Date.parse("2026-11-02T18:00:00Z"),
           end: Date.parse("2026-11-02T18:30:00Z"),
         },
@@ -440,6 +458,13 @@ describe("EventEditor — editing", () => {
       "2026-11-02T19:00",
     );
     expect(screen.getByLabelText("Remove Bob")).toBeInTheDocument();
+    expect(
+      screen.getByLabelText(en.eventMatchingEditor.tableColor),
+    ).toHaveValue("green");
+    expect(
+      screen.getByLabelText(en.eventMatchingEditor.activityLocation),
+    ).toHaveValue("Stage A");
+    fireEvent.click(screen.getByRole("button", { name: "Remove Booth B" }));
     expect(screen.getByLabelText(en.eventMatchingEditor.duration)).toHaveValue(
       20,
     );
@@ -455,6 +480,7 @@ describe("EventEditor — editing", () => {
       enabled: true,
       meetingMinutes: 20,
       attendeeIds: ["elsewhere"],
+      tables: [],
       program: [],
     });
   });

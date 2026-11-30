@@ -1,6 +1,8 @@
 "use client";
 
 import { useLocale, useTranslations } from "next-intl";
+import { MapPin } from "lucide-react";
+import { TABLE_SWATCH } from "@/lib/events/agenda-tables";
 import { SectionLabel } from "@/components/ui/section-label";
 import { Button } from "@/components/ui/button";
 import { DEFAULT_EVENT_TIMEZONE, isValidTimeZone } from "@/lib/event-time";
@@ -16,6 +18,7 @@ export function PersonalEventAgenda({
   ended: boolean;
 }) {
   const t = useTranslations("personalEventAgenda");
+  const colors = useTranslations("agendaTableColors");
   const locale = useLocale();
   const agenda = api.events.myMatchingAgenda.useQuery(
     { eventId },
@@ -41,12 +44,16 @@ export function PersonalEventAgenda({
   if (!agenda.data) return null;
 
   const items = [
-    ...agenda.data.program.map(({ title, start, end }) => ({
+    ...agenda.data.program.map(({ title, start, end, location }) => ({
+      location,
+      table: null,
       title,
       start,
       end,
     })),
-    ...agenda.data.meetings.map(({ partnerName, start, end }) => ({
+    ...agenda.data.meetings.map(({ partnerName, start, end, table }) => ({
+      table,
+      location: null,
       title: t("meeting", { name: partnerName }),
       start,
       end,
@@ -67,12 +74,34 @@ export function PersonalEventAgenda({
       <SectionLabel id="personal-event-agenda">{t("heading")}</SectionLabel>
       {items.length ? (
         <ol className="divide-border divide-y">
-          {items.map(({ start, end, title }, index) => (
+          {items.map(({ start, end, title, table, location }, index) => (
             <li key={index} className="grid gap-1 py-3">
               <span className="text-muted-foreground text-sm tabular-nums">
                 {format.formatRange(start, end)}
               </span>
               <span className="font-medium">{title}</span>
+              {table || location ? (
+                <span className="text-muted-foreground inline-flex items-center gap-2 text-sm">
+                  {table ? (
+                    <>
+                      <span
+                        aria-hidden="true"
+                        className="border-foreground/30 size-3 shrink-0 rounded-full border"
+                        style={{ backgroundColor: TABLE_SWATCH[table.color] }}
+                      />
+                      {colors(table.color)} · {table.label}
+                    </>
+                  ) : (
+                    <>
+                      <MapPin
+                        aria-hidden="true"
+                        className="size-3.5 shrink-0"
+                      />
+                      {location}
+                    </>
+                  )}
+                </span>
+              ) : null}
             </li>
           ))}
         </ol>

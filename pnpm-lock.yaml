@@ -5,6 +5,9 @@ settings:
   excludeLinksFromLockfile: false
 
 patchedDependencies:
+  edmonds-blossom-fixed@1.0.1:
+    hash: el3cl3wp4a7jbtyzgjqcsol3wu
+    path: patches/edmonds-blossom-fixed@1.0.1.patch
   next@15.4.11:
     hash: ct75dx32e2wfbjqrwyshkkcckq
     path: patches/next@15.4.11.patch
@@ -141,7 +144,7 @@ importers:
         version: 0.41.0(@libsql/client@0.14.0)(@neondatabase/serverless@1.0.2)(@opentelemetry/api@1.9.0)(@types/pg@8.10.2)(gel@2.2.0)(kysely@0.28.11)(pg@8.16.3)
       edmonds-blossom-fixed:
         specifier: 1.0.1
-        version: 1.0.1
+        version: 1.0.1(patch_hash=el3cl3wp4a7jbtyzgjqcsol3wu)
       embla-carousel-react:
         specifier: ^8.6.0
         version: 8.6.0(react@19.2.4)
@@ -13733,7 +13736,7 @@ snapshots:
       '@noble/curves': 1.9.7
       '@noble/hashes': 1.8.0
 
-  edmonds-blossom-fixed@1.0.1: {}
+  edmonds-blossom-fixed@1.0.1(patch_hash=el3cl3wp4a7jbtyzgjqcsol3wu): {}
 
   ee-first@1.1.1: {}
 

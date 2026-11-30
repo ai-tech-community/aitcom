@@ -26,6 +26,43 @@ describe("prepareAgenda", () => {
       },
     ]);
   });
+  it("trims table labels and activity locations while preserving stable table IDs", () => {
+    const data = prepareAgenda(
+      {
+        ...draft,
+        tables: [{ id: "a", label: "  Hall A ", color: "blue" }],
+        program: [{ ...activity, location: "  Studio 1 " }],
+      },
+      window,
+    ).data;
+    expect(data?.tables).toEqual([{ id: "a", label: "Hall A", color: "blue" }]);
+    expect(data?.program[0]?.location).toBe("Studio 1");
+    expect(
+      prepareAgenda(
+        { ...draft, program: [{ ...activity, location: "   " }] },
+        window,
+      ).data?.program[0],
+    ).not.toHaveProperty("location");
+  });
+  it("rejects blank or duplicate visible names and oversized locations", () => {
+    const table = { id: "a", label: "Atrium", color: "blue" as const };
+    expect(
+      prepareAgenda(
+        { ...draft, tables: [table, { ...table, id: "b", label: " ATRIUM " }] },
+        window,
+      ).error,
+    ).toBe("invalidTables");
+    expect(
+      prepareAgenda({ ...draft, tables: [{ ...table, label: "  " }] }, window)
+        .error,
+    ).toBe("invalidTables");
+    expect(
+      prepareAgenda(
+        { ...draft, program: [{ ...activity, location: "x".repeat(256) }] },
+        window,
+      ).error,
+    ).toBe("invalidLocation");
+  });
   it("permits organizers to schedule activities across the dates of a multi-day event", () => {
     expect(
       prepareAgenda(
