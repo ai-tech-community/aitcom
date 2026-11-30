@@ -4,6 +4,7 @@ import { api, HydrateClient } from "@/trpc/server";
 import { loadHubAuthSeed } from "@/server/better-auth/hub-session-server";
 import { memberRoleForSlug } from "@/server/better-auth/hub-session";
 import { isOpenCommunitiesEnabled } from "@/lib/communities/redesign-flag";
+import { buildOgImageMeta } from "@/lib/metadata";
 import { CommunityOverviewPageClient } from "./_overview-client";
 
 export const dynamic = "force-dynamic";
@@ -13,7 +14,7 @@ export async function generateMetadata({
 }: {
   params: Promise<{ slug: string; locale: string }>;
 }): Promise<Metadata> {
-  const { slug } = await params;
+  const { slug, locale } = await params;
   const t = await getTranslations("communities");
   try {
     const c = await api.communities.getBySlug({ slug });
@@ -23,13 +24,11 @@ export async function generateMetadata({
     return {
       title,
       description,
-      openGraph: {
+      ...buildOgImageMeta(
         title,
         description,
-        images: c.logoUrl ? [{ url: c.logoUrl }] : undefined,
-        type: "website",
-      },
-      twitter: { card: "summary", title, description },
+        `/${locale}/og/community/${encodeURIComponent(slug)}`,
+      ),
     };
   } catch {
     return { title: t("detailMissing") };

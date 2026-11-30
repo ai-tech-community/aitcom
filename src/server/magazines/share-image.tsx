@@ -3,10 +3,9 @@ import "server-only";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { ImageResponse } from "next/og";
-import sharp from "sharp";
 
 import { BlackCard } from "@/lib/og/black-card";
-import { readBodyCapped, safeFetch } from "@/server/net/safe-fetch";
+import { loadShareArtwork } from "@/server/share-artwork";
 
 import type { ShareCard } from "./share-cards";
 
@@ -45,38 +44,8 @@ function loadFonts() {
 }
 let fonts: ReturnType<typeof loadFonts> | undefined;
 
-/** Fetch editor-typed covers through the SSRF guard; failures omit the cover. */
-export async function loadShareCover(
-  url: string | null,
-): Promise<string | null> {
-  if (!url) return null;
-  try {
-    const { response } = await safeFetch(url, {
-      userAgent: "AIT Community share image",
-      timeoutMs: 3000,
-      accept: "image/*",
-    });
-    const type = response.headers
-      .get("content-type")
-      ?.split(";")[0]
-      ?.trim()
-      .toLowerCase();
-    if (!response.ok || !type || !/^image\/(png|jpeg|webp|gif)$/.test(type)) {
-      await response.body?.cancel();
-      return null;
-    }
-    const body = await readBodyCapped(response, 2 * 1024 * 1024);
-    // Decode inside this catch: ImageResponse decodes lazily and cannot
-    // read WebP data URLs. Bound decoded pixels as well as downloaded bytes.
-    const image = sharp(body, { limitInputPixels: 16_000_000 });
-    const { format } = await image.metadata();
-    if (!format || !["png", "jpeg", "webp", "gif"].includes(format))
-      return null;
-    const png = await image.resize(400, 630, { fit: "cover" }).png().toBuffer();
-    return `data:image/png;base64,${png.toString("base64")}`;
-  } catch {
-    return null;
-  }
+export function loadShareCover(url: string | null) {
+  return loadShareArtwork(url, "cover");
 }
 
 /** The cover must come from loadShareCover, never from the card's remote URL. */
