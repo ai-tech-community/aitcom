@@ -6325,7 +6325,7 @@
     "confirm": {
       "subject": "Confirm: new issues of {magazine} by email",
       "heading": "Get new issues of {magazine}?",
-      "body": "Someone, hopefully you, asked us to email this address when {magazine} has a new issue. Click the link below to say yes.",
+      "body": "We’d love to send you the next issue of {magazine}. Confirm your subscription and we’ll email you when it’s ready.",
       "action": "Yes, email me new issues",
       "expires": "The link works for 7 days.",
       "ignore": "Did not ask for this? Then ignore this email. We will not write again."

@@ -8,7 +8,7 @@ import {
 } from "@/server/db/schema";
 import { getPayloadClient } from "@/server/payload";
 import { sendRegistrationConfirmation } from "@/server/email";
-import { toEventEmailData } from "@/server/events/event-email-data";
+import { loadEventEmailData } from "@/server/events/event-email-data";
 import { toRegistrationCalendarInvite } from "@/server/events/registration-invite";
 
 /** Database projection is atomic with payment; external email delivery is retried separately. */
@@ -85,7 +85,7 @@ export async function drainPaymentOutbox(
         await sendRegistrationConfirmation(
           order.buyerEmail,
           buyer?.name ?? "there",
-          toEventEmailData(event),
+          await loadEventEmailData(database, event),
           toRegistrationCalendarInvite(
             event,
             { email: order.buyerEmail, name: buyer?.name ?? undefined },

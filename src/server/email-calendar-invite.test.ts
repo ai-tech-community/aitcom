@@ -3,6 +3,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const send = vi.fn();
+const template = vi.hoisted(() => vi.fn());
 
 vi.mock("resend", () => ({
   Resend: class {
@@ -12,7 +13,7 @@ vi.mock("resend", () => ({
 vi.mock("@/env", () => ({ env: { RESEND_API_KEY: "re_test" } }));
 vi.mock("@/server/email-template", () => ({
   escapeHtml: (s: string) => s,
-  renderEmailFromTemplate: async () => null,
+  renderEmailFromTemplate: template,
   REGISTRATION_CONFIRMATION_TEMPLATE_KEY: "event-registration-confirmation",
 }));
 
@@ -39,6 +40,7 @@ const INVITE = {
 
 describe("event emails with a calendar invite", () => {
   beforeEach(() => {
+    template.mockReset();
     send.mockReset();
     send.mockResolvedValue({ data: { id: "em_1" }, error: null });
   });
@@ -50,11 +52,14 @@ describe("event emails with a calendar invite", () => {
     ["event changed", sendEventChangedEmail],
     ["event cancelled", sendEventCancelledEmail],
   ])("%s attaches the invite", async (_name, sendEmail) => {
-    await sendEmail("ada@example.com", "Ada", EVENT, INVITE);
+    const brand = { name: "North Dock Makers", logoUrl: "/north-dock.png" };
+    await sendEmail("ada@example.com", "Ada", { ...EVENT, brand }, INVITE);
 
     expect(send).toHaveBeenCalledTimes(1);
     const [message] = send.mock.calls[0]! as [
       {
+        from: string;
+        html: string;
         attachments: {
           filename: string;
           content: Buffer;
@@ -62,12 +67,35 @@ describe("event emails with a calendar invite", () => {
         }[];
       },
     ];
+    expect(message.from).toContain(brand.name);
+    expect(message.html).toContain(brand.name);
+    expect(message.html).toContain("/north-dock.png");
+    expect(message.html).not.toContain("AIT Community");
     expect(message.attachments).toHaveLength(1);
     expect(message.attachments[0]!.filename).toBe("invite.ics");
     expect(message.attachments[0]!.contentType).toBe(INVITE.contentType);
     expect(message.attachments[0]!.content.toString("utf-8")).toBe(
       INVITE.content,
     );
+  });
+
+  it("keeps the organizer's edited template inside the community identity", async () => {
+    template.mockResolvedValue({
+      subject: "See you on Friday",
+      html: "<p>Meet at the blue door.</p>",
+    });
+    await sendRegistrationConfirmation("ada@example.com", "Ada", {
+      ...EVENT,
+      brand: { name: "Canal Book Club" },
+    });
+
+    const [message] = send.mock.calls[0]! as [
+      { subject: string; html: string },
+    ];
+    expect(message.subject).toBe("See you on Friday");
+    expect(message.html).toContain("<p>Meet at the blue door.</p>");
+    expect(message.html).toContain("Canal Book Club");
+    expect(message.html).not.toContain("AIT Community");
   });
 
   it("sends no attachment when there is no invite", async () => {

@@ -466,10 +466,9 @@ export function ReferralPanel({ slug }: { slug: string }) {
         </p>
         <ReferralEmailPreview
           senderName={senderName}
-          communityName={data.communityName}
+          brand={data.brand}
           locale={locale}
           previewLabel={t("preview")}
-          quiet={redesign}
         />
       </aside>
     </div>

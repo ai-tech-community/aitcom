@@ -1,3 +1,4 @@
+import { getEmailBrand } from "@/server/communities/email-brand";
 import { and, eq, gt, inArray, sql } from "drizzle-orm";
 import { after } from "next/server";
 
@@ -22,6 +23,7 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 
 export type MentionEmailInput = {
   postId: number;
+  communityId?: string;
   authorId: string;
   mail: PostMentionMail;
   /** Where the post is, without a locale ("/communities/…"). */
@@ -96,6 +98,8 @@ export async function emailMentionedMembers(
     post: pinHubConversationUrl(`/${locale}${input.path}`),
     manage: pinHubConversationUrl(`/${locale}${NOTIFICATION_SETTINGS_HREF}`),
   };
+  const brand = await getEmailBrand(db, input.communityId);
+  const mail = brand ? { ...input.mail, brand } : input.mail;
   let sent = 0;
   for (const { userId, email } of wanted) {
     if (limited.has(userId)) continue;
@@ -107,7 +111,7 @@ export async function emailMentionedMembers(
     if (!claimed) continue;
     let ok = false;
     try {
-      ok = await send(email, { locale, mail: input.mail, urls });
+      ok = await send(email, { locale, mail, urls });
     } catch (error) {
       console.error("[post-mention-mail] send failed", error);
     }

@@ -1,3 +1,4 @@
+import { renderEmailLayout, escapeHtml } from "@/lib/email/layout";
 /** Shared copy, paths, and gates for a news storyline draft waiting on a human. */
 
 export {
@@ -129,14 +130,6 @@ export function storylineDraftNotificationCopy(title: string): {
   };
 }
 
-function escapeHtml(value: string): string {
-  return value
-    .replace(/&/g, "&amp;")
-    .replace(/</g, "&lt;")
-    .replace(/>/g, "&gt;")
-    .replace(/"/g, "&quot;");
-}
-
 export function renderStorylineDraftReviewEmail(opts: {
   title: string;
   reviewUrl: string;
@@ -152,16 +145,11 @@ export function renderStorylineDraftReviewEmail(opts: {
     "",
     "AIT Community",
   ].join("\n");
-  const html = `
-    <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; font-size: 15px; line-height: 1.5; color: #111; max-width: 600px; margin: 0 auto;">
-      <h2 style="font-size: 18px;">${escapeHtml(subject)}</h2>
-      <p><strong>${escapeHtml(title)}</strong> was proposed and is waiting for review.</p>
-      <p style="margin-top: 24px;">
-        <a href="${escapeHtml(opts.reviewUrl)}" style="color: #111; font-weight: bold;">Review this draft →</a>
-      </p>
-      <hr style="border: none; border-top: 1px solid #ddd; margin: 24px 0;" />
-      <p style="font-size: 13px; color: #595959;">AIT Community</p>
-    </div>`;
+  const html = renderEmailLayout({
+    title: "A draft for your review",
+    body: `<p><strong>${escapeHtml(title)}</strong> is ready for you to read.</p>`,
+    action: { label: "Review this draft", url: opts.reviewUrl },
+  });
   return { subject, html, text };
 }
 

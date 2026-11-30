@@ -149,7 +149,7 @@ describe("hub DM ping mail", () => {
       true,
     );
     expect(payload.subject).toBe("You have a message in the community");
-    expect(payload.html).toContain("Open Hub");
+    expect(payload.html).toContain("Read your message");
     expect(payload.html).toContain(payload.hubUrl);
     expect(payload.html).not.toContain(SECRET_INVITE);
     expect(JSON.stringify(payload)).not.toContain(SECRET_INVITE);
@@ -216,8 +216,8 @@ describe("hub DM ping mail", () => {
     const nl = hubDmMailCopy("nl");
     expect(en.subject).toMatch(/message in the community/i);
     expect(nl.subject).toMatch(/bericht in de community/i);
-    expect(en.cta).toBe("Open Hub");
-    expect(nl.cta).toBe("Open Hub");
+    expect(en.cta).toBe("Read your message");
+    expect(nl.cta).toBe("Lees je bericht");
 
     const html = renderHubDmPingHtml(
       "en",
@@ -367,7 +367,9 @@ describe("verify / signup / invite-token mail stay unchanged", () => {
     expect(email).toContain("export async function sendMemberWelcome");
     expect(email).toContain("export async function sendHackathonStaffInvite");
     expect(email).toContain("Welcome to AIT Community");
-    expect(email).toContain("Create your account to accept");
+    expect(email).toContain(
+      'action: { label: "Accept invitation", url: signupUrl }',
+    );
     const welcome = email.slice(
       email.indexOf("export async function sendMemberWelcome"),
       email.indexOf("export async function sendHackathonStaffInvite"),

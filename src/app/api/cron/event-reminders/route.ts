@@ -1,3 +1,4 @@
+import { getEmailBrand } from "@/server/communities/email-brand";
 import { NextResponse } from "next/server";
 import { and, eq, inArray } from "drizzle-orm";
 
@@ -79,6 +80,7 @@ export async function GET(req: Request) {
       timezone: event.timezone,
     });
 
+    const brand = await getEmailBrand(db, event.communityId);
     for (const reg of regs) {
       // Claim-before-send: insert dedupe row first via partial unique index
       // broadcast_delivery_dedupe_uidx WHERE dedupe_key IS NOT NULL.
@@ -115,6 +117,7 @@ export async function GET(req: Request) {
         emailSent = await sendEventReminderEmail(reg.email, {
           title,
           whenText,
+          brand,
           slug: String(event.slug ?? ""),
         });
       } catch (err) {

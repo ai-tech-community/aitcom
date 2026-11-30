@@ -1,3 +1,4 @@
+import { getEmailBrand } from "@/server/communities/email-brand";
 import { z } from "zod";
 import { eq, and, desc, sql } from "drizzle-orm";
 import { TRPCError } from "@trpc/server";
@@ -923,6 +924,7 @@ export const challengesRouter = createTRPCRouter({
             displayName,
             fetchedChallenge.title,
             fetchedChallenge.slug ?? String(input.challengeId),
+            await getEmailBrand(ctx.db, fetchedChallenge.communityId),
           );
         })().catch(() => {
           /* non-blocking */

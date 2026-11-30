@@ -60,7 +60,7 @@ describe("French locale boundaries", () => {
     expect(localeFromCookieHeader("OTHER_NEXT_LOCALE=fr")).toBe("en");
     expect(isHubMailLocale("fr")).toBe(true);
     expect(isHubMailLocale("de")).toBe(false);
-    expect(hubDmMailCopy("fr").cta).toBe("Ouvrir le Hub");
+    expect(hubDmMailCopy("fr").cta).toBe("Lire votre message");
     expect(
       postMentionMailCopy("fr", {
         authorName: "Alice",

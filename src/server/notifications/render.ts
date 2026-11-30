@@ -1,16 +1,8 @@
+import { escapeHtml as esc, renderEmailLayout } from "@/lib/email/layout";
 import { NOTIFICATION_SETTINGS_HREF } from "@/lib/dashboard-routes";
 
 import { digestLink } from "./digest-link";
 import type { HubDigest } from "./digest";
-
-function esc(s: string): string {
-  return s
-    .replace(/&/g, "&amp;")
-    .replace(/</g, "&lt;")
-    .replace(/>/g, "&gt;")
-    .replace(/"/g, "&quot;")
-    .replace(/'/g, "&#39;");
-}
 
 export type DigestRenderOptions = {
   /** Signed token. When set, the footer links to the confirm page. */
@@ -152,28 +144,15 @@ export function renderHubDigestHtml(
     options?.unsubscribeToken,
   );
   const unsubscribeHtml = unsubscribe
-    ? ` · <a href="${esc(unsubscribe)}" style="color:#999;">Unsubscribe from digest</a>`
+    ? ` · <a href="${esc(unsubscribe)}">Unsubscribe from digest</a>`
     : "";
 
-  return `
-    <div style="font-family: monospace; max-width: 600px; margin: 0 auto;">
-      <h2 style="font-size: 18px;">Your weekly AIT digest</h2>
-      <p style="font-size: 14px; color: #555;">Here's what happened across your communities this week.</p>
-      ${newsHtml}
-      ${communityHtml}
-      ${eventsHtml}
-      ${jobsHtml}
-      ${startupsHtml}
-      ${contributorsHtml}
-      ${discoveryHtml}
-      <hr style="border: none; border-top: 1px solid #eee; margin: 24px 0;" />
-      <p style="font-size: 12px; color: #999;">
-        AIT Community ·
-        <a href="${esc(settings)}" style="color:#999;">Manage notifications</a>
-        ·
-        <a href="${esc(settings)}" style="color:#999;">Choose sections</a>${unsubscribeHtml}
-      </p>
-    </div>`;
+  return renderEmailLayout({
+    title: "Your weekly AIT digest",
+    body: `<p>Here’s what people in your communities have been sharing this week.</p>
+      ${newsHtml}${communityHtml}${eventsHtml}${jobsHtml}${startupsHtml}${contributorsHtml}${discoveryHtml}`,
+    footer: `<a href="${esc(settings)}">Manage notifications</a> · <a href="${esc(settings)}">Choose sections</a>${unsubscribeHtml}`,
+  });
 }
 
 /** Plain-text part. Same links as the HTML, without tags. */

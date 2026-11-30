@@ -8,9 +8,18 @@ import {
 } from "@/lib/magazines/paths";
 import { CANONICAL_PRODUCTION_ORIGIN } from "@/server/better-auth/base-url";
 import { sendGatedEmail } from "@/server/email";
-import { escapeHtml } from "@/server/email-template";
+import {
+  renderEmailLayout,
+  escapeHtml,
+  type EmailBrand,
+} from "@/lib/email/layout";
 
-export type MagazineMail = { subject: string; html: string; text: string };
+export type MagazineMail = {
+  subject: string;
+  html: string;
+  text: string;
+  brand?: EmailBrand;
+};
 export type OutgoingMagazineMail = MagazineMail & {
   headers?: Record<string, string>;
 };
@@ -40,26 +49,36 @@ export function defaultMagazineMailer(): MagazineMailer {
   };
 }
 
-/** One plain layout; all dynamic values are escaped at the HTML boundary. */
+/** Keep the HTML and plain-text edition in the subscriber’s language. */
 export function renderMagazineMail(parts: {
+  brand?: EmailBrand;
+  locale?: AppLocale;
   subject: string;
   heading: string;
+  publication?: string;
   paragraphs: readonly string[];
   action: { label: string; href: string };
   footer: readonly string[];
   unsubscribe?: { label: string; href: string };
 }): MagazineMail {
-  const link = ({ label, href }: { label: string; href: string }) =>
-    `<a href="${escapeHtml(href)}" style="color: #111;">${escapeHtml(label)}</a>`;
-  const html = `<div style="font-family: 'Geist Sans', ui-sans-serif, system-ui, sans-serif; font-size: 16px; line-height: 1.5; color: #111; background: #fff; max-width: 600px; margin: 0 auto;">
-    <h1 style="font-size: 24px;">${escapeHtml(parts.heading)}</h1>
-    ${parts.paragraphs.map((p) => `<p>${escapeHtml(p)}</p>`).join("\n")}
-    <p>${link(parts.action)}</p>
-    <hr style="border: none; border-top: 1px solid #e5e5e5; margin: 24px 0;" />
-    ${parts.footer.map((p) => `<p style="font-size: 14px; color: #595959;">${escapeHtml(p)}</p>`).join("\n")}
-    ${parts.unsubscribe ? `<p style="font-size: 14px;">${link(parts.unsubscribe)}</p>` : ""}
-  </div>`;
+  const footer = parts.footer.map((p) => `<p>${escapeHtml(p)}</p>`);
+  if (parts.unsubscribe) {
+    footer.push(
+      `<a href="${escapeHtml(parts.unsubscribe.href)}">${escapeHtml(parts.unsubscribe.label)}</a>`,
+    );
+  }
+  const html = renderEmailLayout({
+    brand: parts.brand,
+    lang: parts.locale,
+    title: parts.heading,
+    byline: parts.publication,
+    showBanner: Boolean(parts.publication),
+    body: parts.paragraphs.map((p) => `<p>${escapeHtml(p)}</p>`).join(""),
+    action: { label: parts.action.label, url: parts.action.href },
+    footer: footer.join(""),
+  });
   const text = [
+    parts.brand?.name,
     parts.heading,
     ...parts.paragraphs,
     `${parts.action.label}: ${parts.action.href}`,
@@ -67,8 +86,10 @@ export function renderMagazineMail(parts: {
     ...(parts.unsubscribe
       ? [`${parts.unsubscribe.label}: ${parts.unsubscribe.href}`]
       : []),
-  ].join("\n\n");
-  return { subject: parts.subject, html, text };
+  ]
+    .filter(Boolean)
+    .join("\n\n");
+  return { subject: parts.subject, html, text, brand: parts.brand };
 }
 
 export function magazineConfirmUrl(locale: AppLocale, token: string): string {
@@ -78,6 +99,7 @@ export function magazineConfirmUrl(locale: AppLocale, token: string): string {
 export async function confirmationMail(input: {
   locale: AppLocale;
   magazineName: string;
+  brand?: EmailBrand;
   confirmUrl: string;
 }): Promise<MagazineMail> {
   const t = createTranslator({
@@ -87,11 +109,13 @@ export async function confirmationMail(input: {
   });
   const values = { magazine: input.magazineName };
   return renderMagazineMail({
+    brand: input.brand ?? { name: input.magazineName },
+    locale: input.locale,
     subject: t("confirm.subject", values),
     heading: t("confirm.heading", values),
     paragraphs: [t("confirm.body", values)],
     action: { label: t("confirm.action"), href: input.confirmUrl },
-    footer: [t("confirm.expires"), t("confirm.ignore"), t("footer")],
+    footer: [t("confirm.expires"), t("confirm.ignore")],
   });
 }
 
@@ -113,6 +137,7 @@ export function magazineUnsubscribeUrl(
 export async function issueMail(input: {
   locale: AppLocale;
   magazineName: string;
+  brand?: EmailBrand;
   communityName: string;
   issue: { number: number; title: string };
   issueUrl: string;
@@ -130,11 +155,14 @@ export async function issueMail(input: {
     title: input.issue.title,
   };
   return renderMagazineMail({
+    brand: input.brand ?? { name: input.communityName },
+    locale: input.locale,
     subject: t("issue.subject", values),
     heading: input.issue.title,
+    publication: input.magazineName,
     paragraphs: [t("issue.lead", values)],
     action: { label: t("issue.action"), href: input.issueUrl },
-    footer: [t("issue.why", values), t("footer")],
+    footer: [t("issue.why", values)],
     unsubscribe: { label: t("issue.unsubscribe"), href: input.unsubscribeUrl },
   });
 }

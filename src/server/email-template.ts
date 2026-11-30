@@ -1,3 +1,7 @@
+import { escapeHtml } from "@/lib/email/layout";
+
+export { escapeHtml };
+
 /**
  * Payload-managed email templates with {{variable}} substitution (#168).
  *
@@ -28,16 +32,6 @@ export type TemplateVars = Record<string, string | null | undefined>;
 export interface RenderedEmail {
   subject: string;
   html: string;
-}
-
-/** Escape a string for safe interpolation into email HTML (shared with email.ts). */
-export function escapeHtml(str: string): string {
-  return str
-    .replace(/&/g, "&amp;")
-    .replace(/</g, "&lt;")
-    .replace(/>/g, "&gt;")
-    .replace(/"/g, "&quot;")
-    .replace(/'/g, "&#39;");
 }
 
 const PLACEHOLDER_RE = /\{\{\s*([\w.-]+)\s*\}\}/g;

@@ -43,6 +43,10 @@ describe("sendVerificationEmail", () => {
       html: expect.stringContaining(VERIFY_URL),
     });
     expect(send.mock.calls[0]?.[0].html).toContain("Soren Ravn");
+    expect(send.mock.calls[0]?.[0].html).toContain("Verify my email");
+    expect(send.mock.calls[0]?.[0].html).toContain(
+      "aitcommunity.org/logo-icon.png",
+    );
   });
 
   it("mails a production verify URL instead of a preview host", async () => {

@@ -1,24 +1,37 @@
-import { AitLogo } from "@/components/ait-logo";
-import { Avatar, AvatarFallback } from "@/components/ui/avatar";
-import { getInitials } from "@/lib/avatar";
-import { referralMailCopy, type ReferralLocale } from "@/lib/referral-invites";
-import { cn } from "@/lib/utils";
+import {
+  emailFrom,
+  EMAIL_LAYOUT_STYLES,
+  renderEmailLayoutContent,
+  type EmailBrand,
+} from "@/lib/email/layout";
+import { referralLetter } from "@/lib/email/referral-letter";
+import type { ReferralLocale } from "@/lib/referral-invites";
 
-/** Copy is shared with the email renderer. No interactive controls in a preview. */
+/** Read-only preview uses the same markup as delivery, with no live invite token. */
 export function ReferralEmailPreview({
   senderName,
-  communityName,
+  brand,
   locale,
   previewLabel,
-  quiet = false,
 }: {
   senderName: string;
-  communityName: string;
+  brand: EmailBrand;
   locale: ReferralLocale;
   previewLabel: string;
-  quiet?: boolean;
 }) {
-  const t = referralMailCopy[locale];
+  const { subject, layout } = referralLetter({
+    senderName,
+    brand,
+    locale,
+    phase: "invite",
+    inviteUrl: "https://example.invalid/invite",
+    unsubscribeUrl: "https://example.invalid/unsubscribe",
+  });
+  // Nest the letter title in the page outline and leave its actions readable
+  // without turning the example links into keyboard stops.
+  const markup = renderEmailLayoutContent(layout)
+    .replace(/(<a )href="[^"]*"/g, "$1")
+    .replace(/<(\/?)h1\b/g, "<$1h3");
   return (
     <article
       aria-label={previewLabel}
@@ -26,49 +39,17 @@ export function ReferralEmailPreview({
       className="bg-card overflow-hidden rounded-lg border text-left"
     >
       <div className="border-b px-5 py-4">
-        <p className="text-muted-foreground text-xs">
-          AIT Community &lt;noreply@mailer.aitcommunity.org&gt;
-        </p>
-        <p className="mt-2 text-sm font-medium">
-          {t.subject(senderName, communityName)}
-        </p>
+        <p className="text-muted-foreground text-xs">{emailFrom(brand)}</p>
+        <p className="mt-2 text-sm font-medium">{subject}</p>
       </div>
-      <div className="p-6">
-        <AitLogo className="mb-6 h-5 w-12" />
-        <h3 className="max-w-xs text-2xl leading-tight font-semibold tracking-tight text-balance">
-          {t.heading}
-        </h3>
-        <p className="mt-6 text-sm">{t.hello}</p>
-        <p className="mt-3 text-sm leading-relaxed">{t.body(senderName)}</p>
-        <div className="my-5 flex items-center gap-3">
-          <Avatar>
-            <AvatarFallback>{getInitials(senderName)}</AvatarFallback>
-          </Avatar>
-          <div>
-            <p className="text-sm font-medium">{senderName}</p>
-            <p className="text-muted-foreground text-xs">{communityName}</p>
-          </div>
-        </div>
-        <p className="text-sm leading-relaxed">{t.personal}</p>
-        <span
-          className={cn(
-            "text-foreground mt-5 inline-flex min-h-10 items-center rounded-md px-4 py-2 text-sm font-medium",
-            quiet ? "bg-secondary" : "bg-primary",
-          )}
-        >
-          {t.accept}
-        </span>
-        <p className="text-muted-foreground mt-6 text-xs leading-relaxed">
-          {t.signoff}
-          <br />
-          AIT Community
-        </p>
-      </div>
-      <div className="text-muted-foreground border-t px-6 py-4 text-xs leading-relaxed">
-        <p>{t.footer(senderName)}</p>
-        <span className="mt-1 inline-block underline underline-offset-4">
-          {t.unsubscribe}
-        </span>
+      <div
+        style={{
+          containerType: "inline-size",
+          containerName: "community-mail-preview",
+        }}
+      >
+        <style>{EMAIL_LAYOUT_STYLES}</style>
+        <div dangerouslySetInnerHTML={{ __html: markup }} />
       </div>
     </article>
   );

@@ -95,6 +95,7 @@ beforeEach(() => {
   mocks.leaderboard.mockReturnValue({ data: [] });
   mocks.data = {
     communityName: "AIT Community",
+    brand: { name: "AIT Community", logoUrl: "https://example.com/mark.png" },
     senderName: "Maya",
     canSend: true,
     unavailableReason: null,
@@ -135,6 +136,11 @@ describe("Workspace referral composer", () => {
     expect(
       within(preview).getByText("Maya invited you to AIT Community"),
     ).toBeVisible();
+    expect(preview.querySelector("img")).toHaveAttribute(
+      "src",
+      "https://example.com/mark.png",
+    );
+    expect(within(preview).queryByRole("link")).toBeNull();
     expect(within(preview).queryByRole("button")).toBeNull();
   });
   it("pastes and dedupes friends, then submits only normalized addresses", async () => {
@@ -365,8 +371,9 @@ describe("Workspace referral composer", () => {
       screen.getByRole("article", { name: "What your friend receives" }),
     ).toHaveAttribute("lang", "fr");
     expect(
-      screen.getByText("Un visage familier. Une nouvelle communauté."),
+      screen.getByRole("heading", { name: "Il y a une place pour vous." }),
     ).toBeVisible();
+    expect(screen.getByText("Rejoindre AIT Community")).toBeVisible();
   });
   it("distinguishes unavailable data from an empty invitation history", () => {
     mocks.error = true;

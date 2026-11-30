@@ -5,7 +5,7 @@ import { externalEventUrl } from "@/lib/events/event-source";
 import { db as defaultDb } from "@/server/db";
 import { eventRegistrations, user } from "@/server/db/schema";
 import { sendEventCancelledEmail, sendEventChangedEmail } from "@/server/email";
-import { toEventEmailData } from "@/server/events/event-email-data";
+import { loadEventEmailData } from "@/server/events/event-email-data";
 import { toRegistrationCalendarInvite } from "@/server/events/registration-invite";
 
 /** What a saved change means for the invites already in members' calendars. */
@@ -68,7 +68,7 @@ type Db = typeof defaultDb;
  * blocks the others.
  */
 export async function notifyAttendeesOfEventChange(
-  event: EventIcsSource,
+  event: EventIcsSource & { communityId?: string | null },
   change: AttendeeCalendarChange,
   db: Db = defaultDb,
 ): Promise<{ attendees: number; emailed: number }> {
@@ -83,7 +83,7 @@ export async function notifyAttendeesOfEventChange(
       ),
     );
 
-  const eventData = toEventEmailData(event);
+  const eventData = await loadEventEmailData(db, event);
   const send =
     change === "cancel" ? sendEventCancelledEmail : sendEventChangedEmail;
   const method = change === "cancel" ? "cancel" : "invite";

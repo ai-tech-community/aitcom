@@ -1,9 +1,15 @@
 /* eslint-disable @typescript-eslint/prefer-nullish-coalescing */
 
+import {
+  EMAIL_SENDER,
+  emailFrom,
+  escapeHtml,
+  renderEmailLayout,
+  type EmailBrand,
+} from "@/lib/email/layout";
 import { Resend } from "resend";
 import { env } from "@/env";
 import {
-  escapeHtml,
   renderEmailFromTemplate,
   REGISTRATION_CONFIRMATION_TEMPLATE_KEY,
 } from "@/server/email-template";
@@ -42,12 +48,9 @@ export function getResend(): Resend | null {
 }
 
 /** Who our mail comes from; also the organizer on calendar invites. */
-export const EMAIL_SENDER = {
-  name: "AIT Community",
-  email: "noreply@mailer.aitcommunity.org",
-} as const;
+export { EMAIL_SENDER };
 
-const FROM_EMAIL = `${EMAIL_SENDER.name} <${EMAIL_SENDER.email}>`;
+const FROM_EMAIL = emailFrom();
 
 /** An iCalendar file attached to an event email so the mail client offers it as an invite. */
 export interface EmailCalendarInvite {
@@ -69,6 +72,7 @@ function calendarAttachments(invite: EmailCalendarInvite | undefined) {
 }
 
 export interface EventEmailData {
+  brand?: EmailBrand;
   eventTitle: string;
   eventDate: string;
   /** Timezone-qualified time, e.g. "18:00–21:00 CEST (Europe/Amsterdam)". */
@@ -77,16 +81,23 @@ export interface EventEmailData {
   eventSlug: string;
 }
 
-function eventDetailsRows(event: EventEmailData): string {
-  return [
-    `<tr><td style="padding: 4px 12px 4px 0; color: #666;">Date</td><td>${escapeHtml(event.eventDate)}</td></tr>`,
-    event.eventTime
-      ? `<tr><td style="padding: 4px 12px 4px 0; color: #666;">Time</td><td>${escapeHtml(event.eventTime)}</td></tr>`
-      : "",
-    `<tr><td style="padding: 4px 12px 4px 0; color: #666;">Location</td><td>${escapeHtml(event.eventLocation)}</td></tr>`,
-  ]
-    .filter(Boolean)
-    .join("\n          ");
+function eventUrl(slug: string) {
+  return `https://www.aitcommunity.org/en/events/${encodeURIComponent(slug)}`;
+}
+
+function greeting(name: string) {
+  return `<p>Hi ${escapeHtml(name)},</p>`;
+}
+
+function eventDetails(event: EventEmailData): string {
+  const rows = [
+    ["Date", event.eventDate],
+    ["Time", event.eventTime],
+    ["Location", event.eventLocation],
+  ];
+  return `<table style="border-collapse:collapse;font-size:15px;line-height:1.5;">
+    ${rows.map(([label, value]) => (value ? `<tr><th scope="row" align="left" valign="top" style="padding:3px 16px 3px 0;font-weight:normal;color:#57534b;">${label}</th><td>${escapeHtml(value)}</td></tr>` : "")).join("")}
+  </table>`;
 }
 
 /**
@@ -108,7 +119,7 @@ export async function sendRegistrationConfirmation(
   const resend = getResend();
   if (!resend) return;
 
-  const eventUrl = `https://www.aitcommunity.org/en/events/${encodeURIComponent(event.eventSlug)}`;
+  const url = eventUrl(event.eventSlug);
   const rendered = await renderEmailFromTemplate(
     REGISTRATION_CONFIRMATION_TEMPLATE_KEY,
     {
@@ -118,38 +129,25 @@ export async function sendRegistrationConfirmation(
       eventTime: event.eventTime,
       eventLocation: event.eventLocation,
       eventSlug: event.eventSlug,
-      eventUrl,
+      eventUrl: url,
     },
   );
 
   const result = await resend.emails.send(
     {
-      from: FROM_EMAIL,
+      from: emailFrom(event.brand),
       to,
       attachments: calendarAttachments(calendarInvite),
       subject:
         rendered?.subject ?? `Registration confirmed: ${event.eventTitle}`,
-      html:
-        rendered?.html ??
-        `
-      <div style="font-family: monospace; max-width: 600px; margin: 0 auto;">
-        <h2 style="font-size: 18px;">You're registered!</h2>
-        <p>Hi ${escapeHtml(userName)},</p>
-        <p>Your registration for <strong>${escapeHtml(event.eventTitle)}</strong> has been confirmed.</p>
-        <table style="margin: 16px 0; font-size: 14px;">
-          ${eventDetailsRows(event)}
-        </table>
-        <p style="margin-top: 24px;">
-          <a href="${eventUrl}" style="color: #000; font-weight: bold;">
-            View event details →
-          </a>
-        </p>
-        <hr style="border: none; border-top: 1px solid #eee; margin: 24px 0;" />
-        <p style="font-size: 12px; color: #999;">
-          AIT Community
-        </p>
-      </div>
-    `,
+      html: renderEmailLayout({
+        brand: event.brand,
+        title: rendered ? undefined : "You're on the list",
+        body:
+          rendered?.html ??
+          `${greeting(userName)}<p>We’ve saved you a place at <strong>${escapeHtml(event.eventTitle)}</strong>. Here’s when and where we’ll meet.</p>${eventDetails(event)}`,
+        action: rendered ? undefined : { label: "View event details", url },
+      }),
     },
     idempotencyKey ? { idempotencyKey } : undefined,
   );
@@ -170,27 +168,16 @@ export async function sendCancellationConfirmation(
   if (!resend) return;
 
   await resend.emails.send({
-    from: FROM_EMAIL,
+    from: emailFrom(event.brand),
     to,
     attachments: calendarAttachments(calendarInvite),
     subject: `Registration cancelled: ${event.eventTitle}`,
-    html: `
-      <div style="font-family: monospace; max-width: 600px; margin: 0 auto;">
-        <h2 style="font-size: 18px;">Registration cancelled</h2>
-        <p>Hi ${escapeHtml(userName)},</p>
-        <p>Your registration for <strong>${escapeHtml(event.eventTitle)}</strong> has been cancelled.</p>
-        <p>If this was a mistake, you can register again:</p>
-        <p style="margin-top: 16px;">
-          <a href="https://www.aitcommunity.org/en/events/${encodeURIComponent(event.eventSlug)}" style="color: #000; font-weight: bold;">
-            Register again →
-          </a>
-        </p>
-        <hr style="border: none; border-top: 1px solid #eee; margin: 24px 0;" />
-        <p style="font-size: 12px; color: #999;">
-          AIT Community
-        </p>
-      </div>
-    `,
+    html: renderEmailLayout({
+      brand: event.brand,
+      title: "Your place has been released",
+      body: `${greeting(userName)}<p>We’ve cancelled your registration for <strong>${escapeHtml(event.eventTitle)}</strong>. If your plans change, you’re welcome to register again.</p>`,
+      action: { label: "Register again", url: eventUrl(event.eventSlug) },
+    }),
   });
 }
 
@@ -208,31 +195,21 @@ export async function sendWaitlistPromotion(
   if (!resend) return;
 
   await resend.emails.send({
-    from: FROM_EMAIL,
+    from: emailFrom(event.brand),
     to,
     attachments: payment ? undefined : calendarAttachments(calendarInvite),
     subject: payment
       ? `A ticket is available: ${event.eventTitle}`
       : `You got a spot! ${event.eventTitle}`,
-    html: `
-      <div style="font-family: monospace; max-width: 600px; margin: 0 auto;">
-        <h2 style="font-size: 18px;">A spot opened up!</h2>
-        <p>Hi ${escapeHtml(userName)},</p>
-        <p>${payment ? `A place is available for <strong>${escapeHtml(event.eventTitle)}</strong>. Complete your ticket purchase to confirm your place. A checkout reservation lasts 30 minutes.` : `Good news - a spot opened up for <strong>${escapeHtml(event.eventTitle)}</strong> and you've been moved from the waitlist to registered!`}</p>
-        <table style="margin: 16px 0; font-size: 14px;">
-          ${eventDetailsRows(event)}
-        </table>
-        <p style="margin-top: 24px;">
-          <a href="${escapeHtml(payment?.checkoutUrl ?? `https://www.aitcommunity.org/en/events/${encodeURIComponent(event.eventSlug)}`)}" style="color: #000; font-weight: bold;">
-            ${payment ? "Complete ticket purchase" : "View event details"} →
-          </a>
-        </p>
-        <hr style="border: none; border-top: 1px solid #eee; margin: 24px 0;" />
-        <p style="font-size: 12px; color: #999;">
-          AIT Community
-        </p>
-      </div>
-    `,
+    html: renderEmailLayout({
+      brand: event.brand,
+      title: payment ? "A ticket is available" : "A place opened up for you",
+      body: `${greeting(userName)}<p>${payment ? `A place is available at <strong>${escapeHtml(event.eventTitle)}</strong>. Complete your ticket purchase to confirm it. A checkout reservation lasts 30 minutes.` : `You’ve moved off the waitlist. We’ve saved you a place at <strong>${escapeHtml(event.eventTitle)}</strong>.`}</p>${eventDetails(event)}`,
+      action: {
+        label: payment ? "Complete ticket purchase" : "View event details",
+        url: payment?.checkoutUrl ?? eventUrl(event.eventSlug),
+      },
+    }),
   });
 }
 
@@ -273,30 +250,16 @@ export async function sendEventChangedEmail(
   if (!resend) return false;
 
   return sendPaced(resend, {
-    from: FROM_EMAIL,
+    from: emailFrom(event.brand),
     to,
     attachments: calendarAttachments(calendarInvite),
     subject: `Event updated: ${event.eventTitle}`,
-    html: `
-      <div style="font-family: monospace; max-width: 600px; margin: 0 auto;">
-        <h2 style="font-size: 18px;">Your event has changed</h2>
-        <p>Hi ${escapeHtml(userName)},</p>
-        <p>The details of <strong>${escapeHtml(event.eventTitle)}</strong> have changed. You are still registered. Here is what it looks like now:</p>
-        <table style="margin: 16px 0; font-size: 14px;">
-          ${eventDetailsRows(event)}
-        </table>
-        ${calendarInvite ? "<p>The attached invite updates the event in your calendar.</p>" : ""}
-        <p style="margin-top: 24px;">
-          <a href="https://www.aitcommunity.org/en/events/${encodeURIComponent(event.eventSlug)}" style="color: #000; font-weight: bold;">
-            View event details →
-          </a>
-        </p>
-        <hr style="border: none; border-top: 1px solid #eee; margin: 24px 0;" />
-        <p style="font-size: 12px; color: #999;">
-          AIT Community
-        </p>
-      </div>
-    `,
+    html: renderEmailLayout({
+      brand: event.brand,
+      title: "A change to your event",
+      body: `${greeting(userName)}<p>You’re still registered for <strong>${escapeHtml(event.eventTitle)}</strong>. Here are the updated details.</p>${eventDetails(event)}${calendarInvite ? "<p>The attached invite updates the event in your calendar.</p>" : ""}`,
+      action: { label: "View event details", url: eventUrl(event.eventSlug) },
+    }),
   });
 }
 
@@ -314,27 +277,19 @@ export async function sendEventCancelledEmail(
   if (!resend) return false;
 
   return sendPaced(resend, {
-    from: FROM_EMAIL,
+    from: emailFrom(event.brand),
     to,
     attachments: calendarAttachments(calendarInvite),
     subject: `Event cancelled: ${event.eventTitle}`,
-    html: `
-      <div style="font-family: monospace; max-width: 600px; margin: 0 auto;">
-        <h2 style="font-size: 18px;">This event is cancelled</h2>
-        <p>Hi ${escapeHtml(userName)},</p>
-        <p>Sorry — <strong>${escapeHtml(event.eventTitle)}</strong> on ${escapeHtml(event.eventDate)} has been cancelled by the organizer.</p>
-        ${calendarInvite ? "<p>The attached update removes it from your calendar.</p>" : ""}
-        <p style="margin-top: 24px;">
-          <a href="https://www.aitcommunity.org/en/events" style="color: #000; font-weight: bold;">
-            Find another event →
-          </a>
-        </p>
-        <hr style="border: none; border-top: 1px solid #eee; margin: 24px 0;" />
-        <p style="font-size: 12px; color: #999;">
-          AIT Community
-        </p>
-      </div>
-    `,
+    html: renderEmailLayout({
+      brand: event.brand,
+      title: "This event has been cancelled",
+      body: `${greeting(userName)}<p>We’re sorry we won’t get to see you at <strong>${escapeHtml(event.eventTitle)}</strong> on ${escapeHtml(event.eventDate)}. The organizer has cancelled the event.</p>${calendarInvite ? "<p>The attached update removes it from your calendar.</p>" : ""}`,
+      action: {
+        label: "Find another event",
+        url: "https://www.aitcommunity.org/en/events",
+      },
+    }),
   });
 }
 
@@ -360,16 +315,10 @@ export async function sendSponsorApplicationConfirmation(
     from: FROM_EMAIL,
     to,
     subject: `Application received - ${data.tier} sponsorship`,
-    html: `
-      <div style="font-family: monospace; max-width: 600px; margin: 0 auto;">
-        <h2 style="font-size: 18px;">Thanks for your interest!</h2>
-        <p>Hi ${escapeHtml(contactName)},</p>
-        <p>We've received your <strong>${escapeHtml(data.tier)}</strong> sponsorship application for <strong>${escapeHtml(data.companyName)}</strong>.</p>
-        <p>Our team will review it and get back to you shortly.</p>
-        <hr style="border: none; border-top: 1px solid #eee; margin: 24px 0;" />
-        <p style="font-size: 12px; color: #999;">AIT Community</p>
-      </div>
-    `,
+    html: renderEmailLayout({
+      title: "Thanks for reaching out",
+      body: `${greeting(contactName)}<p>We’ve received the <strong>${escapeHtml(data.tier)}</strong> sponsorship application for ${escapeHtml(data.companyName)}. Our team will take a look and get back to you shortly.</p>`,
+    }),
   });
 }
 
@@ -386,19 +335,14 @@ export async function sendSponsorApplicationNotification(
     from: FROM_EMAIL,
     to: "info@aitcommunity.org",
     subject: `New sponsor application: ${data.companyName} (${data.tier})`,
-    html: `
-      <div style="font-family: monospace; max-width: 600px; margin: 0 auto;">
-        <h2 style="font-size: 18px;">New Sponsor Application</h2>
-        <table style="margin: 16px 0; font-size: 14px;">
-          <tr><td style="padding: 4px 12px 4px 0; color: #666;">Company</td><td>${escapeHtml(data.companyName)}</td></tr>
-          <tr><td style="padding: 4px 12px 4px 0; color: #666;">Tier</td><td>${escapeHtml(data.tier)}</td></tr>
-          <tr><td style="padding: 4px 12px 4px 0; color: #666;">Contact</td><td>${escapeHtml(data.contactName)} (${escapeHtml(data.contactEmail)})</td></tr>
-        </table>
-        <p><a href="https://aitcommunity.org/admin/collections/sponsor-applications" style="color: #000; font-weight: bold;">Review in admin →</a></p>
-        <hr style="border: none; border-top: 1px solid #eee; margin: 24px 0;" />
-        <p style="font-size: 12px; color: #999;">AIT Community</p>
-      </div>
-    `,
+    html: renderEmailLayout({
+      title: "A new sponsorship application",
+      body: `<p><strong>${escapeHtml(data.companyName)}</strong> has applied for the ${escapeHtml(data.tier)} sponsorship tier.</p><p>Your contact is ${escapeHtml(data.contactName)} (${escapeHtml(data.contactEmail)}).</p>`,
+      action: {
+        label: "Review application",
+        url: "https://aitcommunity.org/admin/collections/sponsor-applications",
+      },
+    }),
   });
 }
 
@@ -417,16 +361,10 @@ export async function sendSponsorWelcome(
     from: FROM_EMAIL,
     to,
     subject: `Welcome aboard, ${data.companyName}!`,
-    html: `
-      <div style="font-family: monospace; max-width: 600px; margin: 0 auto;">
-        <h2 style="font-size: 18px;">You're an official AIT sponsor!</h2>
-        <p>Hi ${escapeHtml(contactName)},</p>
-        <p>Great news - your <strong>${escapeHtml(data.tier)}</strong> sponsorship application for <strong>${escapeHtml(data.companyName)}</strong> has been approved.</p>
-        <p>Welcome to the AIT Community as an official sponsor. Our team will be in touch with next steps.</p>
-        <hr style="border: none; border-top: 1px solid #eee; margin: 24px 0;" />
-        <p style="font-size: 12px; color: #999;">AIT Community</p>
-      </div>
-    `,
+    html: renderEmailLayout({
+      title: "Welcome aboard",
+      body: `${greeting(contactName)}<p>We’re glad to welcome <strong>${escapeHtml(data.companyName)}</strong> as a ${escapeHtml(data.tier)} sponsor. Thanks for helping our community bring people together.</p><p>Our team will be in touch with next steps.</p>`,
+    }),
   });
 }
 
@@ -441,21 +379,15 @@ export async function sendMemberWelcome(to: string, displayName: string) {
     from: FROM_EMAIL,
     to,
     subject: `Welcome to AIT Community, ${displayName}!`,
-    html: `
-      <div style="font-family: monospace; max-width: 600px; margin: 0 auto;">
-        <h2 style="font-size: 18px;">Welcome, ${escapeHtml(displayName)}!</h2>
-        <p>You've joined AIT Community — a platform for engineers and AI agents building together.</p>
-        <p style="margin-top: 16px;">Here's what to do next:</p>
-        <ul style="font-size: 14px; line-height: 1.8;">
-          <li><a href="https://www.aitcommunity.org/en/community" style="color: #000;">Join the forum</a> — introduce yourself</li>
-          <li><a href="https://www.aitcommunity.org/en/communities" style="color: #000;">Pick a challenge</a> — earn XP and get on the leaderboard</li>
-          <li><a href="https://www.aitcommunity.org/en/agents" style="color: #000;">Run the benchmark</a> — test your AI agent</li>
-          <li><a href="https://www.aitcommunity.org/en/events" style="color: #000;">RSVP to an event</a> — meet the community in Amsterdam</li>
-        </ul>
-        <hr style="border: none; border-top: 1px solid #eee; margin: 24px 0;" />
-        <p style="font-size: 12px; color: #999;">AIT Community · Amsterdam</p>
-      </div>
-    `,
+    html: renderEmailLayout({
+      title: `Welcome, ${displayName}!`,
+      body: `<p>Come say hello in the forum. What are you building, or what are you curious about?</p><p>If you’re just getting started, a question makes a great first post. We’d love to hear yours.</p>`,
+      footer: `<p>You can also <a href="https://www.aitcommunity.org/en/communities">find a challenge</a>, <a href="https://www.aitcommunity.org/en/agents">try your agent on the benchmark</a>, or <a href="https://www.aitcommunity.org/en/events">meet people at an event</a>.</p>`,
+      action: {
+        label: "Introduce yourself",
+        url: "https://www.aitcommunity.org/en/community",
+      },
+    }),
   });
 }
 
@@ -469,19 +401,22 @@ export async function sendHackathonStaffInvite(
   role: "organizer" | "judge",
   challengeTitle: string,
   signupUrl: string,
+  brand?: EmailBrand,
 ) {
   const resend = getResend();
   if (!resend) return;
   const roleLabel = role === "organizer" ? "an organizer" : "a judge";
   await resend.emails.send({
-    from: FROM_EMAIL,
+    from: emailFrom(brand),
     to,
     subject: `You're invited to be ${roleLabel} for "${challengeTitle}"`,
-    html: `<p>You've been invited to be ${roleLabel} for the hackathon <strong>${escapeHtml(
-      challengeTitle,
-    )}</strong> on AIT Community.</p><p>Create your account to accept: <a href="${signupUrl}">${signupUrl}</a></p><p>This invite expires in ${String(
-      STAFF_INVITE_TTL_DAYS,
-    )} days.</p>`,
+    html: renderEmailLayout({
+      brand,
+      showBanner: true,
+      title: `Will you join us as ${roleLabel}?`,
+      body: `<p>We’d love your help as ${roleLabel} for <strong>${escapeHtml(challengeTitle)}</strong>. Create an account to accept your invitation. The invite is open for ${STAFF_INVITE_TTL_DAYS} days.</p>`,
+      action: { label: "Accept invitation", url: signupUrl },
+    }),
   });
 }
 
@@ -493,28 +428,24 @@ export async function sendChallengeSubmissionConfirmation(
   displayName: string,
   challengeTitle: string,
   _challengeSlug: string,
+  brand?: EmailBrand,
 ) {
   const resend = getResend();
   if (!resend) return;
 
   await resend.emails.send({
-    from: FROM_EMAIL,
+    from: emailFrom(brand),
     to,
     subject: `Solution submitted: ${challengeTitle}`,
-    html: `
-      <div style="font-family: monospace; max-width: 600px; margin: 0 auto;">
-        <h2 style="font-size: 18px;">Solution received!</h2>
-        <p>Hi ${escapeHtml(displayName)},</p>
-        <p>Your solution for <strong>${escapeHtml(challengeTitle)}</strong> has been submitted and is pending review.</p>
-        <p style="margin-top: 24px;">
-          <a href="https://www.aitcommunity.org/en/communities" style="color: #000; font-weight: bold;">
-            View challenge →
-          </a>
-        </p>
-        <hr style="border: none; border-top: 1px solid #eee; margin: 24px 0;" />
-        <p style="font-size: 12px; color: #999;">AIT Community</p>
-      </div>
-    `,
+    html: renderEmailLayout({
+      brand,
+      title: "We’ve received your solution",
+      body: `${greeting(displayName)}<p>Thanks for sharing your work on <strong>${escapeHtml(challengeTitle)}</strong>. Your solution is now waiting for review.</p>`,
+      action: {
+        label: "Explore communities",
+        url: "https://www.aitcommunity.org/en/communities",
+      },
+    }),
   });
 }
 
@@ -547,7 +478,7 @@ export async function sendPostMentionEmail(
   const resend = getResend();
   if (!resend) return false;
   const { error } = await resend.emails.send({
-    from: FROM_EMAIL,
+    from: emailFrom(opts.mail.brand ?? { name: opts.mail.communityName }),
     to,
     subject: postMentionMailCopy(opts.locale, opts.mail).subject,
     html: renderPostMentionHtml(opts.locale, opts.mail, opts.urls),
@@ -594,36 +525,29 @@ export async function sendBroadcastEmail(
   body: string,
   /** A button under the text (an absolute URL in production). */
   link?: { label: string; url: string },
+  brand?: EmailBrand,
 ) {
   const resend = getResend();
   if (!resend) return false;
   const manage = `https://www.aitcommunity.org/en${NOTIFICATION_SETTINGS_HREF}`;
   const { error } = await resend.emails.send({
-    from: FROM_EMAIL,
+    from: emailFrom(brand),
     to,
     subject,
-    html: `
-      <div lang="en" style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; font-size: 15px; line-height: 1.5; color: #111; max-width: 600px; margin: 0 auto;">
-        <p style="white-space: pre-wrap;">${escapeHtml(body)}</p>${
-          link
-            ? `
-        <p style="margin-top: 24px;">
-          <a href="${escapeHtml(link.url)}" style="color: #111; font-weight: bold;">${escapeHtml(link.label)}<span aria-hidden="true"> →</span></a>
-        </p>`
-            : ""
-        }
-        <hr style="border: none; border-top: 1px solid #ddd; margin: 24px 0;" />
-        <p style="font-size: 13px; color: #595959;">
-          AIT Community ·
-          <a href="${manage}" style="color: #595959;">Manage notifications</a>
-        </p>
-      </div>`,
+    html: renderEmailLayout({
+      brand,
+      title: subject,
+      showBanner: true,
+      body: `<p>${escapeHtml(body).replace(/\r?\n/g, "<br>")}</p>`,
+      action: link,
+      footer: `<a href="${manage}">Manage notifications</a>`,
+    }),
     text: [
       body,
       ...(link ? ["", `${link.label}: ${link.url}`] : []),
       "",
       "—",
-      `AIT Community · Manage notifications: ${manage}`,
+      `${brand?.name ?? EMAIL_SENDER.name} · Manage notifications: ${manage}`,
     ].join("\n"),
   });
   return !error;
@@ -633,24 +557,20 @@ export async function sendBroadcastEmail(
  *  Ceiling-EXEMPT (member opted in by registering). */
 export async function sendEventReminderEmail(
   to: string,
-  event: { title: string; whenText: string; slug: string },
+  event: { title: string; whenText: string; slug: string; brand?: EmailBrand },
 ) {
   const resend = getResend();
   if (!resend) return false;
   await resend.emails.send({
-    from: FROM_EMAIL,
+    from: emailFrom(event.brand),
     to,
     subject: `Reminder: ${event.title}`,
-    html: `
-      <div style="font-family: monospace; max-width: 600px; margin: 0 auto;">
-        <h2 style="font-size: 18px;">See you soon</h2>
-        <p style="font-size: 14px;">This is a reminder for <strong>${escapeHtml(event.title)}</strong>, ${escapeHtml(event.whenText)}.</p>
-        <p style="margin-top: 24px;">
-          <a href="https://www.aitcommunity.org/en/events/${encodeURIComponent(event.slug)}" style="color:#000;font-weight:bold;">View event details →</a>
-        </p>
-        <hr style="border: none; border-top: 1px solid #eee; margin: 24px 0;" />
-        <p style="font-size: 12px; color: #999;">AIT Community</p>
-      </div>`,
+    html: renderEmailLayout({
+      brand: event.brand,
+      title: "Coming up soon",
+      body: `<p>A quick reminder that <strong>${escapeHtml(event.title)}</strong> is coming up on ${escapeHtml(event.whenText)}.</p>`,
+      action: { label: "View event details", url: eventUrl(event.slug) },
+    }),
   });
   return true;
 }
@@ -664,28 +584,24 @@ export async function sendForumReplyNotification(
   replierName: string,
   threadTitle: string,
   threadSlug: string,
+  brand?: EmailBrand,
 ) {
   const resend = getResend();
   if (!resend) return;
 
   await resend.emails.send({
-    from: FROM_EMAIL,
+    from: emailFrom(brand),
     to,
     subject: `${replierName} replied to your thread`,
-    html: `
-      <div style="font-family: monospace; max-width: 600px; margin: 0 auto;">
-        <h2 style="font-size: 18px;">New reply on your thread</h2>
-        <p>Hi ${escapeHtml(authorName)},</p>
-        <p><strong>${escapeHtml(replierName)}</strong> replied to your thread: <em>${escapeHtml(threadTitle)}</em></p>
-        <p style="margin-top: 24px;">
-          <a href="https://www.aitcommunity.org/en/community/${encodeURIComponent(threadSlug)}" style="color: #000; font-weight: bold;">
-            View reply →
-          </a>
-        </p>
-        <hr style="border: none; border-top: 1px solid #eee; margin: 24px 0;" />
-        <p style="font-size: 12px; color: #999;">AIT Community</p>
-      </div>
-    `,
+    html: renderEmailLayout({
+      brand,
+      title: "Your conversation continues",
+      body: `${greeting(authorName)}<p><strong>${escapeHtml(replierName)}</strong> replied to your thread, “${escapeHtml(threadTitle)}”.</p>`,
+      action: {
+        label: "Read the reply",
+        url: `https://www.aitcommunity.org/en/community/${encodeURIComponent(threadSlug)}`,
+      },
+    }),
   });
 }
 
@@ -739,6 +655,7 @@ export async function sendStorylineAnnounceEmail(
 export async function sendGatedEmail(
   to: string,
   message: {
+    brand?: EmailBrand;
     subject: string;
     html: string;
     text: string;
@@ -764,7 +681,7 @@ export async function sendGatedEmail(
   const resend = getResend();
   if (!resend) return false;
   const payload = {
-    from: FROM_EMAIL,
+    from: emailFrom(message.brand),
     to: recipient,
     subject: message.subject,
     html: message.html,

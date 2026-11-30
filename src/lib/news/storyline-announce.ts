@@ -1,3 +1,4 @@
+import { renderEmailLayout, escapeHtml } from "@/lib/email/layout";
 import { CANONICAL_PRODUCTION_ORIGIN } from "@/server/better-auth/base-url";
 
 import type { StorylineMailEnv } from "./storyline-draft-review";
@@ -36,14 +37,6 @@ export function storylineAwaitingAnnouncement(story: {
   );
 }
 
-function escapeHtml(value: string): string {
-  return value
-    .replace(/&/g, "&amp;")
-    .replace(/</g, "&lt;")
-    .replace(/>/g, "&gt;")
-    .replace(/"/g, "&quot;");
-}
-
 /**
  * Title, the story's stored overview, and the public link.
  * An empty overview is left out. Nothing here is generated.
@@ -66,18 +59,11 @@ export function renderStorylineAnnounceEmail(opts: {
     "AIT Community",
   );
   const summaryHtml = summary ? `<p>${escapeHtml(summary)}</p>` : "";
-  const html = `
-    <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; font-size: 15px; line-height: 1.5; color: #111; max-width: 600px; margin: 0 auto;">
-      <h2 style="font-size: 18px;">${escapeHtml(title)}</h2>
-      ${summaryHtml}
-      <p style="margin-top: 24px;">
-        <a href="${escapeHtml(opts.storyUrl)}" style="color: #111; font-weight: bold;">Read the story →</a>
-      </p>
-      <hr style="border: none; border-top: 1px solid #ddd; margin: 24px 0;" />
-      <p style="font-size: 13px; color: #595959;">
-        <a href="${escapeHtml(opts.unsubscribeUrl)}" style="color: #595959;">Unsubscribe</a>
-        · AIT Community
-      </p>
-    </div>`;
+  const html = renderEmailLayout({
+    title,
+    body: summaryHtml,
+    action: { label: "Read the story", url: opts.storyUrl },
+    footer: `<a href="${escapeHtml(opts.unsubscribeUrl)}">Unsubscribe</a>`,
+  });
   return { subject: title, html, text: lines.join("\n") };
 }

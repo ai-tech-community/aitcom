@@ -94,7 +94,7 @@ it("escapes everything a magazine name can carry", async () => {
     expect(rendered.html).toContain(`&lt;${word}&gt;`);
     expect(rendered.html).not.toContain(`<${word}>`);
   }
-  expect(rendered.html).toContain("https://example.test/&quot;&amp;");
+  expect(rendered.html).toContain("https://example.test/%22&amp;");
   expect(rendered.html).toContain("https://example.test/leave?x=&quot;&amp;");
 });
 
@@ -108,8 +108,11 @@ it("has a text part with the link", async () => {
   expect(mail.text).toContain(confirmUrl);
   expect(mail.text).toContain("Yes, email me new issues");
   expect(mail.text).toContain("The link works for 7 days.");
-  expect(mail.text).toContain("AIT Community");
-  expect(mail.text).toContain("Click the link below to say yes.");
+  expect(mail.text).toContain("Gazette");
+  expect(mail.html).not.toContain("AIT Community");
+  expect(mail.text).toContain(
+    "We’d love to send you the next issue of Gazette.",
+  );
 });
 
 it("writes the confirmation in the subscriber's language", async () => {
@@ -121,7 +124,7 @@ it("writes the confirmation in the subscriber's language", async () => {
     nl.magazineMail.confirm.subject.replace("{magazine}", "Gazette"),
   );
   expect(dutch.text).toContain(nl.magazineMail.confirm.action);
-  expect(dutch.text).toContain("Klik op de link hieronder om ja te zeggen.");
+  expect(dutch.text).toContain("Bevestig je aanmelding");
 });
 
 it("links to the confirm page in that language", () => {
@@ -156,6 +159,11 @@ it("an issue email links to the issue and to unsubscribe", async () => {
     locale: "en",
     magazineName: "Gazette",
     communityName: "Garden club",
+    brand: {
+      name: "Garden club",
+      bannerUrl: "/autumn.jpg",
+      bannerAlt: "The allotments in autumn",
+    },
     issue: { number: 3, title: "Autumn" },
     issueUrl,
     unsubscribeUrl,
@@ -163,6 +171,8 @@ it("an issue email links to the issue and to unsubscribe", async () => {
   expect(dutch.subject).toBe("Gazette: Herfst");
   expect(dutch.text).toContain("Nummer 3 van Gazette, van Tuinclub, is uit.");
   expect(english.subject).toBe("Gazette: Autumn");
+  expect(english.html).toContain("/autumn.jpg");
+  expect(english.html).toContain("The allotments in autumn");
   expect(english.text).toContain(
     "Issue 3 of Gazette, from Garden club, is out.",
   );
@@ -174,4 +184,23 @@ it("an issue email links to the issue and to unsubscribe", async () => {
       expect(part).toContain(issueUrl);
       expect(part).toContain(unsubscribeUrl);
     }
+});
+
+it("uses the publishing community in the inbox and in the letter", async () => {
+  const brand = {
+    name: "Noord Studio",
+    logoUrl: "/noord.png",
+    accentColor: "#315052",
+  };
+  const mail = await confirmationMail({
+    locale: "nl",
+    magazineName: "Gazette",
+    confirmUrl: "https://example.test/confirm",
+    brand,
+  });
+  await defaultMagazineMailer().send("greg@klevox.com", mail);
+  expect(send.mock.calls[0]?.[0].from).toContain("Noord Studio");
+  expect(mail.html).toContain("Noord Studio");
+  expect(mail.html).toContain("noord.png");
+  expect(mail.text.startsWith("Noord Studio")).toBe(true);
 });

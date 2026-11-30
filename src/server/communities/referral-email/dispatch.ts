@@ -1,4 +1,5 @@
 import { and, eq, gte, isNotNull, isNull, lt, lte, or, sql } from "drizzle-orm";
+import { getEmailBrand } from "@/server/communities/email-brand";
 import type { db as database } from "@/server/db";
 import {
   communityInvites,
@@ -203,7 +204,11 @@ export async function dispatchReferralEmails(
       row,
       {
         eligible: () => eligible(db, row, new Date()),
-        send: (message) => sendReferralEmail(message),
+        send: async (message) =>
+          sendReferralEmail({
+            ...message,
+            brand: await getEmailBrand(db, row.communityId),
+          }),
         finish: async (outcome) => {
           const at = new Date();
           await db

@@ -35,7 +35,7 @@ describe("post mention mail", () => {
     expect(html).toContain('href="/en/communities/gif-lab"');
     expect(html).toContain('href="/en/dashboard/settings#notifications"');
     expect(html).toContain("Open the feed");
-    expect(html).toContain('<span aria-hidden="true"> →</span>');
+    expect(html).not.toContain("AIT Community");
     expect(html).toContain('lang="en"');
   });
 });
@@ -50,7 +50,7 @@ describe("post mention plain text", () => {
         "Open the feed: /en/communities/gif-lab",
         "",
         "—",
-        "AIT Community · Manage notifications: /en/dashboard/settings#notifications",
+        "GIF Lab · Manage notifications: /en/dashboard/settings#notifications",
       ].join("\n"),
     );
   });

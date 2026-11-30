@@ -1,3 +1,4 @@
+import { getEmailBrand } from "@/server/communities/email-brand";
 import { routing } from "@/i18n/routing";
 import { z } from "zod";
 import { TRPCError } from "@trpc/server";
@@ -615,6 +616,7 @@ export const forumRouter = createTRPCRouter({
             ctx.session.user.name ?? "Someone",
             thread.title ?? "your thread",
             thread.slug ?? String(input.threadId),
+            await getEmailBrand(ctx.db, thread.communityId),
           ).catch(() => {
             /* non-blocking */
           });

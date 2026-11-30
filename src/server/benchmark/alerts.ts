@@ -1,3 +1,4 @@
+import { emailFrom, escapeHtml, renderEmailLayout } from "@/lib/email/layout";
 import { getResend } from "@/server/email";
 
 export interface BrandWindowRow {
@@ -60,17 +61,6 @@ export function detectBrandShifts(
   return out;
 }
 
-const FROM_EMAIL = "AIT Community <noreply@mailer.aitcommunity.org>";
-
-function escapeHtml(s: string): string {
-  return s
-    .replace(/&/g, "&amp;")
-    .replace(/</g, "&lt;")
-    .replace(/>/g, "&gt;")
-    .replace(/"/g, "&quot;")
-    .replace(/'/g, "&#39;");
-}
-
 export async function sendBrandAlertEmail(args: {
   to: string;
   userName: string;
@@ -85,27 +75,19 @@ export async function sendBrandAlertEmail(args: {
   const direction = args.deltaPct >= 0 ? "up" : "down";
   const arrow = args.deltaPct >= 0 ? "↑" : "↓";
   await resend.emails.send({
-    from: FROM_EMAIL,
+    from: emailFrom(),
     to: args.to,
     subject: `${arrow} ${args.brandName} visibility ${direction} ${Math.abs(args.deltaPct).toFixed(1)} pts`,
-    html: `
-      <div style="font-family: monospace; max-width: 600px; margin: 0 auto;">
-        <h2 style="font-size: 18px;">Brand visibility shift</h2>
-        <p>Hi ${escapeHtml(args.userName)},</p>
-        <p><strong>${escapeHtml(args.brandName)}</strong>'s 7-day visibility is <strong>${args.currentPct.toFixed(1)}%</strong>,
-        compared to a 30-day baseline of <strong>${args.baselinePct.toFixed(1)}%</strong>.</p>
-        <p>That's a ${direction}ward shift of <strong>${Math.abs(args.deltaPct).toFixed(1)} points</strong>.</p>
-        <p style="margin-top: 24px;">
-          <a href="https://www.aitcommunity.org/en/agents"
-             style="color: #000; font-weight: bold;">
-            View brand page →
-          </a>
-        </p>
-        <hr style="border: none; border-top: 1px solid #eee; margin: 24px 0;" />
-        <p style="font-size: 12px; color: #999;">
-          You're watching this brand on AIT Community. Unwatch on the brand page.
-        </p>
-      </div>
-    `,
+    html: renderEmailLayout({
+      title: `${args.brandName} visibility is ${direction}`,
+      body: `<p>Hi ${escapeHtml(args.userName)},</p>
+        <p>${escapeHtml(args.brandName)} appeared in <strong>${args.currentPct.toFixed(1)}%</strong> of runs over the past week. That’s ${Math.abs(args.deltaPct).toFixed(1)} points ${direction} from the 30-day baseline of ${args.baselinePct.toFixed(1)}%.</p>`,
+      action: {
+        label: "View brand page",
+        url: "https://www.aitcommunity.org/en/agents",
+      },
+      footer:
+        "You’re receiving these updates because you watch this brand on AIT Community. You can unwatch it on the brand page.",
+    }),
   });
 }

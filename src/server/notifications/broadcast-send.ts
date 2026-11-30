@@ -1,3 +1,4 @@
+import { getEmailBrand } from "@/server/communities/email-brand";
 import { and, eq, inArray, sql } from "drizzle-orm";
 
 import type { db as _db } from "@/server/db";
@@ -272,6 +273,7 @@ export async function sendCommunityBroadcast(
   };
 
   let emailed = 0;
+  const brand = await getEmailBrand(db, communityId);
   for (const member of claimedMembers) {
     const emailAllowed = allowPromotional({
       sendsByCommunity: sendsByUser.get(member.userId) ?? {},
@@ -287,6 +289,7 @@ export async function sendCommunityBroadcast(
         opts.subject,
         opts.body,
         link,
+        brand,
       );
     } catch (err) {
       console.error(`broadcast: send failed for ${member.userId}`, err);

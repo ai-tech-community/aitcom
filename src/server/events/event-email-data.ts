@@ -1,6 +1,9 @@
+import { getEmailBrand } from "@/server/communities/email-brand";
 import { formatEventDayText, formatEventTimeText } from "@/lib/event-time";
 import type { Event } from "@/payload-types";
 import type { EventEmailData } from "@/server/email";
+
+import type { db } from "@/server/db";
 
 /** The Payload event fields an event email reads. */
 export type EventEmailSource = Pick<
@@ -29,4 +32,12 @@ export function toEventEmailData(event: EventEmailSource): EventEmailData {
     eventLocation: event.location,
     eventSlug: event.slug,
   };
+}
+
+export async function loadEventEmailData(
+  database: typeof db,
+  event: EventEmailSource & Pick<Event, "communityId">,
+): Promise<EventEmailData> {
+  const brand = await getEmailBrand(database, event.communityId);
+  return { ...toEventEmailData(event), brand };
 }
