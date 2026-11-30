@@ -204,7 +204,10 @@ export function CommunityEvents({
     const organizer = organizerByEvent.get(id);
     return (
       // Up to five controls: a line of their own, so the title keeps its width.
-      <RowActions placement="below">
+      <RowActions
+        placement="below"
+        className={redesign ? undefined : "sm:-mt-3 sm:pb-4 sm:pl-[10.375rem]"}
+      >
         {organizer ? (
           <EventOrganizerControl eventId={id} info={organizer} />
         ) : null}

@@ -43,12 +43,20 @@ export function EventAgendaRow({
   const Arrow = row.link?.kind === "external" ? ArrowUpRight : ArrowRight;
 
   return (
-    <div className="flex flex-col">
+    <div
+      className={cn(
+        "flex flex-col rounded-md",
+        row.link && "hover:bg-secondary/35",
+      )}
+    >
       <EventRowAnchor
         link={row.link}
         data-next={isNext ? true : undefined}
-        className="group grid grid-cols-[3.5rem_minmax(0,1fr)_auto] items-start gap-x-3 rounded-md px-1 py-4 sm:grid-cols-[4.25rem_minmax(0,1fr)_auto] sm:gap-x-5 sm:px-2 sm:py-5"
-        linkClassName="hover:bg-secondary/35 focus-visible:ring-ring/50 outline-none focus-visible:ring-[3px]"
+        className={cn(
+          "group grid grid-cols-[3.5rem_minmax(0,1fr)_auto] items-start gap-x-3 rounded-md px-1 py-4 sm:grid-cols-[4.25rem_minmax(0,1fr)_auto] sm:gap-x-5 sm:px-2 sm:py-5",
+          actions && "pb-1 sm:pb-1",
+        )}
+        linkClassName="focus-visible:ring-ring/50 outline-none focus-visible:ring-[3px]"
       >
         <div className="col-start-2 row-start-1 min-w-0">
           <div className="text-muted-foreground flex flex-wrap items-baseline gap-x-2 gap-y-0.5 font-mono text-xs tabular-nums">
@@ -109,7 +117,7 @@ export function EventAgendaRow({
         ) : null}
       </EventRowAnchor>
       {actions ? (
-        <div className="flex min-w-0 flex-wrap items-center gap-2 pb-4 pl-16 sm:pl-24 max-sm:[&_a]:min-h-11 max-sm:[&_button]:min-h-11">
+        <div className="flex min-w-0 flex-wrap items-center gap-2 pb-4 pl-[3.875rem] sm:pl-[5.375rem] max-sm:[&_a]:min-h-11 max-sm:[&_button]:min-h-11">
           {actions}
         </div>
       ) : null}

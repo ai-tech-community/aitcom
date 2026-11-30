@@ -829,6 +829,16 @@ describe("CommunityEvents — event organizer", () => {
     expect(actions).not.toHaveClass("sm:shrink-0");
   });
 
+  it("lets the agenda row align Edit beneath the event details", () => {
+    asRole("owner");
+    renderEvents();
+    const actions = rowOf(/Agents Hackathon/).querySelector(
+      "[data-slot='event-row-actions']",
+    );
+    expect(actions).not.toBeNull();
+    expect(actions).not.toHaveClass("sm:pl-[10.375rem]");
+  });
+
   it("shows members and guests no organizer", () => {
     asRole("member");
     renderEvents();
