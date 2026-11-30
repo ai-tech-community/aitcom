@@ -16,7 +16,7 @@ When time is scarce, prioritize giving as many attendees as possible a first mee
 
 Each attendee can see their agenda before the event starts. It combines shared activities with the time and partner for each personal meeting. Both participants see the same meeting booking.
 
-For program changes during the event, the proposed behavior is to preserve meetings already underway or completed and keep unaffected future bookings in place. Move displaced future meetings into available slots where both participants are free. If no slot fits, remove the displaced booking from both agendas and inform both attendees.
+When the program changes during the event, preserve meetings already underway or completed and keep unaffected future bookings in place. Move displaced future meetings into available slots where both participants are free. If no slot fits, remove the displaced booking from both agendas and inform both attendees.
 
 ## Acceptance examples
 

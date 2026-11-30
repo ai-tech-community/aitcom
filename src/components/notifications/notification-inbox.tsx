@@ -69,6 +69,7 @@ import { useNotificationActions } from "./use-notification-actions";
 
 const noticeIcons = new Map([
   ["badge_earned", Award],
+  ["event_agenda_cancelled", CalendarDays],
   ["event_reminder", CalendarDays],
   ["event_conflict", CalendarDays],
   ["hackathon_staff_grant", CalendarDays],

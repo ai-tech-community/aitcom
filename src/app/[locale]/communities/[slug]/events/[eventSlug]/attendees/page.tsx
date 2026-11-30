@@ -6,6 +6,7 @@ import { and, eq, isNull } from "drizzle-orm";
 import { notFound, redirect } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 
+import { OrganizerMatchingAgenda } from "@/components/events/editor/organizer-matching-agenda";
 import { OrganizerAttendeeList } from "@/components/events/organizer-attendee-list";
 import { SectionLabel } from "@/components/ui/section-label";
 import { Link } from "@/i18n/navigation";
@@ -65,6 +66,18 @@ export default async function EventAttendeesPage({
 
   const t = await getTranslations("events.attendeeList");
 
+  const matchingAgenda = (
+    <OrganizerMatchingAgenda
+      eventId={event.id}
+      communitySlug={slug}
+      date={event.date}
+      startTime={event.startTime}
+      endTime={event.endTime}
+      timezone={event.timezone}
+      endDate={event.endDate}
+    />
+  );
+
   if (isOpenCommunitiesEnabled()) {
     const tr = await getTranslations("redesign.events");
     return (
@@ -97,6 +110,7 @@ export default async function EventAttendeesPage({
             <p className="text-muted-foreground mt-1 text-sm">{t("intro")}</p>
           </div>
         </header>
+        {matchingAgenda}
         <OrganizerAttendeeList eventId={event.id} />
       </PageMain>
     );
@@ -114,6 +128,7 @@ export default async function EventAttendeesPage({
         {event.title}
       </h1>
       <p className="text-muted-foreground mt-1 text-sm">{t("intro")}</p>
+      {matchingAgenda}
       <SectionLabel className="mt-8 pb-4">{t("section")}</SectionLabel>
       <OrganizerAttendeeList eventId={event.id} />
     </PageMain>

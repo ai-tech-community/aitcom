@@ -12,6 +12,7 @@ export const EDITOR_SECTIONS = [
   "when",
   "where",
   "registration",
+  "matchingAgenda",
   "curation",
 ] as const;
 export type EditorSectionId = (typeof EDITOR_SECTIONS)[number];

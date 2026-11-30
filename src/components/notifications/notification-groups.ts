@@ -9,6 +9,7 @@ const groupObjects = new Map<string, readonly [NoticeSubject, string]>([
   ["hackathon_staff_grant", ["challenge", "challengeId"]],
   ["hackathon_certificate", ["challenge", "challengeId"]],
   ["event_organizer", ["event", "eventId"]],
+  ["event_agenda_cancelled", ["event", "eventId"]],
   ["event_reminder", ["event", "eventId"]],
   ["event_conflict", ["event", "eventId"]],
   ["event_submitted", ["event", "eventId"]],

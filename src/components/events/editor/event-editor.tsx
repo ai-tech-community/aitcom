@@ -11,7 +11,11 @@ import { useRouter } from "@/i18n/navigation";
 import { ErrorState } from "@/components/ui/error-state";
 import { Skeleton } from "@/components/ui/skeleton";
 import { editorChecklist, finishedSections } from "./editor-checklist";
-import { EDITOR_SECTIONS, type EditorSectionId } from "./editor-layout";
+import {
+  EditorSection,
+  EDITOR_SECTIONS,
+  type EditorSectionId,
+} from "./editor-layout";
 import { EditorSectionNav } from "./editor-section-nav";
 import { EditorSummaryPane } from "./editor-summary-pane";
 import { EditorTopBar } from "./editor-top-bar";
@@ -21,6 +25,14 @@ import {
   type EventEditorMode,
   type EventFormData,
 } from "./event-form-model";
+import { MatchingAgendaFields } from "./sections/matching-agenda-fields";
+import {
+  agendaFromServer,
+  agendaTimezone,
+  emptyAgenda,
+  prepareAgenda,
+  type AgendaDraft,
+} from "./matching-agenda-model";
 import { questionProblems } from "./questions-editor-model";
 import { AudienceSection } from "./sections/audience-section";
 import { BasicsSection } from "./sections/basics-section";
@@ -73,6 +85,7 @@ export function EventEditor({
   const t = useTranslations("events");
   const redesign = isOpenCommunitiesEnabled();
   const te = useTranslations("events.editor");
+  const ta = useTranslations("eventMatchingEditor");
   const router = useRouter();
   const backHref = `/communities/${communitySlug}/events`;
   const isEditing = mode !== "create";
@@ -83,6 +96,12 @@ export function EventEditor({
     { enabled: isEditing && !!eventId },
   );
 
+  const storedAgenda = api.events.matchingAgendaForEdit.useQuery(
+    { eventId: eventId ?? 0 },
+    { enabled: isEditing && !!eventId },
+  );
+  const [agendaEdits, setAgendaEdits] = useState<AgendaDraft>();
+  const canEditAgenda = !isEditing || !!storedAgenda.data;
   const [form, setForm] = useState<EventFormData | null>(
     isEditing ? null : () => newEventForm(browserTimeZone()),
   );
@@ -102,7 +121,32 @@ export function EventEditor({
     onApplySlot: (slot) => update(slot),
   });
 
-  const { save, pending } = useEventSave({
+  const initialTimezone = agendaTimezone(editData.data?.timezone);
+  const agenda =
+    agendaEdits ??
+    (storedAgenda.data
+      ? agendaFromServer(storedAgenda.data, initialTimezone)
+      : emptyAgenda);
+  const original = editData.data;
+  const changedWindow =
+    original &&
+    form &&
+    (original.date !== form.date ||
+      original.startTime !== form.startTime ||
+      original.endTime !== form.endTime ||
+      initialTimezone !== form.timezone);
+  const external = !!form?.sourceUrl.trim();
+  const needsAgendaSave =
+    !external &&
+    canEditAgenda &&
+    (agendaEdits ||
+      ((changedWindow || storedAgenda.data?.stale) && agenda.enabled));
+  const preparedAgenda =
+    form && needsAgendaSave
+      ? prepareAgenda(agenda, { ...form, endDate: original?.endDate })
+      : undefined;
+
+  const { save, pending, savedEventId, agendaError } = useEventSave({
     mode,
     communitySlug,
     eventId,
@@ -121,9 +165,10 @@ export function EventEditor({
       EDITOR_SECTIONS.filter(
         (id: EditorSectionId) =>
           (id !== "import" || mode === "create") &&
-          (id !== "curation" || canPublish),
+          (id !== "curation" || canPublish) &&
+          (id !== "matchingAgenda" || canEditAgenda),
       ),
-    [mode, canPublish],
+    [mode, canPublish, canEditAgenda],
   );
   const checklist = form ? editorChecklist(form, mode) : [];
   const finished = finishedSections(checklist);
@@ -161,7 +206,13 @@ export function EventEditor({
         ?.scrollIntoView({ behavior, block: "start" });
       return;
     }
-    if (form) save(form);
+    if (preparedAgenda?.error) {
+      document
+        .getElementById("matchingAgenda")
+        ?.scrollIntoView({ behavior, block: "start" });
+      return;
+    }
+    if (form) save(form, preparedAgenda?.data);
   }
 
   let body: React.ReactNode;
@@ -227,29 +278,74 @@ export function EventEditor({
                 {te("questions.fixBeforeSaving")}
               </p>
             ) : null}
-            {sections.includes("import") ? (
-              <ImportSection
+            {agendaError && (
+              <p role="alert" className="text-destructive mb-5 text-sm">
+                {ta("partialSave")} {agendaError}
+              </p>
+            )}
+            <fieldset disabled={!!savedEventId || pending} className="min-w-0">
+              {sections.includes("import") ? (
+                <ImportSection
+                  form={form}
+                  update={update}
+                  communitySlug={communitySlug}
+                />
+              ) : null}
+              <BasicsSection
                 form={form}
                 update={update}
-                communitySlug={communitySlug}
+                descriptionError={descriptionError}
               />
-            ) : null}
-            <BasicsSection
-              form={form}
-              update={update}
-              descriptionError={descriptionError}
-            />
-            <AudienceSection form={form} update={update} />
-            <WhenSection form={form} update={update} conflicts={conflicts} />
-            <WhereSection form={form} update={update} />
-            <RegistrationSection
-              form={form}
-              update={update}
-              problems={problems}
-              showProblems={triedSave}
-            />
+              <AudienceSection form={form} update={update} />
+              <WhenSection form={form} update={update} conflicts={conflicts} />
+              <WhereSection form={form} update={update} />
+              <RegistrationSection
+                form={form}
+                update={update}
+                problems={problems}
+                showProblems={triedSave}
+              />
+            </fieldset>
+            {canEditAgenda && (
+              <EditorSection id="matchingAgenda" title={ta("title")}>
+                {external ? (
+                  <p className="text-muted-foreground text-sm sm:col-span-2">
+                    {ta("externalEvent")}
+                  </p>
+                ) : (
+                  <fieldset
+                    className="min-w-0 sm:col-span-2"
+                    disabled={pending}
+                  >
+                    {storedAgenda.data?.stale && (
+                      <p className="mb-3 text-sm" role="status">
+                        {ta("stale")}
+                      </p>
+                    )}
+                    <MatchingAgendaFields
+                      draft={agenda}
+                      onChange={setAgendaEdits}
+                      communitySlug={communitySlug}
+                      timezone={agendaTimezone(form.timezone)}
+                    />
+                    {triedSave && preparedAgenda?.error && (
+                      <p role="alert" className="text-destructive mt-3 text-sm">
+                        {ta(preparedAgenda.error)}
+                      </p>
+                    )}
+                  </fieldset>
+                )}
+              </EditorSection>
+            )}
+            {storedAgenda.isError && isEditing && (
+              <button type="button" onClick={() => void storedAgenda.refetch()}>
+                {ta("retryAgenda")}
+              </button>
+            )}
             {canPublish ? (
-              <CurationSection form={form} update={update} />
+              <fieldset disabled={!!savedEventId || pending}>
+                <CurationSection form={form} update={update} />
+              </fieldset>
             ) : null}
           </form>
           {/* Narrower screens: the checklist and preview follow the form. */}
@@ -273,8 +369,14 @@ export function EventEditor({
         title={title}
         subtitle={subtitle}
         formId={FORM_ID}
-        submitLabel={submitLabel}
-        pending={pending || !form}
+        submitLabel={savedEventId ? ta("save") : submitLabel}
+        pending={
+          pending ||
+          !form ||
+          (isEditing &&
+            (storedAgenda.isLoading ||
+              (storedAgenda.isError && !!changedWindow)))
+        }
       />
       {body}
     </div>

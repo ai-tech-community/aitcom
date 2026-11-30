@@ -26,6 +26,7 @@ import { OrganizerAttendeesLink } from "@/components/events/organizer-attendees-
 import { EventAttendees } from "@/components/event-attendees";
 import { eventGalleryPath } from "@/components/communities/gallery/gallery-params";
 import { EventGallerySection } from "@/components/events/event-gallery-section";
+import { PersonalEventAgenda } from "@/components/events/personal-event-agenda";
 import { EventShareRow } from "@/components/event-share-row";
 import { isEmptyParagraph, type LexicalLikeNode } from "@/lib/lexical-blocks";
 import { LexicalRenderer } from "@/lib/lexical";
@@ -423,6 +424,17 @@ export default async function EventDetailPage({
         })
       : null,
   ]);
+  const personalAgenda =
+    session?.user?.id && event.communityId && !cancelled ? (
+      <PersonalEventAgenda
+        eventId={eventId}
+        timezone={event.timezone}
+        ended={eventDetailHasEnded(
+          { ...registrationTiming, endTime: event.endTime },
+          now,
+        )}
+      />
+    ) : null;
   const gallery = gallerySection ? (
     <EventGallerySection section={gallerySection} />
   ) : null;
@@ -681,6 +693,7 @@ export default async function EventDetailPage({
       <div className={detailGrid}>
         {reservationRail}
         <div className={detailBody}>
+          {personalAgenda}
           {information}
           <EventRecapNote slug={slug} locale={locale} />
           {!redesign && publicSummary && (
@@ -1067,6 +1080,7 @@ export default async function EventDetailPage({
           {redesign && heroImage ? (
             <EventCover url={heroImage.url} alt={heroImage.alt ?? pageTitle} />
           ) : null}
+          {personalAgenda}
           {information}
           <EventRecapNote slug={slug} locale={locale} />
           {!redesign && publicSummary && (
