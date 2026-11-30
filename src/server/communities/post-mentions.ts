@@ -269,6 +269,7 @@ export async function notifyNewMentions(
   return {
     postId: post.id,
     authorId: post.authorId,
+    communityId: post.communityId,
     mail: {
       authorName: post.authorName ?? "A member",
       communityName: community.name,

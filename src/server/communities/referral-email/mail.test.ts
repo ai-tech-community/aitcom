@@ -74,6 +74,11 @@ describe("referral email launch gate and payload", () => {
     expect(await sendReferralEmail(message, enabled)).toBe("provider-id");
     const [payload, options] = mock.send.mock.calls[0]!;
     expect(payload.to).toBe("friend@example.com");
+    expect(payload.from).toBe(
+      '"Community & friends" <noreply@mailer.aitcommunity.org>',
+    );
+    expect(payload.html).not.toContain("AIT Community");
+    expect(payload.text).toMatch(/^Community & friends/);
     expect(payload.bcc).toBeUndefined();
     expect(options.idempotencyKey).toBe("referral/delivery-id/invite");
     expect(payload.headers["List-Unsubscribe-Post"]).toBe(
@@ -86,6 +91,49 @@ describe("referral email launch gate and payload", () => {
     expect(payload.html).not.toContain("Maya <script>");
     expect(payload.text).toContain("delivery=delivery-id");
     expect(payload.text).toContain("ref=opaque-code");
+  });
+  it("uses the current community identity for the sender, logo, theme and invitation", async () => {
+    const brand = {
+      name: "Canal Readers",
+      logoUrl: "/covers/canal.png",
+      themeId: "canal",
+    };
+    await sendReferralEmail({ ...message, brand }, enabled);
+    const [payload] = mock.send.mock.calls[0]!;
+    expect(payload.from).toContain('"Canal Readers"');
+    expect(payload.subject).toContain("Canal Readers");
+    expect(payload.text).toContain("I’d love to see you at Canal Readers.");
+    expect(payload.text).toContain("An invitation from Maya <script>");
+    expect(payload.text).toContain("See you there,\nMaya <script>");
+    expect(payload.text).toContain("Join Canal Readers: https://");
+    expect(payload.html).toContain(
+      'src="https://www.aitcommunity.org/covers/canal.png"',
+    );
+    expect(payload.html).toContain("#E0F4FE");
+    expect(payload.html).not.toContain("Community &amp; friends");
+  });
+  it("uses the community's own short introduction and artwork in invitations", () => {
+    const brand = {
+      name: "Canal Readers",
+      description: "We read <books> together.",
+      bannerUrl: "/canal-readers.jpg",
+      bannerAlt: "Books on a canal boat",
+    };
+    const mail = renderReferralEmail(
+      { ...message, brand },
+      enabled.REFERRAL_INVITE_SECRET,
+    );
+    expect(mail.html).toContain("We read &lt;books&gt; together.");
+    expect(mail.html).toContain(
+      'src="https://www.aitcommunity.org/canal-readers.jpg"',
+    );
+    expect(mail.text).toContain("We read <books> together.");
+    const reminder = renderReferralEmail(
+      { ...message, brand, phase: "reminder" },
+      enabled.REFERRAL_INVITE_SECRET,
+    );
+    expect(reminder.text).toContain("This is the only reminder");
+    expect(reminder.text).not.toContain(brand.description);
   });
   it.each(["en", "nl", "fr"] as const)(
     "renders %s and gives reminders a separate idempotency scope",

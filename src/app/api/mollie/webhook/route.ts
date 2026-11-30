@@ -6,7 +6,7 @@ import { eventRegistrations, memberProfiles, user } from "@/server/db/schema";
 import { awardXp, XP_AMOUNTS } from "@/lib/gamification";
 import { sendRegistrationConfirmation } from "@/server/email";
 import { getPayloadClient } from "@/server/payload";
-import { toEventEmailData } from "@/server/events/event-email-data";
+import { loadEventEmailData } from "@/server/events/event-email-data";
 import { toRegistrationCalendarInvite } from "@/server/events/registration-invite";
 
 /**
@@ -87,7 +87,7 @@ export async function POST(request: Request) {
         await sendRegistrationConfirmation(
           registeredUser.email,
           registeredUser.name ?? "there",
-          toEventEmailData(event),
+          await loadEventEmailData(db, event),
           toRegistrationCalendarInvite(
             event,
             { email: registeredUser.email, name: registeredUser.name },

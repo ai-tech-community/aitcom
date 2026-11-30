@@ -1,4 +1,4 @@
-import { escapeHtml } from "@/server/email-template";
+import { renderEmailLayout } from "@/lib/email/layout";
 import { resolveLocale, type AppLocale } from "@/i18n/messages";
 import { routing } from "@/i18n/routing";
 
@@ -9,20 +9,20 @@ export function hubDmMailCopy(locale: HubMailLocale) {
     return {
       subject: "Vous avez un message dans la communauté",
       body: "Vous avez un message dans la communauté.",
-      cta: "Ouvrir le Hub",
+      cta: "Lire votre message",
     };
   }
   if (locale === "nl") {
     return {
       subject: "Je hebt een bericht in de community",
       body: "Je hebt een bericht in de community.",
-      cta: "Open Hub",
+      cta: "Lees je bericht",
     };
   }
   return {
     subject: "You have a message in the community",
     body: "You have a message in the community.",
-    cta: "Open Hub",
+    cta: "Read your message",
   };
 }
 
@@ -32,18 +32,12 @@ export function renderHubDmPingHtml(
   hubUrl: string,
 ): string {
   const copy = hubDmMailCopy(locale);
-  return `
-      <div style="font-family: monospace; max-width: 600px; margin: 0 auto;">
-        <p>${escapeHtml(copy.body)}</p>
-        <p style="margin-top: 24px;">
-          <a href="${escapeHtml(hubUrl)}" style="color: #000; font-weight: bold;">
-            ${escapeHtml(copy.cta)} →
-          </a>
-        </p>
-        <hr style="border: none; border-top: 1px solid #eee; margin: 24px 0;" />
-        <p style="font-size: 12px; color: #999;">AIT Community</p>
-      </div>
-    `;
+  return renderEmailLayout({
+    lang: locale,
+    title: copy.subject,
+    body: "",
+    action: { label: copy.cta, url: hubUrl },
+  });
 }
 
 export function isHubMailLocale(

@@ -1,3 +1,4 @@
+import { getEmailBrand } from "@/server/communities/email-brand";
 import {
   and,
   count,
@@ -184,7 +185,13 @@ export async function isAccountSubscribed(
 export async function subscribeByEmail(
   deps: Deps,
   input: {
-    magazine: { id: number; name: string };
+    magazine: {
+      id: number;
+      name: string;
+      communityId?: string;
+      themeAccent?: string | null;
+      logoUrl?: string | null;
+    };
     email: string;
     locale: AppLocale;
     sourceIssueId?: number | null;
@@ -280,7 +287,13 @@ export async function subscribeByEmail(
   });
   if (!row) return;
   try {
+    const sender = await getEmailBrand(deps.db, input.magazine.communityId);
     const mail = await confirmationMail({
+      brand: {
+        ...(sender ?? { name: input.magazine.name }),
+        logoUrl: sender?.logoUrl ?? input.magazine.logoUrl,
+        accentColor: input.magazine.themeAccent,
+      },
       locale: input.locale,
       magazineName: input.magazine.name,
       confirmUrl: magazineConfirmUrl(input.locale, token),

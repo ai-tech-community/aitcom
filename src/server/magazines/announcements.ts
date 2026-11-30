@@ -1,3 +1,4 @@
+import { getEmailBrand } from "@/server/communities/email-brand";
 import { sql as payloadSql } from "@payloadcms/db-postgres";
 import {
   and,
@@ -452,6 +453,11 @@ export async function deliverPendingAnnouncements(
         ).limit(Math.min(EMAIL_CHUNK, EMAIL_BATCH - attempted));
         if (!rows.length) break;
         afterId = rows.at(-1)!.id;
+        const sender = await getEmailBrand(
+          deps.db,
+          issue.communityId,
+          community,
+        );
         const dutch = await deps.payload.findByID({
           collection: "magazine-issues",
           id: issueId,
@@ -473,6 +479,16 @@ export async function deliverPendingAnnouncements(
             locale: row.locale,
             magazineName: magazine.name,
             communityName: community.name,
+            brand: {
+              name: community.name,
+              ...sender,
+              logoUrl: community.logoUrl ?? magazine.logoUrl,
+              bannerUrl: issue.coverImageUrl || sender?.bannerUrl,
+              bannerAlt: issue.coverImageUrl
+                ? issue.coverAlt
+                : sender?.bannerAlt,
+              accentColor: magazine.themeAccent,
+            },
             issue: {
               number: Number(issue.number),
               title:

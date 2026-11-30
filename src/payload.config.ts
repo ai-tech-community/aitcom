@@ -1,6 +1,13 @@
 import { fileURLToPath } from "node:url";
 import path from "path";
 import { buildConfig } from "payload";
+import { resolveBetterAuthBaseUrl } from "./server/better-auth/base-url";
+import { formatAdminURL } from "payload/shared";
+import {
+  renderEmailLayout,
+  escapeHtml,
+  EMAIL_SENDER,
+} from "./lib/email/layout";
 import { postgresAdapter } from "@payloadcms/db-postgres";
 import { s3Storage } from "@payloadcms/storage-s3";
 import { lexicalEditor } from "@payloadcms/richtext-lexical";
@@ -130,6 +137,32 @@ export default buildConfig({
     {
       slug: "users",
       auth: {
+        forgotPassword: {
+          generateEmailHTML: (args) => {
+            if (!args?.req || !args.token)
+              throw new Error("Missing password reset details");
+            const { req, token } = args;
+            const { config } = req.payload;
+            const title = req.t("authentication:resetYourPassword");
+            return renderEmailLayout({
+              lang: req.i18n.language,
+              title,
+              body: `<p>${escapeHtml(req.t("authentication:youAreReceivingResetPassword"))}</p>`,
+              action: {
+                label: title,
+                url: formatAdminURL({
+                  adminRoute: config.routes.admin,
+                  path: `${config.admin.routes.reset}/${token}`,
+                  serverURL:
+                    config.serverURL || resolveBetterAuthBaseUrl(process.env),
+                }),
+              },
+              footer: escapeHtml(
+                req.t("authentication:youDidNotRequestPassword"),
+              ),
+            });
+          },
+        },
         maxLoginAttempts: 5,
         lockTime: 15 * 60 * 1000, // 15 minutes
       },
@@ -207,7 +240,7 @@ export default buildConfig({
   sharp,
   email: resendAdapter({
     defaultFromAddress: "info@mailer.aitcommunity.org",
-    defaultFromName: "AI Tech Community",
+    defaultFromName: EMAIL_SENDER.name,
     apiKey: process.env.RESEND_API_KEY ?? "",
   }),
 });

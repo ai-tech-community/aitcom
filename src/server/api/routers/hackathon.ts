@@ -1,3 +1,4 @@
+import { getEmailBrand } from "@/server/communities/email-brand";
 // The hackathon layer's coordinator router (ADR-0024/0029). A hackathon is the
 // composition of an Event and a Challenge; binding an event to a challenge is
 // what makes the challenge team-based. AIT is plumbing only — no cognition.
@@ -1504,6 +1505,7 @@ export const hackathonRouter = createTRPCRouter({
         input.role,
         challenge.title,
         signupUrl,
+        await getEmailBrand(ctx.db, challenge.communityId),
       ).catch(() => {
         /* email failure is non-fatal; invite row persists for resend */
       });

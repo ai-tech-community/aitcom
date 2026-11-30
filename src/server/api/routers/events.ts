@@ -65,7 +65,7 @@ import {
 } from "@/server/events/conflicts/rule";
 import { suggestSlots } from "@/server/events/conflicts/suggest";
 import { assertEventCancellable } from "@/server/events/cancel-guard";
-import { toEventEmailData } from "@/server/events/event-email-data";
+import { loadEventEmailData } from "@/server/events/event-email-data";
 import { toRegistrationCalendarInvite } from "@/server/events/registration-invite";
 import { externalEventUrl } from "@/lib/events/event-source";
 import { rememberEventAiFromEdit } from "@/server/events/event-ai";
@@ -431,7 +431,7 @@ export const eventsRouter = createTRPCRouter({
               await sendRegistrationConfirmation(
                 email,
                 userName,
-                toEventEmailData(event),
+                await loadEventEmailData(ctx.db, event),
                 toRegistrationCalendarInvite(
                   event,
                   { email, name: ctx.session.user.name },
@@ -627,7 +627,7 @@ export const eventsRouter = createTRPCRouter({
               await sendWaitlistPromotion(
                 promotedUser.email,
                 promotedUser.name ?? "there",
-                toEventEmailData(paidEvent),
+                await loadEventEmailData(ctx.db, paidEvent),
                 undefined,
                 { checkoutUrl: paymentUrl },
               );
@@ -655,7 +655,7 @@ export const eventsRouter = createTRPCRouter({
                 await sendWaitlistPromotion(
                   promotedUser.email,
                   promotedUser.name ?? "there",
-                  toEventEmailData(event),
+                  await loadEventEmailData(ctx.db, event),
                   toRegistrationCalendarInvite(
                     event,
                     { email: promotedUser.email, name: promotedUser.name },
@@ -679,7 +679,7 @@ export const eventsRouter = createTRPCRouter({
             await sendCancellationConfirmation(
               email,
               userName,
-              toEventEmailData(event),
+              await loadEventEmailData(ctx.db, event),
               hadSeat
                 ? toRegistrationCalendarInvite(
                     event,

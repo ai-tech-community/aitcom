@@ -1,3 +1,4 @@
+import { getEmailBrand } from "@/server/communities/email-brand";
 import { createHash } from "node:crypto";
 import { TRPCError } from "@trpc/server";
 import {
@@ -148,6 +149,14 @@ export async function referralWorkspace(
     );
   return {
     communityName: context.community.name,
+    brand: (await getEmailBrand(
+      db,
+      context.community.id,
+      context.community,
+    )) ?? {
+      name: context.community.name,
+      logoUrl: context.community.logoUrl,
+    },
     senderName: context.sender.name,
     canSend:
       referralSendingEnabled() &&

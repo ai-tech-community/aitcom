@@ -17,6 +17,7 @@ import { awardEarlyAdopterIfEligible } from "@/server/badges/engine";
 import { logActivity } from "@/server/agent/activity";
 import { sendMemberWelcome } from "@/server/email";
 import { getResend } from "@/server/email";
+import { emailFrom, escapeHtml, renderEmailLayout } from "@/lib/email/layout";
 import {
   redeemForCreatedUser,
   redeemAfterVerification,
@@ -183,10 +184,16 @@ export const auth = betterAuth({
       const resend = getResend();
       if (!resend) return;
       void resend.emails.send({
-        from: "AIT Community <noreply@mailer.aitcommunity.org>",
+        from: emailFrom(),
         to: user.email,
         subject: "Reset your password — AIT Community",
-        html: `<p>Hi ${user.name ?? "there"},</p><p>You requested a password reset. Click <a href="${url}">this link</a> to set a new password.</p><p>If you didn't request this, you can safely ignore this email.</p>`,
+        html: renderEmailLayout({
+          title: "Reset your password",
+          body: `<p>Hi ${escapeHtml(user.name?.trim() || "there")},</p><p>We received a request to reset your AIT Community password. Use the link below to choose a new one.</p>`,
+          action: { label: "Choose a new password", url },
+          footer:
+            "If you didn’t request a reset, you can ignore this email. Your password will stay the same.",
+        }),
       });
     },
   },

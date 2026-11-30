@@ -7,9 +7,9 @@ export const REFERRAL_REMINDER_DAYS = 4;
 export const referralLocales = ["en", "nl", "fr"] as const;
 export type ReferralLocale = (typeof referralLocales)[number];
 export const referralSenderFallback: Record<ReferralLocale, string> = {
-  en: "An AIT member",
-  nl: "Een AIT-lid",
-  fr: "Un membre AIT",
+  en: "A community member",
+  nl: "Een communitylid",
+  fr: "Un membre de la communauté",
 };
 
 export function parseReferralEmails(text: string): string[] {
@@ -41,57 +41,63 @@ export const referralMailCopy = {
       `${name} invited you to ${community}`,
     reminder: (name: string, community: string) =>
       `Your invitation from ${name} to ${community}`,
-    heading: "A familiar face. A new community.",
-    hello: "Hi there,",
-    body: (name: string) =>
-      `${name} thinks you’d feel at home here. AIT brings together people who are curious about AI and enjoy building things together.`,
-    personal:
-      "Come meet people, exchange ideas, and find something to build together.",
-    accept: "Accept invitation",
-    signoff: "See you in the community,",
+    heading: "Come join us.",
+    emphasis: "join us.",
+    reminderHeading: "Your invitation is still open.",
+    reminderEmphasis: "still open.",
+    byline: (name: string) => `An invitation from ${name}`,
+    lead: (community: string) => `I’d love to see you at ${community}.`,
+    personal: "Come say hello, ask a question, or just take a look around.",
+    join: (community: string) => `Join ${community}`,
+    closing: "See you there,",
     footer: (name: string) =>
       `You received this invitation because ${name} entered your email address.`,
     unsubscribe: "Stop receiving invitations",
     reminderBody:
-      "Your invitation is still open. This is the only reminder we’ll send.",
+      "If you’d like to come along, your invitation is below. This is the only reminder we’ll send.",
   },
   nl: {
     subject: (name: string, community: string) =>
       `${name} heeft je uitgenodigd voor ${community}`,
     reminder: (name: string, community: string) =>
       `Je uitnodiging van ${name} voor ${community}`,
-    heading: "Een bekend gezicht. Een nieuwe community.",
-    hello: "Hoi,",
-    body: (name: string) =>
-      `${name} denkt dat je je hier thuis zult voelen. AIT brengt mensen samen die nieuwsgierig zijn naar AI en graag samen dingen bouwen.`,
-    personal:
-      "Ontmoet mensen, wissel ideeën uit en vind iets om samen te bouwen.",
-    accept: "Uitnodiging accepteren",
-    signoff: "Tot in de community,",
+    heading: "Schuif bij ons aan.",
+    emphasis: "bij ons aan.",
+    reminderHeading: "Je uitnodiging staat nog open.",
+    reminderEmphasis: "nog open.",
+    byline: (name: string) => `Een uitnodiging van ${name}`,
+    lead: (community: string) =>
+      `Ik zou het leuk vinden je bij ${community} te zien.`,
+    personal: "Kom kennismaken, stel een vraag of kijk gewoon even rond.",
+    join: (community: string) => `Word lid van ${community}`,
+    closing: "Tot snel,",
     footer: (name: string) =>
       `Je ontvangt deze uitnodiging omdat ${name} je e-mailadres heeft ingevuld.`,
     unsubscribe: "Geen uitnodigingen meer ontvangen",
     reminderBody:
-      "Je uitnodiging staat nog open. Dit is de enige herinnering die we sturen.",
+      "Wil je erbij zijn? Hieronder vind je je uitnodiging. Dit is de enige herinnering die we sturen.",
   },
   fr: {
     subject: (name: string, community: string) =>
       `${name} vous invite à rejoindre ${community}`,
     reminder: (name: string, community: string) =>
       `Votre invitation de ${name} à rejoindre ${community}`,
-    heading: "Un visage familier. Une nouvelle communauté.",
-    hello: "Bonjour,",
-    body: (name: string) =>
-      `${name} pense que vous vous sentirez bien ici. AIT réunit des personnes curieuses de l’IA qui aiment créer ensemble.`,
+    heading: "Il y a une place pour vous.",
+    emphasis: "pour vous.",
+    reminderHeading: "Votre invitation vous attend.",
+    reminderEmphasis: "vous attend.",
+    byline: (name: string) => `De la part de ${name}`,
+    lead: (community: string) =>
+      `J’aimerais vous retrouver au sein de ${community}.`,
     personal:
-      "Rencontrez des personnes, échangez des idées et trouvez un projet à construire ensemble.",
-    accept: "Accepter l’invitation",
-    signoff: "À bientôt dans la communauté,",
+      "Venez faire connaissance, poser une question ou simplement découvrir la communauté.",
+    join: (community: string) => `Rejoindre ${community}`,
+    closing: "À bientôt,",
     footer: (name: string) =>
       `Vous recevez cette invitation car ${name} a renseigné votre adresse e-mail.`,
     unsubscribe: "Ne plus recevoir d’invitations",
     reminderBody:
-      "Votre invitation est toujours ouverte. Ceci est notre seul rappel.",
+      "Si vous souhaitez nous rejoindre, votre invitation se trouve ci-dessous. Vous ne recevrez pas d’autre rappel.",
   },
 };
 

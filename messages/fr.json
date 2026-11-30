@@ -6325,7 +6325,7 @@
     "confirm": {
       "subject": "Confirmez : les nouveaux numéros de {magazine} par e-mail",
       "heading": "Recevoir les nouveaux numéros de {magazine} ?",
-      "body": "Quelqu’un, vous peut-être, nous a demandé d’envoyer un e-mail à cette adresse à chaque nouveau numéro de {magazine}. Cliquez sur le lien ci-dessous pour confirmer.",
+      "body": "Nous serions heureux de vous envoyer le prochain numéro de {magazine}. Confirmez votre abonnement pour le recevoir dès sa parution.",
       "action": "Oui, envoyez-moi les nouveaux numéros",
       "expires": "Ce lien est valable pendant 7 jours.",
       "ignore": "Vous n’avez pas fait cette demande ? Ignorez cet e-mail. Nous ne vous écrirons plus."

@@ -1,8 +1,6 @@
 import { getResend } from "@/server/email";
-import { escapeHtml } from "@/server/email-template";
+import { emailFrom, escapeHtml, renderEmailLayout } from "@/lib/email/layout";
 import { canonicalizeVerificationUrl } from "./base-url";
-
-const FROM_EMAIL = "AIT Community <noreply@mailer.aitcommunity.org>";
 
 /**
  * Do not require a verified inbox when no mailer can deliver the link —
@@ -38,10 +36,15 @@ export async function sendVerificationEmail({
     VERCEL_URL: process.env.VERCEL_URL,
   });
   await resend.emails.send({
-    from: FROM_EMAIL,
+    from: emailFrom(),
     to: user.email,
     subject: "Verify your email — AIT Community",
-    html: `<p>Hi ${escapeHtml(user.name ?? "there")},</p><p>Please verify your email by clicking <a href="${escapeHtml(verifyUrl)}">this link</a>.</p>`,
+    html: renderEmailLayout({
+      title: "Confirm your email address",
+      body: `<p>Hi ${escapeHtml(user.name?.trim() || "there")},</p><p>Welcome to AIT Community. Confirm this address so you can sign in and meet the community.</p>`,
+      action: { label: "Verify my email", url: verifyUrl },
+      footer: "If you didn’t create this account, you can ignore this email.",
+    }),
   });
   return true;
 }

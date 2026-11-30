@@ -1,3 +1,4 @@
+import { getEmailBrand } from "@/server/communities/email-brand";
 import { NextResponse } from "next/server";
 import { eq, inArray } from "drizzle-orm";
 
@@ -163,6 +164,8 @@ export async function GET(req: Request) {
             organizer.email,
             notif.title,
             notif.content,
+            undefined,
+            await getEmailBrand(db, doc.communityId),
           );
           if (emailSent) {
             await db
