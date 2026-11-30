@@ -17,6 +17,7 @@ WORKDIR /app
 
 # Install dependencies first so this layer is cached unless the manifest changes.
 COPY package.json pnpm-lock.yaml .npmrc ./
+COPY patches/ ./patches/
 RUN pnpm install --frozen-lockfile
 
 # Source is bind-mounted at runtime for HMR; copy it too so the image can run

@@ -3,6 +3,7 @@
 // unfinished question stops the save.
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
+  act,
   fireEvent,
   render,
   screen,
@@ -13,7 +14,7 @@ import { NextIntlClientProvider } from "next-intl";
 import en from "../../../../messages/en.json";
 
 interface MutationOptions {
-  onSuccess?: () => void | Promise<void>;
+  onSuccess?: (event?: { id: number }) => void | Promise<void>;
 }
 
 const m = vi.hoisted(() => ({
@@ -22,6 +23,8 @@ const m = vi.hoisted(() => ({
   update: vi.fn(),
   resubmit: vi.fn(),
   push: vi.fn(),
+  saveAgenda: vi.fn(),
+  agenda: null as unknown,
   invalidateEdit: vi.fn(async () => undefined),
   editData: null as unknown,
   options: {} as Record<string, MutationOptions>,
@@ -38,7 +41,20 @@ function mutation(key: string, mutate: ReturnType<typeof vi.fn>) {
 
 vi.mock("@/trpc/react", () => ({
   api: {
+    communities: {
+      getMembers: {
+        useInfiniteQuery: () => ({
+          data: {
+            pages: [{ items: [{ userId: "one", displayName: "Alice" }] }],
+          },
+        }),
+      },
+    },
     events: {
+      matchingAgendaForEdit: { useQuery: () => ({ data: m.agenda }) },
+      saveMatchingAgenda: {
+        useMutation: () => ({ mutateAsync: m.saveAgenda, isPending: false }),
+      },
       getEventForEdit: {
         useQuery: (_input: unknown, opts: { enabled: boolean }) => ({
           data: opts.enabled ? m.editData : undefined,
@@ -70,6 +86,7 @@ vi.mock("@/trpc/react", () => ({
     },
     useUtils: () => ({
       events: {
+        matchingAgendaForEdit: { invalidate: vi.fn() },
         getCommunityEvents: { invalidate: vi.fn() },
         getMyEventSubmissions: { invalidate: vi.fn() },
         getPendingCommunityEvents: { invalidate: vi.fn() },
@@ -128,7 +145,10 @@ function save(name: string) {
 
 beforeEach(() => {
   vi.clearAllMocks();
+  vi.stubGlobal("matchMedia", () => ({ matches: false }));
   m.editData = null;
+  m.agenda = null;
+  m.saveAgenda.mockReset();
   m.options = {};
 });
 
@@ -153,6 +173,7 @@ describe("EventEditor — sections", () => {
       "When",
       "Where",
       "Registration",
+      "Networking agenda",
       "Curation",
     ]);
     expect(
@@ -166,6 +187,7 @@ describe("EventEditor — sections", () => {
       "#when",
       "#where",
       "#registration",
+      "#matchingAgenda",
       "#curation",
     ]);
   });
@@ -222,6 +244,68 @@ describe("EventEditor — saving", () => {
     });
   });
 
+  it("saves a networking-only agenda and retries against the original event", async () => {
+    renderEditor();
+    fillRequired();
+    fireEvent.change(screen.getByLabelText(en.events.eventStartTime), {
+      target: { value: "09:00" },
+    });
+    fireEvent.change(screen.getByLabelText(en.events.eventEndTime), {
+      target: { value: "10:00" },
+    });
+    fireEvent.click(screen.getByLabelText(en.eventMatchingEditor.enable));
+    const minutes = screen.getByLabelText(en.eventMatchingEditor.duration);
+    expect(minutes).toHaveValue(10);
+    fireEvent.change(minutes, { target: { value: "15" } });
+    fireEvent.click(screen.getByLabelText("Alice"));
+    fireEvent.click(
+      screen.getByRole("button", { name: en.eventMatchingEditor.addTable }),
+    );
+    expect(
+      screen.getByLabelText(en.eventMatchingEditor.tableLabel),
+    ).toHaveValue("Table 1");
+    fireEvent.change(screen.getByLabelText(en.eventMatchingEditor.tableLabel), {
+      target: { value: "Atrium" },
+    });
+    fireEvent.change(screen.getByLabelText(en.eventMatchingEditor.tableColor), {
+      target: { value: "purple" },
+    });
+
+    m.saveAgenda
+      .mockRejectedValueOnce(new Error("Try again"))
+      .mockResolvedValueOnce({});
+    save(en.events.createEvent);
+    await act(async () => m.options.create?.onSuccess?.({ id: 17 }));
+    expect(m.saveAgenda).toHaveBeenCalledWith({
+      eventId: 17,
+      enabled: true,
+      meetingMinutes: 15,
+      attendeeIds: ["one"],
+      tables: [{ id: expect.any(String), label: "Atrium", color: "purple" }],
+      program: [],
+    });
+    expect(screen.getByRole("alert")).toHaveTextContent(
+      en.eventMatchingEditor.partialSave,
+    );
+    expect(m.push).not.toHaveBeenCalled();
+    save(en.eventMatchingEditor.save);
+    await waitFor(() => expect(m.push).toHaveBeenCalled());
+    expect(m.saveAgenda).toHaveBeenCalledTimes(2);
+    expect(m.saveAgenda.mock.calls[1]).toEqual(m.saveAgenda.mock.calls[0]);
+    expect(m.create).toHaveBeenCalledTimes(1);
+  });
+
+  it("prevents an event save when networking lacks a time window", () => {
+    renderEditor();
+    fillRequired();
+    fireEvent.click(screen.getByLabelText(en.eventMatchingEditor.enable));
+    save(en.events.createEvent);
+    expect(screen.getByRole("alert")).toHaveTextContent(
+      en.eventMatchingEditor.invalidWindow,
+    );
+    expect(m.create).not.toHaveBeenCalled();
+  });
+
   it("submits a member's event for approval", () => {
     renderEditor({ canPublish: false });
     fillRequired();
@@ -264,12 +348,14 @@ describe("EventEditor — saving", () => {
   it("drops the questions for an event people register for elsewhere", () => {
     renderEditor();
     fillRequired();
+    fireEvent.click(screen.getByLabelText(en.eventMatchingEditor.enable));
     fireEvent.change(screen.getByLabelText(en.events.editor.externalLink), {
       target: { value: "https://lu.ma/x" },
     });
     expect(
       screen.getByText(en.events.editor.externalNoQuestions),
     ).toBeInTheDocument();
+    expect(screen.queryByLabelText(en.eventMatchingEditor.enable)).toBeNull();
     save(en.events.createEvent);
     expect(m.create.mock.calls[0]![0]).toMatchObject({
       sourceUrl: "https://lu.ma/x",
@@ -326,6 +412,78 @@ describe("EventEditor — editing", () => {
     coverImageId: null,
     coverImageUrl: null,
   };
+
+  it("regenerates a stale agenda when the organizer saves without edits", async () => {
+    m.editData = EDIT_DATA;
+    m.agenda = {
+      configured: true,
+      stale: true,
+      meetingMinutes: 10,
+      attendees: [],
+      program: [],
+    };
+    renderEditor({ mode: "edit", eventId: 7 });
+    await screen.findByText(en.eventMatchingEditor.stale);
+    save(en.events.editor.saveChanges);
+    await act(async () => m.options.update?.onSuccess?.({ id: 7 }));
+    expect(m.saveAgenda).toHaveBeenCalledWith({
+      eventId: 7,
+      enabled: true,
+      meetingMinutes: 10,
+      attendeeIds: [],
+      tables: [],
+      program: [],
+    });
+  });
+
+  it("restores organizer program times in the event timezone and preserves selected names", async () => {
+    m.editData = EDIT_DATA;
+    m.agenda = {
+      configured: true,
+      meetingMinutes: 20,
+      attendees: [{ userId: "elsewhere", name: "Bob" }],
+      tables: [{ id: "table-b", label: "Booth B", color: "green" }],
+      program: [
+        {
+          title: "Kickoff",
+          location: "Stage A",
+          start: Date.parse("2026-11-02T18:00:00Z"),
+          end: Date.parse("2026-11-02T18:30:00Z"),
+        },
+      ],
+    };
+    renderEditor({ mode: "edit", eventId: 7 });
+    await screen.findByDisplayValue("Kickoff");
+    expect(screen.getByLabelText(en.eventMatchingEditor.start)).toHaveValue(
+      "2026-11-02T19:00",
+    );
+    expect(screen.getByLabelText("Remove Bob")).toBeInTheDocument();
+    expect(
+      screen.getByLabelText(en.eventMatchingEditor.tableColor),
+    ).toHaveValue("green");
+    expect(
+      screen.getByLabelText(en.eventMatchingEditor.activityLocation),
+    ).toHaveValue("Stage A");
+    fireEvent.click(screen.getByRole("button", { name: "Remove Booth B" }));
+    expect(screen.getByLabelText(en.eventMatchingEditor.duration)).toHaveValue(
+      20,
+    );
+    fireEvent.click(
+      screen.getByRole("button", {
+        name: en.eventMatchingEditor.removeActivity,
+      }),
+    );
+    save(en.events.editor.saveChanges);
+    await act(async () => m.options.update?.onSuccess?.({ id: 7 }));
+    expect(m.saveAgenda).toHaveBeenCalledWith({
+      eventId: 7,
+      enabled: true,
+      meetingMinutes: 20,
+      attendeeIds: ["elsewhere"],
+      tables: [],
+      program: [],
+    });
+  });
 
   it("loads the event and saves changes to the same questions", async () => {
     m.editData = EDIT_DATA;

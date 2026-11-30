@@ -81,6 +81,7 @@
     "cmdk": "^1.1.1",
     "css-what": "^6.2.2",
     "drizzle-orm": "^0.41.0",
+    "edmonds-blossom-fixed": "1.0.1",
     "embla-carousel-react": "^8.6.0",
     "emojibase-data": "17.0.0",
     "fast-xml-parser": "^5.3.6",
@@ -158,7 +159,8 @@
   "packageManager": "pnpm@9.12.0",
   "pnpm": {
     "patchedDependencies": {
-      "next@15.4.11": "patches/next@15.4.11.patch"
+      "next@15.4.11": "patches/next@15.4.11.patch",
+      "edmonds-blossom-fixed@1.0.1": "patches/edmonds-blossom-fixed@1.0.1.patch"
     }
   }
 }

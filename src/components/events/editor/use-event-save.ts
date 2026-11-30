@@ -1,5 +1,7 @@
 "use client";
 
+import { useRef, useState } from "react";
+import type { RouterInputs } from "@/trpc/react";
 import { useTranslations } from "next-intl";
 import { toast } from "sonner";
 
@@ -33,6 +35,15 @@ export function useEventSave({
 }) {
   const t = useTranslations("events");
   const utils = api.useUtils();
+  const agendaLabels = useTranslations("eventMatchingEditor");
+  type AgendaInput = Omit<
+    RouterInputs["events"]["saveMatchingAgenda"],
+    "eventId"
+  >;
+  const agendaInput = useRef<AgendaInput | undefined>(undefined);
+  const [savedEventId, setSavedEventId] = useState<number>();
+  const [agendaError, setAgendaError] = useState("");
+  const persistAgenda = api.events.saveMatchingAgenda.useMutation();
 
   const done = async (message: string) => {
     toast.success(message);
@@ -47,28 +58,53 @@ export function useEventSave({
     onSaved();
   };
 
+  async function finish(id: number | undefined, message: string) {
+    if (id && agendaInput.current) {
+      setSavedEventId(id);
+      setAgendaError("");
+      try {
+        await persistAgenda.mutateAsync({
+          eventId: id,
+          ...agendaInput.current,
+        });
+        await utils.events.matchingAgendaForEdit.invalidate({ eventId: id });
+      } catch (error) {
+        setAgendaError(
+          getMutationErrorMessage(error, agendaLabels("saveError")),
+        );
+        return;
+      }
+    }
+    await done(message);
+  }
+
   const create = api.events.createEvent.useMutation({
-    onSuccess: () => done(t("eventCreated")),
+    onSuccess: (event) => finish(event?.id ?? eventId, t("eventCreated")),
     onError: (e) =>
       toast.error(getMutationErrorMessage(e, t("eventCreateError"))),
   });
   const update = api.events.updateEvent.useMutation({
-    onSuccess: () => done(t("eventUpdated")),
+    onSuccess: (event) => finish(event?.id ?? eventId, t("eventUpdated")),
     onError: (e) =>
       toast.error(getMutationErrorMessage(e, t("eventUpdateError"))),
   });
   const submit = api.events.submitEvent.useMutation({
-    onSuccess: () => done(t("eventSubmitted")),
+    onSuccess: (event) => finish(event?.id ?? eventId, t("eventSubmitted")),
     onError: (e) =>
       toast.error(getMutationErrorMessage(e, t("eventSubmitError"))),
   });
   const resubmit = api.events.resubmitEvent.useMutation({
-    onSuccess: () => done(t("eventResubmitted")),
+    onSuccess: (event) => finish(event?.id ?? eventId, t("eventResubmitted")),
     onError: (e) =>
       toast.error(getMutationErrorMessage(e, t("eventResubmitError"))),
   });
 
-  function save(form: EventFormData) {
+  function save(form: EventFormData, agenda?: AgendaInput) {
+    agendaInput.current = agenda;
+    if (savedEventId) {
+      void finish(savedEventId, agendaLabels("saved"));
+      return;
+    }
     const payload = buildEventSubmitPayload(form, mode, communitySlug);
     if (mode === "resubmit" && eventId)
       resubmit.mutate({ eventId, ...payload });
@@ -80,7 +116,10 @@ export function useEventSave({
 
   return {
     save,
+    agendaError,
+    savedEventId,
     pending:
+      persistAgenda.isPending ||
       create.isPending ||
       update.isPending ||
       submit.isPending ||

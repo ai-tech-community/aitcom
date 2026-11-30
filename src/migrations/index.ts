@@ -1,3 +1,5 @@
+import * as migration_20261130b_event_agenda_tables from "./20261130b_event_agenda_tables";
+import * as migration_20261130a_event_matching_agenda from "./20261130a_event_matching_agenda";
 import * as migration_20261128a_community_theme from "./20261128a_community_theme";
 import * as migration_20261127a_community_news_sources from "./20261127a_community_news_sources";
 import * as migration_20261126a_matching_space from "./20261126a_matching_space";
@@ -1260,5 +1262,15 @@ export const migrations = [
     up: migration_20261128a_community_theme.up,
     down: migration_20261128a_community_theme.down,
     name: "20261128a_community_theme",
+  },
+  {
+    up: migration_20261130a_event_matching_agenda.up,
+    down: migration_20261130a_event_matching_agenda.down,
+    name: "20261130a_event_matching_agenda",
+  },
+  {
+    up: migration_20261130b_event_agenda_tables.up,
+    down: migration_20261130b_event_agenda_tables.down,
+    name: "20261130b_event_agenda_tables",
   },
 ];

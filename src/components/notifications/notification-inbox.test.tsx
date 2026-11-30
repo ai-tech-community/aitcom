@@ -132,6 +132,20 @@ beforeEach(() => {
   };
 });
 
+it("opens the event from a canceled agenda meeting", () => {
+  data.pages[0]!.notifications = [
+    notice("canceled", {
+      type: "event_agenda_cancelled",
+      metadata: { eventId: 12, eventSlug: "community-breakfast" },
+    }),
+  ];
+  showInbox(true);
+  expect(screen.getByRole("link", { name: "Notice canceled" })).toHaveAttribute(
+    "href",
+    "/events/community-breakfast",
+  );
+});
+
 it.each([
   ["one", "two"],
   ["two", "one"],

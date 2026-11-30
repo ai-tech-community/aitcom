@@ -1,3 +1,5 @@
+import type { AgendaTable } from "@/lib/events/agenda-tables";
+import type { AgendaBooking } from "@/lib/events/matching-agenda";
 import type {
   PaymentProvider,
   OfferKind,
@@ -6243,4 +6245,28 @@ export const communityMatchDismissals = appSchema.table(
     createdAt: d.timestamp({ withTimezone: true }).notNull().defaultNow(),
   }),
   (t) => [primaryKey({ columns: [t.communityId, t.pairKey] })],
+);
+
+// Payload owns the event. The migration supplies its cross-schema cascading FK.
+// One snapshot per event makes both participants read the same booking.
+export const eventMatchingAgendas = appSchema.table(
+  "event_matching_agenda",
+  (d) => ({
+    eventId: d.integer().primaryKey(),
+    enabled: d.boolean().notNull(),
+    eventWindow: d.jsonb().$type<{ start: number; end: number }>(),
+    meetingMinutes: d.integer().notNull().default(10),
+    attendeeIds: d.jsonb().$type<string[]>().notNull(),
+    tables: d.jsonb().$type<AgendaTable[]>().notNull().default([]),
+    program: d
+      .jsonb()
+      .$type<
+        { title: string; start: number; end: number; location?: string }[]
+      >()
+      .notNull(),
+    meetings: d
+      .jsonb()
+      .$type<(AgendaBooking & { table?: AgendaTable })[]>()
+      .notNull(),
+  }),
 );
