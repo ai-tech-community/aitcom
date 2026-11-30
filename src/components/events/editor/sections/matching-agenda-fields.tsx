@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Field } from "../editor-layout";
+import { AgendaTableFields } from "./agenda-table-fields";
 import type { AgendaDraft, AgendaMember } from "../matching-agenda-model";
 
 function Attendees({
@@ -160,6 +161,10 @@ export function MatchingAgendaFields({
             attendees={draft.attendees}
             change={(attendees) => patch({ attendees })}
           />
+          <AgendaTableFields
+            tables={draft.tables}
+            onChange={(tables) => patch({ tables })}
+          />
           <fieldset className="space-y-4">
             <legend className="text-sm font-medium">{t("program")}</legend>
             <p className="text-muted-foreground text-sm">
@@ -185,6 +190,16 @@ export function MatchingAgendaFields({
                       maxLength={255}
                       value={block.title}
                       onChange={(e) => change("title", e.target.value)}
+                    />
+                  </Field>
+                  <Field id={id + "location"} label={t("activityLocation")}>
+                    <Input
+                      id={id + "location"}
+                      maxLength={255}
+                      value={block.location ?? ""}
+                      onChange={(event) =>
+                        change("location", event.target.value)
+                      }
                     />
                   </Field>
                   <div className="grid gap-3 sm:grid-cols-2">

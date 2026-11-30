@@ -1,5 +1,26 @@
 {
+  "agendaTableColors": {
+    "blue": "Blue",
+    "green": "Green",
+    "orange": "Orange",
+    "purple": "Purple",
+    "red": "Red",
+    "yellow": "Yellow",
+    "pink": "Pink",
+    "teal": "Teal"
+  },
   "eventMatchingEditor": {
+    "tables": "Meeting tables",
+    "tablesHint": "Add the tables available for meetings. Each table seats one pair per round.",
+    "tableLabel": "Table name",
+    "tableColor": "Table color",
+    "numberedTable": "Table {number}",
+    "addTable": "Add table",
+    "removeTable": "Remove table",
+    "removeNamedTable": "Remove {label}",
+    "activityLocation": "Activity location (optional)",
+    "invalidTables": "Give each table a different name of up to 255 characters.",
+    "invalidLocation": "Use up to 255 characters for each activity location.",
     "stale": "The event times have changed. Review the program and save the agenda to update everyone’s meetings.",
     "externalEvent": "Networking agendas are available for events hosted in this community.",
     "title": "Networking agenda",

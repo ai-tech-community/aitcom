@@ -1,5 +1,26 @@
 {
+  "agendaTableColors": {
+    "blue": "Bleu",
+    "green": "Vert",
+    "orange": "Orange",
+    "purple": "Violet",
+    "red": "Rouge",
+    "yellow": "Jaune",
+    "pink": "Rose",
+    "teal": "Bleu canard"
+  },
   "eventMatchingEditor": {
+    "tables": "Tables de rencontre",
+    "tablesHint": "Ajoutez les tables disponibles pour les rencontres. Chaque table accueille un binôme par créneau.",
+    "tableLabel": "Nom de la table",
+    "tableColor": "Couleur de la table",
+    "numberedTable": "Table {number}",
+    "addTable": "Ajouter une table",
+    "removeTable": "Retirer la table",
+    "removeNamedTable": "Retirer {label}",
+    "activityLocation": "Lieu de l’activité (facultatif)",
+    "invalidTables": "Donnez à chaque table un nom distinct de 255 caractères maximum.",
+    "invalidLocation": "Limitez chaque lieu d’activité à 255 caractères.",
     "stale": "Les horaires de l’événement ont changé. Vérifiez le programme, puis enregistrez-le pour actualiser les rencontres.",
     "externalEvent": "Les programmes de rencontres sont disponibles pour les événements organisés dans cette communauté.",
     "title": "Programme de rencontres",

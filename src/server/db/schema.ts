@@ -1,3 +1,5 @@
+import type { AgendaTable } from "@/lib/events/agenda-tables";
+import type { AgendaBooking } from "@/lib/events/matching-agenda";
 import type {
   PaymentProvider,
   OfferKind,
@@ -6255,15 +6257,16 @@ export const eventMatchingAgendas = appSchema.table(
     eventWindow: d.jsonb().$type<{ start: number; end: number }>(),
     meetingMinutes: d.integer().notNull().default(10),
     attendeeIds: d.jsonb().$type<string[]>().notNull(),
+    tables: d.jsonb().$type<AgendaTable[]>().notNull().default([]),
     program: d
       .jsonb()
-      .$type<{ title: string; start: number; end: number }[]>()
+      .$type<
+        { title: string; start: number; end: number; location?: string }[]
+      >()
       .notNull(),
     meetings: d
       .jsonb()
-      .$type<
-        { userIdA: string; userIdB: string; start: number; end: number }[]
-      >()
+      .$type<(AgendaBooking & { table?: AgendaTable })[]>()
       .notNull(),
   }),
 );

@@ -159,7 +159,8 @@
   "packageManager": "pnpm@9.12.0",
   "pnpm": {
     "patchedDependencies": {
-      "next@15.4.11": "patches/next@15.4.11.patch"
+      "next@15.4.11": "patches/next@15.4.11.patch",
+      "edmonds-blossom-fixed@1.0.1": "patches/edmonds-blossom-fixed@1.0.1.patch"
     }
   }
 }

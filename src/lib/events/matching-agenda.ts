@@ -3,8 +3,9 @@ import { matchingPairKey } from "@/lib/communities/matching";
 
 type Interval = { start: number; end: number };
 type Pair = { userIdA: string; userIdB: string };
-type Candidate = Pair & { score: number };
-export type AgendaBooking = Pair & Interval;
+type Candidate = Pair & { score: number; preferredTable?: string | null };
+type Slot = Interval & { tableId?: string | null };
+export type AgendaBooking = Pair & Slot;
 
 const key = (p: Pair) => matchingPairKey(p.userIdA, p.userIdB);
 const overlaps = (a: Interval, b: Interval) =>
@@ -18,13 +19,27 @@ const byTime = (a: AgendaBooking, b: AgendaBooking) =>
   a.start - b.start || key(a).localeCompare(key(b));
 const booking = (
   { userIdA, userIdB }: Pair,
-  { start, end }: Interval,
+  { start, end, tableId }: Slot,
 ): AgendaBooking => ({
   userIdA,
   userIdB,
   start,
   end,
+  ...(tableId ? { tableId } : {}),
 });
+
+function availableTables(
+  slot: Interval,
+  tables: string[],
+  bookings: AgendaBooking[],
+) {
+  const occupied = new Set(
+    bookings
+      .filter((b) => b.tableId && overlaps(b, slot))
+      .map((b) => b.tableId),
+  );
+  return tables.filter((id) => !occupied.has(id));
+}
 
 function freeWindows(
   start: number,
@@ -89,50 +104,79 @@ function exactSchedule(
   slots: Interval[],
   locks: AgendaBooking[],
   ids: string[],
+  tables: string[],
 ) {
   const counts = attendeeCounts(ids, locks);
   const scheduled: AgendaBooking[] = [];
   let best: AgendaBooking[] = [];
   let bestCounts: number[] = [];
   let bestScore = -Infinity;
-  const choices = pairs.map((pair) =>
-    slots.filter(
-      (slot) =>
-        !locks.some(
-          (lock) => overlaps(slot, lock) && intersectsPair(pair, lock),
-        ),
-    ),
-  );
-  function search(index: number, score: number) {
+  let bestRetainedTables = -1;
+  const choices = pairs.map((pair) => {
+    const placements: Slot[] = [];
+    for (const slot of slots) {
+      if (
+        locks.some((lock) => overlaps(slot, lock) && intersectsPair(pair, lock))
+      )
+        continue;
+      if (!tables.length) placements.push(slot);
+      else {
+        const available = availableTables(slot, tables, locks);
+        if (pair.preferredTable && available.includes(pair.preferredTable)) {
+          placements.push({ ...slot, tableId: pair.preferredTable });
+        }
+        for (const tableId of available) {
+          if (tableId !== pair.preferredTable)
+            placements.push({ ...slot, tableId });
+        }
+      }
+    }
+    return placements;
+  });
+  function search(index: number, score: number, retainedTables: number) {
     if (index === pairs.length) {
       const sorted = [...counts.values()].sort((a, b) => a - b);
       const diff = sorted.findIndex((n, i) => n !== bestCounts[i]);
       if (
         diff === -1
-          ? score > bestScore
+          ? score > bestScore ||
+            (score === bestScore && retainedTables > bestRetainedTables)
           : sorted[diff]! > (bestCounts[diff] ?? -1)
       ) {
         best = scheduled.slice();
         bestCounts = sorted;
         bestScore = score;
+        bestRetainedTables = retainedTables;
       }
       return;
     }
     const pair = pairs[index]!;
     for (const slot of choices[index]!) {
-      if (scheduled.some((b) => overlaps(slot, b) && intersectsPair(pair, b)))
+      if (
+        scheduled.some(
+          (b) =>
+            overlaps(slot, b) &&
+            (intersectsPair(pair, b) ||
+              (slot.tableId && slot.tableId === b.tableId)),
+        )
+      )
         continue;
       for (const id of [pair.userIdA, pair.userIdB])
         counts.set(id, counts.get(id)! + 1);
       scheduled.push(booking(pair, slot));
-      search(index + 1, score + pair.score);
+      search(
+        index + 1,
+        score + pair.score,
+        retainedTables +
+          Number(Boolean(slot.tableId && slot.tableId === pair.preferredTable)),
+      );
       scheduled.pop();
       for (const id of [pair.userIdA, pair.userIdB])
         counts.set(id, counts.get(id)! - 1);
     }
-    search(index + 1, score);
+    search(index + 1, score, retainedTables);
   }
-  search(0, 0);
+  search(0, 0, 0);
   return best;
 }
 
@@ -144,6 +188,7 @@ function roundSchedule(
   slots: Interval[],
   locks: AgendaBooking[],
   ids: string[],
+  tables: string[],
 ) {
   const indices = new Map(ids.map((id, i) => [id, i]));
   const counts = attendeeCounts(ids, locks);
@@ -163,6 +208,8 @@ function roundSchedule(
   for (const slot of slots) {
     if (!remaining.size) break;
     busy = busy.filter((b) => b.end > slot.start);
+    const available = availableTables(slot, tables, busy);
+    if (tables.length && !available.length) continue;
     const unavailable = new Set(
       busy
         .filter((b) => overlaps(b, slot))
@@ -194,11 +241,27 @@ function roundSchedule(
         weights.get(counts.get(p.userIdB)!)! +
         p.score,
     ]);
-    const partners = blossom(edges, false);
-    for (const pair of eligible) {
-      if (partners[indices.get(pair.userIdA)!] !== indices.get(pair.userIdB))
-        continue;
-      const placed = booking(pair, slot);
+    const partners = blossom(
+      edges,
+      false,
+      tables.length ? available.length : undefined,
+    );
+    const selected = eligible.filter(
+      (pair) =>
+        partners[indices.get(pair.userIdA)!] === indices.get(pair.userIdB),
+    );
+    // Give relocated pairs their prior tables before assigning the remaining tables.
+    const assignments = new Map<Candidate, string>();
+    const freeTables = new Set(available);
+    for (const pair of selected) {
+      if (pair.preferredTable && freeTables.delete(pair.preferredTable)) {
+        assignments.set(pair, pair.preferredTable);
+      }
+    }
+    const remainingTables = freeTables.values();
+    for (const pair of selected) {
+      const tableId = assignments.get(pair) ?? remainingTables.next().value;
+      const placed = booking(pair, { ...slot, tableId });
       busy.push(placed);
       scheduled.push(placed);
       remaining.delete(pair);
@@ -214,16 +277,20 @@ function allocate(
   windows: Interval[],
   duration: number,
   locks: AgendaBooking[],
+  tables: string[],
 ) {
   if (!matches.length || !windows.length) return [];
   const pairs = [...matches].sort((a, b) => key(a).localeCompare(key(b)));
   const ids = [...new Set(pairs.flatMap((p) => [p.userIdA, p.userIdB]))].sort();
   const slots = roundSlots(windows, duration, locks, pairs.length);
   if (!slots.length) return [];
-  if ((slots.length + 1) ** pairs.length <= 300_000) {
-    return exactSchedule(pairs, slots, locks, ids);
+  if (
+    (slots.length * Math.max(1, tables.length) + 1) ** pairs.length <=
+    300_000
+  ) {
+    return exactSchedule(pairs, slots, locks, ids, tables);
   }
-  return roundSchedule(pairs, slots, locks, ids);
+  return roundSchedule(pairs, slots, locks, ids, tables);
 }
 
 export function buildMatchingAgenda(input: {
@@ -231,6 +298,7 @@ export function buildMatchingAgenda(input: {
   end: number;
   meetingMinutes: number;
   program: Interval[];
+  tableIds?: string[];
   matches: Candidate[];
   previous?: AgendaBooking[];
   now?: number;
@@ -270,28 +338,46 @@ export function buildMatchingAgenda(input: {
   const eligible = new Map(matches.map((m) => [key(m), m]));
   const retained: AgendaBooking[] = [];
   const displaced: Candidate[] = [];
+  const tables = [...new Set(input.tableIds ?? [])];
   if (now >= start) {
+    const needsTable: Array<{ prior: AgendaBooking; pair: Candidate }> = [];
     for (const prior of previous) {
       const pair = eligible.get(key(prior));
-      if (
-        prior.start <= now ||
-        (pair &&
-          prior.end <= end &&
-          prior.end - prior.start === duration &&
-          !program.some((p) => overlaps(prior, p)))
-      ) {
-        retained.push(prior);
-      } else if (pair) {
-        displaced.push(pair);
-      }
       eligible.delete(key(prior));
+      if (prior.start <= now) {
+        retained.push(prior);
+        continue;
+      }
+      if (!pair) continue;
+      if (
+        prior.end > end ||
+        prior.end - prior.start !== duration ||
+        program.some((p) => overlaps(prior, p))
+      ) {
+        displaced.push({ ...pair, preferredTable: prior.tableId });
+      } else if (!tables.length) {
+        retained.push(booking(pair, { start: prior.start, end: prior.end }));
+      } else if (prior.tableId && tables.includes(prior.tableId)) {
+        retained.push(prior);
+      } else {
+        needsTable.push({ prior, pair });
+      }
+    }
+    // After locking the established reservations, try assigning a table at
+    // the original time before moving any booking that lost its table.
+    for (const { prior, pair } of needsTable.sort((a, b) =>
+      byTime(a.prior, b.prior),
+    )) {
+      const tableId = availableTables(prior, tables, retained)[0];
+      if (tableId) retained.push({ ...prior, tableId });
+      else displaced.push(pair);
     }
   }
-  const moved = allocate(displaced, windows, duration, retained);
+  const moved = allocate(displaced, windows, duration, retained, tables);
   const fixed = [...retained, ...moved];
   const bookings = [
     ...fixed,
-    ...allocate([...eligible.values()], windows, duration, fixed),
+    ...allocate([...eligible.values()], windows, duration, fixed, tables),
   ].sort(byTime);
   const booked = new Set(bookings.map(key));
   return {
