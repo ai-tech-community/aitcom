@@ -35,13 +35,14 @@ export async function sendVerificationEmail({
     VERCEL_ENV: process.env.VERCEL_ENV,
     VERCEL_URL: process.env.VERCEL_URL,
   });
+  const name = user.name?.trim();
   await resend.emails.send({
     from: emailFrom(),
     to: user.email,
     subject: "Verify your email — AIT Community",
     html: renderEmailLayout({
       title: "Confirm your email address",
-      body: `<p>Hi ${escapeHtml(user.name?.trim() || "there")},</p><p>Welcome to AIT Community. Confirm this address so you can sign in and meet the community.</p>`,
+      body: `<p>Hi ${name ? escapeHtml(name) : "there"},</p><p>Welcome to AIT Community. Confirm this address so you can sign in and meet the community.</p>`,
       action: { label: "Verify my email", url: verifyUrl },
       footer: "If you didn’t create this account, you can ignore this email.",
     }),

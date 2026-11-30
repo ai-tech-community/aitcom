@@ -3,15 +3,13 @@ import { getEmailBrand } from "./email-brand";
 
 type BrandDatabase = Parameters<typeof getEmailBrand>[0];
 function fixture() {
-  const findFirst = vi
-    .fn()
-    .mockResolvedValue({
-      name: "Canal Club",
-      logoUrl: "/canal.png",
-      bannerUrl: "/evening.jpg",
-      bannerAlt: "At the workbench",
-      description: "Neighbors making things.",
-    });
+  const findFirst = vi.fn().mockResolvedValue({
+    name: "Canal Club",
+    logoUrl: "/canal.png",
+    bannerUrl: "/evening.jpg",
+    bannerAlt: "At the workbench",
+    description: "Neighbors making things.",
+  });
   const execute = vi.fn().mockResolvedValue({ rows: [{ theme_id: "canal" }] });
   return {
     database: {
@@ -41,7 +39,7 @@ describe("mail sender lookup", () => {
   it("retains the known sender when the theme cannot be read", async () => {
     const { database, findFirst, execute } = fixture();
     execute.mockRejectedValue(new Error("theme unavailable"));
-    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => undefined);
     try {
       const known = { name: "Library Club", logoUrl: null };
       expect(await getEmailBrand(database, "library", known)).toEqual(known);

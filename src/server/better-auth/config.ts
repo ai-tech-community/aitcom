@@ -183,13 +183,14 @@ export const auth = betterAuth({
     }) => {
       const resend = getResend();
       if (!resend) return;
+      const name = user.name?.trim();
       void resend.emails.send({
         from: emailFrom(),
         to: user.email,
         subject: "Reset your password — AIT Community",
         html: renderEmailLayout({
           title: "Reset your password",
-          body: `<p>Hi ${escapeHtml(user.name?.trim() || "there")},</p><p>We received a request to reset your AIT Community password. Use the link below to choose a new one.</p>`,
+          body: `<p>Hi ${name ? escapeHtml(name) : "there"},</p><p>We received a request to reset your AIT Community password. Use the link below to choose a new one.</p>`,
           action: { label: "Choose a new password", url },
           footer:
             "If you didn’t request a reset, you can ignore this email. Your password will stay the same.",

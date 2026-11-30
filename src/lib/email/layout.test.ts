@@ -44,10 +44,12 @@ describe("email layout", () => {
 
   it("uses readable button text on light and dark accents", () => {
     const button = (accentColor: string) =>
-      renderEmailLayout({
-        ...options,
-        brand: { name: "Museum", accentColor },
-      }).match(/<a href="[^"]+" style="([^"]+)"/)?.[1];
+      /<a href="[^"]+" style="([^"]+)"/.exec(
+        renderEmailLayout({
+          ...options,
+          brand: { name: "Museum", accentColor },
+        }),
+      )?.[1];
     expect(
       renderEmailLayout({
         ...options,

@@ -483,7 +483,9 @@ export async function deliverPendingAnnouncements(
               name: community.name,
               ...sender,
               logoUrl: community.logoUrl ?? magazine.logoUrl,
-              bannerUrl: issue.coverImageUrl || sender?.bannerUrl,
+              bannerUrl: issue.coverImageUrl?.trim()
+                ? issue.coverImageUrl
+                : sender?.bannerUrl,
               bannerAlt: issue.coverImageUrl
                 ? issue.coverAlt
                 : sender?.bannerAlt,
