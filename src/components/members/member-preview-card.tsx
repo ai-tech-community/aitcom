@@ -18,6 +18,7 @@ export function MemberPreviewCard({
   name,
   image,
   bio,
+  showFullBio = false,
   profile,
   canOpenProfile,
   footer,
@@ -25,6 +26,7 @@ export function MemberPreviewCard({
   name: string;
   image: string | null;
   bio: string | null;
+  showFullBio?: boolean;
   profile: MemberCardProfile | null;
   canOpenProfile: boolean;
   footer?: ReactNode;
@@ -59,7 +61,18 @@ export function MemberPreviewCard({
           {tProfile("company", { company: profile.company })}
         </p>
       )}
-      {bio && <p className="line-clamp-4 text-sm break-words">{bio}</p>}
+      {bio && (
+        <p
+          dir="auto"
+          className={
+            showFullBio
+              ? "text-sm break-words"
+              : "line-clamp-4 text-sm break-words"
+          }
+        >
+          {bio}
+        </p>
+      )}
       {profile && profile.skills.length > 0 && (
         <ul aria-label={t("skills")} className="flex flex-wrap gap-1.5">
           {profile.skills.map((skill) => (

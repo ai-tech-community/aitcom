@@ -3,12 +3,7 @@
 import { useId } from "react";
 import { useFormatter, useNow, useTranslations } from "next-intl";
 import { Link } from "@/i18n/navigation";
-import {
-  memberHeadline,
-  rosterSubtitle,
-  showNewMemberBadge,
-  type RosterCaption,
-} from "@/lib/member-directory";
+import { showNewMemberBadge, type RosterCaption } from "@/lib/member-directory";
 import { profileTabHref } from "@/lib/member-profile-routes";
 import type { RouterOutputs } from "@/trpc/react";
 import { Badge } from "@/components/ui/badge";
@@ -21,6 +16,9 @@ import { MemberPreviewCard } from "@/components/members/member-preview-card";
 import { RosterMessageAction } from "@/components/members/roster-message-action";
 import { RosterCaptionText } from "@/components/members/roster-caption";
 import { MemberIdentity } from "./member-identity";
+
+const previewClassName =
+  "max-h-[min(75dvh,var(--radix-hover-card-content-available-height))] w-80 max-w-[90vw] overflow-y-auto motion-reduce:animate-none";
 
 export type DirectoryMember =
   RouterOutputs["communities"]["getMembers"]["items"][number];
@@ -73,15 +71,10 @@ export function DirectoryMemberRow({
               <div>{identity}</div>
             )}
           </HoverCardTrigger>
-          <HoverCardContent align="start" className="w-80">
+          <HoverCardContent align="start" className={previewClassName}>
             <MemberPreview member={member} />
           </HoverCardContent>
         </HoverCard>
-        {member.bio && (
-          <p className="text-muted-foreground mt-2 max-w-prose text-sm break-words">
-            {member.bio}
-          </p>
-        )}
       </div>
       {member.role !== "member" && (
         <Badge variant="secondary">{roles(member.role)}</Badge>
@@ -107,20 +100,12 @@ function PeopleRow({
   const now = useNow();
   const captionId = useId();
   const name = member.displayName ?? legacy("memberFallback");
-  const profile = member.canOpenProfile ? member.profile : null;
-  const bio = member.canOpenProfile ? member.bio : null;
-  const headline = memberHeadline(profile?.company, bio);
   const role = roles(member.role);
-  const subtitle = rosterSubtitle({
-    headline,
-    role: member.role === "member" ? role : null,
-  });
+  const subtitle = member.role === "member" ? role : null;
   const captionIsRole = caption?.kind === "text" && caption.text === role;
-  const description = bio?.trim() === headline ? null : bio;
   const isNew =
     communityCreatedAt &&
     showNewMemberBadge(member.joinedAt, communityCreatedAt, now);
-  const skills = profile?.skills.slice(0, 3) ?? [];
   const identity = (
     <MemberIdentity
       member={member}
@@ -148,7 +133,7 @@ function PeopleRow({
   );
 
   return (
-    <li className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1.5 py-2 sm:gap-x-6 sm:py-1.5">
+    <li className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 py-2 sm:gap-x-6 sm:py-1.5">
       <HoverCard openDelay={300} closeDelay={100}>
         <HoverCardTrigger asChild>
           {member.canOpenProfile ? (
@@ -164,11 +149,8 @@ function PeopleRow({
             <div>{identity}</div>
           )}
         </HoverCardTrigger>
-        <HoverCardContent
-          align="start"
-          className="w-80 max-w-[90vw] motion-reduce:animate-none"
-        >
-          <MemberPreview member={member} protectBio />
+        <HoverCardContent align="start" className={previewClassName}>
+          <MemberPreview member={member} />
         </HoverCardContent>
       </HoverCard>
 
@@ -178,44 +160,11 @@ function PeopleRow({
         viewerId={viewerId}
         canOpenProfile={member.canOpenProfile}
       />
-
-      {(Boolean(description) || skills.length > 0) && (
-        <div className="col-span-full min-w-0 space-y-2 pl-14">
-          {description && (
-            <p
-              dir="auto"
-              className="text-muted-foreground max-w-prose text-sm leading-relaxed wrap-break-word"
-            >
-              {description}
-            </p>
-          )}
-          {skills.length > 0 && (
-            <ul aria-label={t("skills")} className="flex flex-wrap gap-1.5">
-              {skills.map((skill, index) => (
-                <li key={index}>
-                  <Badge
-                    variant="outline"
-                    className="text-muted-foreground max-w-full whitespace-normal"
-                  >
-                    {skill}
-                  </Badge>
-                </li>
-              ))}
-            </ul>
-          )}
-        </div>
-      )}
     </li>
   );
 }
 
-function MemberPreview({
-  member,
-  protectBio = false,
-}: {
-  member: DirectoryMember;
-  protectBio?: boolean;
-}) {
+function MemberPreview({ member }: { member: DirectoryMember }) {
   const t = useTranslations("communityMatching");
   const roles = useTranslations("communities.roles");
   const format = useFormatter();
@@ -226,9 +175,10 @@ function MemberPreview({
   return (
     <MemberPreviewCard
       name={member.displayName ?? t("memberFallback")}
+      showFullBio
       image={member.image}
-      bio={!protectBio || member.canOpenProfile ? member.bio : null}
-      profile={!protectBio || member.canOpenProfile ? member.profile : null}
+      bio={member.canOpenProfile ? member.bio : null}
+      profile={member.canOpenProfile ? member.profile : null}
       canOpenProfile={member.canOpenProfile}
       footer={
         member.role === "member"
