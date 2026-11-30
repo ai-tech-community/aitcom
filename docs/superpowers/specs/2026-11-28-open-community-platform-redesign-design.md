@@ -69,13 +69,9 @@ Focus is the owning shell's full-screen mode. The existing `workspace` variant g
 - **Community theme.** Use `src/components/communities/theme/community-theme-scope.tsx` and reuse `community-theme-preview.tsx` and `community-theme-cover.tsx` in that directory. Prefetch the theme before render. A saved banner wins over catalog art. Keep `src/components/ui/portal-container.tsx` for Community shell overlays and the ADR-0051 behavior of root overlays. On transition to Hub, reset the active community styling, rows and counts while keeping account-wide controls and return paths available.
 - **Hub and account destinations.** The Hub shell exposes Discover, Events, Magazines, Launchpad, Jobs, News and Investigations in its navigation. Public directories and detail pages keep their URLs, canonical metadata and local widths. Dashboard, payments, onboarding and the agent workspace sit under Account. Full-page Messages and Notifications are account-wide.
 
-### Rollout flag
+### Rollout status
 
-Use `NEXT_PUBLIC_FEATURE_OPEN_COMMUNITIES`. Follow the validated boolean-string pattern in `src/env.js` and the shared reader pattern in `src/lib/chat/flags.ts`. Define one reader in `src/lib/communities/redesign-flag.ts`, default `"false"`. Resolve the same value for the locale and community layouts and pass it to client chrome and page variants. The flag only selects what renders. The existing chat and payments flags continue to govern their respective capabilities.
-
-`NEXT_PUBLIC_` is compiled into the client bundle. Build and deploy server and client artifacts with the same value. Roll back by deploying a matching off build. The flag is deployment-wide. Production stays off while flagged previews exercise completed slices. Both variants share URLs, auth, permissions, queries, mutations, endpoints, tools and jobs. Incomplete surfaces keep their existing render inside their assigned shell or Focus mode.
-
-Once all 15 items pass the release gate, deploy on, check the canaries and record the rollback window. Remove legacy render branches, the flag reads and its env declaration after that window.
+The rollout is complete. All deployments use the new UI. Chat and payments retain their independent feature controls.
 
 ### Current route inventory
 

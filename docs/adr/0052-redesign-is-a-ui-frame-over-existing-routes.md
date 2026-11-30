@@ -8,7 +8,7 @@ The redesign gives communities a consistent place to navigate spaces, keeps Hub-
 
 ## Decision
 
-Use one deployment-wide flag, `NEXT_PUBLIC_FEATURE_OPEN_COMMUNITIES`, to select the legacy or redesigned UI. Both variants use the same URLs, providers and permissions. They share data paths and side effects outside the approved exceptions below.
+The redesigned UI is active in all deployments. The original rollout preserved URLs, providers and permissions. The data-path exceptions below document that transition.
 
 - **Community shell.** Add the spaces sidebar, community switcher, header, mobile bottom bar and spaces drawer under the community theme. Reuse the existing community layout and show the existing forum in its sidebar when visible.
 - **Hub shell.** Add a frame for discovery, other Hub-wide pages, account and inbox. Reuse the locale layout's site navigation and share header primitives with the Community shell. Keep the same account, locale and return paths when switching between the two.

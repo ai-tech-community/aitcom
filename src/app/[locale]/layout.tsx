@@ -8,9 +8,6 @@ import { notFound } from "next/navigation";
 
 import { TRPCReactProvider } from "@/trpc/react";
 import { routing } from "@/i18n/routing";
-import { Navbar } from "@/components/navbar";
-import { Footer } from "@/components/footer";
-import { FooterGate } from "@/components/footer-gate";
 import { InboxProvider } from "@/components/inbox/inbox-provider";
 import { SpaceWindowProvider } from "@/components/communities/explore/space-window-provider";
 import { SessionChrome } from "@/components/session-chrome";
@@ -29,7 +26,6 @@ import { Analytics } from "@vercel/analytics/next";
 import { siteLayoutMetadata } from "@/lib/site-metadata";
 import { CANONICAL_PRODUCTION_ORIGIN } from "@/server/better-auth/base-url";
 import { loadHubAuthSeed } from "@/server/better-auth/hub-session-server";
-import { isOpenCommunitiesEnabled } from "@/lib/communities/redesign-flag";
 
 export const dynamic = "force-dynamic";
 
@@ -82,31 +78,6 @@ export default async function LocaleLayout({
   };
   const messages = messagesModule.default;
   const { initialUser, initialMemberships } = await loadHubAuthSeed();
-  const redesigned = isOpenCommunitiesEnabled();
-  const chrome = (
-    <>
-      <SiteChromeGate>
-        <Navbar initialUser={initialUser} />
-      </SiteChromeGate>
-      <InboxProvider>
-        <SpaceWindowProvider>
-          <SiteContent>{children}</SiteContent>
-          {!redesigned && (
-            <SiteChromeGate slot="footer">
-              <FooterGate>
-                <Footer />
-              </FooterGate>
-            </SiteChromeGate>
-          )}
-          <SiteChromeGate slot="session">
-            <SessionChrome initialUser={initialUser} />
-          </SiteChromeGate>
-        </SpaceWindowProvider>
-      </InboxProvider>
-      <SiteToaster />
-    </>
-  );
-
   return (
     <html lang={locale} className={`${geist.variable} ${geistMono.variable}`}>
       <head>
@@ -125,17 +96,21 @@ export default async function LocaleLayout({
             <RulesProvider>
               <AuthRequiredProvider>
                 <ConfirmProvider>
-                  {redesigned && <SettingsHistory />}
+                  <SettingsHistory />
                   <SessionProvider initialUser={initialUser}>
-                    {redesigned ? (
-                      <SiteShellProvider
-                        hubAuth={{ initialUser, initialMemberships }}
-                      >
-                        {chrome}
-                      </SiteShellProvider>
-                    ) : (
-                      chrome
-                    )}
+                    <SiteShellProvider
+                      hubAuth={{ initialUser, initialMemberships }}
+                    >
+                      <InboxProvider>
+                        <SpaceWindowProvider>
+                          <SiteContent>{children}</SiteContent>
+                          <SiteChromeGate slot="session">
+                            <SessionChrome initialUser={initialUser} />
+                          </SiteChromeGate>
+                        </SpaceWindowProvider>
+                      </InboxProvider>
+                      <SiteToaster />
+                    </SiteShellProvider>
                   </SessionProvider>
                 </ConfirmProvider>
               </AuthRequiredProvider>

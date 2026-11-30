@@ -1,22 +1,6 @@
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { expect, it } from "vitest";
+import { isOpenCommunitiesEnabled } from "./redesign-flag";
 
-afterEach(() => {
-  vi.unstubAllEnvs();
-  vi.resetModules();
-});
-
-describe("isOpenCommunitiesEnabled", () => {
-  it.each([
-    ["true", true],
-    ["false", false],
-    [undefined, false],
-    ["junk", false],
-  ])("reads %s as %s", async (value, enabled) => {
-    // Match local runs with validation disabled, where junk can reach the reader.
-    vi.stubEnv("SKIP_ENV_VALIDATION", "1");
-    vi.stubEnv("NEXT_PUBLIC_FEATURE_OPEN_COMMUNITIES", value);
-    const { isOpenCommunitiesEnabled } = await import("./redesign-flag");
-
-    expect(isOpenCommunitiesEnabled()).toBe(enabled);
-  });
+it("selects the new community UI without deployment configuration", () => {
+  expect(isOpenCommunitiesEnabled()).toBe(true);
 });

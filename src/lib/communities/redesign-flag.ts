@@ -1,4 +1,2 @@
-import { env } from "@/env";
-
-export const isOpenCommunitiesEnabled = () =>
-  env.NEXT_PUBLIC_FEATURE_OPEN_COMMUNITIES === "true";
+/** Compatibility for components that still contain the legacy presentation. */
+export const isOpenCommunitiesEnabled = (): boolean => true;
