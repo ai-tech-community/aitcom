@@ -318,7 +318,7 @@ describe("SubscribeButton", () => {
       if (!status.subscribed)
         expect(
           screen.getByRole("button", { name: "Subscribe" }),
-        ).toHaveAttribute("data-variant", "ink");
+        ).toHaveAttribute("data-variant", "outline");
       unmount();
     }
   });

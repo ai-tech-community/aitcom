@@ -247,7 +247,7 @@ function asRole(role: Role) {
 }
 
 function upcomingSection() {
-  return screen.getByRole("region", { name: /upcoming events|aankomende/i });
+  return screen.getByRole("region", { name: /^(upcoming|binnenkort)$/i });
 }
 
 function pastSection() {
@@ -288,19 +288,19 @@ function orangeElements() {
 describe("CommunityEvents — the schedule everyone sees", () => {
   it("lists upcoming events soonest first, with NEXT UP on the true next", () => {
     renderEvents();
-    const titles = within(upcomingSection())
+    const destinations = within(upcomingSection())
       .getAllByRole("listitem")
-      .map((li) => li.querySelector("span.font-semibold")?.textContent);
-    expect(titles).toEqual([
-      "RAG deep dive",
-      "Prompting workshop",
-      "Agents Hackathon",
-      "Friday drinks",
+      .map((li) => within(li).getByRole("link").getAttribute("href"));
+    expect(destinations).toEqual([
+      "/events/event-3",
+      "/events/event-2",
+      "/events/event-1",
+      "https://lu.ma/drinks",
     ]);
     const markers = screen.getAllByTestId("next-marker");
     expect(markers).toHaveLength(1);
     expect(
-      screen.getByRole("link", { name: /^RAG deep dive/ }),
+      screen.getByRole("link", { name: /RAG deep dive/ }),
     ).toContainElement(markers[0] ?? null);
   });
 
@@ -312,8 +312,11 @@ describe("CommunityEvents — the schedule everyone sees", () => {
       "/events/event-4",
       "/events/event-6",
     ]);
-    expect(links[0]?.querySelector("time")?.textContent).toBe("02 Jul");
-    expect(links[0]?.textContent).toContain("Amsterdam, Netherlands · Meetup");
+    expect(links[0]?.querySelector("time")).toHaveAttribute(
+      "datetime",
+      "2026-07-02",
+    );
+    expect(links[0]?.textContent).toContain("Amsterdam, Netherlands");
     expect(within(pastSection()).queryByTestId("next-marker")).toBeNull();
   });
 
@@ -321,12 +324,12 @@ describe("CommunityEvents — the schedule everyone sees", () => {
     renderEvents();
     expect(
       screen.getByRole("link", {
-        name: "Prompting workshop, Online, 03 Oct, Sat, Workshop",
+        name: /03 Oct 2026.*Time to be announced.*Prompting workshop.*Workshop.*Online/,
       }),
     ).toHaveAttribute("href", "/events/event-2");
     expect(
       screen.getByRole("link", {
-        name: "Agents Hackathon, Amsterdam, Netherlands, 10 Oct, Sat, 10:00 CEST, Hackathon",
+        name: /10 Oct 2026.*10:00–18:00 CEST.*Agents Hackathon.*Amsterdam, Netherlands.*Hackathon/,
       }),
     ).toHaveAttribute("href", "/events/event-1");
     for (const link of within(upcomingSection()).getAllByRole("link")) {
@@ -336,7 +339,7 @@ describe("CommunityEvents — the schedule everyone sees", () => {
 
   it("opens a live Luma row on Luma in a new tab, and says so", () => {
     renderEvents();
-    const luma = screen.getByRole("link", { name: /^Friday drinks/ });
+    const luma = screen.getByRole("link", { name: /Friday drinks/ });
     expect(luma).toHaveAttribute("href", "https://lu.ma/drinks");
     expect(luma).toHaveAttribute("target", "_blank");
     expect(luma).toHaveAttribute("rel", "noopener noreferrer");
@@ -350,23 +353,22 @@ describe("CommunityEvents — the schedule everyone sees", () => {
     expect(text).toContain("Deep Dive");
   });
 
-  it("spends orange only on the next marker for a guest", () => {
+  it("gives guests a neutral next-event marker", () => {
     renderEvents();
-    const orange = orangeElements();
-    expect(orange).toHaveLength(1);
-    expect(orange[0]).toHaveAttribute("aria-hidden", "true");
-    expect(orange[0]).toHaveAttribute("data-tone", "accent");
+    expect(screen.getByTestId("next-marker")).toHaveTextContent(
+      en.events.nextUp,
+    );
+    expect(orangeElements()).toHaveLength(0);
   });
 
   it.each(["member", "owner"] as const)(
-    "keeps the marker ink when a %s has the orange button (One Voice)",
+    "reserves the primary action for creating or submitting as a %s",
     (role) => {
       asRole(role);
       renderEvents();
-      const marker = screen.getByTestId("next-marker");
-      const star = marker.querySelector("[data-tone]");
-      expect(star).toHaveAttribute("data-tone", "ink");
-      expect(star).toHaveClass("text-foreground");
+      expect(screen.getByTestId("next-marker")).toHaveTextContent(
+        en.events.nextUp,
+      );
       // The primary action (create/submit, a link to the editor) is the one
       // orange thing on screen.
       const orange = orangeElements();
@@ -393,14 +395,14 @@ describe("CommunityEvents — the schedule everyone sees", () => {
   it("speaks Dutch", () => {
     renderEvents("nl");
     expect(
-      screen.getByRole("region", { name: nl.events.title }),
+      screen.getByRole("region", { name: nl.redesign.events.upcoming }),
     ).toBeInTheDocument();
     expect(
       screen.getByRole("region", { name: nl.events.pastSection }),
     ).toBeInTheDocument();
     expect(
       screen.getByRole("link", {
-        name: "Prompting workshop, Online, 03 okt, za, Workshop",
+        name: /03 okt 2026.*Tijd volgt.*Prompting workshop.*Workshop.*Online/,
       }),
     ).toBeInTheDocument();
     expect(screen.getByTestId("next-marker").textContent).toContain(
@@ -444,7 +446,7 @@ describe("CommunityEvents — organiser controls", () => {
     renderEvents();
 
     const hackathonRow = screen
-      .getByRole("link", { name: /^Agents Hackathon/ })
+      .getByRole("link", { name: /Agents Hackathon/ })
       .closest("li") as HTMLElement;
     expect(
       within(hackathonRow).getByRole("link", { name: "Manage" }),
@@ -476,7 +478,7 @@ describe("CommunityEvents — organiser controls", () => {
     m.confirm.mockResolvedValue(false);
     renderEvents();
     const row = screen
-      .getByRole("link", { name: /^RAG deep dive/ })
+      .getByRole("link", { name: /RAG deep dive/ })
       .closest("li") as HTMLElement;
     await act(async () => {
       fireEvent.click(
@@ -491,7 +493,7 @@ describe("CommunityEvents — organiser controls", () => {
     asRole("owner");
     renderEvents();
     const luma = screen
-      .getByRole("link", { name: /^Friday drinks/ })
+      .getByRole("link", { name: /Friday drinks/ })
       .closest("li") as HTMLElement;
     expect(within(luma).queryByRole("button")).toBeNull();
   });
@@ -769,17 +771,17 @@ describe("CommunityEvents — event organizer", () => {
     renderEvents();
 
     expect(
-      within(rowOf(/^Agents Hackathon/)).getByRole("button", {
+      within(rowOf(/Agents Hackathon/)).getByRole("button", {
         name: "Organizer: Ada",
       }),
     ).toBeInTheDocument();
     expect(
-      within(rowOf(/^Prompting workshop/)).getByRole("button", {
+      within(rowOf(/Prompting workshop/)).getByRole("button", {
         name: "Choose an organizer",
       }),
     ).toBeInTheDocument();
     // Not theirs to change: words, not a button.
-    const deepDive = rowOf(/^RAG deep dive/);
+    const deepDive = rowOf(/RAG deep dive/);
     expect(within(deepDive).getByText("Organizer: Grace")).toBeInTheDocument();
     expect(
       within(deepDive).queryByRole("button", { name: /Organizer/ }),
@@ -804,14 +806,14 @@ describe("CommunityEvents — event organizer", () => {
     renderEvents();
 
     expect(
-      within(rowOf(/^Agents Hackathon/)).getByRole("link", {
+      within(rowOf(/Agents Hackathon/)).getByRole("link", {
         name: "Attendees",
       }),
     ).toHaveAttribute(
       "href",
       "/communities/ai-amsterdam/events/event-1/attendees",
     );
-    for (const title of [/^Prompting workshop/, /^RAG deep dive/]) {
+    for (const title of [/Prompting workshop/, /RAG deep dive/]) {
       expect(
         within(rowOf(title)).queryByRole("link", { name: "Attendees" }),
       ).toBeNull();
@@ -821,7 +823,7 @@ describe("CommunityEvents — event organizer", () => {
   it("puts the organizer's controls on their own line, so the title keeps its width", () => {
     asRole("owner");
     renderEvents();
-    const actions = rowOf(/^Agents Hackathon/).querySelector(
+    const actions = rowOf(/Agents Hackathon/).querySelector(
       "[data-slot='event-row-actions']",
     );
     expect(actions).toHaveAttribute("data-placement", "below");
@@ -850,7 +852,7 @@ describe("CommunityEvents — event organizer", () => {
     renderEvents();
 
     fireEvent.click(
-      within(rowOf(/^Agents Hackathon/)).getByRole("button", {
+      within(rowOf(/Agents Hackathon/)).getByRole("button", {
         name: "Organizer: Ada",
       }),
     );
@@ -887,7 +889,7 @@ describe("CommunityEvents — event organizer", () => {
     renderEvents("nl");
 
     fireEvent.click(
-      within(rowOf(/^Agents Hackathon/)).getByRole("button", {
+      within(rowOf(/Agents Hackathon/)).getByRole("button", {
         name: "Organisator: Ada",
       }),
     );
@@ -904,7 +906,7 @@ describe("CommunityEvents — event organizer", () => {
     renderEvents();
 
     fireEvent.click(
-      within(rowOf(/^Prompting workshop/)).getByRole("button", {
+      within(rowOf(/Prompting workshop/)).getByRole("button", {
         name: "Choose an organizer",
       }),
     );

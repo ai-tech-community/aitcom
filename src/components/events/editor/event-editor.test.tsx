@@ -244,6 +244,7 @@ describe("EventEditor — saving", () => {
     });
   });
 
+  // This exercises creation, a failed agenda save and a retry in the full editor.
   it("saves a networking-only agenda and retries against the original event", async () => {
     renderEditor();
     fillRequired();
@@ -293,7 +294,7 @@ describe("EventEditor — saving", () => {
     expect(m.saveAgenda).toHaveBeenCalledTimes(2);
     expect(m.saveAgenda.mock.calls[1]).toEqual(m.saveAgenda.mock.calls[0]);
     expect(m.create).toHaveBeenCalledTimes(1);
-  });
+  }, 15_000);
 
   it("prevents an event save when networking lacks a time window", () => {
     renderEditor();

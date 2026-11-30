@@ -88,13 +88,13 @@ describe("ContributorDesk", () => {
       "href",
       "/communities/amsterdam-ai/magazine/articles/story-1/edit",
     );
-    expect(changes).toHaveTextContent("Changes asked for");
+    expect(changes.closest("li")).toHaveTextContent("Changes asked for");
     expect(screen.queryByRole("status")).toBeNull();
     expect(screen.getByText("Note from the editors")).toBeInTheDocument();
     expect(screen.getByText("Please explain the example.")).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: /Story 2/ })).toHaveTextContent(
-      "Not sent yet",
-    );
+    expect(
+      screen.getByRole("link", { name: /Story 2/ }).closest("li"),
+    ).toHaveTextContent("Not sent yet");
     expect(
       screen.getByRole("link", { name: "Write an article" }),
     ).toHaveAttribute("href", "/communities/amsterdam-ai/magazine/write");

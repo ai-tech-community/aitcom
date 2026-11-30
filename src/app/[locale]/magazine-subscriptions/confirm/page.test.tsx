@@ -123,7 +123,7 @@ describe("magazine subscription confirm page", () => {
     expect(
       screen.getByRole("heading", { name: "This link does not work" }),
     ).toBeTruthy();
-    expect(screen.queryByRole("link")).toBeNull();
+    expect(screen.getByRole("link")).toHaveAttribute("href", "/magazines");
   });
 
   it("shows a missing link as invalid without reading or confirming", async () => {

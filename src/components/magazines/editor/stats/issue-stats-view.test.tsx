@@ -28,7 +28,7 @@ describe("issue numbers", () => {
       screen.getByRole("heading", { name: "How issue 3 is doing" }),
     ).toBeVisible();
     expect(
-      screen.getByText("Numbers").closest("[data-slot=section-label]"),
+      screen.getByText("Reader stats").closest("[data-slot=section-label]"),
     ).not.toBeNull();
     for (const [label, value] of [
       ["Views", "30"],
