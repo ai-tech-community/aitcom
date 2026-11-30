@@ -59,6 +59,7 @@ export function siteOgImage(locale: string) {
   const params = new URLSearchParams({
     title: SITE_NAME,
     subtitle: siteImageSubtitle(resolved),
+    v: "2",
   });
   return {
     url: `/${resolved}/og?${params.toString()}`,
