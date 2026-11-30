@@ -66,7 +66,7 @@ export function ThreadConversation({
         ) : editor ? (
           <div className="mt-5">{editor}</div>
         ) : (
-          <div className="text-foreground mt-5 hub:max-w-prose text-base leading-relaxed wrap-anywhere sm:text-lg sm:leading-relaxed">
+          <div className="text-foreground hub:max-w-prose mt-5 text-base leading-relaxed wrap-anywhere sm:text-lg sm:leading-relaxed">
             <LexicalRenderer content={thread.content} />
           </div>
         )}
