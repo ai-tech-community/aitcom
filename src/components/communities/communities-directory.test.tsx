@@ -175,30 +175,24 @@ describe("CommunitiesDirectory", () => {
     );
   });
 
-  it("leads with discovery and keeps the street and both rooms layouts", () => {
+  it("shows one discovery list and keeps both rooms layouts", () => {
     render(<CommunitiesDirectory redesigned />);
     expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent(
       "title",
     );
-    for (const link of screen.getAllByRole("link", { name: "explore" })) {
-      expect(link).toHaveAttribute("href", "#discovery-square");
-    }
+    expect(screen.queryByRole("link", { name: "explore" })).toBeNull();
     expect(screen.getByTestId("rooms-panel")).toBeInTheDocument();
     expect(screen.getByTestId("rooms-strip-talking")).toBeInTheDocument();
     expect(screen.getByTestId("rooms-strip-open")).toBeInTheDocument();
     expect(
-      screen.getAllByRole("heading", { name: "headline", level: 2 }),
-    ).toHaveLength(1);
+      screen.queryByRole("heading", { name: "headline", level: 2 }),
+    ).toBeNull();
   });
 
   it("starts without a rooms rail and keeps a sticky rail for the rest of a visit once rooms appear", () => {
     nav.rooms = { talking: [], quiet: [] };
     const { rerender } = render(<CommunitiesDirectory redesigned />);
     expect(screen.queryByTestId("rooms-panel")).toBeNull();
-    expect(screen.getByRole("link", { name: "explore" })).toHaveAttribute(
-      "href",
-      "#discovery-square",
-    );
     nav.rooms = { talking: [{ spaceId: "talk" }], quiet: [] };
     rerender(<CommunitiesDirectory redesigned />);
     const rail = screen.getByTestId("rooms-panel").parentElement;
@@ -215,7 +209,6 @@ describe("CommunitiesDirectory", () => {
     nav.rooms = { talking: [], quiet: [] };
     rerender(<CommunitiesDirectory redesigned />);
     expect(screen.getByTestId("rooms-panel").parentElement).toBe(rail);
-    expect(rail).toHaveTextContent("explore");
     expect(rail).not.toHaveTextContent("noRooms");
 
     nav.roomsError = true;
