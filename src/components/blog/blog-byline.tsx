@@ -10,7 +10,7 @@ export function BlogByline({
   date?: string | null;
   locale: string;
 }) {
-  const name = author || "AIT Community";
+  const name = author ?? "AIT Community";
   return (
     <div className="flex min-w-0 items-center gap-2.5">
       <Avatar aria-hidden className="size-9 shrink-0">
