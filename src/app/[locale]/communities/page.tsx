@@ -37,11 +37,9 @@ export default async function CommunitiesPage({
     },
   });
 
-  // The square, the first page of the grid and the rooms arrive in the
-  // HTML, so visitors, search engines and link previews see real
-  // communities.
+  const redesigned = isOpenCommunitiesEnabled();
   await Promise.all([
-    api.communities.directory.prefetch(squareQueryInput(lang)),
+    !redesigned && api.communities.directory.prefetch(squareQueryInput(lang)),
     api.communities.directory.prefetchInfinite(gridQueryInput(params, lang)),
     // The rooms decide the layout (side panel or not): no jump on load.
     api.spaces.squareRooms.prefetch(),
@@ -49,7 +47,7 @@ export default async function CommunitiesPage({
 
   return (
     <HydrateClient>
-      <CommunitiesDirectory redesigned={isOpenCommunitiesEnabled()} />
+      <CommunitiesDirectory redesigned={redesigned} />
     </HydrateClient>
   );
 }

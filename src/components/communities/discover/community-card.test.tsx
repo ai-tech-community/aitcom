@@ -1,16 +1,11 @@
 import { describe, it, expect, vi } from "vitest";
 import { render, screen } from "@testing-library/react";
 import { twMerge } from "tailwind-merge";
-import type * as HouseScene from "@/components/ascii/community-house-scene";
 import type { DirectoryItem } from "./community-signals";
 
 const profile = vi.hoisted(() => ({
   read: vi.fn(),
 }));
-vi.mock("@/components/ascii/community-house-scene", async (importOriginal) => {
-  const scene = await importOriginal<typeof HouseScene>();
-  return { ...scene, communityHouseFrame: vi.fn(scene.communityHouseFrame) };
-});
 vi.mock("@/trpc/react", () => ({
   api: { communities: { getBySlug: { useQuery: profile.read } } },
 }));
@@ -48,7 +43,6 @@ vi.mock("./join-action", () => ({
 }));
 
 import { CommunityCard } from "./community-card";
-import { communityHouseFrame } from "@/components/ascii/community-house-scene";
 
 function item(over: Partial<DirectoryItem> = {}): DirectoryItem {
   return {
@@ -209,22 +203,38 @@ describe("CommunityCard", () => {
       "data-prefetch",
       "false",
     );
-    expect(art).toHaveTextContent("[AMSTERDAM]");
-    expect(art).toHaveTextContent("|___|___|");
+    expect(art.style.backgroundImage).toContain("radial-gradient");
 
     rerender(
+      <CommunityCard community={item({ wants: ["build"] })} redesigned />,
+    );
+    expect(art.style.backgroundImage).toContain("radial-gradient");
+    expect(profile.read).not.toHaveBeenCalled();
+  });
+
+  it("gives new communities a stable color pattern that survives the new period", () => {
+    const community = item({ isNew: true, wants: ["learn"] });
+    const { rerender } = render(
+      <CommunityCard community={community} redesigned />,
+    );
+    const art = screen.getByTestId("community-art-acme");
+    const pattern = art.style.backgroundImage;
+    expect(pattern).toContain("radial-gradient");
+    rerender(
       <CommunityCard
-        community={item({
-          wants: ["build"],
-          nextEvent: { ...item().nextEvent!, online: true },
-        })}
+        community={{ ...community, activeRecently: 9 }}
         redesigned
       />,
     );
-    expect(art).toHaveTextContent("[===]");
-    expect(art).toHaveTextContent("o--o--o");
-    expect(art).not.toHaveTextContent("AMSTERDAM");
-    expect(profile.read).not.toHaveBeenCalled();
+    expect(art.style.backgroundImage).toBe(pattern);
+    rerender(
+      <CommunityCard community={{ ...community, id: "other" }} redesigned />,
+    );
+    expect(art.style.backgroundImage).not.toBe(pattern);
+    rerender(
+      <CommunityCard community={{ ...community, isNew: false }} redesigned />,
+    );
+    expect(art.style.backgroundImage).toBe(pattern);
   });
 
   it("keeps snug title leading in the merged redesign classes", () => {
@@ -274,23 +284,20 @@ describe("CommunityCard", () => {
     },
   );
 
-  it("only redraws a cover when its scene inputs change", () => {
-    const draw = vi.mocked(communityHouseFrame);
-    draw.mockClear();
+  it("keeps the same fallback illustration when community activity changes", () => {
     const { rerender } = render(
       <CommunityCard community={item()} redesigned />,
     );
-    rerender(
-      <CommunityCard community={item({ activeRecently: 8 })} redesigned />,
-    );
-    expect(draw).toHaveBeenCalledTimes(1);
+    const art = screen.getByTestId("community-art-acme");
+    const cover = art.style.backgroundImage;
+    expect(cover).toContain("radial-gradient");
     rerender(
       <CommunityCard
-        community={item({ name: "Workbench Makers" })}
+        community={item({ activeRecently: 8, memberCount: null })}
         redesigned
       />,
     );
-    expect(draw).toHaveBeenCalledTimes(2);
+    expect(art.style.backgroundImage).toBe(cover);
   });
 
   it("leaves out filler when the pitch, intent, event and activity are unavailable", () => {
@@ -311,7 +318,7 @@ describe("CommunityCard", () => {
     ).toBeNull();
   });
 
-  it("keeps the profile lookup, cover and pitch fallback out of the legacy card", () => {
+  it("keeps the profile lookup and pitch fallback out of the legacy card", () => {
     render(
       <CommunityCard
         community={item({
@@ -322,7 +329,9 @@ describe("CommunityCard", () => {
       />,
     );
     expect(profile.read).not.toHaveBeenCalled();
-    expect(screen.queryByTestId("community-art-acme")).toBeNull();
+    expect(
+      screen.getByTestId("community-art-acme").style.backgroundImage,
+    ).toContain("radial-gradient");
     expect(screen.queryByText(/Membership/)).toBeNull();
   });
 });

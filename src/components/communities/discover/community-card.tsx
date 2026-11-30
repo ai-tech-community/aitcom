@@ -18,7 +18,6 @@ import {
 import { JoinAction } from "./join-action";
 import { DirectoryCardCover } from "./directory-card-cover";
 import { cn } from "@/lib/utils";
-import { placeOf } from "@/server/communities/directory";
 
 /**
  * A community in the directory grid. Leads with what is alive — people
@@ -42,18 +41,8 @@ export function CommunityCard({
 }) {
   const t = useTranslations("communities.discover");
   const td = useTranslations("redesign.discovery");
-  const {
-    slug,
-    name,
-    description,
-    logoUrl,
-    memberCount,
-    faces,
-    nextEvent,
-    wants,
-  } = community;
-  const place = nextEvent ? placeOf(nextEvent) : null;
-  const intent = wants.find((want) => want !== "meet") ?? wants[0];
+  const { slug, name, description, logoUrl, memberCount, faces, nextEvent } =
+    community;
   const pitch = redesigned ? description?.trim() : description;
   const id = `community-card-${slug}`;
   const policy =
@@ -76,20 +65,16 @@ export function CommunityCard({
       id={redesigned ? id : undefined}
       aria-labelledby={`${id}-name`}
       className={cn(
-        "group border-border bg-card hover:border-foreground/30 has-[a:focus-visible]:border-ring has-[a:focus-visible]:ring-ring/50 relative flex h-full flex-col gap-4 rounded-xl border p-6 shadow-sm transition-colors has-[a:focus-visible]:ring-[3px]",
+        "group border-border bg-card hover:border-foreground/30 has-[a:focus-visible]:border-ring has-[a:focus-visible]:ring-ring/50 relative flex h-full flex-col gap-4 overflow-hidden rounded-xl border p-6 shadow-sm transition-colors has-[a:focus-visible]:ring-[3px]",
         redesigned &&
           "scroll-mt-16 gap-3 overflow-hidden p-4 shadow-none motion-reduce:transition-none",
       )}
     >
-      {redesigned ? (
-        <DirectoryCardCover
-          slug={slug}
-          name={name}
-          memberCount={memberCount}
-          intent={intent}
-          place={place}
-        />
-      ) : null}
+      <DirectoryCardCover
+        id={community.id}
+        slug={slug}
+        redesigned={redesigned}
+      />
       <div className="flex items-start gap-3">
         {logoUrl ? (
           <Avatar className="pointer-events-none size-10 shrink-0 rounded-md">
