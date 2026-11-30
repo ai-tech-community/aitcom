@@ -138,6 +138,7 @@ vi.mock("@/server/events/public-event-access", async (importOriginal) => ({
 }));
 
 import { LexicalRenderer } from "@/lib/lexical";
+import { PersonalEventAgenda } from "@/components/events/personal-event-agenda";
 import { EventShareRow } from "@/components/event-share-row";
 import { EventBreadcrumb } from "@/components/events/detail/event-breadcrumb";
 import { EventReservationRail } from "@/components/events/detail/event-reservation-rail";
@@ -174,6 +175,27 @@ function elements(node: ReactNode): ReactElement<Record<string, unknown>>[] {
   if (!isValidElement<Record<string, unknown>>(node)) return [];
   return [node, ...elements(node.props.children as ReactNode)];
 }
+
+describe("personal event agendas", () => {
+  it.each([null, 101])(
+    "mounts the private agenda on a signed-in event page (challenge %s)",
+    async (challengeId) => {
+      state.userId = "member-1";
+      state.member = true;
+      state.challengeId = challengeId;
+      const tree = elements(await EventDetailPage({ params: params() }));
+      expect(
+        tree.find((node) => node.type === PersonalEventAgenda)?.props.eventId,
+      ).toBe(85);
+    },
+  );
+
+  it("keeps the personal agenda off a signed-out public event page", async () => {
+    state.community!.joinPolicy = "open";
+    const tree = elements(await EventDetailPage({ params: params() }));
+    expect(tree.some((node) => node.type === PersonalEventAgenda)).toBe(false);
+  });
+});
 
 describe("event detail actions and cover", () => {
   it("shows the saved cover and a direct editor link to a community admin", async () => {

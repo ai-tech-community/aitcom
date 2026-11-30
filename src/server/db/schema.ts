@@ -6244,3 +6244,26 @@ export const communityMatchDismissals = appSchema.table(
   }),
   (t) => [primaryKey({ columns: [t.communityId, t.pairKey] })],
 );
+
+// Payload owns the event. The migration supplies its cross-schema cascading FK.
+// One snapshot per event makes both participants read the same booking.
+export const eventMatchingAgendas = appSchema.table(
+  "event_matching_agenda",
+  (d) => ({
+    eventId: d.integer().primaryKey(),
+    enabled: d.boolean().notNull(),
+    eventWindow: d.jsonb().$type<{ start: number; end: number }>(),
+    meetingMinutes: d.integer().notNull().default(10),
+    attendeeIds: d.jsonb().$type<string[]>().notNull(),
+    program: d
+      .jsonb()
+      .$type<{ title: string; start: number; end: number }[]>()
+      .notNull(),
+    meetings: d
+      .jsonb()
+      .$type<
+        { userIdA: string; userIdB: string; start: number; end: number }[]
+      >()
+      .notNull(),
+  }),
+);

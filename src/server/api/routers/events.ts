@@ -1,3 +1,4 @@
+import { eventMatchingAgendaProcedures } from "./event-matching-agenda";
 import { REGISTRATION_PROVIDERS } from "@/lib/events/registration-source";
 import { createSourceToken } from "@/server/events/registration-source-token";
 import { resolveRegistrationAttribution } from "@/server/events/registration-attribution";
@@ -183,6 +184,7 @@ function memberName(row: {
 }
 
 export const eventsRouter = createTRPCRouter({
+  ...eventMatchingAgendaProcedures,
   register: protectedProcedure
     .input(
       z.object({
@@ -1144,6 +1146,8 @@ export const eventsRouter = createTRPCRouter({
       if (input.date !== undefined) data.date = input.date;
       if (input.startTime !== undefined)
         data.startTime = normalizeOptionalString(input.startTime);
+      if (input.timezone !== undefined)
+        data.timezone = normalizeOptionalString(input.timezone);
       if (input.endTime !== undefined)
         data.endTime = normalizeOptionalString(input.endTime);
       if (input.location !== undefined) data.location = input.location;
@@ -2038,6 +2042,7 @@ export const eventsRouter = createTRPCRouter({
         description: lexicalToPlainText(e.description),
         type: e.type,
         date: typeof e.date === "string" ? (e.date.split("T")[0] ?? "") : "",
+        endDate: e.endDate?.slice(0, 10) ?? null,
         startTime: e.startTime ?? "",
         endTime: e.endTime ?? "",
         timezone: e.timezone ?? "",
@@ -2323,6 +2328,8 @@ export const eventsRouter = createTRPCRouter({
       if (input.date !== undefined) data.date = input.date;
       if (input.startTime !== undefined)
         data.startTime = normalizeOptionalString(input.startTime);
+      if (input.timezone !== undefined)
+        data.timezone = normalizeOptionalString(input.timezone);
       if (input.endTime !== undefined)
         data.endTime = normalizeOptionalString(input.endTime);
       if (input.location !== undefined) data.location = input.location;

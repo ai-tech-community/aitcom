@@ -110,15 +110,18 @@ function overlap(a: string[], b: string[]) {
     .map(([, value]) => value);
 }
 
-/** Explicit answers only. Context can strengthen but cannot invent a match. */
-export function findCommunityMatches(input: {
+type MatchInput = {
   members: MatchingMember[];
   types: ConnectionType[];
   excludePairs?: Set<string>;
   typeId?: string;
   memberId?: string;
-  limit?: number;
-}): CommunityMatch[] {
+};
+
+/** Explicit answers only. Context can strengthen but cannot invent a match. */
+function* communityMatchCandidates(
+  input: MatchInput,
+): Generator<CommunityMatch> {
   const types = input.types.filter(
     (t) => t.active && (!input.typeId || t.id === input.typeId),
   );
@@ -132,11 +135,6 @@ export function findCommunityMatches(input: {
         ]),
     ).values(),
   ].sort((a, b) => a.userId.localeCompare(b.userId));
-  const matches: CommunityMatch[] = [];
-  const limit = Math.max(0, input.limit ?? 50);
-  if (!limit) return [];
-  const compare = (a: CommunityMatch, b: CommunityMatch) =>
-    b.score - a.score || a.pairKey.localeCompare(b.pairKey);
   for (let i = 0; i < members.length; i++) {
     for (let j = i + 1; j < members.length; j++) {
       const a = members[i]!;
@@ -185,7 +183,7 @@ export function findCommunityMatches(input: {
           ? a.city
           : null;
       const languages = overlap(a.languages, b.languages);
-      const candidate: CommunityMatch = {
+      yield {
         userIdA: a.userId,
         userIdB: b.userId,
         pairKey,
@@ -197,20 +195,44 @@ export function findCommunityMatches(input: {
           (sameCity ? 2 : 0) +
           Math.min(languages.length, 2),
       };
-      // Keep only the strongest results rather than retaining every pair's
-      // reasons (up to 124,750 pairs in the owner workspace's bounded pool).
-      if (matches.length === limit && compare(candidate, matches.at(-1)!) >= 0)
-        continue;
-      let low = 0;
-      let high = matches.length;
-      while (low < high) {
-        const mid = (low + high) >>> 1;
-        if (compare(candidate, matches[mid]!) < 0) high = mid;
-        else low = mid + 1;
-      }
-      matches.splice(low, 0, candidate);
-      if (matches.length > limit) matches.pop();
     }
+  }
+}
+
+/** Event scheduling needs every eligible pair, but never private answers or reasons. */
+export function findAgendaMatches(input: MatchInput) {
+  return Array.from(
+    communityMatchCandidates(input),
+    ({ userIdA, userIdB, score }) => ({
+      userIdA,
+      userIdB,
+      score,
+    }),
+  );
+}
+
+export function findCommunityMatches(
+  input: MatchInput & { limit?: number },
+): CommunityMatch[] {
+  const matches: CommunityMatch[] = [];
+  const limit = Math.max(0, input.limit ?? 50);
+  if (!limit) return [];
+  const compare = (a: CommunityMatch, b: CommunityMatch) =>
+    b.score - a.score || a.pairKey.localeCompare(b.pairKey);
+  for (const candidate of communityMatchCandidates(input)) {
+    // Keep only the strongest results rather than retaining every pair's
+    // reasons (up to 124,750 pairs in the owner workspace's bounded pool).
+    if (matches.length === limit && compare(candidate, matches.at(-1)!) >= 0)
+      continue;
+    let low = 0;
+    let high = matches.length;
+    while (low < high) {
+      const mid = (low + high) >>> 1;
+      if (compare(candidate, matches[mid]!) < 0) high = mid;
+      else low = mid + 1;
+    }
+    matches.splice(low, 0, candidate);
+    if (matches.length > limit) matches.pop();
   }
   return matches;
 }

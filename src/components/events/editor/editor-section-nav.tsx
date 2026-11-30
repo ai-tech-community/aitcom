@@ -23,6 +23,7 @@ export function EditorSectionNav({
   scrollRoot: RefObject<HTMLElement | null>;
 }) {
   const t = useTranslations("events.editor");
+  const agenda = useTranslations("eventMatchingEditor");
   const [current, setCurrent] = useState<EditorSectionId>(sections[0]!);
 
   useEffect(() => {
@@ -75,7 +76,9 @@ export function EditorSectionNav({
                     : "text-muted-foreground hover:text-foreground border-transparent",
                 )}
               >
-                {t(`sections.${id}`)}
+                {id === "matchingAgenda"
+                  ? agenda("title")
+                  : t(`sections.${id}`)}
                 {finished.has(id) ? (
                   <Check
                     className="text-success size-3.5 shrink-0"

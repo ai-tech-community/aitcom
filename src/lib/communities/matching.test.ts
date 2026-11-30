@@ -4,6 +4,7 @@ import {
   connectionTypeInput,
   emptyMatchingProfile,
   findCommunityMatches,
+  findAgendaMatches,
   type ConnectionType,
   type MatchingMember,
 } from "./matching";
@@ -146,6 +147,33 @@ describe("community matching", () => {
       findCommunityMatches({ members, types: [shared], typeId: "business" }),
     ).toEqual([]);
     expect(match(members)).toEqual(match([...members].reverse()));
+  });
+  it("includes isolated lower-ranked pairs in the agenda without exposing profile answers", () => {
+    const hikers = ["z1", "z2"].map((id) =>
+      member(id, {
+        answers: {
+          hobbies: { interests: ["Hiking"], offering: [], seeking: [] },
+        },
+      }),
+    );
+    const input = {
+      types: [shared],
+      members: [
+        ...Array.from({ length: 12 }, (_, i) =>
+          member(String(i), { city: "A" }),
+        ),
+        ...hikers,
+      ],
+    };
+    expect(findCommunityMatches(input)).toHaveLength(50);
+    expect(findCommunityMatches(input).some((m) => m.userIdA === "z1")).toBe(
+      false,
+    );
+    expect(findAgendaMatches(input)).toContainEqual({
+      userIdA: "z1",
+      userIdB: "z2",
+      score: 10,
+    });
   });
   it("requires complementary questions and nonempty owner topics", () => {
     expect(

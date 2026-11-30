@@ -30,7 +30,11 @@ export function connectionTypes(database: Reader, communityId: string) {
 }
 
 /** Only explicit, current community opt-ins. Never use the public directory. */
-export function matchingParticipants(database: Reader, communityId: string) {
+export function matchingParticipants(
+  database: Reader,
+  communityId: string,
+  attendeeIds?: string[],
+) {
   return database
     .select({
       userId: communityMatchingProfiles.userId,
@@ -58,6 +62,7 @@ export function matchingParticipants(database: Reader, communityId: string) {
     .where(
       and(
         eq(communityMatchingProfiles.communityId, communityId),
+        attendeeIds && inArray(communityMatchingProfiles.userId, attendeeIds),
         eq(communityMatchingProfiles.optedIn, true),
         eq(communityMemberships.status, "active"),
       ),
