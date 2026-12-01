@@ -1,5 +1,15 @@
 {
   "portfolio": {
+    "myPortfolio": "Mijn portfolio",
+    "memberProfile": "Bekijk het profiel van {name}",
+    "viewPortfolio": "Bekijk portfolio",
+    "openGallery": "Galerij van {title} openen ({count} items)",
+    "galleryCount": "{count, plural, one {# item} other {# items}}",
+    "videos": "Videolinks (optioneel)",
+    "videoHint": "Voeg maximaal vier links toe, één per regel. Gebruik YouTube, Vimeo of directe MP4- of WebM-links.",
+    "videoTitle": "{title}, video {number}",
+    "prevMedia": "Vorig galerie-item",
+    "nextMedia": "Volgend galerie-item",
     "publish": "Project publiceren",
     "portfolioBy": "Portfolio van {name}",
     "message": "Je bericht",

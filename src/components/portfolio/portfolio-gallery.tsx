@@ -1,3 +1,5 @@
+import { ProjectMediaGallery } from "./project-media-gallery";
+import { projectMedia } from "@/lib/portfolio-media";
 import type { ReactNode } from "react";
 import {
   ArrowRight,
@@ -68,7 +70,7 @@ function PieceCard({
   featured: boolean;
 }) {
   const t = useTranslations("portfolio");
-  const coverImage = piece.images[0];
+  const media = projectMedia(piece);
   return (
     <article
       className={cn(
@@ -76,59 +78,8 @@ function PieceCard({
         featured && "@2xl:col-span-full @2xl:grid @2xl:grid-cols-[1.1fr_1fr]",
       )}
     >
-      {coverImage ? (
-        <div
-          className={cn(
-            "bg-muted relative min-w-0",
-            featured && "@2xl:min-h-56",
-          )}
-        >
-          <a
-            href={coverImage}
-            target="_blank"
-            rel="noreferrer"
-            aria-label={t("viewImage", { number: 1, title: piece.title })}
-            className="focus-visible:outline-ring block outline-offset-[-4px] focus-visible:outline-2"
-          >
-            <BlogCoverImage
-              src={coverImage}
-              width={800}
-              height={400}
-              sizes="(max-width: 720px) 100vw, (max-width: 1100px) 50vw, 33vw"
-              alt={t("imageAlt", { title: piece.title, number: 1 })}
-              className={cn(
-                "aspect-[2/1] w-full object-cover",
-                featured && "@2xl:absolute @2xl:inset-0 @2xl:h-full",
-              )}
-            />
-          </a>
-          {piece.images.length > 1 && (
-            <div className="absolute right-3 bottom-3 flex gap-1">
-              {piece.images.slice(1).map((url, i) => (
-                <a
-                  key={i}
-                  href={url}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="bg-card focus-visible:outline-ring rounded-md border-2 border-white shadow-sm outline-offset-2 focus-visible:outline-2"
-                  aria-label={t("viewImage", {
-                    number: i + 2,
-                    title: piece.title,
-                  })}
-                >
-                  <BlogCoverImage
-                    src={url}
-                    width={80}
-                    height={80}
-                    sizes="40px"
-                    alt=""
-                    className="size-10 rounded-sm object-cover"
-                  />
-                </a>
-              ))}
-            </div>
-          )}
-        </div>
+      {media.length ? (
+        <ProjectMediaGallery items={media} title={piece.title} />
       ) : (
         <TextCover piece={piece} />
       )}
@@ -139,14 +90,14 @@ function PieceCard({
             {t("featured")}
           </span>
         )}
-        {coverImage && (
+        {media.length > 0 && (
           <h3 className="text-foreground text-xl leading-tight font-semibold tracking-tight [overflow-wrap:anywhere]">
             {piece.title}
           </h3>
         )}
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
           <Link
-            href={`/members/${piece.ownerId}/work`}
+            href={`/portfolio/${encodeURIComponent(piece.ownerId)}`}
             className={cn(
               focusLink,
               "inline-flex min-w-0 items-center gap-2 text-sm font-medium underline-offset-4 hover:underline",
@@ -259,6 +210,7 @@ export function PortfolioGallery({
   signIn = "/auth/signin",
   shareAction,
   notice,
+  standalone = false,
   pagination,
 }: {
   pieces: PortfolioPiece[];
@@ -268,13 +220,14 @@ export function PortfolioGallery({
   signIn?: string;
   shareAction?: ReactNode;
   notice?: ReactNode;
+  standalone?: boolean;
   pagination?: ReactNode;
 }) {
   const t = useTranslations("portfolio");
   return (
     <section aria-label={t("portfolio")} className="@container min-w-0">
       <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-3">
-        {ownerId ? (
+        {standalone ? null : ownerId ? (
           <h2 className="text-2xl leading-tight font-semibold tracking-tight">
             {pieces[0]
               ? t("portfolioBy", { name: pieces[0].name })
@@ -291,13 +244,26 @@ export function PortfolioGallery({
           </div>
         )}
         <div className="flex flex-wrap items-center gap-3">
+          {ownerId && !standalone && (
+            <Link
+              className={focusLink}
+              href={`/portfolio/${encodeURIComponent(ownerId)}`}
+            >
+              {t("viewPortfolio")}
+            </Link>
+          )}
+          {!ownerId && viewerId && (
+            <Link href="/portfolio/me" className={focusLink}>
+              {t("myPortfolio")}
+            </Link>
+          )}
           {ownerId && (
             <Link
               className={cn(
                 focusLink,
                 "text-muted-foreground hover:text-foreground inline-flex min-h-10 items-center gap-1.5 text-sm font-medium",
               )}
-              href="/work"
+              href="/portfolio"
             >
               {t("explore")}
               <ArrowRight aria-hidden className="size-4" />
@@ -311,10 +277,15 @@ export function PortfolioGallery({
         <nav aria-label={t("filter")} className="mt-5 flex gap-5 border-b">
           {(
             [
-              { active: false, href: "/work", label: t("all"), Icon: Grid2X2 },
+              {
+                active: false,
+                href: "/portfolio",
+                label: t("all"),
+                Icon: Grid2X2,
+              },
               {
                 active: true,
-                href: "/work?hire=1",
+                href: "/portfolio?hire=1",
                 label: t("hire"),
                 Icon: BriefcaseBusiness,
               },
@@ -363,7 +334,7 @@ export function PortfolioGallery({
           </p>
           {available && (
             <Link
-              href="/work"
+              href="/portfolio"
               className={cn(
                 focusLink,
                 "text-sm font-medium underline underline-offset-4",

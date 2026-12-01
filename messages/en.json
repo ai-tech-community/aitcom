@@ -1,5 +1,15 @@
 {
   "portfolio": {
+    "myPortfolio": "My portfolio",
+    "memberProfile": "View {name}’s profile",
+    "viewPortfolio": "View portfolio",
+    "openGallery": "Open {title} gallery ({count} items)",
+    "galleryCount": "{count, plural, one {# item} other {# items}}",
+    "videos": "Video links (optional)",
+    "videoHint": "Add up to four links, one per line. Use YouTube, Vimeo, or direct MP4 or WebM links.",
+    "videoTitle": "{title}, video {number}",
+    "prevMedia": "Previous gallery item",
+    "nextMedia": "Next gallery item",
     "publish": "Publish project",
     "portfolioBy": "Portfolio by {name}",
     "message": "Your message",

@@ -1,19 +1,20 @@
-import { getTranslations } from "next-intl/server";
-import { PortfolioList } from "@/components/portfolio/portfolio-list";
+import { getLocale } from "next-intl/server";
+import { permanentRedirect } from "@/i18n/navigation";
 
-export async function generateMetadata() {
-  const t = await getTranslations("portfolio");
-  return { title: t("explore") };
-}
-export default async function ExploreWork({
+export default async function ExploreWorkAlias({
   searchParams,
 }: {
   searchParams: Promise<{ hire?: string; page?: string }>;
 }) {
-  const query = await searchParams;
-  return (
-    <div className="mx-auto w-full max-w-7xl px-4 py-6 sm:px-8 sm:py-10">
-      <PortfolioList available={query.hire === "1"} pageValue={query.page} />
-    </div>
-  );
+  const [locale, { hire, page }] = await Promise.all([
+    getLocale(),
+    searchParams,
+  ]);
+  return permanentRedirect({
+    locale,
+    href: {
+      pathname: "/portfolio",
+      query: { ...(hire && { hire }), ...(page && { page }) },
+    },
+  });
 }

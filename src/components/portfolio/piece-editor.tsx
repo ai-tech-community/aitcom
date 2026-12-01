@@ -55,17 +55,28 @@ export function PieceEditor({ piece }: { piece?: PortfolioPiece }) {
     if (busy) return;
     const data = new FormData(event.currentTarget);
     const link = data.get("link");
+    const videoLinks = data.get("videos");
     const input = portfolioInput.safeParse({
       id: piece?.id,
       title: data.get("title"),
       description: data.get("description"),
       link: link === "" ? null : link,
+      videos: (typeof videoLinks === "string" ? videoLinks : "")
+        .split(/\r?\n/)
+        .map((line) => line.trim())
+        .filter(Boolean),
       images,
       available: data.has("available"),
       featured: data.has("featured"),
     });
     if (!input.success) {
-      toast.error(t("invalid"));
+      toast.error(
+        t(
+          input.error.issues.some((issue) => issue.path[0] === "videos")
+            ? "videoHint"
+            : "invalid",
+        ),
+      );
       return;
     }
     setPending("save");
@@ -224,6 +235,21 @@ export function PieceEditor({ piece }: { piece?: PortfolioPiece }) {
                     />
                   </label>
                 )}
+              </div>
+              <div className="grid gap-1.5 text-sm font-medium">
+                <label htmlFor={id + "-video-links"}>{t("videos")}</label>
+                <Textarea
+                  id={id + "-video-links"}
+                  name="videos"
+                  defaultValue={piece?.videos.join("\n")}
+                  aria-describedby={id + "-videos"}
+                />
+                <span
+                  id={id + "-videos"}
+                  className="text-muted-foreground text-xs"
+                >
+                  {t("videoHint")}
+                </span>
               </div>
               <label className="grid gap-1.5 text-sm font-medium">
                 {t("link")}

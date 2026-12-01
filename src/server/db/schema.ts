@@ -6292,6 +6292,11 @@ export const portfolioPieces = appSchema.table(
     title: d.text().notNull(),
     description: d.text().notNull(),
     link: d.text(),
+    videos: d
+      .text()
+      .array()
+      .notNull()
+      .default(sql`'{}'::text[]`),
     images: d.text().array().notNull(),
     available: d.boolean().notNull().default(false),
     featured: d.boolean().notNull().default(false),
