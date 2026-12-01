@@ -2056,7 +2056,8 @@
   "investigationsStartups": {
     "kicker": "Startups",
     "title": "Des startups à suivre",
-    "metaDescription": "Des startups de tous secteurs. L’étiquette Utilise l’IA signale les entreprises qui utilisent l’IA.",
+    "documentTitle": "Annuaire des startups IA et tech | AIT Community",
+    "metaDescription": "Parcourez des startups IA et tech vérifiées en Europe et au-delà. Repérez qui utilise l’IA et recrute, ou proposez votre startup gratuitement sur AIT.",
     "metaKicker": "Enquête",
     "lead": "Des entreprises de tous secteurs. L’étiquette Utilise l’IA apparaît lorsque la fiche indique que l’entreprise utilise l’IA.",
     "lead2": "Référencées après vérification du site officiel et des sources. Aucun effectif ni prix inventé.",
@@ -2179,6 +2180,7 @@
     "cvError": "Impossible de lire le texte de ce fichier. Essayez un export .txt.",
     "tileLocation": "Lieu",
     "mapEmpty": "Aucun lieu indiqué pour le moment",
+    "mapLoading": "Chargement de la carte…",
     "viewToggle": "Vue de l’annuaire",
     "viewTable": "Tableau",
     "viewMap": "Carte",

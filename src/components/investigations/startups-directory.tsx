@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
   Building2,
   List,
@@ -38,6 +38,7 @@ import { StartupsDirectoryMap } from "@/components/investigations/startups-direc
 import { FilterSelect } from "@/components/investigations/startups-filter-select";
 import { StartupsPagination } from "@/components/investigations/startups-pagination";
 import { StartupsSubmitDialog } from "@/components/investigations/startups-submit-dialog";
+import type { StartupDirectoryListing } from "@/lib/investigations/startup-directory-page";
 import {
   STARTUP_CATEGORY_IDS,
   STARTUP_CATEGORY_LABELS,
@@ -63,11 +64,14 @@ import { cn } from "@/lib/utils";
 
 export function StartupsDirectory({
   companies,
+  listing,
   isModerator,
   locale,
   initialQuery,
 }: {
   companies: StartupPublicCard[];
+  /** Current server page. When set, `companies` is not the catalog. */
+  listing?: StartupDirectoryListing;
   isModerator: boolean;
   locale: StartupLocale;
   initialQuery: StartupDirectoryQuery;
@@ -84,27 +88,56 @@ export function StartupsDirectory({
   const [query, setQuery] = useState(() =>
     parseStartupDirectoryQuery(initialQuery),
   );
+  const incomingKey = JSON.stringify(parseStartupDirectoryQuery(initialQuery));
+  const [trackedKey, setTrackedKey] = useState(incomingKey);
+  if (listing && trackedKey !== incomingKey) {
+    setTrackedKey(incomingKey);
+    setQuery(parseStartupDirectoryQuery(initialQuery));
+  }
+  const searchTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => {
+    if (listing) return;
     setQuery((current) =>
       current.page === initialQuery.page
         ? current
         : { ...current, page: initialQuery.page },
     );
-  }, [initialQuery.page]);
+  }, [initialQuery.page, listing]);
+
+  useEffect(() => {
+    return () => {
+      if (searchTimer.current != null) clearTimeout(searchTimer.current);
+    };
+  }, []);
 
   const filtered = useMemo(
-    () => applyStartupDirectoryQuery(companies, query, locale),
-    [companies, query, locale],
+    () =>
+      listing
+        ? listing.items
+        : applyStartupDirectoryQuery(companies, query, locale),
+    [companies, listing, query, locale],
   );
-  const pagination = useMemo(
-    () => paginateStartupCards(filtered, query.page),
-    [filtered, query.page],
-  );
+  const pagination = useMemo(() => {
+    if (listing) {
+      return {
+        items: listing.items,
+        page: listing.page,
+        totalPages: listing.totalPages,
+        total: listing.total,
+        pageSize: listing.pageSize,
+      };
+    }
+    return paginateStartupCards(filtered, query.page);
+  }, [filtered, listing, query.page]);
   const filterOptions = useMemo(
-    () => startupDirectoryFilterOptions(companies),
-    [companies],
+    () =>
+      listing
+        ? listing.filterOptions
+        : startupDirectoryFilterOptions(companies),
+    [companies, listing],
   );
+  const resultTotal = listing ? listing.total : filtered.length;
   const regionOptions = useMemo(() => {
     const current =
       query.region && query.region !== "all" ? query.region : null;
@@ -139,7 +172,26 @@ export function StartupsDirectory({
     setQuery(merged);
     const path = buildStartupDirectoryPath(merged);
     const qs = path.includes("?") ? path.slice(path.indexOf("?") + 1) : "";
-    router.replace(qs ? `${pathname}?${qs}` : pathname, { scroll: false });
+    const commit = () =>
+      router.replace(qs ? `${pathname}?${qs}` : pathname, { scroll: false });
+    const searchOnly =
+      listing != null &&
+      next.q !== undefined &&
+      next.category === undefined &&
+      next.region === undefined &&
+      next.stage === undefined &&
+      next.status === undefined &&
+      next.hiring === undefined &&
+      next.ai === undefined &&
+      next.sort === undefined &&
+      next.view === undefined &&
+      next.page === undefined;
+    if (searchTimer.current != null) clearTimeout(searchTimer.current);
+    if (searchOnly) {
+      searchTimer.current = setTimeout(commit, 250);
+      return;
+    }
+    commit();
   }
 
   const resetFilters = {
@@ -151,7 +203,9 @@ export function StartupsDirectory({
     ai: "all",
   } satisfies Partial<StartupDirectoryQuery>;
   const clearFilters = () => replaceQuery({ q: "", ...resetFilters });
-  const emptyCatalog = companies.length === 0;
+  const emptyCatalog = listing
+    ? listing.catalogTotal === 0
+    : companies.length === 0;
   const emptyFiltered = pagination.items.length === 0;
   const activeFilters = [
     query.category !== "all",
@@ -163,6 +217,38 @@ export function StartupsDirectory({
   ].filter(Boolean).length;
   const [filtersOpen, setFiltersOpen] = useState(activeFilters > 0);
   const isMap = query.view === "map";
+  const mapKey =
+    listing && isMap ? `${locale}:${buildStartupDirectoryPath(query)}` : "";
+  const [mapCards, setMapCards] = useState<{
+    key: string;
+    items: StartupPublicCard[];
+  } | null>(null);
+  useEffect(() => {
+    if (!mapKey) return;
+    const separator = mapKey.indexOf(":");
+    const requestLocale = mapKey.slice(0, separator);
+    const path = mapKey.slice(separator + 1);
+    const qs = path.includes("?") ? path.slice(path.indexOf("?") + 1) : "";
+    const params = new URLSearchParams(qs);
+    params.set("locale", requestLocale);
+    params.set("scope", "map");
+    const controller = new AbortController();
+    fetch(`/api/startups/directory?${params.toString()}`, {
+      signal: controller.signal,
+    })
+      .then(async (response) => {
+        if (!response.ok) throw new Error("directory");
+        const body = (await response.json()) as StartupDirectoryListing;
+        setMapCards({ key: mapKey, items: body.items });
+      })
+      .catch((error: unknown) => {
+        if (error instanceof DOMException && error.name === "AbortError")
+          return;
+        setMapCards({ key: mapKey, items: [] });
+      });
+    return () => controller.abort();
+  }, [mapKey]);
+  const mapCompanies = mapCards?.key === mapKey ? mapCards.items : null;
 
   const filters: HubFilterField<StartupDirectoryQuery>[] = [
     {
@@ -424,13 +510,13 @@ export function StartupsDirectory({
         className="-mb-2 flex min-h-9 items-center justify-between gap-4"
       >
         {redesigned ? (
-          <HubResultCount count={filtered.length} />
+          <HubResultCount count={resultTotal} />
         ) : (
           <p
             aria-live="polite"
             className="text-muted-foreground font-mono text-xs font-medium tracking-wider uppercase tabular-nums"
           >
-            {t("resultsCount", { count: filtered.length })}
+            {t("resultsCount", { count: resultTotal })}
           </p>
         )}
         {activeFilters > 0 || query.q ? (
@@ -465,9 +551,13 @@ export function StartupsDirectory({
             ) : undefined
           }
         />
+      ) : isMap && listing && mapCompanies == null ? (
+        <p aria-busy="true" className="text-muted-foreground text-sm">
+          {t("mapLoading")}
+        </p>
       ) : isMap ? (
         <StartupsDirectoryMap
-          companies={filtered}
+          companies={listing ? (mapCompanies ?? []) : filtered}
           locale={locale}
           onShowTable={() => replaceQuery({ view: "table" })}
         />

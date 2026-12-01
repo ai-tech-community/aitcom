@@ -6,7 +6,11 @@ import {
   desc,
   eq,
   getTableColumns,
+  gt,
+  ilike,
   inArray,
+  isNull,
+  or,
   sql,
   type SQL,
 } from "drizzle-orm";
@@ -27,6 +31,7 @@ import {
   parseStartupClaimStatus,
   parseStartupExitOn,
   parseStartupExitStatus,
+  STARTUP_CATEGORY_IDS,
   parseStartupSlug,
   presentText,
   normalizeStartupHomepage,
@@ -34,8 +39,20 @@ import {
   startupSlugFromName,
   type StartupClaimDraft,
   type StartupClaimStatus,
+  type StartupDirectoryQuery,
+  type StartupLocale,
   type StartupPublicCard,
+  type StartupSort,
 } from "@/lib/investigations/startups";
+import {
+  emptyStartupDirectoryListing,
+  startupDirectoryWindow,
+  startupLikeContains,
+  startupSearchCategoryIds,
+  startupSearchMatchesUsesAiLabel,
+  type StartupDirectoryListing,
+  type StartupDirectoryScope,
+} from "@/lib/investigations/startup-directory-page";
 import { isStartupCountryCode } from "@/lib/investigations/startups-countries";
 import {
   isNoindexOpenJob,
@@ -169,10 +186,11 @@ function withOmittedColumns(
  */
 async function readStartupRows(
   where: SQL,
-  options?: { orderBy?: readonly SQL[]; limit?: number },
+  options?: { orderBy?: readonly SQL[]; limit?: number; offset?: number },
 ): Promise<StartupRow[]> {
   const orderBy = options?.orderBy ?? [];
   const limit = options?.limit;
+  const offset = options?.offset;
   const omit: StartupColumnOmit = {
     claim: false,
     profileFlags: false,
@@ -185,12 +203,14 @@ async function readStartupRows(
       const filtered = db.select().from(startups).where(where);
       const ordered =
         orderBy.length > 0 ? filtered.orderBy(...orderBy) : filtered;
-      return limit ? ordered.limit(limit) : ordered;
+      const limited = limit != null ? ordered.limit(limit) : ordered;
+      return offset ? limited.offset(offset) : limited;
     }
     const filtered = db.select(columnsFor(omit)).from(startups).where(where);
     const ordered =
       orderBy.length > 0 ? filtered.orderBy(...orderBy) : filtered;
-    const rows = limit ? await ordered.limit(limit) : await ordered;
+    const limited = limit != null ? ordered.limit(limit) : ordered;
+    const rows = offset ? await limited.offset(offset) : await limited;
     return rows.map((row) => withOmittedColumns(row, omit));
   };
 
@@ -293,6 +313,262 @@ export async function listedPublicStartupCount(): Promise<number> {
   const counted = await countApprovedPublicStartups();
   if (counted > 0) return counted;
   return (await listApprovedPublicStartups()).length;
+}
+
+export type StartupDirectoryRequest = {
+  query: StartupDirectoryQuery;
+  locale: StartupLocale;
+  includePending?: boolean;
+  scope?: StartupDirectoryScope;
+};
+
+function catalogStatusWhere(includePending: boolean): SQL {
+  if (!includePending) return eq(startups.status, "approved");
+  return (
+    inArray(startups.status, ["approved", "pending"]) ??
+    eq(startups.status, "approved")
+  );
+}
+
+/**
+ * Same predicates as `applyStartupDirectoryQuery`. Text search is a substring
+ * over name, homepage, region, stage, the locale and English category labels,
+ * and the Uses AI label.
+ */
+function directoryWhere(
+  query: StartupDirectoryQuery,
+  locale: StartupLocale,
+  includePending: boolean,
+  omitUsesAi: boolean,
+): SQL {
+  const parts: SQL[] = [catalogStatusWhere(includePending)];
+  if (query.category !== "all") {
+    parts.push(eq(startups.category, query.category));
+  }
+  const region = presentText(query.region === "all" ? null : query.region);
+  if (region) parts.push(eq(startups.region, region));
+  const stage = presentText(query.stage === "all" ? null : query.stage);
+  if (stage) parts.push(eq(startups.stage, stage));
+  const status = query.status && query.status !== "all" ? query.status : "all";
+  if (status === "active") {
+    const active = or(
+      isNull(startups.exitStatus),
+      sql`${startups.exitStatus} not in ('acquired', 'ipo', 'shutdown')`,
+    );
+    if (active) parts.push(active);
+  } else if (status !== "all") {
+    parts.push(eq(startups.exitStatus, status));
+  }
+  if (query.hiring === "hiring") parts.push(gt(startups.openRoleCount, 0));
+  if (!omitUsesAi && query.ai === "yes") parts.push(eq(startups.usesAi, true));
+  if (!omitUsesAi && query.ai === "no") parts.push(eq(startups.usesAi, false));
+
+  const needle = query.q.trim().toLowerCase();
+  if (needle) {
+    const pattern = startupLikeContains(needle);
+    const text: SQL[] = [
+      ilike(startups.name, pattern),
+      ilike(startups.homepage, pattern),
+      ilike(startups.region, pattern),
+      ilike(startups.stage, pattern),
+    ];
+    const categories = startupSearchCategoryIds(needle, locale);
+    if (categories.length > 0) {
+      const categoryMatch = inArray(startups.category, categories);
+      if (categoryMatch) text.push(categoryMatch);
+    }
+    if (!omitUsesAi && startupSearchMatchesUsesAiLabel(needle, locale)) {
+      text.push(eq(startups.usesAi, true));
+    }
+    const search = or(...text);
+    if (search) parts.push(search);
+  }
+  return and(...parts) ?? parts[0]!;
+}
+
+function directoryOrder(sort: StartupSort | undefined): SQL[] {
+  const key = sort ?? "newest";
+  switch (key) {
+    case "name":
+      return [asc(startups.name)];
+    case "category":
+      return [
+        sql`case ${sql.join(
+          STARTUP_CATEGORY_IDS.map(
+            (id, index) => sql`when ${startups.category} = ${id} then ${index}`,
+          ),
+          sql` `,
+        )} else ${STARTUP_CATEGORY_IDS.length} end`,
+        asc(startups.name),
+      ];
+    case "newest":
+      return [desc(startups.listedOn), asc(startups.name)];
+    default: {
+      const unreachable: never = key;
+      return unreachable;
+    }
+  }
+}
+
+async function countRows(where: SQL): Promise<number> {
+  const [row] = await db.select({ value: count() }).from(startups).where(where);
+  return asFiniteCount(row?.value);
+}
+
+async function loadDirectoryFilterOptions(where: SQL) {
+  const [regionRows, stageRows] = await Promise.all([
+    db.selectDistinct({ region: startups.region }).from(startups).where(where),
+    db.selectDistinct({ stage: startups.stage }).from(startups).where(where),
+  ]);
+  const regions = new Set<string>();
+  const stages = new Set<string>();
+  for (const row of regionRows) {
+    const region = presentText(row.region);
+    if (region) regions.add(region);
+  }
+  for (const row of stageRows) {
+    const stage = presentText(row.stage);
+    if (stage) stages.add(stage);
+  }
+  return {
+    regions: [...regions].sort((a, b) => a.localeCompare(b)),
+    stages: [...stages].sort((a, b) => a.localeCompare(b)),
+  };
+}
+
+async function loadDirectoryCounts(
+  where: SQL,
+  omitUsesAi: boolean,
+): Promise<StartupDirectoryListing["counts"]> {
+  const summary = omitUsesAi
+    ? db
+        .select({
+          yes: sql<number>`0`,
+          no: sql<number>`0`,
+          hiring: sql<number>`count(*) filter (where ${startups.openRoleCount} > 0)`,
+        })
+        .from(startups)
+        .where(where)
+    : db
+        .select({
+          yes: sql<number>`count(*) filter (where ${startups.usesAi} is true)`,
+          no: sql<number>`count(*) filter (where ${startups.usesAi} is false)`,
+          hiring: sql<number>`count(*) filter (where ${startups.openRoleCount} > 0)`,
+        })
+        .from(startups)
+        .where(where);
+  const [countryRows, categoryRows, [totals]] = await Promise.all([
+    db
+      .select({ country: startups.country, value: count() })
+      .from(startups)
+      .where(where)
+      .groupBy(startups.country),
+    db
+      .select({ category: startups.category, value: count() })
+      .from(startups)
+      .where(where)
+      .groupBy(startups.category),
+    summary,
+  ]);
+  const byCategory = new Map(
+    categoryRows.map((row) => [row.category, asFiniteCount(row.value)]),
+  );
+  return {
+    countries: countryRows
+      .flatMap((row) =>
+        isStartupCountryCode(row.country)
+          ? [{ code: row.country, count: asFiniteCount(row.value) }]
+          : [],
+      )
+      .sort((a, b) => b.count - a.count || a.code.localeCompare(b.code)),
+    categories: STARTUP_CATEGORY_IDS.map((id) => ({
+      id,
+      count: byCategory.get(id) ?? 0,
+    })),
+    ai: {
+      yes: asFiniteCount(totals?.yes),
+      no: asFiniteCount(totals?.no),
+    },
+    hiring: asFiniteCount(totals?.hiring),
+  };
+}
+
+function directoryCard(row: StartupRow): StartupPublicCard {
+  const card = toPublicCard(row);
+  return row.status === "pending"
+    ? { ...card, listingStatus: "pending" }
+    : card;
+}
+
+async function readStartupDirectory(
+  input: StartupDirectoryRequest,
+  omitUsesAi: boolean,
+): Promise<StartupDirectoryListing> {
+  const includePending = input.includePending === true;
+  const scope: StartupDirectoryScope = input.scope === "map" ? "map" : "page";
+  const catalogWhere = catalogStatusWhere(includePending);
+  const filteredWhere = directoryWhere(
+    input.query,
+    input.locale,
+    includePending,
+    omitUsesAi,
+  );
+  const [total, catalogTotal] = await Promise.all([
+    countRows(filteredWhere),
+    countRows(catalogWhere),
+  ]);
+  const pageWindow = startupDirectoryWindow(total, input.query.page);
+  const rows = await readStartupRows(filteredWhere, {
+    orderBy: directoryOrder(input.query.sort),
+    ...(scope === "page"
+      ? { limit: pageWindow.limit, offset: pageWindow.offset }
+      : {}),
+  });
+  const [filterOptions, counts] = await Promise.all([
+    loadDirectoryFilterOptions(catalogWhere),
+    loadDirectoryCounts(catalogWhere, omitUsesAi),
+  ]);
+  return {
+    items: rows.map(directoryCard),
+    page: scope === "map" ? 1 : pageWindow.page,
+    totalPages: scope === "map" ? 1 : pageWindow.totalPages,
+    total,
+    pageSize: pageWindow.limit,
+    catalogTotal,
+    filterOptions,
+    counts,
+  };
+}
+
+const cachedStartupDirectory = cache(async (key: string) => {
+  const input = JSON.parse(key) as StartupDirectoryRequest;
+  try {
+    return await readStartupDirectory(input, false);
+  } catch (error) {
+    if (!isMissingUsesAiColumn(error)) return emptyStartupDirectoryListing();
+    try {
+      return await readStartupDirectory(input, true);
+    } catch {
+      return emptyStartupDirectoryListing();
+    }
+  }
+});
+
+/**
+ * One page of the public directory, plus catalog-wide filter options and
+ * counts. The page scope never returns more than 24 cards. Map scope is for
+ * the client fetch that draws every matching pin, and is not rendered into
+ * the initial HTML.
+ */
+export function queryStartupDirectory(input: StartupDirectoryRequest) {
+  return cachedStartupDirectory(
+    JSON.stringify({
+      query: input.query,
+      locale: input.locale,
+      includePending: input.includePending === true,
+      scope: input.scope === "map" ? "map" : "page",
+    }),
+  );
 }
 
 export async function findStartupByHomepage(homepage: string) {

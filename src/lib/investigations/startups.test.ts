@@ -143,10 +143,11 @@ describe("startups investigation contract", () => {
     expect(STARTUPS_JOBS_PATH).toBe("/jobs");
     expect(STARTUPS_H1).toBe("Startups worth watching");
     expect(STARTUPS_META).toMatch(/uses ai/i);
-    expect(STARTUPS_META).toMatch(/any sector/i);
-    expect(STARTUPS_META).not.toMatch(/verified|scorecard|invent/i);
+    expect(STARTUPS_META).toMatch(/verified/i);
+    expect(STARTUPS_META).not.toMatch(/scorecard|invent/i);
     expect(STARTUPS_META).not.toMatch(/AI-only|only AI/i);
     expect(STARTUPS_META).not.toMatch(BANNED_METRIC);
+    expect(STARTUPS_META.length).toBeLessThanOrEqual(160);
   });
 
   it("uses a hard www Join door with startups UTMs", () => {
