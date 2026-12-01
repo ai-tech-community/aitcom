@@ -1,3 +1,4 @@
+import * as richFeedComments from "./20261201a_rich_feed_comments";
 import * as migration_20261130c_member_portfolio from "./20261130c_member_portfolio";
 import * as migration_20261130b_event_agenda_tables from "./20261130b_event_agenda_tables";
 import * as migration_20261130a_event_matching_agenda from "./20261130a_event_matching_agenda";
@@ -1278,4 +1279,5 @@ export const migrations = [
     ...migration_20261130c_member_portfolio,
     name: "20261130c_member_portfolio",
   },
+  { ...richFeedComments, name: "20261201a_rich_feed_comments" },
 ];

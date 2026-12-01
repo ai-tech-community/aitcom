@@ -1,5 +1,12 @@
 import type { CollectionConfig } from "payload";
 
+import {
+  feedAttachmentFields,
+  validateFeedContent,
+} from "./feed-attachment-fields";
+
+import { feedPostMentionsBeforeChange } from "@/server/communities/post-mentions";
+
 export const FeedComments: CollectionConfig = {
   slug: "feed-comments",
   admin: {
@@ -11,6 +18,7 @@ export const FeedComments: CollectionConfig = {
   // syncFeedPostCounters after its write. A hook that updated the post from
   // inside this create waited forever on the post row the new comment's
   // foreign key had locked.
+  hooks: { beforeChange: [feedPostMentionsBeforeChange()] },
   fields: [
     {
       name: "post",
@@ -19,7 +27,15 @@ export const FeedComments: CollectionConfig = {
       relationTo: "feed-posts" as any,
       required: true,
     },
-    { name: "content", type: "text", required: true, maxLength: 1000 },
+    {
+      name: "content",
+      type: "text",
+      required: true,
+      maxLength: 1000,
+      validate: validateFeedContent,
+    },
+    ...feedAttachmentFields(),
+    { name: "mentions", type: "json", admin: { readOnly: true } },
     { name: "authorId", type: "text", required: true, index: true },
     { name: "authorName", type: "text", admin: { readOnly: true } },
     { name: "communityId", type: "text", index: true },

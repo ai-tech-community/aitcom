@@ -77,10 +77,12 @@ function placeAt(field: HTMLTextAreaElement, start: number): Placement {
 export function useMentionPicker({
   text,
   communitySlug,
+  offerEveryone = true,
 }: {
   text: ReturnType<typeof usePostText>;
   /** The community whose members are offered. */
   communitySlug: string;
+  offerEveryone?: boolean;
 }) {
   const t = useTranslations("communities.feed.editor");
   const listId = useId();
@@ -116,7 +118,7 @@ export function useMentionPicker({
   const members = open
     ? (results.data ?? []).filter((member) =>
         member.everyone
-          ? couldMeanEveryone(typedQuery)
+          ? offerEveryone && couldMeanEveryone(typedQuery)
           : member.name.toLocaleLowerCase().includes(needle),
       )
     : [];

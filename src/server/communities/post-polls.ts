@@ -3,7 +3,7 @@ import { sql as payloadSql } from "@payloadcms/db-postgres";
 import { and, eq, inArray, sql } from "drizzle-orm";
 
 import type { db as Db } from "@/server/db";
-import { feedPollVotes } from "@/server/db/schema";
+import { feedPollVotes, feedCommentPollVotes } from "@/server/db/schema";
 import type { getPayloadClient } from "@/server/payload";
 import type { FeedPost } from "@/payload-types";
 import {
@@ -107,7 +107,9 @@ export async function loadPollViews(
   posts: readonly Pick<FeedPost, "id" | "poll">[],
   viewerId: string | null | undefined,
   now: Date = new Date(),
+  target: "post" | "comment" = "post",
 ): Promise<(post: Pick<FeedPost, "id" | "poll">) => FeedPollView | null> {
+  const votesTable = target === "post" ? feedPollVotes : feedCommentPollVotes;
   const ids = posts.filter(hasPoll).map((post) => post.id);
   const counts = new Map<string, number>();
   const mine = new Map<number, string>();
@@ -115,24 +117,24 @@ export async function loadPollViews(
     const [rows, own] = await Promise.all([
       database
         .select({
-          postId: feedPollVotes.postId,
-          optionId: feedPollVotes.optionId,
+          postId: votesTable.postId,
+          optionId: votesTable.optionId,
           votes: sql<number>`count(*)::int`,
         })
-        .from(feedPollVotes)
-        .where(inArray(feedPollVotes.postId, ids))
-        .groupBy(feedPollVotes.postId, feedPollVotes.optionId),
+        .from(votesTable)
+        .where(inArray(votesTable.postId, ids))
+        .groupBy(votesTable.postId, votesTable.optionId),
       viewerId
         ? database
             .select({
-              postId: feedPollVotes.postId,
-              optionId: feedPollVotes.optionId,
+              postId: votesTable.postId,
+              optionId: votesTable.optionId,
             })
-            .from(feedPollVotes)
+            .from(votesTable)
             .where(
               and(
-                inArray(feedPollVotes.postId, ids),
-                eq(feedPollVotes.userId, viewerId),
+                inArray(votesTable.postId, ids),
+                eq(votesTable.userId, viewerId),
               ),
             )
         : Promise.resolve([]),
@@ -180,7 +182,9 @@ export async function castPollVote(
   database: Database,
   post: Pick<FeedPost, "id" | "poll">,
   input: { userId: string; optionId: string | null; now?: Date },
+  target: "post" | "comment" = "post",
 ): Promise<void> {
+  const votesTable = target === "post" ? feedPollVotes : feedCommentPollVotes;
   if (!hasPoll(post)) throw new TRPCError({ code: "NOT_FOUND" });
   const closesAt = post.poll?.closesAt;
   const now = input.now ?? new Date();
@@ -192,11 +196,11 @@ export async function castPollVote(
   }
   if (input.optionId === null) {
     await database
-      .delete(feedPollVotes)
+      .delete(votesTable)
       .where(
         and(
-          eq(feedPollVotes.postId, post.id),
-          eq(feedPollVotes.userId, input.userId),
+          eq(votesTable.postId, post.id),
+          eq(votesTable.userId, input.userId),
         ),
       );
     return;
@@ -207,18 +211,22 @@ export async function castPollVote(
       message: "That answer is not in this poll.",
     });
   }
+  const parent = target === "post" ? "feed_posts" : "feed_comments";
+  const ownerColumn = sql.identifier(
+    target === "post" ? "post_id" : "comment_id",
+  );
   const { rows } = await database.execute(sql`
-    INSERT INTO "app"."feed_poll_vote" ("id", "post_id", "user_id", "option_id")
+    INSERT INTO ${votesTable} ("id", ${ownerColumn}, "user_id", "option_id")
     SELECT ${crypto.randomUUID()}, ${post.id}, ${input.userId}, ${input.optionId}
     WHERE EXISTS (
-      SELECT 1 FROM "feed_posts_poll_options" o
-      JOIN "feed_posts" p ON p."id" = o."_parent_id"
+      SELECT 1 FROM ${sql.identifier(parent + "_poll_options")} o
+      JOIN ${sql.identifier(parent)} p ON p."id" = o."_parent_id"
       WHERE o."id" = ${input.optionId}
         AND p."id" = ${post.id}
         AND p."poll_closes_at" > now()
         AND p."is_deleted" IS DISTINCT FROM true
     )
-    ON CONFLICT ("post_id", "user_id")
+    ON CONFLICT (${ownerColumn}, "user_id")
       DO UPDATE SET "option_id" = EXCLUDED."option_id", "updated_at" = now()
     RETURNING "id"
   `);

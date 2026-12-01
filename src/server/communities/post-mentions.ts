@@ -212,6 +212,7 @@ async function isActiveMember(
 export async function notifyNewMentions(
   database: Database,
   post: MentionedPost,
+  commentId?: number,
 ): Promise<MentionEmailInput | null> {
   if (!post.communityId || post.isDeleted || post.hiddenAt) return null;
   const wanted = readMentions(post.mentions)
@@ -226,6 +227,9 @@ export async function notifyNewMentions(
         eq(notifications.type, MENTION_NOTIFICATION),
         inArray(notifications.userId, wanted),
         sql`${notifications.metadata}->>'postId' = ${String(post.id)}`,
+        commentId === undefined
+          ? sql`${notifications.metadata}->>'commentId' IS NULL`
+          : sql`${notifications.metadata}->>'commentId' = ${String(commentId)}`,
       ),
     );
   const toldIds = new Set(told.map((row) => row.userId));
@@ -255,12 +259,16 @@ export async function notifyNewMentions(
       userId,
       type: MENTION_NOTIFICATION,
       title: `${post.authorName ?? "A member"} mentioned you in ${community.name}`,
-      content: isVideo
-        ? "You were mentioned in a video. Watch it to see what they said."
-        : "You were mentioned in a post. Open the feed to read it and reply.",
+      content:
+        commentId !== undefined
+          ? "You were mentioned in a comment. Open the thread to read it and reply."
+          : isVideo
+            ? "You were mentioned in a video. Watch it to see what they said."
+            : "You were mentioned in a post. Open the feed to read it and reply.",
       communityId: post.communityId,
       metadata: {
         postId: post.id,
+        ...(commentId === undefined ? {} : { commentId }),
         reviewPath: path,
         linkLabel: isVideo ? "Watch the video" : "Open the feed",
       },

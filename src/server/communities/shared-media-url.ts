@@ -20,6 +20,7 @@ export function isUnknownSharedImageError(error: unknown): boolean {
  * Keyed by every purpose, so a new purpose must say why here.
  */
 const OWNED_UPLOAD_MESSAGES: Record<MediaPurpose, string> = {
+  "feed-comment": "That image belongs to a feed comment",
   "feed-post": "That image belongs to a feed post",
   avatar: "That image is a profile photo",
 };
