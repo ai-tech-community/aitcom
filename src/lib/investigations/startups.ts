@@ -50,8 +50,15 @@ export const STARTUPS_SLUG_ERROR =
 
 export const STARTUPS_H1 = "Startups worth watching";
 
+/** Document `<title>` and social title. Absolute, so the site template is not applied. */
+export const STARTUPS_DOCUMENT_TITLE =
+  "AI & Tech Startups Directory | AIT Community";
+
+/** JSON-LD ItemList name for the directory page. */
+export const STARTUPS_DIRECTORY_NAME = "AI & Tech Startups Directory";
+
 export const STARTUPS_META =
-  "Startups in any sector. A Uses AI tag marks companies that use AI.";
+  "Browse verified AI and tech startups across Europe and beyond. Search companies, spot who uses AI and is hiring, or submit your startup free on AIT.";
 
 export const STARTUPS_INSIGHTS_H1 = "Startup insights";
 
@@ -1557,7 +1564,7 @@ export function startupsDirectoryJsonLd(
 ): Record<string, unknown> {
   return {
     "@type": "ItemList",
-    name: STARTUPS_H1,
+    name: STARTUPS_DIRECTORY_NAME,
     url: `${CANONICAL_PRODUCTION_ORIGIN}/en${STARTUPS_PATH}`,
     itemListElement: cards.map((card, index) => {
       const item: Record<string, unknown> = {

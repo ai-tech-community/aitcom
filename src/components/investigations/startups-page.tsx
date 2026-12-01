@@ -16,6 +16,7 @@ import {
   type StartupsInsightsKey,
 } from "@/components/investigations/startups-insights";
 import { StartupsTabs } from "@/components/investigations/startups-tabs";
+import type { StartupDirectoryListing } from "@/lib/investigations/startup-directory-page";
 import {
   STARTUPS_JOIN_HREF,
   applyStartupDirectoryQuery,
@@ -53,6 +54,7 @@ export function StartupsPage({
   locale,
   t,
   companies = [],
+  listing,
   isModerator = false,
   query = { q: "", category: "all", sort: "newest", page: 1 },
   tab = "directory",
@@ -62,6 +64,8 @@ export function StartupsPage({
   locale: string;
   t: (key: StartupsKey, values?: Record<string, string | number>) => string;
   companies?: StartupPublicCard[];
+  /** Server page. When set, the directory does not receive the full catalog. */
+  listing?: StartupDirectoryListing;
   isModerator?: boolean;
   query?: StartupDirectoryQuery;
   tab?: "directory" | "insights";
@@ -77,10 +81,18 @@ export function StartupsPage({
   const directoryQuery = parseStartupDirectoryQuery(query);
   const directoryPage = isInsights
     ? null
-    : paginateStartupCards(
-        applyStartupDirectoryQuery(companies, directoryQuery, copyLocale),
-        directoryQuery.page,
-      );
+    : listing
+      ? {
+          items: listing.items,
+          page: listing.page,
+          totalPages: listing.totalPages,
+          total: listing.total,
+          pageSize: listing.pageSize,
+        }
+      : paginateStartupCards(
+          applyStartupDirectoryQuery(companies, directoryQuery, copyLocale),
+          directoryQuery.page,
+        );
 
   return (
     <HubExtrasFrame
@@ -155,7 +167,8 @@ export function StartupsPage({
           <StartupsInsights stats={insightStats!} locale={copyLocale} t={t} />
         ) : (
           <StartupsDirectory
-            companies={companies}
+            companies={listing ? [] : companies}
+            listing={listing}
             isModerator={isModerator}
             locale={copyLocale}
             initialQuery={query}

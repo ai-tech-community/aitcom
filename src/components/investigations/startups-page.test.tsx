@@ -147,7 +147,9 @@ vi.mock("./startups-cluster-map", () => ({
   ),
 }));
 
+import { buildStartupDirectoryPage } from "@/lib/investigations/startup-directory-page";
 import {
+  STARTUPS_DIRECTORY_NAME,
   STARTUPS_H1,
   STARTUPS_INSIGHTS_H1,
   STARTUPS_INSIGHTS_PATH,
@@ -318,7 +320,10 @@ describe("Startups investigation route", () => {
     const src = readFileSync(PAGE_FILE, "utf8");
     expect(src).toContain("STARTUPS_PATH");
     expect(src).toContain("localeAlternates");
-    expect(src).toContain("listApprovedPublicStartups");
+    expect(src).toContain("queryStartupDirectory");
+    expect(src).toContain('scope: "page"');
+    expect(src).toContain("listing={listing}");
+    expect(src).not.toContain("listApprovedPublicStartups");
     expect(src).toContain('dynamic = "force-dynamic"');
     expect(src).toContain("isStartupInsightsTab");
     expect(src).toContain("startupsPublicRobots");
@@ -702,6 +707,51 @@ describe("StartupsPage", () => {
       data.itemListElement?.some((row) => row.item?.name === "Listed Co 1"),
     ).toBe(false);
     expect(JSON.stringify(data)).not.toContain('"description"');
+  });
+
+  it("renders only the server page and names the ItemList", () => {
+    const companies = Array.from({ length: 30 }, (_, index) => ({
+      ...FIXTURE_CARD,
+      id: `server-${index}`,
+      name: `Alpha ${String(index).padStart(3, "0")}`,
+      slug: `alpha-${index}`,
+      homepage: `https://alpha-${index}.example`,
+      listedOn: "2026-09-15",
+    }));
+    const listing = buildStartupDirectoryPage(
+      companies,
+      parseStartupDirectoryQuery({}),
+      "en",
+    );
+    const hidden = companies.find(
+      (row) => !listing.items.some((item) => item.id === row.id),
+    );
+    const { container } = render(
+      <SiteShellContext.Provider value={{ shell: "hub", community: false }}>
+        <StartupsPage
+          locale="en"
+          t={tFrom(en.investigationsStartups)}
+          listing={listing}
+          query={{ q: "", category: "all", page: 1 }}
+        />
+      </SiteShellContext.Provider>,
+    );
+    expect(container.querySelectorAll("[data-startup-card]")).toHaveLength(24);
+    expect(container.textContent).not.toContain(hidden?.name);
+    expect(
+      screen.getByRole("heading", { level: 1, name: "Startups" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("link", { name: "Submit a startup" }),
+    ).toHaveAttribute("href", "/startups/submit");
+    expect(hrefsOf(container)).toContain(STARTUPS_JOBS_PATH);
+    const data = JSON.parse(
+      container.querySelector("script[type='application/ld+json']")
+        ?.textContent ?? "null",
+    ) as { name?: string; itemListElement?: unknown[] };
+    expect(data.name).toBe(STARTUPS_DIRECTORY_NAME);
+    expect(data.itemListElement).toHaveLength(24);
+    expect(container.innerHTML.length).toBeLessThan(500_000);
   });
 
   it("keeps name→profile and homepage as a secondary control in the table HTML", () => {
@@ -2702,7 +2752,9 @@ describe("Startups site integration", () => {
     const pagination = readFileSync(PAGINATION_FILE, "utf8");
     const submit = readFileSync(SUBMIT_FILE, "utf8");
 
-    expect(page).toContain("listApprovedPublicStartups");
+    expect(page).toContain("queryStartupDirectory");
+    expect(page).toContain('scope: "page"');
+    expect(page).not.toContain("listApprovedPublicStartups");
     expect(page).toContain('dynamic = "force-dynamic"');
     expect(page).toContain("shouldPromoteJoin");
     expect(page).toContain("promoteJoin");
