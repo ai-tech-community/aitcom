@@ -58,7 +58,7 @@ export const NAV_BAR = [
     type: "group",
     key: "work",
     items: [
-      { href: "/work", key: "exploreWork", shortcut: "P" },
+      { href: "/portfolio", key: "exploreWork", shortcut: "P" },
       { href: "/jobs", key: "jobs", shortcut: "W" },
       { href: "/roles", key: "roles", shortcut: "R" },
     ],

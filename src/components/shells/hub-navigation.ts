@@ -58,6 +58,7 @@ export function useHubNavigation(signedIn: boolean) {
   const hub = useTranslations("redesign.hubFrame");
   const slim = useTranslations("redesign.hubSlim");
   const nav = useTranslations("nav");
+  const portfolio = useTranslations("portfolio");
   const hubHome = { href: "/", label: t("home"), exact: true, icon: House };
   const destinations = keyboardNavItems();
   const main: ShellDestination[] = primary.map(([href, icon]) => {
@@ -73,6 +74,11 @@ export function useHubNavigation(signedIn: boolean) {
     .map(({ href, key }) => ({ href, label: nav(key) }));
   const account: ShellDestination[] = signedIn
     ? [
+        {
+          href: "/portfolio/me",
+          label: portfolio("myPortfolio"),
+          icon: Folders,
+        },
         { href: "/dashboard", label: t("dashboard"), icon: Gauge },
         {
           href: "/dashboard/communities",
@@ -166,7 +172,7 @@ export function useHubNavigation(signedIn: boolean) {
   const workMenu = {
     label: hub("work"),
     items: [
-      menuItem("/work", Folders),
+      menuItem("/portfolio", Folders),
       menuItem("/jobs"),
       menuItem("/startups", Sprout),
       menuItem("/startups/ai-tools-list", Wrench),

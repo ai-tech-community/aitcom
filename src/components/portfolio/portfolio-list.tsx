@@ -11,10 +11,12 @@ import { Button } from "@/components/ui/button";
 
 export async function PortfolioList({
   ownerId,
+  standalone = false,
   available = false,
   pageValue,
 }: {
   ownerId?: string;
+  standalone?: boolean;
   available?: boolean;
   pageValue?: string;
 }) {
@@ -28,8 +30,14 @@ export async function PortfolioList({
     getTranslations("portfolio"),
   ]);
   const isOwner = Boolean(ownerId && ownerId === viewerId);
-  if (ownerId && !isOwner && !pieces.length && page === 1) return null;
-  const base = ownerId ? `/members/${ownerId}/work` : "/work";
+  if (!standalone && ownerId && !isOwner && !pieces.length && page === 1)
+    return null;
+  const base =
+    standalone && ownerId
+      ? `/portfolio/${encodeURIComponent(ownerId)}`
+      : ownerId
+        ? `/members/${ownerId}/work`
+        : "/portfolio";
   const href = (n: number) =>
     base +
     "?" +
@@ -48,6 +56,7 @@ export async function PortfolioList({
       : null;
   return (
     <PortfolioGallery
+      standalone={standalone}
       pieces={pieces}
       ownerId={ownerId}
       viewerId={viewerId}
