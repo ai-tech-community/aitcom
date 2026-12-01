@@ -74,7 +74,11 @@ export function useHubNavigation(signedIn: boolean) {
     .map(({ href, key }) => ({ href, label: nav(key) }));
   const account: ShellDestination[] = signedIn
     ? [
-        { href: "/portfolio/me", label: portfolio("myPortfolio"), icon: Folders },
+        {
+          href: "/portfolio/me",
+          label: portfolio("myPortfolio"),
+          icon: Folders,
+        },
         { href: "/dashboard", label: t("dashboard"), icon: Gauge },
         {
           href: "/dashboard/communities",
