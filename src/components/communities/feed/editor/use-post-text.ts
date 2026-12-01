@@ -21,6 +21,7 @@ import { mentionsIn, type PostMention } from "@/lib/post-mentions";
 export function usePostText(
   initial: string,
   initialMentions: readonly PostMention[] = [],
+  maxLength = POST_MAX_LENGTH,
 ) {
   const [value, setValue] = useState(initial);
   const [mentions, setMentions] = useState<PostMention[]>(() =>
@@ -101,6 +102,7 @@ export function usePostText(
     mentions: current,
     /** The ids of whom the text mentions, to send with the post. */
     mentionIds: current.map((m) => m.userId),
-    tooLong: value.length > POST_MAX_LENGTH,
+    maxLength,
+    tooLong: value.length > maxLength,
   };
 }

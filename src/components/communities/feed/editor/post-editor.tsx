@@ -6,7 +6,7 @@ import { ImageDown } from "lucide-react";
 import { toast } from "sonner";
 
 import { TooltipProvider } from "@/components/ui/tooltip";
-import { POST_MAX_LENGTH } from "@/lib/feed-post-rules";
+
 import { toggleWrap } from "@/lib/post-format";
 import { cn } from "@/lib/utils";
 
@@ -55,6 +55,8 @@ export function PostEditor({
   label,
   placeholder,
   autoFocus,
+  compact = false,
+  readOnly = false,
   inlineComposer = false,
   descriptionId,
   onImageFiles,
@@ -73,6 +75,8 @@ export function PostEditor({
   placeholder?: string;
   autoFocus?: boolean;
   inlineComposer?: boolean;
+  compact?: boolean;
+  readOnly?: boolean;
   descriptionId?: string;
   onImageFiles?: (files: File[]) => void;
   /** Why a picture cannot be added right now, shown when one is dropped. */
@@ -89,7 +93,7 @@ export function PostEditor({
 }) {
   const t = useTranslations("communities.feed.editor");
   const [dragging, setDragging] = useState(false);
-  const left = POST_MAX_LENGTH - text.value.length;
+  const left = text.maxLength - text.value.length;
   const counterId = useId();
   const milestone = lengthMilestone(left);
 
@@ -104,7 +108,7 @@ export function PostEditor({
 
   return (
     <TooltipProvider delayDuration={300}>
-      <div className="space-y-1.5">
+      <div className="space-y-1.5" inert={readOnly}>
         <div
           data-dragging={dragging || undefined}
           className={cn(
@@ -186,9 +190,12 @@ export function PostEditor({
                 .join(" ") || undefined
             }
             autoFocus={autoFocus}
-            rows={3}
+            readOnly={readOnly}
+            dir="auto"
+            rows={compact ? 2 : 3}
             className={cn(
               "placeholder:text-muted-foreground block field-sizing-content max-h-80 min-h-20 w-full resize-none bg-transparent px-3 pt-3 pb-2 text-base outline-none md:text-sm",
+              compact && "min-h-16",
               textareaId && "scroll-mt-32",
               inlineComposer && "min-h-28 sm:px-4",
             )}

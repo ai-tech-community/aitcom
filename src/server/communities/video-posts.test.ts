@@ -5,6 +5,7 @@ import { describe, expect, it, vi } from "vitest";
 import { FINISH_WINDOW_HOURS } from "@/lib/video-rules";
 
 import {
+  verifyCommentVideo,
   finishVideoPost,
   issueVideoUpload,
   replacePostVideo,
@@ -149,6 +150,25 @@ describe("issueVideoUpload", () => {
         visibility: "public",
       }),
     ).rejects.toMatchObject({ code: "TOO_MANY_REQUESTS" });
+  });
+});
+
+describe("comment video grants", () => {
+  it("verifies the files for the grant's thread only", async () => {
+    const { deps, storage } = fakes({
+      uploads: [upload({ visibility: "community", commentPostId: 7 })],
+      heads: goodHeads(),
+    });
+    await expect(finishVideoPost(deps, finish)).rejects.toMatchObject({
+      code: "NOT_FOUND",
+    });
+    await expect(
+      verifyCommentVideo(deps, { ...finish, commentPostId: 8 }),
+    ).rejects.toMatchObject({ code: "NOT_FOUND" });
+    expect(storage.inspect).not.toHaveBeenCalled();
+    await expect(
+      verifyCommentVideo(deps, { ...finish, commentPostId: 7 }),
+    ).resolves.toMatchObject({ grantId: 3, video: { storage: "private" } });
   });
 });
 

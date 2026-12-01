@@ -119,11 +119,13 @@ vi.mock("@/trpc/react", () => ({
 const clip = new File(["clip"], "holiday.mov", { type: "video/quicktime" });
 
 function renderComposer({
+  comment,
   canAnnounce = false,
   neutralSubmit = false,
   home = false,
   renderDisclosure,
 }: {
+  comment?: React.ComponentProps<typeof PostComposer>["comment"];
   canAnnounce?: boolean;
   neutralSubmit?: boolean;
   home?: boolean;
@@ -136,6 +138,7 @@ function renderComposer({
           slug="mlops"
           userId="u1"
           canPost
+          comment={comment}
           canAnnounce={canAnnounce}
           neutralSubmit={neutralSubmit}
           renderDisclosure={renderDisclosure}
@@ -1066,5 +1069,41 @@ describe("PostComposer posts without words", () => {
     expect(m.createPost).toHaveBeenCalledWith(
       expect.objectContaining({ content: "", gifId: "abc123" }),
     );
+  });
+});
+
+describe("feed comment composer", () => {
+  it("sends a GIF-only reply to its parent, with the same toolbar as posts", async () => {
+    const submit = vi.fn().mockResolvedValue(undefined);
+    renderComposer({
+      comment: { postId: 7, pending: false, failed: false, submit },
+    });
+    expect(screen.getByRole("button", { name: "Add poll" })).toBeEnabled();
+    expect(
+      screen.getByRole("button", { name: en.communities.video.add }),
+    ).toBeEnabled();
+    fireEvent.click(screen.getByRole("button", { name: "Add GIF" }));
+    fireEvent.click(postButton());
+    await waitFor(() => expect(postButton()).toBeDisabled());
+    expect(submit).toHaveBeenCalledWith(
+      expect.objectContaining({ postId: 7, content: "", gifId: "abc123" }),
+    );
+    expect(m.createPost).not.toHaveBeenCalled();
+  });
+
+  it("keeps a failed reply and enforces the comment length limit", async () => {
+    const submit = vi.fn().mockRejectedValue(new Error("offline"));
+    renderComposer({
+      comment: { postId: 7, pending: false, failed: false, submit },
+    });
+    const field = screen.getByLabelText("Write a comment", {
+      selector: "textarea",
+    });
+    fireEvent.change(field, { target: { value: "a".repeat(1001) } });
+    expect(postButton()).toBeDisabled();
+    fireEvent.change(field, { target: { value: "**reply**" } });
+    fireEvent.click(postButton());
+    await waitFor(() => expect(submit).toHaveBeenCalledTimes(1));
+    expect(field).toHaveValue("**reply**");
   });
 });

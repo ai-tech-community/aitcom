@@ -33,7 +33,18 @@ export type VideoPostInput = {
   mentions?: string[];
   visibility: VideoVisibility;
 } & (
-  | { topicSlug: string }
+  | {
+      topicSlug: string;
+      comment?: {
+        postId: number;
+        finish: (video: {
+          uploadId: string;
+          durationSeconds: number;
+          width: number;
+          height: number;
+        }) => Promise<void>;
+      };
+    }
   /** Put the video on this existing post (an edit) instead of a new post. */
   | {
       replacePostId: number;
@@ -158,6 +169,9 @@ export function useVideoPost(slug: string) {
     const grant = await createUpload.mutateAsync({
       communitySlug: slug,
       visibility: input.visibility,
+      ...("comment" in input && input.comment
+        ? { commentPostId: input.comment.postId }
+        : {}),
     });
     grantCache.current = {
       file: input.file,
@@ -236,6 +250,13 @@ export function useVideoPost(slug: string) {
             ...uploaded,
             postId: input.replacePostId,
             ...input.details,
+          });
+        } else if (input.comment) {
+          await input.comment.finish({
+            uploadId: grant.uploadId,
+            durationSeconds: prepared.durationSeconds,
+            width: prepared.width,
+            height: prepared.height,
           });
         } else {
           await finish.mutateAsync({ ...uploaded, topicSlug: input.topicSlug });

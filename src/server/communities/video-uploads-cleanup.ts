@@ -70,7 +70,7 @@ export async function cleanupAbandonedUploads(deps: {
         uploadId: grant.uploadId,
       });
       const { totalDocs: postExists } = await deps.payload.count({
-        collection: "feed-posts",
+        collection: grant.commentPostId ? "feed-comments" : "feed-posts",
         where: { "video.key": { equals: keys.video } },
       });
       if (postExists > 0) {

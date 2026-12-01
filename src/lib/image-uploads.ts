@@ -9,6 +9,7 @@ export const MAX_IMAGE_BYTES = 2 * 1024 * 1024;
  */
 export const MEDIA_PURPOSES = [
   { label: "Feed post image", value: "feed-post" },
+  { label: "Feed comment image", value: "feed-comment" },
   { label: "Profile photo", value: "avatar" },
 ] as const;
 
@@ -23,7 +24,10 @@ export function isMediaPurpose(value: unknown): value is MediaPurpose {
  * profile photo has its own route, which uploads and sets it in one step,
  * so no profile photo is ever left uploaded but unused.
  */
-const UPLOAD_ROUTE_PURPOSES: readonly MediaPurpose[] = ["feed-post"];
+const UPLOAD_ROUTE_PURPOSES: readonly MediaPurpose[] = [
+  "feed-post",
+  "feed-comment",
+];
 
 export function isUploadRoutePurpose(value: unknown): value is MediaPurpose {
   return UPLOAD_ROUTE_PURPOSES.some((purpose) => purpose === value);

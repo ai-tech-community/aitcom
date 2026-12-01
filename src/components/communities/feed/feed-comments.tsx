@@ -18,10 +18,16 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { MoreHorizontal, Loader2, Pencil, Trash2 } from "lucide-react";
+import { MoreHorizontal, Pencil, Trash2 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { SectionLabel } from "@/components/ui/section-label";
 import { toast } from "sonner";
+
+import { PostComposer } from "./post-composer";
+import { FormattedPostText } from "./formatted-post-text";
+import { FeedPoll } from "./feed-poll";
+import { FeedImageGallery } from "./feed-image-gallery";
+import { GifPlayer } from "@/components/media/gif-player";
 
 interface FeedCommentsProps {
   postId: number;
@@ -44,7 +50,6 @@ export function FeedComments({
   const utils = api.useUtils();
   const confirm = useConfirm();
   const redesigned = !!signInToComment;
-  const [newComment, setNewComment] = useState("");
   const [editingId, setEditingId] = useState<number | null>(null);
   const [editContent, setEditContent] = useState("");
 
@@ -65,7 +70,6 @@ export function FeedComments({
   const addComment = api.feed.addComment.useMutation({
     onSuccess: () => {
       toast.success(t("commentCreated"));
-      setNewComment("");
       void utils.feed.getComments.invalidate({ postId });
       void utils.feed.getFeed.invalidate({ communitySlug });
       // The comment count also shows on the Overview and on Home.
@@ -292,12 +296,36 @@ export function FeedComments({
                   </div>
                 </div>
               ) : (
-                <p
-                  dir="auto"
-                  className="mt-0.5 text-sm [overflow-wrap:anywhere] whitespace-pre-wrap"
-                >
-                  {comment.content}
-                </p>
+                <FormattedPostText
+                  text={comment.content}
+                  mentions={comment.mentions}
+                />
+              )}
+              {comment.images?.length > 0 && (
+                <FeedImageGallery images={comment.images} />
+              )}
+              {comment.gif?.mp4Url && (
+                <GifPlayer gif={comment.gif} size="message" />
+              )}
+              {comment.video && (
+                <video
+                  controls
+                  playsInline
+                  preload="metadata"
+                  className="max-h-80 max-w-full"
+                  poster={comment.video.thumbnailUrl}
+                  src={comment.video.url}
+                />
+              )}
+              {comment.poll && (
+                <FeedPoll
+                  postId={postId}
+                  commentId={comment.id}
+                  poll={comment.poll}
+                  viewer={
+                    memberRole ? "member" : currentUserId ? "outsider" : "guest"
+                  }
+                />
               )}
             </div>
           </div>
@@ -305,89 +333,33 @@ export function FeedComments({
       })}
 
       {/* New comment form */}
-      {redesigned ? (
-        currentUserId ? (
-          <form
-            aria-label={td("writeComment")}
-            aria-busy={addComment.isPending}
-            className="border-border space-y-2 border-t pt-3"
-            onSubmit={(event) => {
-              event.preventDefault();
-              if (!addComment.isPending && newComment.trim()) {
-                addComment.mutate({ postId, content: newComment.trim() });
-              }
+      {currentUserId ? (
+        <div className="border-border border-t pt-3">
+          <PostComposer
+            key={postId}
+            slug={communitySlug}
+            userId={currentUserId}
+            canPost
+            neutralSubmit={redesigned}
+            comment={{
+              postId,
+              pending: addComment.isPending,
+              failed: addComment.isError,
+              submit: async (input) => {
+                await addComment.mutateAsync(input);
+              },
             }}
-          >
-            <Textarea
-              aria-label={td("writeComment")}
-              placeholder={td("writeComment")}
-              value={newComment}
-              onChange={(event) => setNewComment(event.target.value)}
-              maxLength={1000}
-              rows={2}
-              readOnly={addComment.isPending}
-              dir="auto"
-              className="resize-y shadow-none"
-            />
-            {addComment.isError && (
-              <p role="alert" className="text-destructive text-sm">
-                {t("toastCommentAddError")}
-              </p>
-            )}
-            <Button
-              type="submit"
-              variant="ink"
-              className="min-h-11 motion-reduce:transition-none sm:min-h-9"
-              disabled={!newComment.trim() || addComment.isPending}
-            >
-              {addComment.isPending
-                ? td("postingComment")
-                : addComment.isError
-                  ? td("retryComment")
-                  : t("post")}
-            </Button>
-          </form>
-        ) : (
-          <Button
-            type="button"
-            variant="outline"
-            className="min-h-11 shadow-none"
-            onClick={signInToComment}
-          >
-            {td("signInToComment")}
-          </Button>
-        )
-      ) : currentUserId ? (
-        <div className="flex items-start gap-2 pt-1">
-          <Avatar className="mt-0.5 size-6 shrink-0">
-            <AvatarFallback className="text-xs">Y</AvatarFallback>
-          </Avatar>
-          <div className="flex-1 space-y-1.5">
-            <Textarea
-              placeholder={t("commentPlaceholder")}
-              value={newComment}
-              onChange={(e) => setNewComment(e.target.value)}
-              maxLength={1000}
-              rows={2}
-              className="resize-none text-sm"
-            />
-            <Button
-              size="sm"
-              className="h-7 text-xs"
-              onClick={() => {
-                if (newComment.trim()) {
-                  addComment.mutate({ postId, content: newComment.trim() });
-                }
-              }}
-              disabled={!newComment.trim() || addComment.isPending}
-            >
-              {addComment.isPending ? (
-                <Loader2 className="mr-1 size-3 animate-spin" />
-              ) : null}
-              {t("post")}
-            </Button>
-          </div>
+          />
         </div>
+      ) : redesigned ? (
+        <Button
+          type="button"
+          variant="outline"
+          className="min-h-11 shadow-none"
+          onClick={signInToComment}
+        >
+          {td("signInToComment")}
+        </Button>
       ) : null}
     </div>
   );

@@ -24,6 +24,7 @@ vi.mock("@/trpc/react", () => ({
   api: {
     useUtils: () => ({
       feed: {
+        getComments: { invalidate: vi.fn() },
         getFeed: { invalidate: vi.fn() },
         getActivity: { invalidate: vi.fn() },
       },
@@ -63,10 +64,11 @@ const open: FeedPollView = {
 function renderPoll(
   poll: FeedPollView,
   viewer: "member" | "guest" | "outsider" = "member",
+  commentId?: number,
 ) {
   return render(
     <NextIntlClientProvider locale="en" messages={en} now={new Date()}>
-      <FeedPoll postId={7} poll={poll} viewer={viewer} />
+      <FeedPoll commentId={commentId} postId={7} poll={poll} viewer={viewer} />
     </NextIntlClientProvider>,
   );
 }
@@ -104,6 +106,17 @@ describe("FeedPoll", () => {
     expect(
       screen.getByRole("button", { name: "Take back vote" }),
     ).toHaveFocus();
+  });
+
+  it("votes on a comment poll in its parent thread", () => {
+    m.next = { ...open, myVote: "a" };
+    renderPoll(open, "member", 9);
+    fireEvent.click(screen.getByRole("button", { name: "Pizza" }));
+    expect(m.vote).toHaveBeenCalledWith({
+      postId: 7,
+      commentId: 9,
+      optionId: "a",
+    });
   });
 
   it("takes a vote back", () => {

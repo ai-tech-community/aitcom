@@ -72,12 +72,13 @@ async function unusedImages(
 ): Promise<number[]> {
   const { rows } = await payload.db.drizzle.execute(sql`
     SELECT m."id" FROM "media" m
-    WHERE m."purpose" = 'feed-post'
+    WHERE m."purpose" IN ('feed-post', 'feed-comment')
       AND m."created_at" < ${cutoff.toISOString()}
       AND NOT EXISTS (
         SELECT 1 FROM "feed_posts_rels" r
         WHERE r."media_id" = m."id" AND r."path" = 'images'
       )
+      AND NOT EXISTS (SELECT 1 FROM "feed_comments_rels" r WHERE r."media_id" = m."id" AND r."path" = 'images')
       -- The single-picture column, until a later migration drops it.
       AND NOT EXISTS (
         SELECT 1 FROM "feed_posts" fp WHERE fp."image_id" = m."id"
@@ -94,5 +95,13 @@ async function isLinked(payload: Payload, imageId: number): Promise<boolean> {
     collection: "feed-posts",
     where: { images: { in: [imageId] } },
   });
-  return totalDocs > 0;
+  return (
+    totalDocs > 0 ||
+    (
+      await payload.count({
+        collection: "feed-comments",
+        where: { images: { in: [imageId] } },
+      })
+    ).totalDocs > 0
+  );
 }

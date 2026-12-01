@@ -1,11 +1,10 @@
-import type { CollectionConfig, TextFieldSingleValidation } from "payload";
-import { text } from "payload/shared";
-
 import {
-  carriesMedia,
-  POST_MAX_LENGTH,
-  type PostMediaShape,
-} from "@/lib/feed-post-rules";
+  feedAttachmentFields,
+  validateFeedContent,
+} from "./feed-attachment-fields";
+import type { CollectionConfig } from "payload";
+
+import { POST_MAX_LENGTH } from "@/lib/feed-post-rules";
 import { VIDEO_VISIBILITIES, VIDEO_VISIBILITY_LABELS } from "@/lib/video-rules";
 import { feedPostImageUrlBeforeChange } from "@/server/communities/feed-post-image-url-hook";
 import { feedPostAnnouncementAfterChange } from "@/server/communities/post-announcements";
@@ -14,21 +13,6 @@ import {
   feedPostMentionsBeforeChange,
 } from "@/server/communities/post-mentions";
 import { linkPreviewBeforeChange } from "@/server/link-preview/link-preview-hook";
-
-/**
- * A post's text is required, except on a deleted or moderator-removed post
- * (emptied on purpose) and on a post that carries a picture, GIF, video or
- * gallery batch: the data rule every writer meets. Members meet the stricter
- * `mayGoWithoutWords` in the router (descriptions, no bare video).
- */
-const validateContent: TextFieldSingleValidation = (value, args) => {
-  const post = args.siblingData as PostMediaShape & {
-    isDeleted?: boolean | null;
-  };
-  if (post.isDeleted === true) return true;
-  if (!value?.trim() && carriesMedia(post)) return true;
-  return text(value, args);
-};
 
 export const FeedPosts: CollectionConfig = {
   slug: "feed-posts",
@@ -49,7 +33,7 @@ export const FeedPosts: CollectionConfig = {
       type: "text",
       required: true,
       maxLength: POST_MAX_LENGTH,
-      validate: validateContent,
+      validate: validateFeedContent,
     },
     {
       // Deprecated: the first picture, mirrored from `images` by the server
@@ -61,50 +45,7 @@ export const FeedPosts: CollectionConfig = {
       unique: true,
       admin: { hidden: true },
     },
-    {
-      name: "images",
-      type: "upload",
-      relationTo: "media",
-      hasMany: true,
-      maxRows: 4,
-      admin: {
-        description:
-          "The post's pictures (up to 4): feed post images its author uploaded, each described by its media alt text. Deleted when the post stops using them.",
-      },
-    },
-    {
-      name: "gif",
-      type: "group",
-      admin: {
-        description:
-          "A GIF from GIPHY, looked up by the server by its GIPHY id. A post carries one picture, video or GIF, never more.",
-      },
-      fields: [
-        { name: "giphyId", type: "text" },
-        { name: "title", type: "text" },
-        { name: "mp4Url", type: "text" },
-        { name: "stillUrl", type: "text" },
-        { name: "width", type: "number" },
-        { name: "height", type: "number" },
-      ],
-    },
-    {
-      name: "poll",
-      type: "group",
-      admin: {
-        description:
-          "A poll: the post's text is the question. Votes live in app.feed_poll_vote. A post carries pictures, a video, a GIF or a poll, never two.",
-      },
-      fields: [
-        {
-          name: "options",
-          type: "array",
-          maxRows: 4,
-          fields: [{ name: "label", type: "text", required: true }],
-        },
-        { name: "closesAt", type: "date" },
-      ],
-    },
+    ...feedAttachmentFields(),
     {
       name: "imageUrl",
       type: "text",
@@ -202,29 +143,6 @@ export const FeedPosts: CollectionConfig = {
         position: "sidebar",
         description: "Only video posts may be public. Fixed after posting.",
       },
-    },
-    {
-      name: "video",
-      type: "group",
-      admin: { description: "Set on video posts only. See ADR-0036." },
-      fields: [
-        // Unique: a concurrent double-submit of the same upload cannot
-        // create two posts. Postgres UNIQUE allows many NULLs (text posts).
-        { name: "key", type: "text", unique: true },
-        { name: "thumbnailKey", type: "text" },
-        {
-          name: "storage",
-          type: "select",
-          options: [
-            { label: "Public", value: "public" },
-            { label: "Private", value: "private" },
-          ],
-        },
-        { name: "durationSeconds", type: "number" },
-        { name: "width", type: "number" },
-        { name: "height", type: "number" },
-        { name: "bytes", type: "number" },
-      ],
     },
     {
       // Unique: one batch is announced by one post, however often the

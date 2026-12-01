@@ -9,7 +9,7 @@ import {
   type Ref,
 } from "react";
 import { useTranslations } from "next-intl";
-import { api } from "@/trpc/react";
+import { api, type RouterInputs } from "@/trpc/react";
 import { Button } from "@/components/ui/button";
 import { useConfirm } from "@/components/confirm-dialog";
 import { useSiteShell } from "@/components/site-chrome-gate";
@@ -67,7 +67,15 @@ export interface PostComposerDisclosure {
   triggerRef: Ref<HTMLButtonElement>;
 }
 
+type CommentInput = RouterInputs["feed"]["addComment"];
+
 interface PostComposerProps {
+  comment?: {
+    postId: number;
+    submit: (value: CommentInput) => Promise<void>;
+    pending: boolean;
+    failed: boolean;
+  };
   slug: string;
   /** The signed-in member; their unsent draft is kept per community. */
   userId: string;
@@ -89,6 +97,7 @@ export function PostComposer({
   slug,
   userId,
   canPost,
+  comment,
   textareaId,
   neutralSubmit = false,
   renderDisclosure,
@@ -112,20 +121,25 @@ export function PostComposer({
   const [expanded, setExpanded] = useState(false);
   const [publishError, setPublishError] = useState<string | null>(null);
   const utils = api.useUtils();
-  const text = usePostText("");
-  const mentions = useMentionPicker({ text, communitySlug: slug });
+  const td = useTranslations("redesign.discussions");
+  const text = usePostText("", [], comment ? 1000 : undefined);
+  const mentions = useMentionPicker({
+    text,
+    communitySlug: slug,
+    offerEveryone: !comment,
+  });
   const draft = usePostDraft({
     userId,
-    target: `new:${slug}`,
+    target: comment ? `comment:${comment.postId}` : `new:${slug}`,
     base: "",
     text: text.value,
     mentions: text.mentions,
     restore: text.restore,
-    saveImmediately: !!home,
+    saveImmediately: !!home || !!comment,
   });
   // A post carries pictures (up to 4), a video, a GIF or a poll, never two
   // kinds.
-  const pictures = usePictureUploads();
+  const pictures = usePictureUploads(comment ? "feed-comment" : "feed-post");
   const imageButton = useRef<HTMLButtonElement>(null);
   const pollButton = useRef<HTMLButtonElement>(null);
   const [gif, setGif] = useState<PickedGif | null>(null);
@@ -170,7 +184,7 @@ export function PostComposer({
   }, [publishError]);
 
   const posted = () => {
-    toast.success(t("postCreated"));
+    if (!comment) toast.success(t("postCreated"));
     text.restore("");
     draft.clear();
     setPublishError(null);
@@ -260,6 +274,20 @@ export function PostComposer({
       mentions: text.mentionIds,
       visibility,
       topicSlug,
+      ...(comment
+        ? {
+            comment: {
+              postId: comment.postId,
+              finish: (video: CommentInput["video"]) =>
+                comment.submit({
+                  postId: comment.postId,
+                  content: content.trim(),
+                  mentions: text.mentionIds,
+                  video,
+                }),
+            },
+          }
+        : {}),
     });
     if (!ok) return;
     posted();
@@ -268,11 +296,12 @@ export function PostComposer({
   };
 
   const handleRetry = () => {
-    if (!videoFile || noWords || videoBusy) return;
+    if (!videoFile || noWords || text.tooLong || videoBusy) return;
     void submitVideo(videoFile);
   };
 
-  const submitting = createPost.isPending || videoBusy;
+  const submitting =
+    createPost.isPending || (comment?.pending ?? false) || videoBusy;
   const busy = submitting || isUploading;
   // A picture that did not upload is retried or removed before posting;
   // a poll needs every answer filled in, none twice.
@@ -312,8 +341,7 @@ export function PostComposer({
       void submitVideo(videoFile);
       return;
     }
-    createPost.mutate({
-      communitySlug: slug,
+    const fields = {
       content: content.trim(),
       mentions: text.mentionIds,
       images: pictures.count > 0 ? pictures.choices() : undefined,
@@ -321,8 +349,22 @@ export function PostComposer({
       poll: poll
         ? { options: poll.options.map((o) => o.trim()), days: poll.days }
         : undefined,
-      topicSlug,
-    });
+    };
+    if (comment) {
+      void comment.submit({ postId: comment.postId, ...fields }).then(
+        () => {
+          posted();
+          pictures.clear();
+          setGif(null);
+          setPoll(null);
+        },
+        () => {
+          /* The comment form displays the mutation error. */
+        },
+      );
+    } else {
+      createPost.mutate({ communitySlug: slug, topicSlug, ...fields });
+    }
   };
 
   if (!canPost) return null;
@@ -331,7 +373,9 @@ export function PostComposer({
     ? te("pollQuestion")
     : home
       ? th("writePost")
-      : t("composePlaceholder");
+      : comment
+        ? td("writeComment")
+        : t("composePlaceholder");
   const postButton = (
     <Button
       type={disabledReason ? "button" : "submit"}
@@ -354,7 +398,13 @@ export function PostComposer({
       {submitting && !home ? (
         <Loader2 aria-hidden="true" className="size-4 animate-spin" />
       ) : null}
-      {home && submitting ? progressLabel : t("post")}
+      {home && submitting
+        ? progressLabel
+        : comment?.pending
+          ? td("postingComment")
+          : comment?.failed
+            ? td("retryComment")
+            : t("post")}
     </Button>
   );
 
@@ -407,6 +457,8 @@ export function PostComposer({
   const editor = (
     <form
       id={hasDisclosure ? editorId : undefined}
+      aria-label={comment ? td("writeComment") : undefined}
+      aria-busy={comment ? Boolean(submitting) : undefined}
       aria-labelledby={home ? titleId : undefined}
       hidden={hasDisclosure && !expanded}
       data-home-composer={home ? "" : undefined}
@@ -465,6 +517,8 @@ export function PostComposer({
         label={editorLabel}
         placeholder={editorLabel}
         inlineComposer={!!home}
+        compact={!!comment}
+        readOnly={!!comment?.pending}
         descriptionId={home ? destinationId : undefined}
         onImageFiles={
           videoFile || poll || pictures.room <= 0 ? undefined : addImageFiles
@@ -480,7 +534,7 @@ export function PostComposer({
                 <VideoAttachment
                   file={videoFile}
                   visibility={visibility}
-                  onVisibilityChange={setVisibility}
+                  onVisibilityChange={comment ? undefined : setVisibility}
                   onRemove={removeVideo}
                   onCancel={videoPost.cancel}
                   onRetry={handleRetry}
@@ -588,7 +642,7 @@ export function PostComposer({
             <div className="contents" data-post-format-tools="">
               <FormatButtons text={text} />
             </div>
-            {!home ? (
+            {!home && !comment ? (
               <div className="contents" data-post-topic="">
                 {topicPicker}
               </div>
@@ -646,6 +700,11 @@ export function PostComposer({
           ) : null
         }
       />
+      {comment?.failed && (
+        <p role="alert" className="text-destructive text-sm">
+          {t("toastCommentAddError")}
+        </p>
+      )}
       {disabledReason ? (
         <span id={disabledReasonId} className="sr-only">
           {disabledReason}

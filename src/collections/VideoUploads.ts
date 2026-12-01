@@ -35,6 +35,7 @@ export const VideoUploads: CollectionConfig = {
         value,
       })),
     },
+    { name: "commentPostId", type: "number", admin: { readOnly: true } },
     { name: "finishedAt", type: "date", index: true },
   ],
   timestamps: true,

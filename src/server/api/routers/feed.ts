@@ -31,6 +31,8 @@ import { loadCommunityActivity } from "@/server/communities/activity-feed";
 import { loadHomeActivity } from "@/server/communities/home-activity";
 import {
   decorateFeedPosts,
+  loadImageViews,
+  videoView,
   requireActiveFeedMember,
   requireFeedPoster,
   requireViewablePost,
@@ -63,6 +65,7 @@ import {
   claimFeedImages,
   cleanUpPostImages,
   loadImageAlts,
+  imageIdsOf,
 } from "@/server/communities/feed-images";
 
 /**
@@ -105,10 +108,14 @@ const imageChoices = z
 import {
   loadPostForMediaEdit,
   postDetailsUpdate,
+  NO_VIDEO,
   requireWordsUnless,
   setPostMedia,
 } from "@/server/communities/post-media";
-import { removedPostData } from "@/server/communities/post-media-fields";
+import {
+  NO_GIF,
+  removedPostData,
+} from "@/server/communities/post-media-fields";
 import {
   releaseBatchLink,
   releaseEmptyGalleryPost,
@@ -120,6 +127,8 @@ import {
   EVERYONE_CANDIDATE,
   findMentionCandidates,
   resolveMentions,
+  loadMentionViews,
+  notifyNewMentions,
 } from "@/server/communities/post-mentions";
 import { couldMeanEveryone, MAX_POST_MENTIONS } from "@/lib/post-mentions";
 import {
@@ -142,6 +151,8 @@ import {
 import { cleanUpPostVideoFiles } from "@/server/communities/post-video-files";
 import {
   finishVideoPost,
+  verifyCommentVideo,
+  markGrantFinished,
   replacePostVideo,
   issueVideoUpload,
 } from "@/server/communities/video-posts";
@@ -504,9 +515,31 @@ export const feedRouter = createTRPCRouter({
       z.object({
         communitySlug: z.string(),
         visibility: z.enum(VIDEO_VISIBILITIES),
+        commentPostId: z.number().int().positive().optional(),
       }),
     )
     .mutation(async ({ ctx, input }) => {
+      if (input.commentPostId !== undefined) {
+        const payload = await getPayloadClient();
+        const userId = ctx.session.user.id;
+        const { post } = await requireViewablePost(
+          ctx.db,
+          payload,
+          input.commentPostId,
+          userId,
+          { requireMembership: true },
+        );
+        if (!post.communityId) throw new TRPCError({ code: "NOT_FOUND" });
+        return issueVideoUpload(
+          { payload, storage: getVideoStorage() },
+          {
+            userId,
+            communityId: post.communityId,
+            visibility: "community",
+            commentPostId: post.id,
+          },
+        );
+      }
       const community = await requireFeedPoster(
         ctx.db,
         input.communitySlug,
@@ -1016,6 +1049,7 @@ export const feedRouter = createTRPCRouter({
       z.object({
         postId: z.number(),
         optionId: z.string().min(1).max(255).nullable(),
+        commentId: z.number().int().positive().optional(),
       }),
     )
     .mutation(async ({ ctx, input }) => {
@@ -1028,6 +1062,28 @@ export const feedRouter = createTRPCRouter({
         userId,
         { requireMembership: true },
       );
+      if (input.commentId !== undefined) {
+        const comment = await payload.findByID({
+          collection: "feed-comments",
+          id: input.commentId,
+          depth: 0,
+        });
+        if (
+          !comment ||
+          comment.isDeleted ||
+          relationId(comment.post) !== post.id
+        )
+          throw new TRPCError({ code: "NOT_FOUND" });
+        await castPollVote(
+          ctx.db,
+          comment,
+          { userId, optionId: input.optionId },
+          "comment",
+        );
+        return (
+          await loadPollViews(ctx.db, [comment], userId, new Date(), "comment")
+        )(comment);
+      }
       await castPollVote(ctx.db, post, { userId, optionId: input.optionId });
       return (await loadPollViews(ctx.db, [post], userId))(post);
     }),
@@ -1068,20 +1124,61 @@ export const feedRouter = createTRPCRouter({
         docs.map((comment) => comment.authorId),
         ctx.session.user.id,
       );
-      return docs.map((comment) => ({
-        ...comment,
-        authorImage: authors.get(comment.authorId)?.image ?? null,
-        authorCard: authors.get(comment.authorId)?.card ?? CLOSED_MEMBER_CARD,
-      }));
+      const [pictures, mentionsOf, pollOf] = await Promise.all([
+        loadImageViews(payload, docs),
+        loadMentionViews(ctx.db, docs),
+        loadPollViews(ctx.db, docs, ctx.session.user.id, new Date(), "comment"),
+      ]);
+      return Promise.all(
+        docs.map(async (comment) => ({
+          ...comment,
+          images: imageIdsOf(comment).flatMap((id) => pictures.get(id) ?? []),
+          mentions: mentionsOf(comment),
+          poll: pollOf(comment),
+          video: await videoView(
+            { ...comment, visibility: "community" },
+            getVideoStorage,
+          ),
+          authorImage: authors.get(comment.authorId)?.image ?? null,
+          authorCard: authors.get(comment.authorId)?.card ?? CLOSED_MEMBER_CARD,
+        })),
+      );
     }),
 
   // ── addComment ──────────────────────────────────────────────────────────────
   addComment: protectedProcedure
     .input(
-      z.object({
-        postId: z.number(),
-        content: z.string().min(1).max(1000),
-      }),
+      z
+        .object({
+          postId: z.number(),
+          content: z.string().trim().max(1000),
+          images: imageChoices.optional(),
+          gifId: giphyIdSchema.optional(),
+          poll: pollChoice.optional(),
+          mentions: mentionIds.optional(),
+          video: z
+            .object({
+              uploadId: z.string().uuid(),
+              durationSeconds: z.number().positive(),
+              width: z.number().int().positive(),
+              height: z.number().int().positive(),
+            })
+            .optional(),
+        })
+        .refine(
+          (v) =>
+            [v.images, v.gifId, v.poll, v.video].filter(Boolean).length <= 1,
+          { message: "Choose one attachment kind." },
+        )
+        .refine(
+          (v) =>
+            !!v.content ||
+            mayGoWithoutWords({
+              gif: !!v.gifId,
+              pictureAlts: v.images?.map((image) => image.alt),
+            }),
+          { message: NEEDS_TEXT_MESSAGE },
+        ),
     )
     .mutation(async ({ ctx, input }) => {
       const payload = await getPayloadClient();
@@ -1097,17 +1194,84 @@ export const feedRouter = createTRPCRouter({
 
       const userName = ctx.session.user.name ?? "member";
 
+      const userId = ctx.session.user.id;
+      const images = input.images
+        ? await claimFeedImages(payload, {
+            images: input.images,
+            userId,
+            purpose: "feed-comment",
+          })
+        : [];
+      const gif = input.gifId
+        ? await lookUpGif(getGiphyClient, input.gifId)
+        : null;
+      const checkedVideo =
+        input.video && post.communityId
+          ? await verifyCommentVideo(
+              { payload, storage: getVideoStorage() },
+              {
+                userId,
+                communityId: post.communityId,
+                commentPostId: post.id,
+                ...input.video,
+              },
+            )
+          : null;
       const comment = await payload.create({
         collection: "feed-comments",
+        depth: 0,
         data: {
           post: input.postId,
+          ...(images.length ? { images: images.map((image) => image.id) } : {}),
+          ...(gif ? { gif: gifFields(gif) } : {}),
+          ...(input.poll ? { poll: pollFields(input.poll, new Date()) } : {}),
+          ...(checkedVideo ? { video: checkedVideo.video } : {}),
+          ...(post.communityId && input.mentions?.length
+            ? {
+                mentions: await resolveMentions(ctx.db, {
+                  communityId: post.communityId,
+                  content: input.content,
+                  userIds: input.mentions,
+                }),
+              }
+            : {}),
           content: input.content,
           authorId: ctx.session.user.id,
           authorName: userName,
           communityId: post.communityId,
         },
       });
+      if (checkedVideo) {
+        await markGrantFinished(
+          { payload, storage: getVideoStorage() },
+          checkedVideo.grantId,
+          new Date(),
+        ).catch((error: unknown) => {
+          // The comment owns these files. The grant sweep can close it later.
+          console.error(
+            "[feed.addComment] closing the video grant failed",
+            error,
+          );
+        });
+      }
       await syncFeedPostCounters(payload, input.postId);
+
+      if (input.mentions?.length) {
+        try {
+          await notifyNewMentions(
+            ctx.db,
+            {
+              ...post,
+              authorId: userId,
+              authorName: userName,
+              mentions: comment.mentions,
+            },
+            comment.id,
+          );
+        } catch (error) {
+          console.error("[feed.addComment] mention notification failed", error);
+        }
+      }
 
       // Award XP: commenter gets FEED_COMMENT_CREATE, post author gets FEED_RECEIVE_COMMENT
       await awardXp(
@@ -1130,7 +1294,7 @@ export const feedRouter = createTRPCRouter({
         metadata: { postId: input.postId },
       });
 
-      return comment;
+      return { ...comment, video: undefined };
     }),
 
   // ── editComment ─────────────────────────────────────────────────────────────
@@ -1157,8 +1321,9 @@ export const feedRouter = createTRPCRouter({
         throw new TRPCError({ code: "FORBIDDEN" });
       }
 
-      return payload.update({
+      const updated = await payload.update({
         collection: "feed-comments",
+        depth: 0,
         id: input.commentId,
         data: {
           content: input.content,
@@ -1166,6 +1331,7 @@ export const feedRouter = createTRPCRouter({
           editedAt: new Date().toISOString(),
         },
       });
+      return { ...updated, video: undefined };
     }),
 
   // ── deleteComment ───────────────────────────────────────────────────────────
@@ -1213,9 +1379,25 @@ export const feedRouter = createTRPCRouter({
       await payload.update({
         collection: "feed-comments",
         id: input.commentId,
-        data: { isDeleted: true, content: "", authorName: "" },
+        data: {
+          isDeleted: true,
+          content: "",
+          authorName: "",
+          mentions: [],
+          images: [],
+          gif: NO_GIF,
+          video: NO_VIDEO,
+          poll: { options: [], closesAt: null },
+        },
       });
 
+      await cleanUpPostImages(payload, comment, [], {
+        context: "feed.deleteComment",
+        purpose: "feed-comment",
+      });
+      await cleanUpPostVideoFiles(getVideoStorage, comment, {
+        context: "feed.deleteComment",
+      });
       const postId =
         typeof comment.post === "object" ? comment.post.id : comment.post;
       if (postId) await syncFeedPostCounters(payload, postId);
