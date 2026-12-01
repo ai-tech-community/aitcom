@@ -65,10 +65,12 @@ export function ProjectMediaGallery({
       {open && (
         <DialogContent
           aria-describedby={undefined}
-          className="max-h-[95dvh] overflow-y-auto sm:max-w-4xl"
+          className="max-h-[95dvh] gap-0 overflow-y-auto rounded-2xl p-0 sm:max-w-4xl"
         >
-          <DialogTitle className="pr-8">{title}</DialogTitle>
-          <div className="grid min-h-44 place-items-center overflow-hidden rounded-lg bg-black">
+          <DialogTitle className="border-b px-5 py-4 pr-12 text-base font-semibold">
+            {title}
+          </DialogTitle>
+          <div className="bg-muted mx-3 mt-3 grid min-h-44 place-items-center overflow-hidden rounded-lg last:mb-5 sm:mx-5 sm:mt-5">
             {active.kind === "image" ? (
               <BlogCoverImage
                 src={active.src}
@@ -100,7 +102,7 @@ export function ProjectMediaGallery({
           </div>
           {items.length > 1 && (
             <>
-              <div className="flex flex-wrap gap-2">
+              <div className="flex flex-wrap justify-center gap-2 px-4 py-4">
                 {items.map((item, i) => (
                   <button
                     type="button"
@@ -131,7 +133,7 @@ export function ProjectMediaGallery({
                   </button>
                 ))}
               </div>
-              <div className="flex items-center justify-between gap-3">
+              <div className="bg-muted/40 flex items-center justify-between gap-3 border-t px-4 py-2.5">
                 <Button
                   type="button"
                   variant="outline"

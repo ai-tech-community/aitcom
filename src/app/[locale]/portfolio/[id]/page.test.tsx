@@ -51,6 +51,9 @@ it("renders a shareable member page with the member’s gallery and pagination",
   expect(
     screen.getByRole("link", { name: "View Ada’s profile" }),
   ).toHaveAttribute("href", "/members/ada");
+  expect(screen.getByText("Ceramic artist").closest("header")).toContainElement(
+    screen.getByRole("link", { name: "View Ada’s profile" }),
+  );
   expect(screen.getByTestId("gallery")).toHaveAttribute("data-owner", "ada");
   expect(screen.getByTestId("gallery")).toHaveAttribute("data-page", "2");
   expect(screen.getByTestId("gallery")).toHaveAttribute(

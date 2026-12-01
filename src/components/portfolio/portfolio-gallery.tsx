@@ -75,7 +75,8 @@ function PieceCard({
     <article
       className={cn(
         "bg-card @container/card flex min-w-0 flex-col overflow-hidden rounded-2xl border",
-        featured && "@2xl:col-span-full @2xl:grid @2xl:grid-cols-[1.1fr_1fr]",
+        featured &&
+          "@2xl:col-span-full @2xl:grid @2xl:grid-cols-[1.1fr_1fr] @2xl:[&>button]:h-full",
       )}
     >
       {media.length ? (
@@ -227,7 +228,11 @@ export function PortfolioGallery({
   return (
     <section aria-label={t("portfolio")} className="@container min-w-0">
       <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-3">
-        {standalone ? null : ownerId ? (
+        {standalone ? (
+          <h2 className="text-2xl font-semibold tracking-tight">
+            {t("projectsHeading")}
+          </h2>
+        ) : ownerId ? (
           <h2 className="text-2xl leading-tight font-semibold tracking-tight">
             {pieces[0]
               ? t("portfolioBy", { name: pieces[0].name })

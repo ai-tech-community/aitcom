@@ -1,5 +1,6 @@
 {
   "portfolio": {
+    "projectsHeading": "Projecten",
     "myPortfolio": "Mijn portfolio",
     "memberProfile": "Bekijk het profiel van {name}",
     "viewPortfolio": "Bekijk portfolio",
