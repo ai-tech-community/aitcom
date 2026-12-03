@@ -2936,7 +2936,14 @@ export const messageAttachments = appSchema.table(
       .notNull()
       .references(() => messages.id, { onDelete: "cascade" }),
     position: d.smallint().notNull().default(0),
-    kind: d.varchar({ length: 10 }).notNull().$type<"gif" | "photo">(),
+    kind: d
+      .varchar({ length: 10 })
+      .notNull()
+      .$type<"gif" | "photo" | "video" | "file" | "poll">(),
+    objectKey: d.text().unique(),
+    bytes: d.integer(),
+    options: d.jsonb().$type<string[]>(),
+    closesAt: d.timestamp({ withTimezone: true }),
     giphyId: d.varchar({ length: 64 }),
     title: d.text(),
     mp4Url: d.text(),
@@ -2950,12 +2957,31 @@ export const messageAttachments = appSchema.table(
       t.messageId,
       t.position,
     ),
-    check("message_attachment_kind_chk", sql`${t.kind} IN ('gif', 'photo')`),
+    check(
+      "message_attachment_kind_chk",
+      sql`${t.kind} IN ('gif', 'photo','video','file','poll')`,
+    ),
     check(
       "message_attachment_gif_fields_chk",
       sql`${t.kind} <> 'gif' OR (${t.giphyId} IS NOT NULL AND ${t.mp4Url} IS NOT NULL AND ${t.stillUrl} IS NOT NULL)`,
     ),
   ],
+);
+
+export const messagePollVotes = appSchema.table(
+  "message_poll_vote",
+  (d) => ({
+    attachmentId: d
+      .varchar({ length: 255 })
+      .notNull()
+      .references(() => messageAttachments.id, { onDelete: "cascade" }),
+    userId: d
+      .varchar({ length: 255 })
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    choice: d.integer().notNull(),
+  }),
+  (t) => [primaryKey({ columns: [t.attachmentId, t.userId] })],
 );
 
 export const conversationsRelations = relations(conversations, ({ many }) => ({

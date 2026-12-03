@@ -20,7 +20,7 @@ export function FormatButtons({
   text,
   disabled,
 }: {
-  text: ReturnType<typeof usePostText>;
+  text: Pick<ReturnType<typeof usePostText>, "format">;
   disabled?: boolean;
 }) {
   const t = useTranslations("communities.feed.editor");

@@ -10,16 +10,31 @@ type AttachmentRow = typeof messageAttachments.$inferSelect;
  * An attachment as readers of a message get it. Only the GIF is sendable
  * today; each further kind joins as its own member of this union.
  */
-export type MessageAttachmentView = {
-  id: string;
-  kind: "gif";
-  position: number;
-  title: string;
-  mp4Url: string;
-  stillUrl: string;
-  width: number;
-  height: number;
-};
+export type MessageAttachmentView =
+  | {
+      id: string;
+      kind: "gif";
+      position: number;
+      title: string;
+      mp4Url: string;
+      stillUrl: string;
+      width: number;
+      height: number;
+    }
+  | {
+      id: string;
+      position: number;
+      kind: "file" | "photo" | "video";
+      title: string;
+      bytes: number;
+    }
+  | {
+      id: string;
+      position: number;
+      kind: "poll";
+      options: string[];
+      closesAt: string;
+    };
 
 /**
  * The view of a stored attachment row, or null for a kind this build does
@@ -29,6 +44,26 @@ export function attachmentView(
   row: AttachmentRow,
 ): MessageAttachmentView | null {
   switch (row.kind) {
+    case "file":
+    case "photo":
+    case "video":
+      if (!row.objectKey || !row.title || !row.bytes) return null;
+      return {
+        id: row.id,
+        position: row.position,
+        kind: row.kind,
+        title: row.title,
+        bytes: row.bytes,
+      };
+    case "poll":
+      if (!row.options || !row.closesAt) return null;
+      return {
+        id: row.id,
+        position: row.position,
+        kind: "poll",
+        options: row.options,
+        closesAt: row.closesAt.toISOString(),
+      };
     case "gif":
       // The table's CHECK keeps a gif row's GIPHY addresses non-null.
       if (!row.mp4Url || !row.stillUrl) return null;
@@ -110,6 +145,12 @@ export function attachmentKind(
 /** How one attachment reads where only text can be shown. */
 function standInFor(attachment: MessageAttachmentView): string {
   switch (attachment.kind) {
+    case "file":
+    case "photo":
+    case "video":
+      return "[" + attachment.title + "]";
+    case "poll":
+      return "[Poll]";
     case "gif":
       return attachment.title ? `[GIF: ${attachment.title}]` : "[GIF]";
   }

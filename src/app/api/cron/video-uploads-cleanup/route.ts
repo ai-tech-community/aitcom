@@ -1,3 +1,4 @@
+import { sweepUnusedMessageFiles } from "@/server/inbox/unused-message-files";
 import { NextResponse } from "next/server";
 
 import { cleanupAbandonedMaterialUploads } from "@/server/classroom/material-uploads-cleanup";
@@ -104,7 +105,13 @@ export async function GET(request: Request) {
         sweepUnusedGalleryFiles({ payload, storage: getObjectStorage }),
       )
     : NOT_PRODUCTION;
+  const unusedMessageFiles = ownsStorage
+    ? await runSweep("unused message files", () =>
+        sweepUnusedMessageFiles(db, getObjectStorage),
+      )
+    : NOT_PRODUCTION;
   const success =
+    unusedMessageFiles !== null &&
     videos !== null &&
     materials !== null &&
     gallery !== null &&
@@ -120,6 +127,7 @@ export async function GET(request: Request) {
       failed: videos?.failed ?? null,
       materials,
       gallery,
+      unusedMessageFiles,
       unusedVideoFiles,
       unusedFeedImages,
       unusedProfilePhotos,

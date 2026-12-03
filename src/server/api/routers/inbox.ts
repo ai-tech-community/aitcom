@@ -1,3 +1,14 @@
+import { messagePollVotes, messageAttachments } from "@/server/db/schema";
+import { getObjectStorage } from "@/server/media/object-storage";
+import {
+  MESSAGE_FILE_BYTES,
+  MESSAGE_FILE_COUNT,
+  messageFileType,
+  messageFileKey,
+} from "@/lib/message-files";
+import { pollProblem } from "@/lib/poll-rules";
+import { mentionsIn } from "@/lib/post-mentions";
+import { inArray } from "drizzle-orm";
 import { getAvatarUrl } from "@/lib/avatar";
 import { isOpenCommunitiesEnabled } from "@/lib/communities/redesign-flag";
 import type { db as Database } from "@/server/db";
@@ -148,9 +159,174 @@ async function requireSpaceConversationAccess(
   return members.map((m) => m.userId);
 }
 
+async function conversationMembers(
+  db: ConversationDb,
+  conversationId: string,
+  userId: string,
+) {
+  const conv = await db.query.conversations.findFirst({
+    where: eq(conversations.id, conversationId),
+  });
+  if (!conv || conv.type === "agent")
+    throw new TRPCError({ code: "NOT_FOUND" });
+  if (conv.type === "space") {
+    if (!conv.spaceId) throw new TRPCError({ code: "NOT_FOUND" });
+    return requireSpaceConversationAccess(db, conv.spaceId, userId);
+  }
+  const members = await db
+    .select({ id: conversationParticipants.userId })
+    .from(conversationParticipants)
+    .where(eq(conversationParticipants.conversationId, conversationId));
+  if (!members.some((m) => m.id === userId))
+    throw new TRPCError({ code: "NOT_FOUND" });
+  return members.map((m) => m.id);
+}
+
+async function memberNames(db: ConversationDb, ids: string[]) {
+  if (!ids.length) return [];
+  const rows = await db
+    .select({
+      userId: user.id,
+      name: sql<
+        string | null
+      >`coalesce(nullif(${memberProfiles.displayName}, ''), ${user.name})`,
+    })
+    .from(user)
+    .leftJoin(memberProfiles, eq(memberProfiles.userId, user.id))
+    .where(inArray(user.id, ids))
+    .orderBy(user.name);
+  return rows.flatMap(({ userId, name }) =>
+    name?.trim() ? [{ userId, name: name.trim() }] : [],
+  );
+}
+const fileName = z
+  .string()
+  .min(1)
+  .max(255)
+  .refine((name) => messageFileType(name) !== null);
+const attachmentInput = z.object({
+  conversationId: z.string(),
+  id: z.string().uuid(),
+});
+async function checkedAttachment(
+  db: ConversationDb,
+  input: z.infer<typeof attachmentInput>,
+  userId: string,
+) {
+  await conversationMembers(db, input.conversationId, userId);
+  const [row] = await db
+    .select({ attachment: messageAttachments })
+    .from(messageAttachments)
+    .innerJoin(messages, eq(messages.id, messageAttachments.messageId))
+    .where(
+      and(
+        eq(messageAttachments.id, input.id),
+        eq(messages.conversationId, input.conversationId),
+      ),
+    );
+  if (!row) throw new TRPCError({ code: "NOT_FOUND" });
+  return row.attachment;
+}
+
 // ── Router ───────────────────────────────────────────────────────────────────
 
 export const inboxRouter = createTRPCRouter({
+  mentionMembers: protectedProcedure
+    .input(z.object({ conversationId: z.string() }))
+    .query(async ({ ctx, input }) => {
+      const ids = await conversationMembers(
+        ctx.db,
+        input.conversationId,
+        ctx.session.user.id,
+      );
+      return memberNames(
+        ctx.db,
+        ids.filter((id) => id !== ctx.session.user.id),
+      );
+    }),
+  prepareFile: protectedProcedure
+    .input(
+      z.object({
+        conversationId: z.string(),
+        name: fileName,
+        bytes: z.number().int().positive().max(MESSAGE_FILE_BYTES),
+      }),
+    )
+    .mutation(async ({ ctx, input }) => {
+      const userId = ctx.session.user.id;
+      await conversationMembers(ctx.db, input.conversationId, userId);
+      const id = crypto.randomUUID();
+      const grant = await getObjectStorage().presignUpload({
+        key: messageFileKey(input.conversationId, userId, id),
+        contentType: messageFileType(input.name)!.mime,
+        maxBytes: input.bytes,
+      });
+      return { id, grant };
+    }),
+  fileUrl: protectedProcedure
+    .input(attachmentInput)
+    .query(async ({ ctx, input }) => {
+      const row = await checkedAttachment(ctx.db, input, ctx.session.user.id);
+      const type = row.title && messageFileType(row.title);
+      if (!row.objectKey || !row.title || !type)
+        throw new TRPCError({ code: "NOT_FOUND" });
+      return getObjectStorage().signedGetUrl(row.objectKey, {
+        downloadName: row.title,
+        contentType: type.mime,
+        disposition: row.kind === "file" ? "attachment" : "inline",
+      });
+    }),
+  pollResults: protectedProcedure
+    .input(attachmentInput)
+    .query(async ({ ctx, input }) => {
+      const row = await checkedAttachment(ctx.db, input, ctx.session.user.id);
+      if (row.kind !== "poll") throw new TRPCError({ code: "NOT_FOUND" });
+      return ctx.db
+        .select({
+          choice: messagePollVotes.choice,
+          count: sql<number>`count(*)::int`,
+          mine: sql<boolean>`bool_or(${messagePollVotes.userId} = ${ctx.session.user.id})`,
+        })
+        .from(messagePollVotes)
+        .where(eq(messagePollVotes.attachmentId, input.id))
+        .groupBy(messagePollVotes.choice);
+    }),
+  vote: protectedProcedure
+    .input(
+      attachmentInput.extend({
+        choice: z.number().int().min(0).max(3).nullable(),
+      }),
+    )
+    .mutation(async ({ ctx, input }) => {
+      const row = await checkedAttachment(ctx.db, input, ctx.session.user.id);
+      if (
+        row.kind !== "poll" ||
+        (input.choice !== null && !row.options?.[input.choice])
+      )
+        throw new TRPCError({ code: "BAD_REQUEST" });
+      if (!row.closesAt || row.closesAt.getTime() <= Date.now())
+        throw new TRPCError({
+          code: "CONFLICT",
+          message: "This poll has closed.",
+        });
+      if (input.choice === null) {
+        await ctx.db.execute(sql`
+          DELETE FROM app.message_poll_vote v USING app.message_attachment a
+          WHERE a.id=v.attachment_id AND a.id=${input.id} AND a.closes_at>now() AND v.user_id=${ctx.session.user.id}
+        `);
+        return;
+      }
+      const result = await ctx.db.execute(sql`
+      INSERT INTO app.message_poll_vote(attachment_id,user_id,choice)
+      SELECT id,${ctx.session.user.id},${input.choice} FROM app.message_attachment WHERE id=${input.id} AND closes_at > now()
+      ON CONFLICT(attachment_id,user_id) DO UPDATE SET choice=excluded.choice RETURNING choice
+    `);
+      if (!result.rows.length)
+        throw new TRPCError({
+          code: "CONFLICT",
+          message: "This poll has closed.",
+        });
+    }),
   // ═══════════════════════════════════════════════════════════════════════════
   // HUMAN-FACING PROCEDURES (protectedProcedure)
   // ═══════════════════════════════════════════════════════════════════════════
@@ -359,11 +535,32 @@ export const inboxRouter = createTRPCRouter({
           content: z.string().max(MESSAGE_MAX_LENGTH),
           uiResource: uiResourceSchema.optional(),
           /** A GIF picked from `gifs.search`, looked up again here by id. */
+          files: z
+            .array(z.object({ id: z.string().uuid(), name: fileName }))
+            .min(1)
+            .max(MESSAGE_FILE_COUNT)
+            .optional(),
+          poll: z
+            .object({
+              options: z
+                .array(z.string().max(80))
+                .min(2)
+                .max(4)
+                .refine((options) => !pollProblem(options)),
+              days: z.union([z.literal(1), z.literal(3), z.literal(7)]),
+            })
+            .optional(),
+          mentions: z.array(z.string().min(1)).max(10).optional(),
           gif: z.object({ giphyId: giphyIdSchema }).optional(),
         })
-        .refine((v) => v.content.trim() !== "" || v.gif !== undefined, {
-          message: "A message needs words or a GIF.",
-        }),
+        .refine((v) => [v.files, v.poll, v.gif].filter(Boolean).length <= 1)
+        .refine(
+          (v) =>
+            v.content.trim() !== "" || v.gif !== undefined || !!v.files?.length,
+          {
+            message: "A message needs words or a GIF.",
+          },
+        ),
     )
     .mutation(async ({ ctx, input }) => {
       const userId = ctx.session.user.id;
@@ -395,6 +592,17 @@ export const inboxRouter = createTRPCRouter({
           senderId: userId,
           content: input.content,
           uiResource: input.uiResource as UiResource | undefined,
+          files: input.files,
+          poll: input.poll,
+          mentions: input.mentions?.length
+            ? mentionsIn(
+                input.content,
+                await memberNames(
+                  ctx.db,
+                  input.mentions.filter((id) => memberIds.includes(id)),
+                ),
+              )
+            : [],
           gif: await gifToStore(input.gif),
         });
 
@@ -444,7 +652,10 @@ export const inboxRouter = createTRPCRouter({
       }
 
       // An agent reads words only; attachments stay between members.
-      if (conversationType === "agent" && input.gif) {
+      if (
+        conversationType === "agent" &&
+        (input.gif || input.files || input.poll || input.mentions?.length)
+      ) {
         throw new TRPCError({
           code: "BAD_REQUEST",
           message: "GIFs can't be sent to an agent.",
@@ -466,6 +677,15 @@ export const inboxRouter = createTRPCRouter({
       const message = await insertMemberMessage(ctx.db, {
         conversationId: input.conversationId,
         senderId: userId,
+        files: input.files,
+        poll: input.poll,
+        mentions:
+          recipient && input.mentions?.includes(recipient.userId)
+            ? mentionsIn(
+                input.content,
+                await memberNames(ctx.db, [recipient.userId]),
+              )
+            : [],
         content: input.content,
         uiResource: input.uiResource as UiResource | undefined,
         gif: await gifToStore(input.gif),

@@ -1,5 +1,7 @@
 "use client";
 
+import { uploadToGrant } from "@/lib/upload-to-grant";
+import type { PollChoice } from "@/lib/poll-rules";
 import { useCallback } from "react";
 import { useMutation } from "@tanstack/react-query";
 
@@ -14,10 +16,16 @@ import {
 } from "./conversation-messages";
 
 /** What the member wrote: words, a GIF, or both. */
-export type MessageDraft = { content: string; gif?: PickedGif | null };
+export type MessageDraft = {
+  content: string;
+  gif?: PickedGif | null;
+  files?: File[];
+  poll?: PollChoice;
+  mentions?: string[];
+};
 
 /** One send as the mutation runs it: the trimmed draft and where it goes. */
-type Sending = {
+type Sending = MessageDraft & {
   conversationId: string;
   content: string;
   gif: PickedGif | null;
@@ -59,17 +67,46 @@ export function useSendMessage(conversationId: string): {
   const currentUserId = session?.user?.id;
 
   const sendMessage = useMutation({
-    mutationFn: ({ conversationId, content, gif }: Sending) =>
-      utils.client.inbox.sendMessage.mutate({
+    mutationFn: async ({
+      conversationId,
+      content,
+      gif,
+      files,
+      poll,
+      mentions,
+    }: Sending) => {
+      const uploaded = files?.length
+        ? await Promise.all(
+            files.map(async (file) => {
+              const { id, grant } = await utils.client.inbox.prepareFile.mutate(
+                { conversationId, name: file.name, bytes: file.size },
+              );
+              await uploadToGrant(
+                grant,
+                file,
+                () => undefined,
+                new AbortController().signal,
+              );
+              return { id, name: file.name };
+            }),
+          )
+        : undefined;
+      return utils.client.inbox.sendMessage.mutate({
+        files: uploaded,
+        mentions,
+        poll: poll?.days
+          ? { options: poll.options, days: poll.days }
+          : undefined,
         conversationId,
         content,
         gif: gif ? { giphyId: gif.giphyId } : undefined,
-      }),
+      });
+    },
     // The conversation comes from the mutation's own variables, not from
     // this render: a send that settles after the view moved to another
     // conversation must still touch only its own conversation's messages.
-    onMutate: async ({ conversationId, content, gif }) => {
-      if (!currentUserId) return;
+    onMutate: async ({ conversationId, content, gif, files, poll }) => {
+      if (!currentUserId || files?.length || poll) return;
       const key = messagesQueryInput(conversationId);
       await utils.inbox.getMessages.cancel(key);
       const previous = utils.inbox.getMessages.getData(key);
@@ -81,7 +118,7 @@ export function useSendMessage(conversationId: string): {
           senderId: currentUserId,
           senderType: "human",
           content,
-          metadata: null,
+          metadata: { richText: true },
           uiResource: null,
           uiProducerTrust: null,
           createdAt: new Date(),
@@ -108,10 +145,10 @@ export function useSendMessage(conversationId: string): {
 
   const { mutateAsync } = sendMessage;
   const send = useCallback(
-    async ({ content, gif = null }: MessageDraft) => {
+    async ({ content, gif = null, ...extras }: MessageDraft) => {
       const text = content.trim();
-      if (!text && !gif) return;
-      await mutateAsync({ conversationId, content: text, gif });
+      if (!text && !gif && !extras.files?.length) return;
+      await mutateAsync({ conversationId, content: text, gif, ...extras });
     },
     [conversationId, mutateAsync],
   );

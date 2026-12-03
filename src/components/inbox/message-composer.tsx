@@ -1,7 +1,32 @@
 "use client";
 
 import { useCallback, useLayoutEffect, useRef, useState } from "react";
-import { ArrowUpIcon } from "lucide-react";
+import { FormatButtons } from "@/components/communities/feed/editor/format-buttons";
+import {
+  PollBuilder,
+  emptyPoll,
+} from "@/components/communities/feed/editor/poll-builder";
+import { ToolbarButton } from "@/components/composer/toolbar-button";
+import { pollProblem, type PollChoice } from "@/lib/poll-rules";
+import {
+  MESSAGE_FILE_ACCEPT,
+  MESSAGE_FILE_BYTES,
+  MESSAGE_FILE_COUNT,
+  messageFileType,
+} from "@/lib/message-files";
+import { mentionsIn, type PostMention } from "@/lib/post-mentions";
+import { toggleWrap, type TextEdit } from "@/lib/post-format";
+import { PickedFilePreview } from "./picked-file-preview";
+import { InboxMentionMenu } from "./mention-menu";
+import {
+  ArrowUpIcon,
+  Paperclip,
+  Film,
+  ImagePlus,
+  ChartBar,
+  AtSign,
+  X,
+} from "lucide-react";
 import { useTranslations } from "next-intl";
 import { TRPCClientError } from "@trpc/client";
 import { toast } from "sonner";
@@ -56,21 +81,39 @@ function sendFailure(
  * and a failed send puts the text back. A picked GIF shows above the field
  * until the message carrying it is sent.
  */
-export function MessageComposer({
-  conversationId,
-  draftUserId,
-  placeholder,
-  kind,
-  redesigned = false,
-}: {
+type MessageComposerProps = {
   conversationId: string;
   draftUserId?: string;
   placeholder: string;
   /** An agent conversation takes words only. */
   kind: "agent" | "person";
   redesigned?: boolean;
-}) {
+};
+
+export function MessageComposer(props: MessageComposerProps) {
+  return (
+    <ConversationComposer
+      key={JSON.stringify([props.conversationId, props.draftUserId])}
+      {...props}
+    />
+  );
+}
+function ConversationComposer({
+  conversationId,
+  draftUserId,
+  placeholder,
+  kind,
+  redesigned = false,
+}: MessageComposerProps) {
   const t = useTranslations("inbox");
+  const te = useTranslations("communities.feed.editor");
+  const tf = useTranslations("communities.feed");
+  const tv = useTranslations("communities.video");
+  const [files, setFiles] = useState<File[]>([]);
+  const [poll, setPoll] = useState<PollChoice | null>(null);
+  const [mentioned, setMentioned] = useState<PostMention[]>([]);
+  const [mentionOpen, setMentionOpen] = useState(false);
+  const picker = useRef<HTMLInputElement>(null);
   const tComposer = useTranslations("composer");
   const tMedia = useTranslations("media");
   const { send, isPending } = useSendMessage(conversationId);
@@ -94,15 +137,21 @@ export function MessageComposer({
   // The peer may still be loading. An agent conversation can only send text.
   const pickedGif = redesigned && kind === "agent" ? null : gif;
   const offline = useInboxConnectionStatus() === "offline";
+  const human = kind === "person";
+  const pollInvalid =
+    human && !!poll && (!hasText || !!pollProblem(poll.options));
   const sendDisabled =
-    isPending || (redesigned && (offline || (!hasText && !pickedGif)));
+    isPending ||
+    pollInvalid ||
+    (redesigned &&
+      (offline || (!hasText && !pickedGif && !(human && files.length))));
 
   const saveText = useCallback(
     (content: string) => {
-      if (redesigned) setHasText(Boolean(content.trim()));
+      setHasText(Boolean(content.trim()));
       if (draftKey) updateMessageDraft(draftKey, { content });
     },
-    [draftKey, redesigned],
+    [draftKey],
   );
 
   const pickGif = useCallback(
@@ -161,7 +210,19 @@ export function MessageComposer({
       }
       if (redesigned) setHasText(Boolean(textareaRef.current?.value.trim()));
       try {
-        await send({ content: text, gif: sent });
+        const ids = mentionsIn(text, mentioned).map((m) => m.userId);
+        await send({
+          content: text,
+          gif: sent,
+          ...(human && files.length ? { files } : {}),
+          ...(human && poll ? { poll } : {}),
+          ...(human && ids.length ? { mentions: ids } : {}),
+        });
+        setFiles((current) => current.filter((file) => !files.includes(file)));
+        setPoll((current) => (current === poll ? null : current));
+        setMentioned((current) =>
+          current.filter((member) => !mentioned.includes(member)),
+        );
         // A GIF picked while this one was sending stays for the next one.
         setGif((current) => (current === sent ? null : current));
       } catch (error) {
@@ -175,7 +236,19 @@ export function MessageComposer({
         throw error;
       }
     },
-    [draftKey, pickedGif, redesigned, restoreText, send, t, tComposer],
+    [
+      draftKey,
+      pickedGif,
+      redesigned,
+      restoreText,
+      send,
+      t,
+      tComposer,
+      files,
+      poll,
+      human,
+      mentioned,
+    ],
   );
 
   const insertEmoji = useCallback(
@@ -195,12 +268,63 @@ export function MessageComposer({
     gifButtonRef.current?.focus();
   }, [pickGif]);
 
+  const addFiles = (incoming: File[]) => {
+    if (!incoming.length || !human || isPending) return;
+    if (
+      files.length + incoming.length > MESSAGE_FILE_COUNT ||
+      incoming.some(
+        (f) =>
+          !messageFileType(f.name) ||
+          f.size <= 0 ||
+          f.size > MESSAGE_FILE_BYTES,
+      )
+    ) {
+      toast.error(t("fileLimits"));
+      return;
+    }
+    setFiles([...files, ...incoming]);
+  };
+  const pickFiles = (accept: string) => {
+    if (picker.current) {
+      picker.current.accept = accept;
+      picker.current.click();
+    }
+  };
+  const format = (edit: (v: string, s: number, e: number) => TextEdit) => {
+    const field = textareaRef.current;
+    if (!field) return;
+    const next = edit(field.value, field.selectionStart, field.selectionEnd);
+    if (next.value.length > MESSAGE_MAX_LENGTH) return;
+    applyEdit(field, next, (value) => {
+      field.value = value;
+    });
+    saveText(field.value);
+  };
   return (
     <TooltipProvider delayDuration={300}>
       <PromptInput
         className={
           redesigned && offline ? "[--ring:var(--muted-foreground)]" : undefined
         }
+        onDropCapture={(event) => {
+          if (event.dataTransfer.files.length) {
+            event.preventDefault();
+            event.stopPropagation();
+            if (!poll && !pickedGif)
+              addFiles(Array.from(event.dataTransfer.files));
+          }
+        }}
+        onPasteCapture={(event) => {
+          if (
+            event.clipboardData.files.length &&
+            !event.clipboardData.getData("text/plain")
+          ) {
+            event.preventDefault();
+            event.stopPropagation();
+            if (!poll && !pickedGif)
+              addFiles(Array.from(event.clipboardData.files));
+          }
+        }}
         onSubmit={handleSubmit}
         onSubmitCapture={
           redesigned
@@ -225,33 +349,149 @@ export function MessageComposer({
             />
           </PromptInputHeader>
         ) : null}
+        {human && files.length > 0 && (
+          <div className="flex flex-wrap gap-2 px-3 pt-2">
+            {files.map((file, i) => (
+              <div
+                className="flex min-w-0 items-center gap-1 rounded border px-2 text-sm"
+                key={i}
+              >
+                <PickedFilePreview file={file} />
+                <span className="truncate">{file.name}</span>
+                <button
+                  type="button"
+                  disabled={isPending}
+                  aria-label={t("removeFile", { name: file.name })}
+                  onClick={() =>
+                    setFiles(files.filter((_, index) => index !== i))
+                  }
+                >
+                  <X className="size-4" />
+                </button>
+              </div>
+            ))}
+          </div>
+        )}
+        {human && poll && (
+          <div className="px-3 pt-2">
+            <PollBuilder
+              value={poll}
+              onChange={setPoll}
+              onRemove={() => setPoll(null)}
+              disabled={isPending}
+            />
+          </div>
+        )}
+        {human && mentionOpen && (
+          <InboxMentionMenu
+            conversationId={conversationId}
+            onClose={() => setMentionOpen(false)}
+            onPick={(member) => {
+              insertEmoji("@" + member.name + " ");
+              setMentioned((prev) => [...prev, member]);
+              setMentionOpen(false);
+            }}
+          />
+        )}
         <PromptInputTextarea
           ref={textareaRef}
           aria-label={t("messageLabel")}
           maxLength={MESSAGE_MAX_LENGTH}
           placeholder={placeholder}
-          onChange={
-            redesigned
-              ? (event) => saveText(event.currentTarget.value)
-              : undefined
-          }
+          onChange={(event) => saveText(event.currentTarget.value)}
+          onKeyDown={(event) => {
+            if (!human || !(event.ctrlKey || event.metaKey)) return;
+            const key = event.key.toLowerCase();
+            if (key === "b" || key === "i") {
+              event.preventDefault();
+              format((v, s, e) =>
+                toggleWrap(v, s, e, key === "b" ? "**" : "_"),
+              );
+            }
+          }}
           dir={redesigned ? "auto" : undefined}
           className={
             redesigned ? "max-h-28 min-h-11 text-sm" : "min-h-10 text-sm"
           }
         />
         <PromptInputFooter data-chat-toolbar="">
-          <PromptInputTools>
+          <PromptInputTools className="min-w-0 flex-wrap">
+            {human && (
+              <>
+                <input
+                  ref={picker}
+                  type="file"
+                  multiple
+                  hidden
+                  onChange={(event) => {
+                    addFiles(Array.from(event.target.files ?? []));
+                    event.target.value = "";
+                  }}
+                />
+                <ToolbarButton
+                  label={t("attachFiles")}
+                  icon={<Paperclip />}
+                  disabled={
+                    isPending ||
+                    !!poll ||
+                    !!pickedGif ||
+                    files.length >= MESSAGE_FILE_COUNT
+                  }
+                  onClick={() => pickFiles(MESSAGE_FILE_ACCEPT)}
+                />
+                <ToolbarButton
+                  label={tf("addImage")}
+                  icon={<ImagePlus />}
+                  disabled={
+                    isPending ||
+                    !!poll ||
+                    !!pickedGif ||
+                    files.length >= MESSAGE_FILE_COUNT
+                  }
+                  onClick={() =>
+                    pickFiles("image/jpeg,image/png,image/webp,image/gif")
+                  }
+                />
+                <ToolbarButton
+                  label={tv("add")}
+                  icon={<Film />}
+                  disabled={
+                    isPending ||
+                    !!poll ||
+                    !!pickedGif ||
+                    files.length >= MESSAGE_FILE_COUNT
+                  }
+                  onClick={() => pickFiles(".mp4,.webm,.mov")}
+                />
+                <ToolbarButton
+                  label={te("addPoll")}
+                  icon={<ChartBar />}
+                  disabled={
+                    isPending || !!poll || !!pickedGif || !!files.length
+                  }
+                  onClick={() => setPoll(emptyPoll())}
+                />
+                <ToolbarButton
+                  label={t("mentionMember")}
+                  icon={<AtSign />}
+                  onClick={() => setMentionOpen(!mentionOpen)}
+                />
+              </>
+            )}
             <EmojiPickerButton onPick={insertEmoji} />
             {kind === "person" ? (
               <GifPickerButton
+                disabled={isPending || !!poll || !!files.length}
                 ref={gifButtonRef}
                 onPick={pickGif}
                 labelClassName={redesigned ? "font-sans text-xs" : undefined}
               />
             ) : null}
+            {human && <FormatButtons text={{ format }} />}
           </PromptInputTools>
           <PromptInputSubmit
+            aria-busy={isPending}
+            status={isPending ? "submitted" : undefined}
             data-chat-send=""
             variant={redesigned ? "ink" : undefined}
             className={
@@ -262,7 +502,7 @@ export function MessageComposer({
             aria-label={t("send")}
             disabled={sendDisabled}
           >
-            {redesigned ? (
+            {redesigned && !isPending ? (
               <ArrowUpIcon aria-hidden className="size-4" />
             ) : undefined}
           </PromptInputSubmit>
