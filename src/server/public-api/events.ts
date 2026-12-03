@@ -2,7 +2,12 @@ import type { Payload, Where } from "payload";
 
 import { externalEventUrl } from "@/lib/events/event-source";
 import { stripListingPolicy } from "@/lib/events/listing-policy";
-import { publishedEventsVisibleWhere } from "@/lib/events/public-event-access";
+import { PUBLICLY_LISTED_EVENT_STATUSES } from "@/lib/events/event-status";
+import {
+  communityEventVisibilityWhere,
+  publishedEventsVisibleWhere,
+} from "@/lib/events/public-event-access";
+import { lexicalStructuredText } from "@/lib/lexical-text";
 import { absoluteLocaleUrl } from "@/lib/metadata";
 import {
   PUBLIC_API_PAGE_SIZE,
@@ -10,7 +15,6 @@ import {
   type PublicResult,
 } from "@/lib/public-api/contract";
 import type { Event } from "@/payload-types";
-import { lexicalToPlainText } from "@/server/challenge-engine/lexical";
 import { db } from "@/server/db";
 import { loadEventSideWhere } from "@/server/events/event-side-where";
 import { hiddenEventCommunityIds } from "@/server/events/public-event-access";
@@ -24,12 +28,15 @@ function text(value: string | null | undefined): string | null {
   return trimmed.length > 0 ? trimmed : null;
 }
 
+type PublicEvent = PublicResult<"search-events">["data"][number];
+
 /** Only fields the public event page shows. */
 function toEventSummary(event: Event, lang: string) {
   return {
     slug: event.slug,
     title: event.title,
     summary: event.summary ? text(stripListingPolicy(event.summary)) : null,
+    status: event.status as PublicEvent["status"],
     type: event.type,
     format: event.format ?? null,
     date: event.date,
@@ -93,11 +100,19 @@ export async function searchEvents(
 export async function getEvent(
   input: PublicInput<"get-event">,
 ): Promise<PublicResult<"get-event"> | null> {
+  const visibility = communityEventVisibilityWhere(
+    await hiddenEventCommunityIds(db, null),
+  );
   const payload = await getPayloadClient();
   const { docs } = await payload.find({
     collection: "events",
     where: {
-      and: [await guestEventsWhere(), { slug: { equals: input.slug } }],
+      and: [
+        { slug: { equals: input.slug } },
+        // As on the event page: cancelled and past events keep their page.
+        { status: { in: [...PUBLICLY_LISTED_EVENT_STATUSES] } },
+        ...(visibility ? [visibility] : []),
+      ],
     },
     locale: input.lang,
     draft: false,
@@ -109,7 +124,7 @@ export async function getEvent(
   return {
     data: {
       ...toEventSummary(event, input.lang),
-      description: stripListingPolicy(lexicalToPlainText(event.description)),
+      description: stripListingPolicy(lexicalStructuredText(event.description)),
     },
   };
 }

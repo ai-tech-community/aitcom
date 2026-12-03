@@ -65,6 +65,7 @@ const EVENT = {
   title: "Demo night",
   summary: "Show your work.",
   type: "meetup",
+  status: "published",
   format: "in-person",
   date: "2026-12-10T00:00:00.000Z",
   location: "Utrecht",
@@ -153,6 +154,43 @@ describe("public read API", () => {
     ]) {
       expect(sent).not.toContain(secret);
     }
+  });
+
+  it("never widens a job search it cannot match", async () => {
+    const role = {
+      id: "r1",
+      startupSlug: "acme",
+      startupName: "Acme",
+      slug: "acme-engineer",
+      title: "Engineer",
+      location: "Utrecht",
+      workType: null,
+      sourceUrl: "https://acme.example/jobs/1",
+      applyUrl: null,
+      status: "open",
+    };
+    vi.resetModules();
+    loadPublicStartupRoles.mockResolvedValue([role]);
+    const { searchJobs } = await import("./jobs");
+    const search = (input: object) =>
+      searchJobs({ lang: "en", page: 1, ...input } as never);
+
+    expect((await search({})).data).toHaveLength(1);
+    for (const input of [
+      { company: "foo_bar" },
+      { company: "x".repeat(100) },
+      { location: "all" },
+      { q: "???" },
+    ]) {
+      expect((await search(input)).data, JSON.stringify(input)).toEqual([]);
+    }
+  });
+
+  it("keeps a cancelled event readable, with its status", async () => {
+    find.mockResolvedValue({ docs: [{ ...EVENT, status: "cancelled" }] });
+    const { data } = await json(await get("events/demo-night"));
+    expect(data.status).toBe("cancelled");
+    expect(JSON.stringify(find.mock.calls[0])).toContain("cancelled");
   });
 
   it("answers 503, not an empty list, when the data cannot be read", async () => {

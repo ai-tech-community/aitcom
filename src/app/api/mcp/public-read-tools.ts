@@ -4,6 +4,7 @@ import type { CallToolResult } from "@modelcontextprotocol/sdk/types.js";
 import {
   PUBLIC_OPERATION_NAMES,
   PUBLIC_OPERATIONS,
+  publicInputSchema,
 } from "@/lib/public-api/contract";
 import { runPublicOperation } from "@/server/public-api/run";
 import { READ_ONLY } from "@/server/mcp/tool-annotations";
@@ -24,13 +25,14 @@ function failure(error: Record<string, unknown>): CallToolResult {
  */
 export function registerPublicReadTools(server: McpServer, take: ReadBudget) {
   for (const name of PUBLIC_OPERATION_NAMES) {
-    const { title, description, params, result } = PUBLIC_OPERATIONS[name];
+    const { title, description, result } = PUBLIC_OPERATIONS[name];
     server.registerTool(
       name,
       {
         title,
         description,
-        inputSchema: params,
+        // The strict schema, so an unknown parameter is refused as over REST.
+        inputSchema: publicInputSchema(name),
         outputSchema: result.shape,
         annotations: READ_ONLY,
       },

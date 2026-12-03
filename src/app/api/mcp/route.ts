@@ -62,6 +62,8 @@ function invalidTokenResponse(): Response {
   );
 }
 
+const MAX_ANONYMOUS_BATCH = 20;
+
 function tooManyRequests(retryAfterSecs?: number): Response {
   return Response.json(
     { error: "Rate limit exceeded. Try again later." },
@@ -99,10 +101,32 @@ async function handleMcpRequest(req: Request): Promise<Response> {
       : tooManyRequests();
   }
 
+  // The server is stateless: a visitor has no stream to open and no session
+  // to end, and an open stream would hold a function for nothing.
+  if (req.method !== "POST") {
+    return Response.json(
+      { error: "Use POST." },
+      { status: 405, headers: { Allow: "POST" } },
+    );
+  }
+
   const messages = checkAnonymousMcpLimit(ip);
   if (!messages.allowed) return tooManyRequests(messages.retryAfterSecs);
 
-  // One message can carry several tool calls, so reads and registrations are
+  let parsedBody: unknown;
+  try {
+    parsedBody = await req.json();
+  } catch {
+    return Response.json({ error: "Invalid JSON." }, { status: 400 });
+  }
+  if (Array.isArray(parsedBody) && parsedBody.length > MAX_ANONYMOUS_BATCH) {
+    return Response.json(
+      { error: `Send at most ${MAX_ANONYMOUS_BATCH} messages at once.` },
+      { status: 413 },
+    );
+  }
+
+  // One request can carry several tool calls, so reads and registrations are
   // counted per call, not per request.
   const server = createPublicMcpServer({
     read: () => checkPublicReadLimit(ip),
@@ -112,7 +136,7 @@ async function handleMcpRequest(req: Request): Promise<Response> {
     enableJsonResponse: true,
   });
   await server.connect(transport);
-  return transport.handleRequest(req);
+  return transport.handleRequest(req, { parsedBody });
 }
 
 export async function GET(req: Request) {

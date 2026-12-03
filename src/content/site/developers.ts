@@ -19,7 +19,7 @@ const OPERATIONS = PUBLIC_OPERATION_NAMES.map((name) => {
   return `- \`GET ${PUBLIC_API_BASE_PATH}${path}\` (\`${name}\`): ${description}`;
 }).join("\n");
 
-const EXAMPLE = `\`\`\`
+const EXAMPLE = `\`\`\`sh
 curl "${BASE}/events?q=workshop&country=Netherlands"
 \`\`\``;
 

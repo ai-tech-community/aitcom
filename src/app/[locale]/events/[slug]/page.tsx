@@ -60,6 +60,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { SectionLabel } from "@/components/ui/section-label";
 import { getInitials } from "@/lib/avatar";
+import { readStoredLexical } from "@/lib/lexical-text";
 import { PUBLICLY_LISTED_EVENT_STATUSES } from "@/lib/events/event-status";
 import { externalEventUrl } from "@/lib/events/event-source";
 import { parseStoredQuestions } from "@/lib/events/registration-questions";
@@ -122,19 +123,6 @@ function listingIdentity(
     event.startTime?.trim() ?? "",
     event.location.trim().toLowerCase(),
   ]);
-}
-
-function readEventDescription(value: unknown): unknown {
-  if (typeof value !== "string" || !value.trimStart().startsWith("{"))
-    return value;
-  try {
-    const parsed: unknown = JSON.parse(value);
-    return parsed && typeof parsed === "object" && "root" in parsed
-      ? parsed
-      : value;
-  } catch {
-    return value;
-  }
 }
 
 function buildAitRationale({
@@ -535,7 +523,7 @@ export default async function EventDetailPage({
       </p>
     </div>
   );
-  const description = redesign ? readEventDescription(publicDescription) : null;
+  const description = redesign ? readStoredLexical(publicDescription) : null;
   const plainDescription =
     typeof description === "string" ? description.trim() : "";
   const descriptionText =

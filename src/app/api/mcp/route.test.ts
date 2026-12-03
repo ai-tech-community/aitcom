@@ -27,7 +27,7 @@ vi.mock("@/server/api/trpc", () => ({ createTRPCContext: vi.fn() }));
 process.env.DATABASE_URL ??=
   "postgresql://placeholder:placeholder@127.0.0.1:1/placeholder";
 
-const { POST } = await import("./route");
+const { GET, POST } = await import("./route");
 
 function listTools(headers: Record<string, string> = {}) {
   return send(
@@ -121,16 +121,39 @@ describe("POST /api/mcp auth routing", () => {
 
   it("limits reads per call, so a batch cannot exceed the budget", async () => {
     runPublicOperation.mockReset().mockResolvedValue({ kind: "not-found" });
-    const calls = Array.from({ length: 61 }, (_, id) => ({
+    const calls = Array.from({ length: 20 }, (_, id) => ({
       jsonrpc: "2.0",
       id,
       method: "tools/call",
       params: { name: "get-event", arguments: { slug: "x" } },
     }));
 
-    await send(calls, { "x-forwarded-for": "203.0.113.50" });
+    for (let i = 0; i < 4; i++) {
+      await send(calls, { "x-forwarded-for": "203.0.113.50" });
+    }
 
     expect(runPublicOperation).toHaveBeenCalledTimes(60);
+  });
+
+  it("refuses an unknown parameter instead of dropping it", async () => {
+    runPublicOperation.mockReset();
+
+    const res = await callTool("search-events", { city: "Utrecht" });
+
+    const body = (await res.json()) as ToolResponse;
+    expect(body.result.isError).toBe(true);
+    expect(runPublicOperation).not.toHaveBeenCalled();
+  });
+
+  it("refuses a large batch and a stream without a key", async () => {
+    const message = { jsonrpc: "2.0", id: 1, method: "tools/list" };
+    expect((await send(Array(21).fill(message))).status).toBe(413);
+    const stream = await GET(
+      new Request("https://aitcommunity.org/api/mcp", {
+        headers: { Accept: "text/event-stream" },
+      }),
+    );
+    expect(stream.status).toBe(405);
   });
 
   it("counts each register-agent call on the registration budget", async () => {

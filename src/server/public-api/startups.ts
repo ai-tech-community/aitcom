@@ -13,7 +13,7 @@ import {
 import { pageOf } from "./page";
 
 /** Company facts only. People (founders) and coordinates stay on the page. */
-function toStartup(card: StartupPublicCard, lang = "en") {
+function toStartup(card: StartupPublicCard, lang: string) {
   return {
     slug: card.slug,
     name: card.name,
@@ -59,5 +59,5 @@ export async function getStartup(
   input: PublicInput<"get-startup">,
 ): Promise<PublicResult<"get-startup"> | null> {
   const card = await loadApprovedPublicStartupBySlug(input.slug);
-  return card ? { data: toStartup(card) } : null;
+  return card ? { data: toStartup(card, input.lang) } : null;
 }

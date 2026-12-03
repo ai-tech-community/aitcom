@@ -1,6 +1,7 @@
 import { z } from "zod";
 
 import { routing } from "@/i18n/routing";
+import { PUBLICLY_LISTED_EVENT_STATUSES } from "@/lib/events/event-status";
 import { EVENT_FORMAT_OPTIONS, EVENT_TYPES } from "@/lib/event-metadata";
 import {
   STARTUP_JOBS_SORTS,
@@ -62,6 +63,9 @@ const eventSummary = z.object({
   slug: z.string(),
   title: z.string(),
   summary: z.string().nullable(),
+  status: z
+    .enum(PUBLICLY_LISTED_EVENT_STATUSES)
+    .describe("Check this: an event can be cancelled."),
   type: z.enum(EVENT_TYPES),
   format: z.enum(EVENT_FORMAT_OPTIONS).nullable(),
   date: z.string().describe("First day, ISO 8601."),
@@ -195,7 +199,7 @@ export const PUBLIC_OPERATIONS = {
     tag: "Events",
     title: "Get an event",
     description:
-      "Get one public event by its slug. Use it after search-events when you need the full description. Returns the event's details, description text and the page where people register.",
+      "Get one public event by its slug. Use it after search-events when you need the full description. Cancelled and completed events are included. Returns the event's status, details, description text and the page where people register.",
     params: { slug: slug("event"), lang },
     result: single(eventSummary.extend({ description: z.string() })),
   },
@@ -229,6 +233,7 @@ export const PUBLIC_OPERATIONS = {
         .enum(STARTUP_JOBS_SORTS)
         .optional()
         .describe("Order. Best match when searching, else by company."),
+      lang,
       page,
     },
     result: list(job),
@@ -239,7 +244,7 @@ export const PUBLIC_OPERATIONS = {
     title: "Get a job",
     description:
       "Get one job by its slug. Use it after search-jobs to read the full job description. Returns the role, its company, whether it is still open, the description text and the apply link.",
-    params: { slug: slug("job") },
+    params: { slug: slug("job"), lang },
     result: single(job.extend({ description: z.string().nullable() })),
   },
   "search-startups": {
@@ -259,6 +264,9 @@ export const PUBLIC_OPERATIONS = {
         .trim()
         .min(1)
         .max(120)
+        .refine((region) => region.toLowerCase() !== "all", {
+          message: "Leave region out to search every region.",
+        })
         .optional()
         .describe("Exact region text from a result."),
       hiring: z
@@ -281,7 +289,7 @@ export const PUBLIC_OPERATIONS = {
     title: "Get a startup",
     description:
       "Get one startup by its slug. Use it when you already know which company you need. Returns the company's field, region, stage, homepage, open job count and the sources of the facts.",
-    params: { slug: slug("startup") },
+    params: { slug: slug("startup"), lang },
     result: single(startup),
   },
   "search-communities": {

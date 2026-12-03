@@ -37,7 +37,7 @@ function problem(
   const [status, title] = PROBLEMS[code];
   return Response.json(
     {
-      type: `${absoluteLocaleUrl("en", "/developers")}#errors`,
+      type: absoluteLocaleUrl("en", "/developers"),
       title,
       status,
       code,
