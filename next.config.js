@@ -61,6 +61,17 @@ const config = {
       trailingSlashRedirect,
     ];
   },
+  // Markdown twins of pages (src/lib/agent-docs). Real .md routes such as
+  // /agent.md are matched first, because these run after the filesystem.
+  async rewrites() {
+    return [
+      { source: "/index.md", destination: "/api/markdown/en" },
+      {
+        source: "/:locale(en|nl|fr)/:path(.+)\\.md",
+        destination: "/api/markdown/:locale/:path",
+      },
+    ];
+  },
   async headers() {
     return [
       {

@@ -4,11 +4,20 @@ import { routing } from "./i18n/routing";
 import { localeFromPathname, stripLocalePrefix } from "./i18n/locale-path";
 import { investigationStartupRewriteTarget } from "./lib/investigations/startup-url-policy";
 import { getAuthAliasRedirect, getJoinDoorRedirect } from "./lib/join-path";
+import { prefersMarkdown } from "./lib/agent-docs/negotiation";
+import {
+  markdownPageFor,
+  markdownRoutePath,
+  markdownTwinPath,
+} from "./lib/agent-docs/paths";
 import { getApexToWwwRedirectUrl } from "./server/better-auth/base-url";
 
 const intlMiddleware = createMiddleware(routing);
 
 // Invite pages explain the invitation to guests; only redemption requires auth.
+const DISCOVERY_LINKS =
+  '</llms.txt>; rel="describedby"; type="text/plain", </sitemap.xml>; rel="sitemap"; type="application/xml"';
+
 const protectedPaths = ["/dashboard"];
 
 export default function middleware(request: NextRequest) {
@@ -71,7 +80,23 @@ export default function middleware(request: NextRequest) {
     return NextResponse.redirect(signInUrl);
   }
 
-  return intlMiddleware(request);
+  const markdownPage = markdownPageFor(pathname);
+  if (markdownPage && prefersMarkdown(request.headers.get("accept"))) {
+    const url = request.nextUrl.clone();
+    url.pathname = markdownRoutePath(markdownPage);
+    return NextResponse.rewrite(url);
+  }
+
+  const response = intlMiddleware(request);
+  response.headers.append("Link", DISCOVERY_LINKS);
+  if (markdownPage) {
+    response.headers.append(
+      "Link",
+      `<${markdownTwinPath(markdownPage)}>; rel="alternate"; type="text/markdown"`,
+    );
+    response.headers.append("Vary", "Accept");
+  }
+  return response;
 }
 
 export const config = {

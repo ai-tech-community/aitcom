@@ -196,6 +196,8 @@ export function HubShell({
       : localSurfaces[active?.href ?? ""];
   const contextualDestinations: ShellDestination[] = [
     { href: "/messages", label: nav("messages") },
+    { href: "/about", label: legal("about") },
+    { href: "/contact", label: legal("contact") },
     { href: "/privacy", label: legal("privacy") },
     { href: "/security", label: legal("security") },
     { href: "/terms", label: legal("terms") },

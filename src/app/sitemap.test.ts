@@ -36,6 +36,8 @@ const STATIC_PATHS = [
   "/agents",
   "/ideas",
   "/privacy",
+  "/about",
+  "/contact",
   "/terms",
   "/setup",
   "/join",

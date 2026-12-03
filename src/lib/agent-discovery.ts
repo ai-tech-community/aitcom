@@ -20,9 +20,16 @@ Sitemap: https://aitcommunity.org/sitemap.xml
  */
 export const MCP_SERVER_CARD = {
   name: MCP_SERVER_NAME,
+  title: "AIT Community",
   version: MCP_SERVER_VERSION,
   description:
     "The home for AI communities. Host yours, onboard your people, and grow together.",
+  icons: [
+    {
+      src: "https://www.aitcommunity.org/logo-icon.png",
+      mimeType: "image/png",
+    },
+  ],
   remotes: [
     {
       type: "streamable-http" as const,
