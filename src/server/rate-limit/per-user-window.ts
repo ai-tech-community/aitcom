@@ -8,6 +8,8 @@ export type PerUserLimitResult = {
   allowed: boolean;
   remaining: number;
   retryAfterSecs: number;
+  /** Seconds until the window starts over. */
+  resetAfterSecs: number;
 };
 
 const PRUNE_ABOVE = 1_000;
@@ -34,19 +36,31 @@ export function createPerUserLimit({
 
     if (!window || at > window.resetAt) {
       windows.set(userId, { count: 1, resetAt: at + windowMs });
-      return { allowed: true, remaining: max - 1, retryAfterSecs: 0 };
+      return {
+        allowed: true,
+        remaining: max - 1,
+        retryAfterSecs: 0,
+        resetAfterSecs: Math.ceil(windowMs / 1000),
+      };
     }
 
+    const resetAfterSecs = Math.ceil((window.resetAt - at) / 1000);
     if (window.count >= max) {
       return {
         allowed: false,
         remaining: 0,
-        retryAfterSecs: Math.ceil((window.resetAt - at) / 1000),
+        retryAfterSecs: resetAfterSecs,
+        resetAfterSecs,
       };
     }
 
     window.count++;
-    return { allowed: true, remaining: max - window.count, retryAfterSecs: 0 };
+    return {
+      allowed: true,
+      remaining: max - window.count,
+      retryAfterSecs: 0,
+      resetAfterSecs,
+    };
   };
   // An observation seam for the pruning test; callers still use the function.
   return Object.assign(check, { size: () => windows.size });

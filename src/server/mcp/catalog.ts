@@ -4,7 +4,7 @@ import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 
 import {
   createMcpServer,
-  createRegistrationMcpServer,
+  createPublicMcpServer,
   type Caller,
 } from "@/app/api/mcp/server";
 import type { CatalogTool } from "./catalog-meta";
@@ -49,7 +49,12 @@ async function listServerTools(server: McpServer): Promise<CatalogTool[]> {
 }
 
 async function loadToolCatalog(): Promise<CatalogTool[]> {
-  const registration = await listServerTools(createRegistrationMcpServer());
+  const visitor = await listServerTools(
+    createPublicMcpServer({
+      read: () => ({ allowed: true, retryAfterSecs: 0 }),
+      registration: () => true,
+    }),
+  );
   const authenticated = await listServerTools(
     createMcpServer(createStubCaller(), {
       ownerId: "tool-catalog",
@@ -58,7 +63,7 @@ async function loadToolCatalog(): Promise<CatalogTool[]> {
     }),
   );
   const seen = new Set<string>();
-  return [...registration, ...authenticated].filter((t) =>
+  return [...visitor, ...authenticated].filter((t) =>
     seen.has(t.name) ? false : (seen.add(t.name), true),
   );
 }

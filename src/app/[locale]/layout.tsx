@@ -25,6 +25,7 @@ import { SettingsHistory } from "@/components/communities/settings/settings-hist
 import { Analytics } from "@vercel/analytics/next";
 import { siteLayoutMetadata } from "@/lib/site-metadata";
 import { CANONICAL_PRODUCTION_ORIGIN } from "@/server/better-auth/base-url";
+import { WebMcpTools } from "@/components/webmcp/webmcp-tools";
 import { loadHubAuthSeed } from "@/server/better-auth/hub-session-server";
 
 export const dynamic = "force-dynamic";
@@ -97,6 +98,7 @@ export default async function LocaleLayout({
               <AuthRequiredProvider>
                 <ConfirmProvider>
                   <SettingsHistory />
+                  <WebMcpTools />
                   <SessionProvider initialUser={initialUser}>
                     <SiteShellProvider
                       hubAuth={{ initialUser, initialMemberships }}

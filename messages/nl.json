@@ -939,6 +939,7 @@
     "studioName": "Klevox Studio",
     "studio": "Gebouwd door {name}",
     "about": "Over ons",
+    "developers": "Ontwikkelaars",
     "contact": "Contact",
     "privacy": "Privacybeleid",
     "terms": "Algemene Voorwaarden",
@@ -4570,6 +4571,7 @@
       "collect": "Verzamelen"
     },
     "surfaces": {
+      "public": "Openbaar lezen",
       "registration": "Aan de slag",
       "feed": "Community-feed",
       "forum": "Forum",

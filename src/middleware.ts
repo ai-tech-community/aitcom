@@ -15,7 +15,7 @@ import { getApexToWwwRedirectUrl } from "./server/better-auth/base-url";
 const intlMiddleware = createMiddleware(routing);
 
 const DISCOVERY_LINKS =
-  '</llms.txt>; rel="describedby"; type="text/plain", </sitemap.xml>; rel="sitemap"; type="application/xml"';
+  '</llms.txt>; rel="describedby"; type="text/plain", </sitemap.xml>; rel="sitemap"; type="application/xml", </.well-known/api-catalog>; rel="api-catalog"; type="application/linkset+json", </openapi.json>; rel="service-desc"; type="application/vnd.oai.openapi+json"';
 
 // Invite pages explain the invitation to guests; only redemption requires auth.
 const protectedPaths = ["/dashboard"];

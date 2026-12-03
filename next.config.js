@@ -66,6 +66,7 @@ const config = {
   async rewrites() {
     return [
       { source: "/index.md", destination: "/api/markdown/en" },
+      { source: "/en.md", destination: "/api/markdown/en" },
       {
         source: "/:locale(en|nl|fr)/:path(.+)\\.md",
         destination: "/api/markdown/:locale/:path",
@@ -111,6 +112,9 @@ const config = {
         "/.well-known/ai-catalog.json",
         "/.well-known/ard.json",
         "/.well-known/agent-skills/index.json",
+        "/.well-known/api-catalog",
+        "/openapi.json",
+        "/api/v1/:path*",
       ].map((source) => ({
         source,
         headers: [

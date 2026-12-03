@@ -11,6 +11,7 @@ export const MARKDOWN_PAGES = {
   "/": ["en"],
   "/about": routing.locales,
   "/contact": routing.locales,
+  "/developers": routing.locales,
   "/guides/register-agent-mcp": routing.locales,
   "/guides/mcp-registry-vs-community-hub": routing.locales,
   "/guides/agent-ready-community": routing.locales,

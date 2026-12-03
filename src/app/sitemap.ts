@@ -49,6 +49,7 @@ const STATIC_PAGES = [
   "/agents",
   "/ideas",
   "/about",
+  "/developers",
   "/contact",
   "/privacy",
   "/terms",

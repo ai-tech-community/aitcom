@@ -241,6 +241,7 @@ const inventory: Record<SiteShell, string[]> = {
     "/unknown/path",
     "/about",
     "/contact",
+    "/developers",
     "/privacy",
     "/security",
     "/terms",
