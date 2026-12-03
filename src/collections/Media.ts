@@ -40,7 +40,9 @@ export const Media: CollectionConfig = {
       // Required for shared uploads (covers, logos). A feed post picture's
       // description is its author's to write, and may be left empty.
       validate: (value: unknown, { siblingData }: { siblingData: unknown }) =>
-        (siblingData as { purpose?: string | null }).purpose === "feed-post" ||
+        ["feed-post", "feed-comment"].includes(
+          (siblingData as { purpose?: string | null }).purpose ?? "",
+        ) ||
         (typeof value === "string" && value.trim().length > 0) ||
         "Describe the image.",
     },

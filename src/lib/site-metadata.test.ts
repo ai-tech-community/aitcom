@@ -183,6 +183,17 @@ describe("organization JSON-LD", () => {
         url: "https://aitcommunity.org",
         logo: "https://aitcommunity.org/logo.png",
         description: SITE_COPY[locale].description,
+        sameAs: ["https://github.com/ai-tech-community"],
+        contactPoint: {
+          "@type": "ContactPoint",
+          contactType: "customer support",
+          email: "info@klevox.com",
+        },
+        address: {
+          "@type": "PostalAddress",
+          addressLocality: "Amsterdam",
+          addressCountry: "NL",
+        },
       });
     },
   );

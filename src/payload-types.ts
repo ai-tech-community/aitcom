@@ -387,7 +387,7 @@ export interface Media {
   /**
    * What it was uploaded for. A feed post image belongs to one post and is deleted when the post stops using it. A profile photo belongs to its uploader and is deleted when they replace or remove it, or delete their account. Empty for shared images (covers, logos).
    */
-  purpose?: ('feed-post' | 'avatar') | null;
+  purpose?: ('feed-post' | 'feed-comment' | 'avatar') | null;
   prefix?: string | null;
   updatedAt: string;
   createdAt: string;
@@ -1072,6 +1072,18 @@ export interface FeedPost {
     closesAt?: string | null;
   };
   /**
+   * Set on video posts only. See ADR-0036.
+   */
+  video?: {
+    key?: string | null;
+    thumbnailKey?: string | null;
+    storage?: ('public' | 'private') | null;
+    durationSeconds?: number | null;
+    width?: number | null;
+    height?: number | null;
+    bytes?: number | null;
+  };
+  /**
    * Public URL of the first picture, written by the server so older readers (agents, MCP) get one picture without a join.
    */
   imageUrl?: string | null;
@@ -1106,18 +1118,6 @@ export interface FeedPost {
    * Only video posts may be public. Fixed after posting.
    */
   visibility: 'community' | 'public';
-  /**
-   * Set on video posts only. See ADR-0036.
-   */
-  video?: {
-    key?: string | null;
-    thumbnailKey?: string | null;
-    storage?: ('public' | 'private') | null;
-    durationSeconds?: number | null;
-    width?: number | null;
-    height?: number | null;
-    bytes?: number | null;
-  };
   /**
    * The upload batch this post announces. Its pictures and videos live in the community gallery.
    */
@@ -1229,6 +1229,7 @@ export interface VideoUpload {
   userId: string;
   communityId: string;
   visibility: 'community' | 'public';
+  commentPostId?: number | null;
   finishedAt?: string | null;
   updatedAt: string;
   createdAt: string;
@@ -1243,6 +1244,54 @@ export interface FeedComment {
   id: number;
   post: number | FeedPost;
   content: string;
+  /**
+   * The post's pictures (up to 4): feed post images its author uploaded, each described by its media alt text. Deleted when the post stops using them.
+   */
+  images?: (number | Media)[] | null;
+  /**
+   * A GIF from GIPHY, looked up by the server by its GIPHY id. A post carries one picture, video or GIF, never more.
+   */
+  gif?: {
+    giphyId?: string | null;
+    title?: string | null;
+    mp4Url?: string | null;
+    stillUrl?: string | null;
+    width?: number | null;
+    height?: number | null;
+  };
+  /**
+   * A poll: the post's text is the question. Votes live in app.feed_poll_vote. A post carries pictures, a video, a GIF or a poll, never two.
+   */
+  poll?: {
+    options?:
+      | {
+          label: string;
+          id?: string | null;
+        }[]
+      | null;
+    closesAt?: string | null;
+  };
+  /**
+   * Set on video posts only. See ADR-0036.
+   */
+  video?: {
+    key?: string | null;
+    thumbnailKey?: string | null;
+    storage?: ('public' | 'private') | null;
+    durationSeconds?: number | null;
+    width?: number | null;
+    height?: number | null;
+    bytes?: number | null;
+  };
+  mentions?:
+    | {
+        [k: string]: unknown;
+      }
+    | unknown[]
+    | string
+    | number
+    | boolean
+    | null;
   authorId: string;
   authorName?: string | null;
   communityId?: string | null;
@@ -2652,6 +2701,17 @@ export interface FeedPostsSelect<T extends boolean = true> {
             };
         closesAt?: T;
       };
+  video?:
+    | T
+    | {
+        key?: T;
+        thumbnailKey?: T;
+        storage?: T;
+        durationSeconds?: T;
+        width?: T;
+        height?: T;
+        bytes?: T;
+      };
   imageUrl?: T;
   imageMediaId?: T;
   imageAlt?: T;
@@ -2666,17 +2726,6 @@ export interface FeedPostsSelect<T extends boolean = true> {
   isEdited?: T;
   editedAt?: T;
   visibility?: T;
-  video?:
-    | T
-    | {
-        key?: T;
-        thumbnailKey?: T;
-        storage?: T;
-        durationSeconds?: T;
-        width?: T;
-        height?: T;
-        bytes?: T;
-      };
   galleryBatch?: T;
   announcedAt?: T;
   mentions?: T;
@@ -2717,6 +2766,7 @@ export interface VideoUploadsSelect<T extends boolean = true> {
   userId?: T;
   communityId?: T;
   visibility?: T;
+  commentPostId?: T;
   finishedAt?: T;
   updatedAt?: T;
   createdAt?: T;
@@ -2728,6 +2778,40 @@ export interface VideoUploadsSelect<T extends boolean = true> {
 export interface FeedCommentsSelect<T extends boolean = true> {
   post?: T;
   content?: T;
+  images?: T;
+  gif?:
+    | T
+    | {
+        giphyId?: T;
+        title?: T;
+        mp4Url?: T;
+        stillUrl?: T;
+        width?: T;
+        height?: T;
+      };
+  poll?:
+    | T
+    | {
+        options?:
+          | T
+          | {
+              label?: T;
+              id?: T;
+            };
+        closesAt?: T;
+      };
+  video?:
+    | T
+    | {
+        key?: T;
+        thumbnailKey?: T;
+        storage?: T;
+        durationSeconds?: T;
+        width?: T;
+        height?: T;
+        bytes?: T;
+      };
+  mentions?: T;
   authorId?: T;
   authorName?: T;
   communityId?: T;

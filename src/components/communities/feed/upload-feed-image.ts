@@ -17,7 +17,10 @@ export class FeedImageUploadError extends Error {
  * the member's own feed post image, shrinking it on the device first when
  * it is over the upload limit. Throws a FeedImageUploadError.
  */
-export async function uploadFeedImage(file: File): Promise<UploadedFeedImage> {
+export async function uploadFeedImage(
+  file: File,
+  purpose: "feed-post" | "feed-comment" = "feed-post",
+): Promise<UploadedFeedImage> {
   const picture = await shrinkImage(file, { maxBytes: MAX_IMAGE_BYTES });
   if (picture.size > MAX_IMAGE_BYTES) {
     throw new FeedImageUploadError("tooLarge");
@@ -25,7 +28,7 @@ export async function uploadFeedImage(file: File): Promise<UploadedFeedImage> {
   const formData = new FormData();
   formData.append("file", picture);
   formData.append("alt", "");
-  formData.append("purpose", "feed-post");
+  formData.append("purpose", purpose);
   const res = await fetch("/api/upload", { method: "POST", body: formData });
   if (!res.ok) throw new FeedImageUploadError("failed");
   return (await res.json()) as UploadedFeedImage;

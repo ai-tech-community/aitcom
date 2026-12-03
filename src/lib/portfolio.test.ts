@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { projectMedia } from "./portfolio-media";
 import { portfolioInput } from "./portfolio";
 
 const piece = {
@@ -29,6 +30,38 @@ describe("portfolio input", () => {
       { description: " " },
     ]) {
       expect(portfolioInput.safeParse({ ...piece, ...change }).success).toBe(
+        false,
+      );
+    }
+  });
+  it("recognizes video project links on existing image-only portfolios", () => {
+    expect(
+      projectMedia({
+        images: [],
+        videos: [],
+        link: "https://youtu.be/abcdefghijk",
+      }),
+    ).toMatchObject([
+      {
+        kind: "embed",
+        src: "https://www.youtube-nocookie.com/embed/abcdefghijk",
+      },
+    ]);
+    expect(
+      projectMedia({
+        images: [],
+        videos: [],
+        link: "https://example.com/project",
+      }),
+    ).toEqual([]);
+  });
+  it("rejects unsupported players and bounds the video list", () => {
+    for (const videos of [
+      ["https://example.org/embed/123"],
+      ["javascript:alert(1)"],
+      Array<string>(5).fill("https://vimeo.com/123"),
+    ]) {
+      expect(portfolioInput.safeParse({ ...piece, videos }).success).toBe(
         false,
       );
     }

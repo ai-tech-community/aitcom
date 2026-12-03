@@ -17,7 +17,11 @@ import {
   PUBLIC_EVENTS_H1,
   PUBLIC_EVENTS_META,
 } from "@/lib/events/public-events";
-import { STARTUPS_H1, STARTUPS_META } from "@/lib/investigations/startups";
+import {
+  STARTUPS_DOCUMENT_TITLE,
+  STARTUPS_H1,
+  STARTUPS_META,
+} from "@/lib/investigations/startups";
 import en from "../../messages/en.json";
 import fr from "../../messages/fr.json";
 import nl from "../../messages/nl.json";
@@ -150,6 +154,21 @@ vi.mock("@/server/payload", () => ({
 
 vi.mock("@/server/startups/queries", () => ({
   listApprovedPublicStartups: async () => [],
+  queryStartupDirectory: async () => ({
+    items: [],
+    page: 1,
+    totalPages: 1,
+    total: 0,
+    pageSize: 24,
+    catalogTotal: 0,
+    filterOptions: { regions: [], stages: [] },
+    counts: {
+      countries: [],
+      categories: [],
+      ai: { yes: 0, no: 0 },
+      hiring: 0,
+    },
+  }),
   findApprovedPublicStartupBySlug: async () => ({
     id: "zwo",
     name: "ZWO Astrophotography",
@@ -345,7 +364,7 @@ const routes: RouteCase[] = [
   },
   {
     id: "startups",
-    enTitle: STARTUPS_H1,
+    enTitle: STARTUPS_DOCUMENT_TITLE,
     titleDiffers: true,
     load: () => startupsMetadata({ searchParams: emptySearch }),
   },

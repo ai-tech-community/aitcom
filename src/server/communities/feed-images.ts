@@ -59,7 +59,12 @@ export async function loadImageAlts(
  */
 export async function claimFeedImages(
   payload: Payload,
-  input: { images: FeedImageChoice[]; userId: string; postId?: number },
+  input: {
+    images: FeedImageChoice[];
+    userId: string;
+    postId?: number;
+    purpose?: "feed-post" | "feed-comment";
+  },
 ): Promise<FeedImage[]> {
   const ids = input.images.map((image) => image.id);
   if (new Set(ids).size !== ids.length || ids.length > MAX_POST_IMAGES) {
@@ -81,13 +86,14 @@ export async function claimFeedImages(
     if (
       !doc?.url ||
       doc.uploadedBy !== input.userId ||
-      doc.purpose !== "feed-post"
+      doc.purpose !== (input.purpose ?? "feed-post")
     ) {
       throw new TRPCError({ code: "BAD_REQUEST", message: NOT_AVAILABLE });
     }
   }
   const { totalDocs: usedElsewhere } = await payload.count({
-    collection: "feed-posts",
+    collection:
+      input.purpose === "feed-comment" ? "feed-comments" : "feed-posts",
     where: {
       and: [
         { images: { in: ids } },
@@ -212,6 +218,7 @@ export async function cleanUpPostImages(
   keep: readonly number[],
   options: {
     context: string;
+    purpose?: "feed-post" | "feed-comment";
     log?: (message: string, detail: unknown) => void;
   },
 ): Promise<void> {
@@ -226,7 +233,10 @@ export async function cleanUpPostImages(
     await payload.delete({
       collection: "media",
       where: {
-        and: [{ id: { in: dropped } }, { purpose: { equals: "feed-post" } }],
+        and: [
+          { id: { in: dropped } },
+          { purpose: { equals: options.purpose ?? "feed-post" } },
+        ],
       },
     });
   } catch (error) {

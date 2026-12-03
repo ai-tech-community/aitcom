@@ -239,6 +239,8 @@ const inventory: Record<SiteShell, string[]> = {
   hub: [
     "/",
     "/unknown/path",
+    "/about",
+    "/contact",
     "/privacy",
     "/security",
     "/terms",

@@ -4085,34 +4085,44 @@ export const hackathonVotes = appSchema.table(
  *  closes. `option_id` is a Payload array row id on the post, kept without
  *  a foreign key on purpose (Payload rewrites array rows on save); a vote
  *  for an option the post no longer has counts for nothing. */
-export const feedPollVotes = appSchema.table(
-  "feed_poll_vote",
-  (d) => ({
-    id: d
-      .varchar({ length: 255 })
-      .notNull()
-      .primaryKey()
-      .$defaultFn(() => crypto.randomUUID()),
-    postId: d.integer().notNull(), // References Payload feed_posts (cascade)
-    userId: d
-      .varchar({ length: 255 })
-      .notNull()
-      .references(() => user.id, { onDelete: "cascade" }),
-    optionId: d.varchar({ length: 255 }).notNull(),
-    createdAt: d
-      .timestamp({ withTimezone: true })
-      .default(sql`CURRENT_TIMESTAMP`)
-      .notNull(),
-    updatedAt: d
-      .timestamp({ withTimezone: true })
-      .default(sql`CURRENT_TIMESTAMP`)
-      .notNull()
-      .$onUpdate(() => new Date()),
-  }),
-  (t) => [
-    uniqueIndex("feed_poll_vote_post_user_idx").on(t.postId, t.userId),
-    index("feed_poll_vote_post_option_idx").on(t.postId, t.optionId),
-  ],
+function pollVoteTable<T extends "feed_poll_vote" | "feed_comment_poll_vote">(
+  name: T,
+  ownerColumn: "post_id" | "comment_id",
+) {
+  return appSchema.table(
+    name,
+    (d) => ({
+      id: d
+        .varchar({ length: 255 })
+        .notNull()
+        .primaryKey()
+        .$defaultFn(() => crypto.randomUUID()),
+      postId: d.integer(ownerColumn).notNull(), // References Payload feed_posts (cascade)
+      userId: d
+        .varchar({ length: 255 })
+        .notNull()
+        .references(() => user.id, { onDelete: "cascade" }),
+      optionId: d.varchar({ length: 255 }).notNull(),
+      createdAt: d
+        .timestamp({ withTimezone: true })
+        .default(sql`CURRENT_TIMESTAMP`)
+        .notNull(),
+      updatedAt: d
+        .timestamp({ withTimezone: true })
+        .default(sql`CURRENT_TIMESTAMP`)
+        .notNull()
+        .$onUpdate(() => new Date()),
+    }),
+    (t) => [
+      uniqueIndex(`${name}_post_user_idx`).on(t.postId, t.userId),
+      index(`${name}_post_option_idx`).on(t.postId, t.optionId),
+    ],
+  );
+}
+export const feedPollVotes = pollVoteTable("feed_poll_vote", "post_id");
+export const feedCommentPollVotes = pollVoteTable(
+  "feed_comment_poll_vote",
+  "comment_id",
 );
 
 export const communityLumaIntegrations = appSchema.table(
@@ -6282,6 +6292,11 @@ export const portfolioPieces = appSchema.table(
     title: d.text().notNull(),
     description: d.text().notNull(),
     link: d.text(),
+    videos: d
+      .text()
+      .array()
+      .notNull()
+      .default(sql`'{}'::text[]`),
     images: d.text().array().notNull(),
     available: d.boolean().notNull().default(false),
     featured: d.boolean().notNull().default(false),

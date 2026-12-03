@@ -46,7 +46,12 @@ const UPLOAD_EXPIRED = "That upload has expired. Please try again.";
 /** Grants one video and one thumbnail upload, within the daily limit. */
 export async function issueVideoUpload(
   deps: VideoPostDeps,
-  input: { userId: string; communityId: string; visibility: VideoVisibility },
+  input: {
+    userId: string;
+    communityId: string;
+    visibility: VideoVisibility;
+    commentPostId?: number;
+  },
 ): Promise<{
   uploadId: string;
   video: PresignedUpload;
@@ -78,6 +83,7 @@ export async function issueVideoUpload(
       userId: input.userId,
       communityId: input.communityId,
       visibility: input.visibility,
+      commentPostId: input.commentPostId,
     },
   });
   const keys = videoObjectKeys({ ...input, uploadId });
@@ -135,7 +141,12 @@ type UploadedVideo = {
  */
 async function openGrant(
   deps: VideoPostDeps,
-  input: { userId: string; communityId: string; uploadId: string },
+  input: {
+    userId: string;
+    communityId: string;
+    uploadId: string;
+    commentPostId?: number;
+  },
 ): Promise<{ grant: VideoGrant; keys: { video: string; thumbnail: string } }> {
   const { docs } = await deps.payload.find({
     collection: "video-uploads",
@@ -147,6 +158,7 @@ async function openGrant(
   if (
     grant?.userId !== input.userId ||
     grant.communityId !== input.communityId ||
+    (grant.commentPostId ?? undefined) !== input.commentPostId ||
     grant.finishedAt
   ) {
     throw new TRPCError({ code: "NOT_FOUND", message: UPLOAD_EXPIRED });
@@ -226,6 +238,27 @@ async function verifiedVideo(
     height: Math.round(input.height),
     bytes: video.bytes,
   };
+}
+
+export async function verifyCommentVideo(
+  deps: VideoPostDeps,
+  input: {
+    userId: string;
+    communityId: string;
+    uploadId: string;
+    commentPostId: number;
+  } & UploadedVideo,
+) {
+  const { grant, keys } = await openGrant(deps, input);
+  const video = await verifiedVideo(
+    deps,
+    grant,
+    keys,
+    input,
+    deps.now?.() ?? new Date(),
+    "feed.addComment",
+  );
+  return { video, grantId: grant.id };
 }
 
 /**
@@ -374,7 +407,7 @@ export async function replacePostVideo(
   return { id: post.id };
 }
 
-async function markGrantFinished(
+export async function markGrantFinished(
   deps: VideoPostDeps,
   grantId: number,
   now: Date,

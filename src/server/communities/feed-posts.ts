@@ -221,9 +221,9 @@ export type FeedPostView = Omit<
 };
 
 /** The pictures of a set of posts, by media id, in one query. */
-async function loadImageViews(
+export async function loadImageViews(
   payload: Payload,
-  posts: readonly FeedPost[],
+  posts: readonly Pick<FeedPost, "images">[],
 ): Promise<Map<number, FeedImageView>> {
   const ids = [...new Set(posts.flatMap((post) => imageIdsOf(post)))];
   const views = new Map<number, FeedImageView>();
@@ -256,8 +256,8 @@ async function loadImageViews(
   return views;
 }
 
-async function videoView(
-  post: FeedPost,
+export async function videoView(
+  post: Pick<FeedPost, "video" | "visibility">,
   storage: VideoStorageSource,
 ): Promise<FeedVideoView | null> {
   const video = post.video;

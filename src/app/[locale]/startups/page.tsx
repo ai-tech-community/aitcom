@@ -6,9 +6,7 @@ import { StartupsPage } from "@/components/investigations/startups-page";
 import {
   STARTUPS_INSIGHTS_PATH,
   STARTUPS_PATH,
-  applyStartupDirectoryQuery,
   buildStartupDirectoryPath,
-  paginateStartupCards,
   parseStartupDirectoryQuery,
   startupDirectoryCanonicalPath,
   startupDirectoryFilteredRobots,
@@ -28,10 +26,7 @@ import {
   toHubAuthUser,
 } from "@/server/better-auth/hub-session";
 import { getSession } from "@/server/better-auth/server";
-import {
-  listApprovedPublicStartups,
-  listPendingStartups,
-} from "@/server/startups/queries";
+import { queryStartupDirectory } from "@/server/startups/queries";
 
 export const dynamic = "force-dynamic";
 
@@ -59,8 +54,7 @@ export async function generateMetadata({
   const locale = await getLocale();
   const t = await getTranslations("investigationsStartups");
   const raw = await searchParams;
-  const companies = await listApprovedPublicStartups();
-  const publicRobots = startupsPublicRobots(companies.length);
+  const publicRobots = startupsPublicRobots();
   if (isStartupInsightsTab(raw.tab)) {
     return {
       title: t("title"),
@@ -69,42 +63,41 @@ export async function generateMetadata({
     };
   }
   const query = parseStartupDirectoryQuery(raw);
-  const filtered = applyStartupDirectoryQuery(
-    companies,
+  const listing = await queryStartupDirectory({
     query,
-    resolveLocale(locale),
-  );
-  const pagination = paginateStartupCards(filtered, query.page);
+    locale: resolveLocale(locale),
+    scope: "page",
+  });
   const canonicalPath = startupDirectoryCanonicalPath({
     ...query,
-    page: pagination.page,
+    page: listing.page,
   });
   const robots = startupDirectoryHasFilters(query)
     ? startupDirectoryFilteredRobots()
     : publicRobots;
 
   const paginationLinks =
-    !startupDirectoryHasFilters(query) && pagination.totalPages > 1
+    !startupDirectoryHasFilters(query) && listing.totalPages > 1
       ? {
           pagination: {
-            ...(pagination.page > 1
+            ...(listing.page > 1
               ? {
                   previous: absoluteLocaleUrl(
                     locale,
                     buildStartupDirectoryPath({
                       ...query,
-                      page: pagination.page - 1,
+                      page: listing.page - 1,
                     }),
                   ),
                 }
               : {}),
-            ...(pagination.page < pagination.totalPages
+            ...(listing.page < listing.totalPages
               ? {
                   next: absoluteLocaleUrl(
                     locale,
                     buildStartupDirectoryPath({
                       ...query,
-                      page: pagination.page + 1,
+                      page: listing.page + 1,
                     }),
                   ),
                 }
@@ -113,10 +106,10 @@ export async function generateMetadata({
         }
       : {};
 
-  const title = t("title");
+  const title = t("documentTitle");
   const description = t("metaDescription");
   return {
-    title,
+    title: { absolute: title },
     description,
     robots,
     ...buildOgMeta(title, description, t("metaKicker")),
@@ -139,19 +132,21 @@ export default async function StartupsInvestigationPage({
   const t = await getTranslations("investigationsStartups");
   const session = await getSession();
   const query = parseStartupDirectoryQuery(raw);
-  const companies = await listApprovedPublicStartups();
   const isModerator = session?.user
     ? await userIsHubOperator(session.user.id)
     : false;
-  const directory = isModerator
-    ? [...(await listPendingStartups()), ...companies]
-    : companies;
+  const listing = await queryStartupDirectory({
+    query,
+    locale: resolveLocale(locale),
+    includePending: isModerator,
+    scope: "page",
+  });
 
   return (
     <StartupsPage
       locale={locale}
       t={t}
-      companies={directory}
+      listing={listing}
       isModerator={isModerator}
       query={query}
       promoteJoin={shouldPromoteJoin(toHubAuthUser(session?.user))}

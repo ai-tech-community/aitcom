@@ -41,6 +41,9 @@ it("publishes the authored project with its uploaded image and opt-in settings",
     },
   });
   await screen.findByRole("button", { name: "Remove image 1" });
+  fireEvent.change(screen.getByLabelText("Video links (optional)"), {
+    target: { value: "https://vimeo.com/12345" },
+  });
   fireEvent.click(
     screen.getByRole("switch", { name: "Available for similar work" }),
   );
@@ -55,6 +58,7 @@ it("publishes the authored project with its uploaded image and opt-in settings",
     title: "Portrait study",
     description: "I shot these portraits in daylight.",
     link: null,
+    videos: ["https://vimeo.com/12345"],
     images: ["/api/media/file/portrait.jpg"],
     featured: true,
     available: true,

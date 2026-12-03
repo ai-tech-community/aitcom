@@ -121,6 +121,23 @@ describe("claimFeedImages", () => {
     purpose: "feed-post",
   });
 
+  it("claims a comment upload only for a comment", async () => {
+    const payload = fakePayload();
+    payload.find.mockResolvedValue({
+      docs: [{ ...own(2), purpose: "feed-comment" }],
+    });
+    const input = { images: [{ id: 2, alt: "Cats" }], userId: "u1" };
+    await expect(
+      claimFeedImages(payload as never, input),
+    ).rejects.toMatchObject({ code: "BAD_REQUEST" });
+    await expect(
+      claimFeedImages(payload as never, { ...input, purpose: "feed-comment" }),
+    ).resolves.toHaveLength(1);
+    expect(payload.count).toHaveBeenCalledWith(
+      expect.objectContaining({ collection: "feed-comments" }),
+    );
+  });
+
   it("claims the member's own pictures in order and saves new descriptions", async () => {
     const payload = fakePayload();
     payload.find.mockResolvedValue({ docs: [own(2, "old"), own(1)] });

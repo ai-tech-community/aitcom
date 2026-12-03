@@ -28,7 +28,9 @@ export type PictureUploadsSnapshot = readonly Upload[];
  * past it); `add` answers how many it had to leave out. A picture that
  * fails to upload stays, with the reason, until it is retried or removed.
  */
-export function usePictureUploads() {
+export function usePictureUploads(
+  purpose: "feed-post" | "feed-comment" = "feed-post",
+) {
   const [uploads, setUploads] = useState<Upload[]>([]);
   const count = useRef(0);
   const previews = useRef(new Set<string>());
@@ -47,16 +49,19 @@ export function usePictureUploads() {
       list.map((u) => (u.key === key ? { ...u, ...patch } : u)),
     );
 
-  const start = useCallback((key: string, file: File) => {
-    uploadFeedImage(file).then(
-      (uploaded) => change(key, { uploaded, failed: null }),
-      (error: unknown) =>
-        change(key, {
-          failed:
-            error instanceof FeedImageUploadError ? error.reason : "failed",
-        }),
-    );
-  }, []);
+  const start = useCallback(
+    (key: string, file: File) => {
+      uploadFeedImage(file, purpose).then(
+        (uploaded) => change(key, { uploaded, failed: null }),
+        (error: unknown) =>
+          change(key, {
+            failed:
+              error instanceof FeedImageUploadError ? error.reason : "failed",
+          }),
+      );
+    },
+    [purpose],
+  );
 
   const add = useCallback(
     (files: File[]): number => {

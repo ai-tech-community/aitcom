@@ -74,6 +74,7 @@ describe("community video schema", () => {
       "userId",
       "communityId",
       "visibility",
+      "commentPostId",
       "finishedAt",
     ]);
   });

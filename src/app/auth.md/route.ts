@@ -1,7 +1,7 @@
 import { AUTH_MD } from "@/lib/agent-discovery";
+import { markdownResponse } from "@/lib/agent-docs/respond";
+import { CANONICAL_SITE_ORIGIN } from "@/lib/metadata";
 
 export function GET() {
-  return new Response(AUTH_MD, {
-    headers: { "Content-Type": "text/markdown; charset=utf-8" },
-  });
+  return markdownResponse(AUTH_MD, `${CANONICAL_SITE_ORIGIN}/auth.md`);
 }

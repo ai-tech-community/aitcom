@@ -170,7 +170,7 @@ export function LandingHeroPreview({
               </Link>
             )}
             <div className="pt-3 [&_h3_a]:inline-flex [&_h3_a]:min-h-11 [&_h3_a]:items-center [&_h3_a]:wrap-anywhere [&_li]:py-2 [&_ol]:border-b-0">
-              <SectionLabel as="p" bordered={false}>
+              <SectionLabel as="h2" bordered={false}>
                 {t("previewLatest")}
               </SectionLabel>
               {latestNews && (

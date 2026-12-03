@@ -19,6 +19,7 @@ const m = vi.hoisted(() => ({
   },
 }));
 
+vi.mock("./post-composer", () => ({ PostComposer: () => null }));
 vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
 vi.mock("@/i18n/navigation", () => ({
   Link: ({ href, children, ...rest }: React.ComponentProps<"a">) => (
@@ -89,7 +90,7 @@ describe("FeedComments", () => {
   it("links a commenter's name to their profile, and never a private one", async () => {
     const comment = (id: number, authorId: string, authorName: string) => ({
       id,
-      content: "Nice",
+      content: "**Nice**",
       authorId,
       authorName,
       authorImage: null,
@@ -106,6 +107,7 @@ describe("FeedComments", () => {
           <FeedComments postId={7} communitySlug="town" currentUserId="u1" />
         </NextIntlClientProvider>,
       );
+      expect(screen.getAllByText("Nice")[0]?.tagName).toBe("STRONG");
       const naomi = screen.getByRole("link", { name: "Naomi" });
       expect(naomi).toHaveAttribute("href", "/members/u-naomi");
       expect(screen.queryByRole("link", { name: "Sam" })).toBeNull();

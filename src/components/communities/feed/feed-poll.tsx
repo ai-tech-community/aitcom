@@ -24,10 +24,12 @@ import { api } from "@/trpc/react";
  */
 export function FeedPoll({
   postId,
+  commentId,
   poll,
   viewer,
 }: {
   postId: number;
+  commentId?: number;
   poll: FeedPollView;
   /** A member may vote; a guest is asked to sign in; an outsider to join. */
   viewer: "member" | "guest" | "outsider";
@@ -58,6 +60,10 @@ export function FeedPoll({
       setHeard(input.optionId === null ? t("voteTakenBack") : t("voteCounted"));
       focusAfter.current = input.optionId === null ? "answers" : "takeBack";
       // Other copies of this post (pinned, the activity list) catch up.
+      if (commentId !== undefined) {
+        void utils.feed.getComments.invalidate({ postId });
+        return;
+      }
       void utils.feed.getFeed.invalidate();
       void utils.feed.getActivity.invalidate();
     },
@@ -80,7 +86,15 @@ export function FeedPoll({
   const closed = view.closed || new Date(view.closesAt) <= now;
   const showResults = closed || viewer === "outsider" || view.myVote !== null;
   const cast = (optionId: string) =>
-    requireAuth(() => vote.mutate({ postId, optionId }), t("signInToVote"));
+    requireAuth(
+      () =>
+        vote.mutate({
+          postId,
+          ...(commentId === undefined ? {} : { commentId }),
+          optionId,
+        }),
+      t("signInToVote"),
+    );
   const shares = pollPercentages(view.options.map((option) => option.votes));
 
   return (
@@ -173,7 +187,13 @@ export function FeedPoll({
           size="sm"
           className="-ml-2"
           disabled={vote.isPending}
-          onClick={() => vote.mutate({ postId, optionId: null })}
+          onClick={() =>
+            vote.mutate({
+              postId,
+              ...(commentId === undefined ? {} : { commentId }),
+              optionId: null,
+            })
+          }
         >
           {t("takeBack")}
         </Button>
