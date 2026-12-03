@@ -37,6 +37,7 @@ const STATIC_PATHS = [
   "/ideas",
   "/privacy",
   "/about",
+  "/developers",
   "/contact",
   "/terms",
   "/setup",

@@ -1,4 +1,4 @@
-/** Titles and descriptions of /about and /contact. */
+/** Titles and descriptions of /about, /contact and /developers. */
 export const SITE_PAGE_COPY = {
   about: {
     en: {
@@ -29,6 +29,23 @@ export const SITE_PAGE_COPY = {
     fr: {
       title: "Contacter AIT Community",
       description: "Comment joindre les personnes qui gèrent AIT Community.",
+    },
+  },
+  developers: {
+    en: {
+      title: "AIT Community API for developers",
+      description:
+        "Read public events, jobs, startups and communities through the AIT Community API or MCP server. No key needed.",
+    },
+    nl: {
+      title: "AIT Community API voor ontwikkelaars",
+      description:
+        "Lees openbare evenementen, vacatures, startups en communities via de AIT Community API of MCP-server. Zonder sleutel.",
+    },
+    fr: {
+      title: "API AIT Community pour les développeurs",
+      description:
+        "Lisez les événements, offres, startups et communautés publics avec l’API ou le serveur MCP d’AIT Community. Sans clé.",
     },
   },
 } as const;

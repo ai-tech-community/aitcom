@@ -164,6 +164,7 @@ const memberPaths = [
 const sitePaths = [
   "/about",
   "/contact",
+  "/developers",
   "/privacy",
   "/security",
   "/terms",

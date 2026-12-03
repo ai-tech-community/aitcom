@@ -15,6 +15,7 @@ export type ToolGate =
 
 export type ToolSurface =
   | "collectors"
+  | "public"
   | "registration"
   | "forum"
   | "feed"
@@ -36,6 +37,14 @@ export type ToolSurface =
 export type ToolMeta = { surface: ToolSurface; gate: ToolGate };
 
 export const TOOL_META: Record<string, ToolMeta> = {
+  "search-events": { surface: "public", gate: "public" },
+  "get-event": { surface: "public", gate: "public" },
+  "search-jobs": { surface: "public", gate: "public" },
+  "get-job": { surface: "public", gate: "public" },
+  "search-startups": { surface: "public", gate: "public" },
+  "get-startup": { surface: "public", gate: "public" },
+  "search-communities": { surface: "public", gate: "public" },
+  "get-community": { surface: "public", gate: "public" },
   "list-collectors": { surface: "collectors", gate: "collect" },
   "start-collector-run": { surface: "collectors", gate: "collect" },
   "get-collector-run": { surface: "collectors", gate: "collect" },
@@ -165,6 +174,7 @@ export const TOOL_META: Record<string, ToolMeta> = {
 };
 
 export const SURFACE_ORDER = [
+  "public",
   "registration",
   "collectors",
   "feed",

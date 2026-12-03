@@ -198,6 +198,7 @@ export function HubShell({
     { href: "/messages", label: nav("messages") },
     { href: "/about", label: legal("about") },
     { href: "/contact", label: legal("contact") },
+    { href: "/developers", label: legal("developers") },
     { href: "/privacy", label: legal("privacy") },
     { href: "/security", label: legal("security") },
     { href: "/terms", label: legal("terms") },

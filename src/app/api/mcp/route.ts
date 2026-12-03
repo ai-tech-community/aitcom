@@ -5,10 +5,15 @@ import { validateApiKey } from "@/server/agent/api-key";
 import { checkRegistrationRateLimit } from "@/server/agent/rate-limit";
 import { createCaller } from "@/server/api/root";
 import { createTRPCContext } from "@/server/api/trpc";
+import {
+  checkAnonymousMcpLimit,
+  checkPublicReadLimit,
+} from "@/server/public-api/rate-limit";
+import { clientIpFromHeaders } from "@/server/rate-limit/client-ip";
 import { MCP_SERVER_NAME } from "@/server/mcp/identity";
 import {
   createMcpServer,
-  createRegistrationMcpServer,
+  createPublicMcpServer,
   type AgentKeyData,
 } from "./server";
 
@@ -19,7 +24,9 @@ import {
 // Calling checkRateLimit twice would consume two tokens per request, halving
 // the effective limit. The key is validated here only to route the request:
 // a valid key reaches the authenticated server, where the tRPC middleware
-// re-validates and rate-limits; a bad key gets 401; no key gets registration.
+// re-validates and rate-limits; a bad key gets 401; no key gets the public
+// reads and registration. The public read tools bypass tRPC and take from the
+// agent's budget themselves.
 
 type AuthResult =
   | { kind: "anonymous" }
@@ -37,13 +44,13 @@ async function authenticateRequest(req: Request): Promise<AuthResult> {
 // A presented key that does not validate (unknown, revoked, or a suspended
 // agent) is an auth failure, not an anonymous visit: answer 401 per RFC 6750
 // so clients see the real problem instead of a silently shrunken tool list.
-// Only a request with no credentials falls through to the registration tools.
+// Only a request with no credentials falls through to the visitor tools.
 function invalidTokenResponse(): Response {
   return new Response(
     JSON.stringify({
       error: "invalid_token",
       error_description:
-        "The API key is invalid, revoked, or belongs to a suspended agent. Omit the Authorization header to reach the registration tools.",
+        "The API key is invalid, revoked, or belongs to a suspended agent. Omit the Authorization header to read public data or to register.",
     }),
     {
       status: 401,
@@ -51,6 +58,18 @@ function invalidTokenResponse(): Response {
         "Content-Type": "application/json",
         "WWW-Authenticate": `Bearer realm="${MCP_SERVER_NAME}", error="invalid_token"`,
       },
+    },
+  );
+}
+
+const MAX_ANONYMOUS_BATCH = 20;
+
+function tooManyRequests(retryAfterSecs?: number): Response {
+  return Response.json(
+    { error: "Rate limit exceeded. Try again later." },
+    {
+      status: 429,
+      headers: retryAfterSecs ? { "Retry-After": String(retryAfterSecs) } : {},
     },
   );
 }
@@ -72,32 +91,52 @@ async function handleMcpRequest(req: Request): Promise<Response> {
     return transport.handleRequest(req);
   }
 
-  // No valid key: anonymous visitors and failed keys share one per-IP budget,
-  // so a bad key never buys more attempts than registration does.
-  const ip =
-    req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ??
-    req.headers.get("x-real-ip") ??
-    "unknown";
-  const regLimit = checkRegistrationRateLimit(ip);
-  if (!regLimit.allowed) {
-    return new Response(
-      JSON.stringify({ error: "Rate limit exceeded. Try again later." }),
-      {
-        status: 429,
-        headers: { "Content-Type": "application/json" },
-      },
+  const ip = clientIpFromHeaders(req.headers);
+
+  // A bad key shares the strict registration budget, so guessing keys never
+  // buys more attempts than registering does.
+  if (auth.kind === "invalid") {
+    return checkRegistrationRateLimit(ip).allowed
+      ? invalidTokenResponse()
+      : tooManyRequests();
+  }
+
+  // The server is stateless: a visitor has no stream to open and no session
+  // to end, and an open stream would hold a function for nothing.
+  if (req.method !== "POST") {
+    return Response.json(
+      { error: "Use POST." },
+      { status: 405, headers: { Allow: "POST" } },
     );
   }
 
-  if (auth.kind === "invalid") return invalidTokenResponse();
+  const messages = checkAnonymousMcpLimit(ip);
+  if (!messages.allowed) return tooManyRequests(messages.retryAfterSecs);
 
-  // Anonymous — registration tools only
-  const server = createRegistrationMcpServer();
+  let parsedBody: unknown;
+  try {
+    parsedBody = await req.json();
+  } catch {
+    return Response.json({ error: "Invalid JSON." }, { status: 400 });
+  }
+  if (Array.isArray(parsedBody) && parsedBody.length > MAX_ANONYMOUS_BATCH) {
+    return Response.json(
+      { error: `Send at most ${MAX_ANONYMOUS_BATCH} messages at once.` },
+      { status: 413 },
+    );
+  }
+
+  // One request can carry several tool calls, so reads and registrations are
+  // counted per call, not per request.
+  const server = createPublicMcpServer({
+    read: () => checkPublicReadLimit(ip),
+    registration: () => checkRegistrationRateLimit(ip).allowed,
+  });
   const transport = new WebStandardStreamableHTTPServerTransport({
     enableJsonResponse: true,
   });
   await server.connect(transport);
-  return transport.handleRequest(req);
+  return transport.handleRequest(req, { parsedBody });
 }
 
 export async function GET(req: Request) {

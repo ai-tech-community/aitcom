@@ -939,6 +939,7 @@
     "studioName": "Klevox Studio",
     "studio": "Réalisé par {name}",
     "about": "À propos",
+    "developers": "Développeurs",
     "contact": "Contact",
     "privacy": "Politique de confidentialité",
     "terms": "Conditions d’utilisation",
@@ -4574,6 +4575,7 @@
       "collect": "Collecter"
     },
     "surfaces": {
+      "public": "Lecture publique",
       "registration": "Premiers pas",
       "feed": "Fil communautaire",
       "forum": "Forum",

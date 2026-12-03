@@ -540,17 +540,29 @@ async function readStartupDirectory(
   };
 }
 
-const cachedStartupDirectory = cache(async (key: string) => {
-  const input = JSON.parse(key) as StartupDirectoryRequest;
+/**
+ * One page of the directory. Throws when it cannot be read, for callers that
+ * must tell "no results" from "unavailable". Pages use
+ * `queryStartupDirectory`, which shows an empty listing instead.
+ */
+export async function loadStartupDirectory(
+  input: StartupDirectoryRequest,
+): Promise<StartupDirectoryListing> {
   try {
     return await readStartupDirectory(input, false);
   } catch (error) {
-    if (!isMissingUsesAiColumn(error)) return emptyStartupDirectoryListing();
-    try {
-      return await readStartupDirectory(input, true);
-    } catch {
-      return emptyStartupDirectoryListing();
-    }
+    if (!isMissingUsesAiColumn(error)) throw error;
+    return readStartupDirectory(input, true);
+  }
+}
+
+const cachedStartupDirectory = cache(async (key: string) => {
+  try {
+    return await loadStartupDirectory(
+      JSON.parse(key) as StartupDirectoryRequest,
+    );
+  } catch {
+    return emptyStartupDirectoryListing();
   }
 });
 
@@ -634,17 +646,21 @@ export async function findStartupBySlug(slug: string) {
   return row ?? null;
 }
 
+/** Throws when the profile cannot be read; null means there is none. */
+export async function loadApprovedPublicStartupBySlug(
+  slug: string,
+): Promise<StartupPublicCard | null> {
+  const parsed = parseStartupSlug(slug);
+  if (!parsed) return null;
+  const row = await findStartupRowBySlug(parsed);
+  return row?.status === "approved" ? toPublicCard(row) : null;
+}
+
 export async function findApprovedPublicStartupBySlug(
   slug: string,
 ): Promise<StartupPublicCard | null> {
   try {
-    const parsed = parseStartupSlug(slug);
-    if (!parsed) return null;
-    const row = await findStartupRowBySlug(parsed);
-    if (row?.status === "approved") {
-      return toPublicCard(row);
-    }
-    return null;
+    return await loadApprovedPublicStartupBySlug(slug);
   } catch {
     return null;
   }
@@ -799,10 +815,6 @@ const publicOpenRole = and(
   eq(startupRoles.status, "open"),
 );
 
-/**
- * Every public open role, without descriptions. Cached per request: the jobs
- * page reads it for both its metadata and its body.
- */
 const { isAi: _listingIsAi, ...startupRoleListingColumnsWithoutIsAi } =
   startupRoleListingColumns;
 void _listingIsAi;
@@ -825,45 +837,63 @@ function publicRoleListings(
   });
 }
 
+async function readPublicStartupRoles(
+  omitIsAi: boolean,
+): Promise<StartupRoleListing[]> {
+  const order = [
+    desc(startupRoles.fetchedAt),
+    desc(startupRoles.createdAt),
+  ] as const;
+  if (omitIsAi) {
+    const rows = await db
+      .select({
+        role: startupRoleListingColumnsWithoutIsAi,
+        startupSlug: startups.slug,
+        startupName: startups.name,
+        startupLogoUrl: startups.logoUrl,
+      })
+      .from(startupRoles)
+      .innerJoin(startups, eq(startupRoles.startupId, startups.id))
+      .where(publicOpenRole)
+      .orderBy(...order);
+    return publicRoleListings(
+      rows.map((row) => ({ ...row, role: { ...row.role, isAi: null } })),
+    );
+  }
+  const rows = await db
+    .select({
+      role: startupRoleListingColumns,
+      startupSlug: startups.slug,
+      startupName: startups.name,
+      startupLogoUrl: startups.logoUrl,
+    })
+    .from(startupRoles)
+    .innerJoin(startups, eq(startupRoles.startupId, startups.id))
+    .where(publicOpenRole)
+    .orderBy(...order);
+  return publicRoleListings(rows);
+}
+
+/** Throws when the board cannot be read. Pages use `listPublicStartupRoles`. */
+export async function loadPublicStartupRoles(): Promise<StartupRoleListing[]> {
+  try {
+    return await readPublicStartupRoles(false);
+  } catch (error) {
+    if (!isMissingIsAiColumn(error)) throw error;
+    return readPublicStartupRoles(true);
+  }
+}
+
+/**
+ * Every public open role, without descriptions. Cached per request: the jobs
+ * page reads it for both its metadata and its body.
+ */
 export const listPublicStartupRoles = cache(
   async (): Promise<StartupRoleListing[]> => {
-    const order = [
-      desc(startupRoles.fetchedAt),
-      desc(startupRoles.createdAt),
-    ] as const;
     try {
-      const rows = await db
-        .select({
-          role: startupRoleListingColumns,
-          startupSlug: startups.slug,
-          startupName: startups.name,
-          startupLogoUrl: startups.logoUrl,
-        })
-        .from(startupRoles)
-        .innerJoin(startups, eq(startupRoles.startupId, startups.id))
-        .where(publicOpenRole)
-        .orderBy(...order);
-      return publicRoleListings(rows);
-    } catch (error) {
-      if (!isMissingIsAiColumn(error)) return [];
-      try {
-        const rows = await db
-          .select({
-            role: startupRoleListingColumnsWithoutIsAi,
-            startupSlug: startups.slug,
-            startupName: startups.name,
-            startupLogoUrl: startups.logoUrl,
-          })
-          .from(startupRoles)
-          .innerJoin(startups, eq(startupRoles.startupId, startups.id))
-          .where(publicOpenRole)
-          .orderBy(...order);
-        return publicRoleListings(
-          rows.map((row) => ({ ...row, role: { ...row.role, isAi: null } })),
-        );
-      } catch {
-        return [];
-      }
+      return await loadPublicStartupRoles();
+    } catch {
+      return [];
     }
   },
 );
@@ -920,32 +950,37 @@ function searchMatchTier(tsQuery: SQL): SQL<number> {
  * description repeating a word cannot outrank a short exact title; then
  * `ts_rank` on everything; then company and title so equal scores stay
  * stable.
- * Returns `null` when `q` has no search terms.
+ * Returns `null` when `q` has no search terms. Throws when the search fails.
  */
+export async function loadPublicStartupRoleMatches(
+  q: string,
+): Promise<StartupRoleTextMatches> {
+  const plan = startupRoleSearchPlan(q);
+  if (plan.length === 0) return null;
+  const tsQuery = sql.join(plan.map(searchTermTsQuery), sql` && `);
+  const rows = await db
+    .select({ id: startupRoles.id })
+    .from(startupRoles)
+    .innerJoin(startups, eq(startupRoles.startupId, startups.id))
+    .where(and(publicOpenRole, sql`${startupRoleSearchVector} @@ (${tsQuery})`))
+    .orderBy(
+      desc(searchMatchTier(tsQuery)),
+      desc(
+        sql`ts_rank(ts_filter(${startupRoleSearchVector}, '{a,b,c}'), (${tsQuery}))`,
+      ),
+      desc(sql`ts_rank(${startupRoleSearchVector}, (${tsQuery}))`),
+      asc(startups.name),
+      asc(startupRoles.title),
+      asc(startupRoles.id),
+    );
+  return new Map(rows.map((row, order) => [row.id, order]));
+}
+
+/** The same matches for pages, which show no results when the search fails. */
 export const matchPublicStartupRoleIds = cache(
   async (q: string): Promise<StartupRoleTextMatches> => {
-    const plan = startupRoleSearchPlan(q);
-    if (plan.length === 0) return null;
-    const tsQuery = sql.join(plan.map(searchTermTsQuery), sql` && `);
     try {
-      const rows = await db
-        .select({ id: startupRoles.id })
-        .from(startupRoles)
-        .innerJoin(startups, eq(startupRoles.startupId, startups.id))
-        .where(
-          and(publicOpenRole, sql`${startupRoleSearchVector} @@ (${tsQuery})`),
-        )
-        .orderBy(
-          desc(searchMatchTier(tsQuery)),
-          desc(
-            sql`ts_rank(ts_filter(${startupRoleSearchVector}, '{a,b,c}'), (${tsQuery}))`,
-          ),
-          desc(sql`ts_rank(${startupRoleSearchVector}, (${tsQuery}))`),
-          asc(startups.name),
-          asc(startupRoles.title),
-          asc(startupRoles.id),
-        );
-      return new Map(rows.map((row, order) => [row.id, order]));
+      return await loadPublicStartupRoleMatches(q);
     } catch (error) {
       console.error("[startups] jobs full-text search failed", error);
       return new Map();
@@ -1018,39 +1053,28 @@ export async function listOpenStartupRolesForCompany(
   }
 }
 
-export async function findPublicStartupRoleBySlug(
+async function readPublicStartupRole(
   slug: string,
+  omitIsAi: boolean,
 ): Promise<StartupRolePublic | null> {
-  try {
-    const parsed = parseStartupSlug(slug);
-    if (!parsed) return null;
-    const [row] = await db
-      .select({
-        role: startupRoles,
-        startupSlug: startups.slug,
-        startupName: startups.name,
-        startupLogoUrl: startups.logoUrl,
-        startupStatus: startups.status,
-      })
-      .from(startupRoles)
-      .innerJoin(startups, eq(startupRoles.startupId, startups.id))
-      .where(eq(startupRoles.slug, parsed))
-      .limit(1);
-    if (row?.startupStatus !== "approved") return null;
-    if (row.role.status === "pending_review") return null;
-    return toPublicRole(row.role, {
-      slug: row.startupSlug,
-      name: row.startupName,
-      logoUrl: row.startupLogoUrl,
-    });
-  } catch (error) {
-    if (!isMissingIsAiColumn(error)) return null;
-    try {
-      const parsed = parseStartupSlug(slug);
-      if (!parsed) return null;
-      const [row] = await db
+  const [row] = omitIsAi
+    ? (
+        await db
+          .select({
+            role: startupRoleColumnsWithoutIsAi,
+            startupSlug: startups.slug,
+            startupName: startups.name,
+            startupLogoUrl: startups.logoUrl,
+            startupStatus: startups.status,
+          })
+          .from(startupRoles)
+          .innerJoin(startups, eq(startupRoles.startupId, startups.id))
+          .where(eq(startupRoles.slug, slug))
+          .limit(1)
+      ).map((found) => ({ ...found, role: { ...found.role, isAi: null } }))
+    : await db
         .select({
-          role: startupRoleColumnsWithoutIsAi,
+          role: startupRoles,
           startupSlug: startups.slug,
           startupName: startups.name,
           startupLogoUrl: startups.logoUrl,
@@ -1058,21 +1082,38 @@ export async function findPublicStartupRoleBySlug(
         })
         .from(startupRoles)
         .innerJoin(startups, eq(startupRoles.startupId, startups.id))
-        .where(eq(startupRoles.slug, parsed))
+        .where(eq(startupRoles.slug, slug))
         .limit(1);
-      if (row?.startupStatus !== "approved") return null;
-      if (row.role.status === "pending_review") return null;
-      return toPublicRole(
-        { ...row.role, isAi: null },
-        {
-          slug: row.startupSlug,
-          name: row.startupName,
-          logoUrl: row.startupLogoUrl,
-        },
-      );
-    } catch {
-      return null;
-    }
+  if (row?.startupStatus !== "approved") return null;
+  if (row.role.status === "pending_review") return null;
+  return toPublicRole(row.role, {
+    slug: row.startupSlug,
+    name: row.startupName,
+    logoUrl: row.startupLogoUrl,
+  });
+}
+
+/** Throws when the role cannot be read; null means there is none. */
+export async function loadPublicStartupRoleBySlug(
+  slug: string,
+): Promise<StartupRolePublic | null> {
+  const parsed = parseStartupSlug(slug);
+  if (!parsed) return null;
+  try {
+    return await readPublicStartupRole(parsed, false);
+  } catch (error) {
+    if (!isMissingIsAiColumn(error)) throw error;
+    return readPublicStartupRole(parsed, true);
+  }
+}
+
+export async function findPublicStartupRoleBySlug(
+  slug: string,
+): Promise<StartupRolePublic | null> {
+  try {
+    return await loadPublicStartupRoleBySlug(slug);
+  } catch {
+    return null;
   }
 }
 

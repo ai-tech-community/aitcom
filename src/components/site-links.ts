@@ -6,6 +6,7 @@ export const AIT_SOURCE_URL = `${AIT_GITHUB_URL}/aitcom`;
 export const SITE_LEGAL_LINKS = [
   { href: "/about", label: "about" },
   { href: "/contact", label: "contact" },
+  { href: "/developers", label: "developers" },
   { href: "/privacy", label: "privacy" },
   { href: "/terms", label: "terms" },
   { href: "/security", label: "security" },

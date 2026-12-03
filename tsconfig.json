@@ -35,6 +35,7 @@
     "next-env.d.ts",
     "**/*.ts",
     "**/*.tsx",
+    "src/app/.well-known/**/*.ts",
     "**/*.cjs",
     "**/*.js",
     ".next/types/**/*.ts"
