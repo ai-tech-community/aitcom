@@ -25,6 +25,7 @@ import {
   communityMemberships,
   memberBadges,
   memberProfiles,
+  portfolioPieces,
   user,
 } from "@/server/db/schema";
 import {
@@ -61,6 +62,8 @@ export type PresentedRosterEntry = PublicRosterEntry & {
   headline?: string | null;
   joinedAt?: Date;
   community?: { name: string; role: string };
+  /** Set when the member has a portfolio. */
+  portfolio?: { available: boolean };
 };
 
 /** The Hub only captions membership in live communities whose rosters are public. */
@@ -87,6 +90,23 @@ async function loadRosterCommunities(database: typeof db, userIds: string[]) {
     );
   return new Map(
     rows.map(({ userId, name, role }) => [userId, { name, role }]),
+  );
+}
+
+/** Which of these members have a portfolio, and whether they take on work. */
+async function loadRosterPortfolios(database: typeof db, userIds: string[]) {
+  const rows = await database
+    .select({
+      ownerId: portfolioPieces.ownerId,
+      available: sql<boolean>`bool_or(${portfolioPieces.available})`.mapWith(
+        Boolean,
+      ),
+    })
+    .from(portfolioPieces)
+    .where(inArray(portfolioPieces.ownerId, userIds))
+    .groupBy(portfolioPieces.ownerId);
+  return new Map(
+    rows.map(({ ownerId, available }) => [ownerId, { available }]),
   );
 }
 
@@ -234,6 +254,7 @@ export async function loadPublicRoster(
     identitiesByUser,
     githubAccountIds,
     rosterCommunities,
+    rosterPortfolios,
   ] = await Promise.all([
     memberIds.length > 0
       ? database
@@ -262,6 +283,9 @@ export async function loadPublicRoster(
     loadGithubAccountIds(database, memberIds),
     input.view && memberIds.length > 0
       ? loadRosterCommunities(database, memberIds)
+      : undefined,
+    input.view && memberIds.length > 0
+      ? loadRosterPortfolios(database, memberIds)
       : undefined,
   ]);
   const heldByMember = new Map<string, BadgeSlug[]>();
@@ -306,6 +330,7 @@ export async function loadPublicRoster(
             headline: memberHeadline(m.profile.company, m.bio),
             joinedAt: m.joinedAt,
             community: rosterCommunities?.get(m.profile.userId),
+            portfolio: rosterPortfolios?.get(m.profile.userId),
           }
         : entry;
     }),

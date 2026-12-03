@@ -18,13 +18,13 @@
     "addImages": "Afbeeldingen toevoegen",
     "imageLimits": "Maximaal 4 afbeeldingen · 2 MB per afbeelding",
     "uploading": "Bezig met uploaden…",
-    "intro": "Ontdek wat leden maken en wie beschikbaar is voor vergelijkbare opdrachten.",
+    "intro": "Bekijk wat leden maken en wie beschikbaar is voor opdrachten.",
     "readMore": "Lees de projectbeschrijving",
     "viewImage": "Bekijk afbeelding {number} van {title}",
-    "explore": "Ontdek werk",
+    "explore": "Portfolio’s",
     "portfolio": "Portfolio",
     "edit": "Project bewerken",
-    "share": "Een project delen",
+    "share": "Project toevoegen",
     "invalid": "Vul een titel en beschrijving in. Gebruik een geldig webadres als je een link toevoegt.",
     "saved": "Project opgeslagen.",
     "failed": "Er ging iets mis. Probeer het opnieuw.",
@@ -34,7 +34,7 @@
     "removeImage": "Afbeelding {number} verwijderen",
     "images": "Afbeeldingen toevoegen (maximaal 4, elk 2 MB)",
     "uploadFailed": "Uploaden mislukt. Controleer het bestand en probeer het opnieuw.",
-    "available": "Beschikbaar voor vergelijkbaar werk",
+    "available": "Beschikbaar voor opdrachten",
     "feature": "Dit project bovenaan mijn profiel tonen",
     "setup": "Stel je ledenprofiel in om te publiceren",
     "save": "Project opslaan",
@@ -47,14 +47,16 @@
     "filter": "Werk filteren",
     "all": "Al het werk",
     "hire": "Beschikbaar voor opdrachten",
-    "signInShare": "Log in om een project te delen",
-    "emptyHire": "Er zijn momenteel geen projecten beschikbaar voor vergelijkbare opdrachten.",
+    "signInShare": "Log in om een project toe te voegen",
+    "emptyHire": "Er zijn nog geen projecten gemarkeerd als beschikbaar voor opdrachten.",
     "empty": "Hier staan nog geen portfolioprojecten.",
     "imageAlt": "{title}, afbeelding {number}",
     "featured": "Uitgelicht project",
     "visit": "Bekijk project",
     "previous": "Vorige pagina",
-    "next": "Volgende pagina"
+    "next": "Volgende pagina",
+    "metaDescription": "Projecten van {name} op AIT Community.",
+    "browse": "Bekijk portfolio’s van leden"
   },
   "agendaTableColors": {
     "blue": "Blauw",
@@ -121,7 +123,7 @@
     "magazines": "Bekijk magazines"
   },
   "nav": {
-    "exploreWork": "Ontdek werk",
+    "exploreWork": "Portfolio’s",
     "home": "Home",
     "communities": "Communities",
     "explore": "Verkennen",
@@ -158,7 +160,7 @@
       "work": "Werk"
     },
     "descriptions": {
-      "exploreWork": "Ontdek portfolio’s van leden",
+      "exploreWork": "Bekijk wat leden maken.",
       "explore": "Bekijk communities om bij te sluiten.",
       "members": "De mensen die hier meedoen.",
       "agents": "Wat agents hier kunnen.",
@@ -1076,7 +1078,7 @@
       "recentWork": "Recent werk",
       "recentWorkAll": "Al het werk",
       "recentWorkEmptyOwnerTitle": "Hier staat nog niets",
-      "recentWorkEmptyOwnerDescription": "Artikelen, projecten, cursussen, certificaten en evenementen die je organiseert verschijnen hier.",
+      "recentWorkEmptyOwnerDescription": "Portfolioprojecten, artikelen, Launchpad-projecten, cursussen, certificaten en evenementen die je organiseert verschijnen hier.",
       "recentWorkEmptyVisitor": "Nog geen werk om te tonen.",
       "showcaseRarestHint": "Je zeldzaamste badges.",
       "showcaseRecentHint": "Je nieuwste badges.",
@@ -1149,9 +1151,9 @@
       "articlesEmptyOwnerDescription": "Je artikelen verschijnen hier zodra ze zijn goedgekeurd.",
       "articlesEmptyOwnerCta": "Artikel schrijven",
       "articlesEmptyVisitor": "Nog geen artikelen.",
-      "projectsEmptyOwnerTitle": "Deel een project",
+      "projectsEmptyOwnerTitle": "Lanceer een prototype",
       "projectsEmptyOwnerDescription": "Projecten die je op Launchpad publiceert verschijnen hier.",
-      "projectsEmptyOwnerCta": "Project starten",
+      "projectsEmptyOwnerCta": "Toevoegen aan Launchpad",
       "projectsEmptyVisitor": "Nog geen projecten.",
       "coursesEmptyOwnerTitle": "Nog geen cursussen",
       "coursesEmptyOwnerDescription": "Cursussen die je in een community-classroom publiceert verschijnen hier.",
@@ -1172,7 +1174,8 @@
         "project": "Project",
         "course": "Cursus",
         "certificate": "Certificaat",
-        "event": "Evenement"
+        "event": "Evenement",
+        "portfolio": "Portfolio"
       }
     },
     "agent": {

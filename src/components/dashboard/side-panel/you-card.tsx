@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { ChevronDown } from "lucide-react";
+import { ArrowRight, ChevronDown } from "lucide-react";
 import { useTranslations } from "next-intl";
 
 import { Link } from "@/i18n/navigation";
@@ -9,6 +9,7 @@ import { api, type RouterOutputs } from "@/trpc/react";
 import { cn } from "@/lib/utils";
 import { getInitials } from "@/lib/avatar";
 import { PROFILE_SETTINGS_HREF } from "@/lib/dashboard-routes";
+import { MY_PORTFOLIO_HREF } from "@/lib/portfolio-routes";
 import { profileTabHref } from "@/lib/member-profile-routes";
 import { xpForNextLevel } from "@/lib/gamification";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
@@ -152,6 +153,7 @@ function YouSummary({
 }) {
   const t = useTranslations("dashboard.you");
   const tMembers = useTranslations("members");
+  const tPortfolio = useTranslations("portfolio");
   const emblemLabel = useEmblemLabel();
   const [progressOpen, setProgressOpen] = useState(false);
   const toNext = xpForNextLevel(xp);
@@ -246,6 +248,14 @@ function YouSummary({
           </Link>
         </div>
       )}
+
+      <Link
+        href={MY_PORTFOLIO_HREF}
+        className="text-muted-foreground hover:text-foreground focus-visible:ring-ring/50 flex min-h-8 items-center justify-between gap-2 rounded-md text-sm font-medium outline-none focus-visible:ring-[3px]"
+      >
+        {tPortfolio("myPortfolio")}
+        <ArrowRight aria-hidden className="size-4" />
+      </Link>
 
       <Collapsible open={progressOpen} onOpenChange={setProgressOpen}>
         <CollapsibleTrigger asChild>

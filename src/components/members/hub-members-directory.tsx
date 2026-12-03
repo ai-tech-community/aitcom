@@ -1,6 +1,6 @@
 import { HubPageHeader } from "@/components/shells/hub-page-header";
 import { Suspense } from "react";
-import { ArrowDown, Bot, Search, Users } from "lucide-react";
+import { ArrowDown, Bot, Folders, Search, Users } from "lucide-react";
 import { getFormatter, getTranslations } from "next-intl/server";
 
 import { RosterBadges } from "@/components/members/roster-badges";
@@ -20,6 +20,7 @@ import {
   type RosterCaption,
 } from "@/lib/member-directory";
 import { profileTabHref } from "@/lib/member-profile-routes";
+import { portfolioHref } from "@/lib/portfolio-routes";
 import { cn } from "@/lib/utils";
 import { getSession } from "@/server/better-auth/server";
 import { db } from "@/server/db";
@@ -350,9 +351,10 @@ async function HubRosterEntry({
   filters: RosterFilters;
   viewerId?: string;
 }) {
-  const [t, legacy, format] = await Promise.all([
+  const [t, legacy, tPortfolio, format] = await Promise.all([
     getTranslations("redesign.members"),
     getTranslations("members"),
+    getTranslations("portfolio"),
     getFormatter(),
   ]);
   const { profile } = member;
@@ -368,6 +370,7 @@ async function HubRosterEntry({
   const hasDetails =
     leaderboard ||
     skills.length > 0 ||
+    member.portfolio !== undefined ||
     Boolean(member.social?.github ?? member.social?.linkedin);
   return (
     <li
@@ -467,6 +470,17 @@ async function HubRosterEntry({
             linkedinLabel={legacy("linkedin")}
             verifiedLabel={legacy("verified")}
           />
+          {member.portfolio && (
+            <Link
+              href={portfolioHref(profile.userId)}
+              className="text-muted-foreground hover:text-foreground focus-visible:ring-ring inline-flex min-h-11 items-center gap-1.5 rounded-sm text-xs underline-offset-4 outline-none hover:underline focus-visible:ring-2 sm:min-h-8"
+            >
+              <Folders aria-hidden className="size-3.5 shrink-0" />
+              {tPortfolio("portfolio")}
+              {member.portfolio.available && ` · ${tPortfolio("available")}`}
+              <span className="sr-only">: {profile.displayName}</span>
+            </Link>
+          )}
           {leaderboard && member.badgeCount > 0 && (
             <RosterBadges slugs={member.topBadges} label={legacy("topBadges")}>
               {legacy("badgeCount", { count: member.badgeCount })}

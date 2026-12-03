@@ -10,7 +10,6 @@ import {
   Trash2,
   X,
 } from "lucide-react";
-import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { toast } from "sonner";
 import { api } from "@/trpc/react";
@@ -29,14 +28,23 @@ import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
 import type { PortfolioPiece } from "@/server/members/portfolio";
 import { PROFILE_SETTINGS_HREF } from "@/lib/dashboard-routes";
-import { Link } from "@/i18n/navigation";
+import { MY_PORTFOLIO_HREF } from "@/lib/portfolio-routes";
+import { Link, useRouter } from "@/i18n/navigation";
 
-export function PieceEditor({ piece }: { piece?: PortfolioPiece }) {
+import { useIntentDialog } from "./use-intent-dialog";
+
+export function PieceEditor({
+  piece,
+  defaultOpen = false,
+}: {
+  piece?: PortfolioPiece;
+  defaultOpen?: boolean;
+}) {
   const t = useTranslations("portfolio");
   const router = useRouter();
   const save = api.portfolio.save.useMutation();
   const remove = api.portfolio.remove.useMutation();
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useIntentDialog(defaultOpen);
   const [pending, setPending] = useState<"upload" | "save" | "remove" | null>(
     null,
   );
@@ -84,7 +92,12 @@ export function PieceEditor({ piece }: { piece?: PortfolioPiece }) {
       await save.mutateAsync(input.data);
       setOpen(false);
       router.refresh();
-      toast.success(t("saved"));
+      toast.success(t("saved"), {
+        action: {
+          label: t("viewPortfolio"),
+          onClick: () => router.push(MY_PORTFOLIO_HREF),
+        },
+      });
     } catch {
       toast.error(t("failed"));
     } finally {

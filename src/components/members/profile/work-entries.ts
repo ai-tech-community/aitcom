@@ -1,9 +1,11 @@
+import { portfolioPieceHref } from "@/lib/portfolio-routes";
 import type {
   ProfileWork,
   ProfileWorkCertificate,
 } from "@/server/members/profile-work";
 
 export type WorkKind =
+  | "portfolio"
   | "article"
   | "project"
   | "course"
@@ -15,6 +17,7 @@ export type WorkEntryDetail =
   | { type: "stage"; stage: string }
   | { type: "certificate"; outcome: "winner" | "participant" | "course" }
   | { type: "upcoming" }
+  | { type: "portfolio"; available: boolean; featured: boolean }
   | null;
 
 /** One row of the Work tab or Recent work, whatever its source. */
@@ -60,6 +63,18 @@ export function toWorkEntries(
   now: Date,
 ): Record<keyof ProfileWork, WorkEntry[]> {
   return {
+    portfolio: work.portfolio.items.map((piece) => ({
+      key: `portfolio-${piece.id}`,
+      kind: "portfolio",
+      title: piece.title,
+      href: portfolioPieceHref(piece.ownerId, piece.id),
+      date: piece.createdAt,
+      detail: {
+        type: "portfolio",
+        available: piece.available,
+        featured: piece.featured,
+      },
+    })),
     articles: work.articles.items.map((article) => ({
       key: `article-${article.id}`,
       kind: "article",
@@ -100,7 +115,8 @@ export function toWorkEntries(
 }
 
 /**
- * The newest `count` rows across every Work list (undated rows last). Only
+ * The newest `count` rows across every Work list (undated rows last), after
+ * the portfolio piece the member chose to feature. Only
  * what has happened: an upcoming event is not recent work.
  */
 export function recentWork(
@@ -110,9 +126,11 @@ export function recentWork(
 ): WorkEntry[] {
   const time = (entry: WorkEntry) =>
     entry.date ? new Date(entry.date).getTime() : Number.NEGATIVE_INFINITY;
+  const featured = (entry: WorkEntry) =>
+    entry.detail?.type === "portfolio" && entry.detail.featured ? 1 : 0;
   return Object.values(toWorkEntries(work, now))
     .flat()
     .filter((entry) => entry.detail?.type !== "upcoming")
-    .sort((a, b) => time(b) - time(a))
+    .sort((a, b) => featured(b) - featured(a) || time(b) - time(a))
     .slice(0, count);
 }

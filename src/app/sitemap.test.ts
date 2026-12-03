@@ -31,6 +31,7 @@ const STATIC_PATHS = [
   "/blog",
   "/communities/ait/forum",
   "/members",
+  "/portfolio",
   "/sponsors",
   "/jobs",
   "/agents",

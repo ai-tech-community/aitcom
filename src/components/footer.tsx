@@ -28,10 +28,14 @@ const navigationLinks = {
 const landingNavigation = [
   { label: "discover", links: ["home", "community", "events"] },
   { label: "read", links: ["magazines", "news", "blog"] },
-  { label: "work", links: ["jobs", "roles", "startups", "sponsors"] },
+  {
+    label: "work",
+    links: ["exploreWork", "jobs", "roles", "startups", "sponsors"],
+  },
 ] as const;
 
 const additionalLandingLinks = {
+  exploreWork: "/portfolio",
   magazines: "/magazines",
   news: "/news",
 } as const;

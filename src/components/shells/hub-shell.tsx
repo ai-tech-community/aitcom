@@ -149,6 +149,7 @@ export function HubShell({
   const discussions = useTranslations("redesign.discussions");
   const legal = useTranslations("footer");
   const nav = useTranslations("nav");
+  const portfolio = useTranslations("portfolio");
   const auth = useTranslations("auth");
   const pathname = usePathname();
   const locale = useLocale();
@@ -227,6 +228,7 @@ export function HubShell({
     "/magazines": frame("publication"),
     "/events": frame("event"),
     "/members": frame("profile"),
+    "/portfolio": portfolio("portfolio"),
     "/forum":
       pathname === "/forum/new"
         ? discussions("newThread")

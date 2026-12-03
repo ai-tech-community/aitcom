@@ -8,6 +8,7 @@ import { cn } from "@/lib/utils";
 import { PROFILE_SETTINGS_HREF } from "@/lib/dashboard-routes";
 import { memberHeadline } from "@/lib/member-directory";
 import { profileTabHref } from "@/lib/member-profile-routes";
+import { portfolioHref } from "@/lib/portfolio-routes";
 import {
   getBadgeRarityReport,
   getMemberRecentWork,
@@ -81,7 +82,10 @@ async function RecentWorkSection({
   isOwner: boolean;
   redesigned: boolean;
 }) {
-  const t = await getTranslations("memberProfile.overview");
+  const [t, tPortfolio] = await Promise.all([
+    getTranslations("memberProfile.overview"),
+    getTranslations("portfolio"),
+  ]);
   const work = await getMemberRecentWork(userId, locale).catch(
     (error: unknown) => {
       console.error("Profile recent work failed to load", error);
@@ -103,12 +107,19 @@ async function RecentWorkSection({
       optional
       action={
         recent.length > 0 ? (
-          <TabLink
-            href={profileTabHref(userId, "work")}
-            redesigned={redesigned}
-          >
-            {t("recentWorkAll")}
-          </TabLink>
+          <div className="flex flex-wrap items-center gap-x-4">
+            {work && work.portfolio.items.length > 0 && (
+              <TabLink href={portfolioHref(userId)} redesigned={redesigned}>
+                {tPortfolio("viewPortfolio")}
+              </TabLink>
+            )}
+            <TabLink
+              href={profileTabHref(userId, "work")}
+              redesigned={redesigned}
+            >
+              {t("recentWorkAll")}
+            </TabLink>
+          </div>
         ) : undefined
       }
       status={{

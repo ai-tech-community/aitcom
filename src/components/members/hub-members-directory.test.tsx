@@ -81,3 +81,13 @@ it.each([{ q: "Ada" }, { skill: "TypeScript" }])(
     expect(html).not.toContain("#<!-- -->1");
   },
 );
+
+it("links to a member's portfolio and says when they take on work", async () => {
+  expect(await renderLeaderboard({})).not.toContain("/portfolio/ada");
+  member.portfolio = { available: false };
+  const published = await renderLeaderboard({});
+  expect(published).toContain('href="/portfolio/ada"');
+  expect(published).not.toContain("available");
+  member.portfolio = { available: true };
+  expect(await renderLeaderboard({})).toContain("available");
+});

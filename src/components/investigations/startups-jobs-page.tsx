@@ -16,6 +16,7 @@ import { StartupsJobsFilters } from "@/components/investigations/startups-jobs-f
 import { StartupsJobsFollow } from "@/components/investigations/startups-jobs-follow";
 import { StartupsJobsList } from "@/components/investigations/startups-jobs-list";
 import { StartupsTabs } from "@/components/investigations/startups-tabs";
+import { PORTFOLIOS_HREF } from "@/lib/portfolio-routes";
 import {
   STARTUPS_JOIN_HREF,
   STARTUPS_PATH,
@@ -116,6 +117,7 @@ export function StartupsJobsPage({
 }) {
   const nav = useTranslations("nav");
   const hub = useTranslations("redesign.hubSlim");
+  const portfolio = useTranslations("portfolio");
   const redesigned = isOpenCommunitiesEnabled();
   const copyLocale = resolveLocale(locale);
   const filtered = applyStartupJobsQuery(roles, query, textMatches);
@@ -158,6 +160,14 @@ export function StartupsJobsPage({
         description={
           <>
             <p>{hub("jobsPurpose")}</p>
+            <p>
+              <Link
+                href={PORTFOLIOS_HREF}
+                className="text-foreground underline underline-offset-4"
+              >
+                {portfolio("browse")}
+              </Link>
+            </p>
             <HubExtrasVerification kind="jobs">
               {t("jobsLead")} {methodology}
             </HubExtrasVerification>

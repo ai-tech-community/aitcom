@@ -10,6 +10,7 @@ import {
   communityMemberships,
   courseCertificates,
   hackathonCertificates,
+  portfolioPieces,
 } from "@/server/db/schema";
 import {
   articleHrefs,
@@ -97,11 +98,22 @@ export interface ProfileWorkEvent {
   date: string;
 }
 
+export interface ProfileWorkPortfolioPiece {
+  id: string;
+  ownerId: string;
+  title: string;
+  available: boolean;
+  featured: boolean;
+  createdAt: string;
+}
+
 /**
  * What a member built here, as this viewer may see it. An explicit
  * allow-list: only what the Work tab renders.
  */
 export interface ProfileWork {
+  /** The featured piece first, then newest first. */
+  portfolio: WorkList<ProfileWorkPortfolioPiece>;
   articles: WorkList<ProfileWorkArticle>;
   projects: WorkList<ProfileWorkProject>;
   courses: WorkList<ProfileWorkCourse>;
@@ -326,6 +338,7 @@ export async function loadProfileWork(
     publicIssueIds,
     hackathonRows,
     courseCertRows,
+    portfolioRows,
   ] = await Promise.all([
     hiddenContentCommunityIds(database, viewerId),
     loadHiddenEventCommunityIds(database, viewerId),
@@ -351,6 +364,23 @@ export async function loadProfileWork(
       .from(courseCertificates)
       .where(eq(courseCertificates.userId, userId))
       .orderBy(desc(courseCertificates.issuedAt)),
+    database
+      .select({
+        id: portfolioPieces.id,
+        ownerId: portfolioPieces.ownerId,
+        title: portfolioPieces.title,
+        available: portfolioPieces.available,
+        featured: portfolioPieces.featured,
+        createdAt: portfolioPieces.createdAt,
+      })
+      .from(portfolioPieces)
+      .where(eq(portfolioPieces.ownerId, userId))
+      .orderBy(
+        desc(portfolioPieces.featured),
+        desc(portfolioPieces.createdAt),
+        desc(portfolioPieces.id),
+      )
+      .limit(listLimit),
   ]);
   const hiddenSet = new Set(hidden);
 
@@ -483,6 +513,13 @@ export async function loadProfileWork(
   ].sort((a, b) => b.issuedAt.localeCompare(a.issuedAt));
 
   return {
+    portfolio: capped(
+      portfolioRows.map((piece) => ({
+        ...piece,
+        createdAt: piece.createdAt.toISOString(),
+      })),
+      limit,
+    ),
     articles: capped(
       articles.docs.flatMap((article) => {
         const href = hrefById.get(article.id);

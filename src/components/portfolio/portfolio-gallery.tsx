@@ -17,6 +17,12 @@ import { Button } from "@/components/ui/button";
 import { Link } from "@/i18n/navigation";
 import { cn } from "@/lib/utils";
 import type { PortfolioPiece } from "@/server/members/portfolio";
+import {
+  MY_PORTFOLIO_HREF,
+  PORTFOLIOS_HREF,
+  portfolioHref,
+  portfolioPieceAnchor,
+} from "@/lib/portfolio-routes";
 import { PieceEditor } from "./piece-editor";
 import { PieceInquiry } from "./piece-inquiry";
 
@@ -31,7 +37,13 @@ const coverColors = [
   "bg-[#efdfdf] text-[#573638]",
 ] as const;
 
-function TextCover({ piece }: { piece: PortfolioPiece }) {
+function TextCover({
+  piece,
+  Heading,
+}: {
+  piece: PortfolioPiece;
+  Heading: "h2" | "h3";
+}) {
   const sum = Array.from(piece.id).reduce(
     (value, char) => value + char.charCodeAt(0),
     0,
@@ -51,9 +63,9 @@ function TextCover({ piece }: { piece: PortfolioPiece }) {
         aria-hidden
         className="pointer-events-none absolute -top-16 -right-4 -z-10 size-36 rounded-full border border-current opacity-[.12]"
       />
-      <h3 className="max-w-[18ch] text-[1.7rem] leading-[1.08] font-semibold tracking-[-.045em] [overflow-wrap:anywhere]">
+      <Heading className="max-w-[18ch] text-[1.7rem] leading-[1.08] font-semibold tracking-[-.045em] [overflow-wrap:anywhere]">
         {piece.title}
-      </h3>
+      </Heading>
     </div>
   );
 }
@@ -62,19 +74,26 @@ function PieceCard({
   piece,
   viewerId,
   signIn,
+  asking,
   featured,
+  Heading,
 }: {
   piece: PortfolioPiece;
   viewerId?: string;
   signIn: string;
+  /** The visitor came back to ask about this piece. */
+  asking: boolean;
   featured: boolean;
+  /** One level below the heading the gallery sits under. */
+  Heading: "h2" | "h3";
 }) {
   const t = useTranslations("portfolio");
   const media = projectMedia(piece);
   return (
     <article
+      id={portfolioPieceAnchor(piece.id)}
       className={cn(
-        "bg-card @container/card flex min-w-0 flex-col overflow-hidden rounded-2xl border",
+        "bg-card @container/card flex min-w-0 scroll-mt-24 flex-col overflow-hidden rounded-2xl border",
         featured &&
           "@2xl:col-span-full @2xl:grid @2xl:grid-cols-[1.1fr_1fr] @2xl:[&>button]:h-full",
       )}
@@ -82,7 +101,7 @@ function PieceCard({
       {media.length ? (
         <ProjectMediaGallery items={media} title={piece.title} />
       ) : (
-        <TextCover piece={piece} />
+        <TextCover piece={piece} Heading={Heading} />
       )}
       <div className="flex min-w-0 flex-1 flex-col gap-3 p-4 sm:p-5">
         {featured && (
@@ -92,13 +111,13 @@ function PieceCard({
           </span>
         )}
         {media.length > 0 && (
-          <h3 className="text-foreground text-xl leading-tight font-semibold tracking-tight [overflow-wrap:anywhere]">
+          <Heading className="text-foreground text-xl leading-tight font-semibold tracking-tight [overflow-wrap:anywhere]">
             {piece.title}
-          </h3>
+          </Heading>
         )}
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
           <Link
-            href={`/portfolio/${encodeURIComponent(piece.ownerId)}`}
+            href={portfolioHref(piece.ownerId)}
             className={cn(
               focusLink,
               "inline-flex min-w-0 items-center gap-2 text-sm font-medium underline-offset-4 hover:underline",
@@ -181,6 +200,7 @@ function PieceCard({
                   ownerId={piece.ownerId}
                   title={piece.title}
                   makerName={piece.name}
+                  defaultOpen={asking}
                 />
               ) : (
                 <Button
@@ -208,7 +228,8 @@ export function PortfolioGallery({
   ownerId,
   viewerId,
   available = false,
-  signIn = "/auth/signin",
+  askSignIn = {},
+  askPieceId,
   shareAction,
   notice,
   standalone = false,
@@ -218,7 +239,9 @@ export function PortfolioGallery({
   ownerId?: string;
   viewerId?: string;
   available?: boolean;
-  signIn?: string;
+  /** Sign-in address per piece id that returns the guest to ask about it. */
+  askSignIn?: Readonly<Record<string, string>>;
+  askPieceId?: string;
   shareAction?: ReactNode;
   notice?: ReactNode;
   standalone?: boolean;
@@ -234,9 +257,7 @@ export function PortfolioGallery({
           </h2>
         ) : ownerId ? (
           <h2 className="text-2xl leading-tight font-semibold tracking-tight">
-            {pieces[0]
-              ? t("portfolioBy", { name: pieces[0].name })
-              : t("portfolio")}
+            {t("portfolio")}
           </h2>
         ) : (
           <div>
@@ -250,15 +271,12 @@ export function PortfolioGallery({
         )}
         <div className="flex flex-wrap items-center gap-3">
           {ownerId && !standalone && (
-            <Link
-              className={focusLink}
-              href={`/portfolio/${encodeURIComponent(ownerId)}`}
-            >
+            <Link className={focusLink} href={portfolioHref(ownerId)}>
               {t("viewPortfolio")}
             </Link>
           )}
           {!ownerId && viewerId && (
-            <Link href="/portfolio/me" className={focusLink}>
+            <Link href={MY_PORTFOLIO_HREF} className={focusLink}>
               {t("myPortfolio")}
             </Link>
           )}
@@ -268,7 +286,7 @@ export function PortfolioGallery({
                 focusLink,
                 "text-muted-foreground hover:text-foreground inline-flex min-h-10 items-center gap-1.5 text-sm font-medium",
               )}
-              href="/portfolio"
+              href={PORTFOLIOS_HREF}
             >
               {t("explore")}
               <ArrowRight aria-hidden className="size-4" />
@@ -284,7 +302,7 @@ export function PortfolioGallery({
             [
               {
                 active: false,
-                href: "/portfolio",
+                href: PORTFOLIOS_HREF,
                 label: t("all"),
                 Icon: Grid2X2,
               },
@@ -327,7 +345,9 @@ export function PortfolioGallery({
               piece={piece}
               featured={!!ownerId && piece.featured}
               viewerId={viewerId}
-              signIn={signIn}
+              signIn={askSignIn[piece.id] ?? "/auth/signin"}
+              asking={piece.id === askPieceId}
+              Heading={ownerId ? "h3" : "h2"}
             />
           ))}
         </div>
@@ -339,7 +359,7 @@ export function PortfolioGallery({
           </p>
           {available && (
             <Link
-              href="/portfolio"
+              href={PORTFOLIOS_HREF}
               className={cn(
                 focusLink,
                 "text-sm font-medium underline underline-offset-4",

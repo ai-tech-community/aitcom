@@ -15,17 +15,21 @@ import {
 } from "@/components/ui/dialog";
 import { Textarea } from "@/components/ui/textarea";
 
+import { useIntentDialog } from "./use-intent-dialog";
+
 export function PieceInquiry({
   ownerId,
   title,
   makerName,
+  defaultOpen = false,
 }: {
   ownerId: string;
   title: string;
   makerName?: string;
+  defaultOpen?: boolean;
 }) {
   const t = useTranslations("portfolio");
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useIntentDialog(defaultOpen);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
   const start = api.inbox.startConversation.useMutation();

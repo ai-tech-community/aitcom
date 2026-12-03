@@ -1,5 +1,11 @@
 import { getLocale, getTranslations } from "next-intl/server";
 import { OwnerOnlyNotice } from "@/components/members/owner-only-notice";
+import {
+  PORTFOLIOS_HREF,
+  portfolioHref,
+  portfolioIntentParams,
+  type PortfolioIntent,
+} from "@/lib/portfolio-routes";
 import { PROFILE_SETTINGS_HREF } from "@/lib/dashboard-routes";
 import { loadProfileGate } from "@/server/members/profile-access";
 import { db } from "@/server/db";
@@ -14,11 +20,14 @@ export async function PortfolioList({
   standalone = false,
   available = false,
   pageValue,
+  intent = {},
 }: {
   ownerId?: string;
   standalone?: boolean;
   available?: boolean;
-  pageValue?: string;
+  pageValue?: string | string[];
+  /** What the visitor came back from sign-in to do. */
+  intent?: PortfolioIntent;
 }) {
   const requested = Number(pageValue);
   const page =
@@ -34,22 +43,25 @@ export async function PortfolioList({
     return null;
   const base =
     standalone && ownerId
-      ? `/portfolio/${encodeURIComponent(ownerId)}`
+      ? portfolioHref(ownerId)
       : ownerId
         ? `/members/${ownerId}/work`
-        : "/portfolio";
-  const href = (n: number) =>
+        : PORTFOLIOS_HREF;
+  const href = (n: number, returnIntent: PortfolioIntent = {}) =>
     base +
     "?" +
     new URLSearchParams({
       ...(available && { hire: "1" }),
       page: String(n),
+      ...portfolioIntentParams(returnIntent),
     }).toString();
-  const signIn =
+  const locale = await getLocale();
+  const signIn = (returnIntent: PortfolioIntent) =>
     "/auth/signin?redirect=" +
-    encodeURIComponent(
-      getPathname({ locale: await getLocale(), href: href(page) }),
-    );
+    encodeURIComponent(getPathname({ locale, href: href(page, returnIntent) }));
+  const askSignIn = Object.fromEntries(
+    pieces.map(({ id }) => [id, signIn({ ask: id })]),
+  );
   const viewerGate =
     !ownerId && viewerId
       ? await loadProfileGate(db, { userId: viewerId, viewerId })
@@ -61,15 +73,18 @@ export async function PortfolioList({
       ownerId={ownerId}
       viewerId={viewerId}
       available={available}
-      signIn={signIn}
+      askSignIn={askSignIn}
+      askPieceId={intent.ask}
       notice={viewerGate && <OwnerOnlyNotice reach={viewerGate.reach} />}
       shareAction={
         (isOwner || !ownerId) &&
         (viewerId && (isOwner || viewerGate) ? (
-          <PieceEditor />
+          <PieceEditor defaultOpen={intent.add} />
         ) : (
           <Button asChild variant="ink" className="rounded-full">
-            <Link href={viewerId ? PROFILE_SETTINGS_HREF : signIn}>
+            <Link
+              href={viewerId ? PROFILE_SETTINGS_HREF : signIn({ add: true })}
+            >
               {t(viewerId ? "setup" : "signInShare")}
             </Link>
           </Button>
