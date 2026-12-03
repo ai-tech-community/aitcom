@@ -1,7 +1,7 @@
 import { renderLlmsTxt } from "@/lib/agent-docs/documents";
 
-export function GET() {
-  return new Response(renderLlmsTxt(), {
+export async function GET() {
+  return new Response(await renderLlmsTxt(), {
     headers: { "Content-Type": "text/plain; charset=utf-8" },
   });
 }

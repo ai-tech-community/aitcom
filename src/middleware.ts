@@ -14,10 +14,10 @@ import { getApexToWwwRedirectUrl } from "./server/better-auth/base-url";
 
 const intlMiddleware = createMiddleware(routing);
 
-// Invite pages explain the invitation to guests; only redemption requires auth.
 const DISCOVERY_LINKS =
   '</llms.txt>; rel="describedby"; type="text/plain", </sitemap.xml>; rel="sitemap"; type="application/xml"';
 
+// Invite pages explain the invitation to guests; only redemption requires auth.
 const protectedPaths = ["/dashboard"];
 
 export default function middleware(request: NextRequest) {

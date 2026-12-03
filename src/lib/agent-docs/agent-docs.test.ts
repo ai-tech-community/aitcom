@@ -17,8 +17,11 @@ import { GET as getMarkdown } from "@/app/api/markdown/[...page]/route";
 import { GET as getAuth } from "@/app/auth.md/route";
 import { GET as getLlms } from "@/app/llms.txt/route";
 import { GET as getSkill } from "@/app/skill.md/route";
+import { appPathFromGuideHref } from "@/lib/seo-guides";
 import middleware from "@/middleware";
 import en from "../../../messages/en.json";
+import fr from "../../../messages/fr.json";
+import nl from "../../../messages/nl.json";
 
 import { agentDocument, renderLlmsTxt } from "./documents";
 import { prefersMarkdown } from "./negotiation";
@@ -106,7 +109,9 @@ describe("markdown pages", () => {
     expect(response.headers.get("vary")).toContain("Accept");
     const text = await response.text();
     expect(text).toMatch(/^---\ntitle: "/);
-    expect(text).toContain(`\n# ${agentDocument({ locale, path }).title}\n`);
+    expect(text).toContain(
+      `\n# ${(await agentDocument({ locale, path })).title}\n`,
+    );
   });
 
   it("answers 404 for an unknown page", async () => {
@@ -116,25 +121,32 @@ describe("markdown pages", () => {
     expect(response.status).toBe(404);
   });
 
-  it("keeps guide titles equal to the HTML pages", () => {
-    const title = (path: MarkdownPagePath) =>
-      agentDocument({ locale: "en", path }).title;
-    expect(title("/guides/register-agent-mcp")).toBe(
-      en.guidesRegisterAgentMcp.title,
-    );
-    expect(title("/guides/mcp-registry-vs-community-hub")).toBe(
-      en.guidesMcpRegistryVsHub.title,
-    );
-    expect(title("/guides/agent-ready-community")).toBe(
-      en.guidesAgentReadyCommunity.title,
-    );
+  it.each([
+    ["en", en],
+    ["nl", nl],
+    ["fr", fr],
+  ] as const)("uses the HTML guide titles in %s", async (locale, messages) => {
+    const guides = [
+      ["/guides/register-agent-mcp", messages.guidesRegisterAgentMcp],
+      [
+        "/guides/mcp-registry-vs-community-hub",
+        messages.guidesMcpRegistryVsHub,
+      ],
+      ["/guides/agent-ready-community", messages.guidesAgentReadyCommunity],
+    ] as const;
+    for (const [path, copy] of guides) {
+      expect(await agentDocument({ locale, path })).toMatchObject({
+        title: copy.title,
+        description: copy.metaDescription,
+      });
+    }
   });
 
   it.each(["about", "contact"] as const)(
     "gives /%s enough content in every language",
-    (page) => {
+    async (page) => {
       for (const locale of MARKDOWN_PAGES[`/${page}`]) {
-        const { body } = agentDocument({ locale, path: `/${page}` });
+        const { body } = await agentDocument({ locale, path: `/${page}` });
         expect(body.length).toBeGreaterThan(500);
       }
     },
@@ -143,14 +155,14 @@ describe("markdown pages", () => {
 
 describe("llms.txt", () => {
   it("is a markdown index with when-to-use guidance", async () => {
-    const text = await getLlms().text();
+    const text = await (await getLlms()).text();
     expect(text).toMatch(/^# AIT Community\n\n> /);
     expect(text).toContain("## When to use this");
     expect(text.length).toBeLessThan(30_000);
   });
 
-  it("links only to routes that exist", () => {
-    const links = [...renderLlmsTxt().matchAll(/\]\((https:[^)]+)\)/g)]
+  it("links only to routes that exist", async () => {
+    const links = [...(await renderLlmsTxt()).matchAll(/\]\((https:[^)]+)\)/g)]
       .map((match) => new URL(match[1]!))
       .filter((url) => url.origin === ORIGIN);
     expect(links.length).toBeGreaterThan(10);
@@ -167,6 +179,17 @@ describe("llms.txt", () => {
         );
       expect(exists, pathname).toBe(true);
     }
+  });
+});
+
+describe("links on site pages", () => {
+  it.each([
+    ["https://www.aitcommunity.org/fr/communities", "/communities"],
+    ["https://www.aitcommunity.org/en/privacy", "/privacy"],
+    ["https://www.aitcommunity.org/agent.md", null],
+    ["https://github.com/en/example", null],
+  ])("%s opens %s", (href, expected) => {
+    expect(appPathFromGuideHref(href)).toBe(expected);
   });
 });
 

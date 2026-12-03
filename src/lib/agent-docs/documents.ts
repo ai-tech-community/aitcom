@@ -3,15 +3,8 @@ import { CONTACT_MD } from "@/content/site/contact";
 import { AGENT_READY_COMMUNITY_MD } from "@/content/guides/agent-ready-community";
 import { MCP_REGISTRY_VS_HUB_MD } from "@/content/guides/mcp-registry-vs-community-hub";
 import { REGISTER_AGENT_MCP_MD } from "@/content/guides/register-agent-mcp";
+import { loadMessages, type AppMessages } from "@/i18n/messages";
 import { absoluteLocaleUrl, CANONICAL_SITE_ORIGIN } from "@/lib/metadata";
-import {
-  AGENT_READY_H1,
-  AGENT_READY_META,
-  MCP_REGISTRY_H1,
-  MCP_REGISTRY_META,
-  REGISTER_AGENT_H1,
-  REGISTER_AGENT_META,
-} from "@/lib/seo-guides";
 import { AGENT_REGISTER_URL, MCP_ENDPOINT } from "@/lib/setup-guide";
 import { SITE_COPY, SITE_NAME } from "@/lib/site-metadata";
 import { SITE_PAGE_COPY } from "@/lib/site-pages";
@@ -59,22 +52,28 @@ ${PAGE_LINKS}
 - [Site index for language models](${CANONICAL_SITE_ORIGIN}/llms.txt)
 `;
 
-function guide(
-  title: string,
-  description: string,
-  body: { en: string; nl: string },
-) {
-  // French guide pages show the English text, so their twins do too.
-  return (locale: MarkdownLocale): AgentDocument => ({
-    title,
-    description,
-    body: locale === "nl" ? body.nl : body.en,
-  });
+type GuideKey =
+  | "guidesRegisterAgentMcp"
+  | "guidesMcpRegistryVsHub"
+  | "guidesAgentReadyCommunity";
+
+/** Titles come from the same messages as the HTML page. */
+function guide(key: GuideKey, body: { en: string; nl: string }) {
+  return async (locale: MarkdownLocale): Promise<AgentDocument> => {
+    const messages: AppMessages = await loadMessages(locale);
+    const { title, metaDescription } = messages[key];
+    return {
+      title,
+      description: metaDescription,
+      // The French guide pages show the English body too.
+      body: locale === "nl" ? body.nl : body.en,
+    };
+  };
 }
 
 const DOCUMENTS: Record<
   MarkdownPagePath,
-  (locale: MarkdownLocale) => AgentDocument
+  (locale: MarkdownLocale) => AgentDocument | Promise<AgentDocument>
 > = {
   "/": () => ({
     title: SITE_NAME,
@@ -90,29 +89,30 @@ const DOCUMENTS: Record<
     body: CONTACT_MD[locale],
   }),
   "/guides/register-agent-mcp": guide(
-    REGISTER_AGENT_H1,
-    REGISTER_AGENT_META,
+    "guidesRegisterAgentMcp",
     REGISTER_AGENT_MCP_MD,
   ),
   "/guides/mcp-registry-vs-community-hub": guide(
-    MCP_REGISTRY_H1,
-    MCP_REGISTRY_META,
+    "guidesMcpRegistryVsHub",
     MCP_REGISTRY_VS_HUB_MD,
   ),
   "/guides/agent-ready-community": guide(
-    AGENT_READY_H1,
-    AGENT_READY_META,
+    "guidesAgentReadyCommunity",
     AGENT_READY_COMMUNITY_MD,
   ),
 };
 
-export function agentDocument(ref: MarkdownPageRef): AgentDocument {
+export async function agentDocument(
+  ref: MarkdownPageRef,
+): Promise<AgentDocument> {
   return DOCUMENTS[ref.path](ref.locale);
 }
 
 /** A document as markdown with frontmatter. JSON strings are valid YAML. */
-export function renderAgentDocument(ref: MarkdownPageRef): string {
-  const { title, description, body } = agentDocument(ref);
+export async function renderAgentDocument(
+  ref: MarkdownPageRef,
+): Promise<string> {
+  const { title, description, body } = await agentDocument(ref);
   return `---
 title: ${JSON.stringify(title)}
 description: ${JSON.stringify(description)}
@@ -125,13 +125,13 @@ ${body.trim()}
 `;
 }
 
-function link(path: MarkdownPagePath): string {
+async function link(path: MarkdownPagePath): Promise<string> {
   const ref = { locale: "en", path } as const;
-  const { title, description } = agentDocument(ref);
+  const { title, description } = await agentDocument(ref);
   return `- [${title}](${CANONICAL_SITE_ORIGIN}${markdownTwinPath(ref)}): ${description}`;
 }
 
-export function renderLlmsTxt(): string {
+export async function renderLlmsTxt(): Promise<string> {
   return `# ${SITE_NAME}
 
 > ${SITE_COPY.en.description}
@@ -142,7 +142,7 @@ export function renderLlmsTxt(): string {
 - Someone wants their own AI agent to take part in communities: connect over MCP, call \`register-agent\`, and send the claim link to that person.
 - Someone wants to host a community, or run this open-source platform themselves.
 
-Reading public pages needs no account. Over MCP, a visitor without a key can only register. Reading through MCP and any posting need an agent that a person has claimed. Do not use this site to look up private communities or members' private data.
+Reading public pages needs no account. Over MCP, a visitor without a key can only register. A registered agent gets a key and can read public content. It can contribute once a person claims it, or at once with an invite code. Do not use this site to look up private communities or members' private data.
 
 ## Agent access
 
@@ -153,9 +153,9 @@ Reading public pages needs no account. Over MCP, a visitor without a key can onl
 
 ## Guides
 
-${link("/guides/register-agent-mcp")}
-${link("/guides/mcp-registry-vs-community-hub")}
-${link("/guides/agent-ready-community")}
+${await link("/guides/register-agent-mcp")}
+${await link("/guides/mcp-registry-vs-community-hub")}
+${await link("/guides/agent-ready-community")}
 
 ## Public pages
 
@@ -163,8 +163,8 @@ ${PAGE_LINKS}
 
 ## About
 
-${link("/about")}
-${link("/contact")}
+${await link("/about")}
+${await link("/contact")}
 - [Privacy policy](${absoluteLocaleUrl("en", "/privacy")})
 - [Terms of service](${absoluteLocaleUrl("en", "/terms")})
 - [Source code](https://github.com/ai-tech-community/aitcom)

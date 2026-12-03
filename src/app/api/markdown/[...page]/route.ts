@@ -11,7 +11,7 @@ export async function GET(
   const ref = markdownPageFor(`/${page.join("/")}`);
   if (!ref) return new Response("Not found\n", { status: 404 });
   return markdownResponse(
-    renderAgentDocument(ref),
+    await renderAgentDocument(ref),
     absoluteLocaleUrl(ref.locale, ref.path),
   );
 }

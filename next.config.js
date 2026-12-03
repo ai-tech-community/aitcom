@@ -107,8 +107,12 @@ const config = {
           },
         ],
       },
-      {
-        source: "/.well-known/ai-catalog.json",
+      ...[
+        "/.well-known/ai-catalog.json",
+        "/.well-known/ard.json",
+        "/.well-known/agent-skills/index.json",
+      ].map((source) => ({
+        source,
         headers: [
           {
             key: "Access-Control-Allow-Origin",
@@ -119,7 +123,7 @@ const config = {
             value: "cross-origin",
           },
         ],
-      },
+      })),
     ];
   },
   images: {
