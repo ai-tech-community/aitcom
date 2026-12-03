@@ -1,3 +1,4 @@
+import * as inboxAttachments from "./20261203z_inbox_attachments";
 import * as portfolioVideos from "./20261201b_portfolio_videos";
 import * as richFeedComments from "./20261201a_rich_feed_comments";
 import * as migration_20261130c_member_portfolio from "./20261130c_member_portfolio";
@@ -1282,4 +1283,5 @@ export const migrations = [
   },
   { ...richFeedComments, name: "20261201a_rich_feed_comments" },
   { ...portfolioVideos, name: "20261201b_portfolio_videos" },
+  { ...inboxAttachments, name: "20261203z_inbox_attachments" },
 ];

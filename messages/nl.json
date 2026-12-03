@@ -1396,6 +1396,10 @@
     }
   },
   "inbox": {
+    "attachFiles": "Bestanden toevoegen",
+    "fileLimits": "Kies maximaal vier ondersteunde bestanden van elk maximaal 25 MB.",
+    "removeFile": "{name} verwijderen",
+    "mentionMember": "Een deelnemer vermelden",
     "title": "Inbox",
     "search": "Zoek gesprekken...",
     "newMessage": "Nieuw bericht",

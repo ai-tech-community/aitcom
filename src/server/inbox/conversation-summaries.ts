@@ -81,6 +81,7 @@ export type ConversationSummary = {
   memberCount: number;
   lastMessage:
     | (Pick<MessageRow, "content" | "senderType" | "senderId" | "createdAt"> & {
+        attachmentTitle?: string;
         attachmentKind: MessageAttachmentView["kind"] | null;
       })
     | null;
@@ -382,10 +383,14 @@ export async function summarizeConversations(
   return result.map(({ lastMessage, ...conversation }) => {
     if (!lastMessage) return { ...conversation, lastMessage: null };
     const { id, ...preview } = lastMessage;
+    const first = lastAttachments.get(id)?.[0];
     return {
       ...conversation,
       lastMessage: {
         ...preview,
+        ...(first && "title" in first && first.kind !== "gif"
+          ? { attachmentTitle: first.title }
+          : {}),
         attachmentKind: attachmentKind(lastAttachments.get(id) ?? []),
       },
     };

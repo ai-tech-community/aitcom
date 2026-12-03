@@ -145,6 +145,41 @@ describe("MessageComposer", () => {
     });
   });
 
+  it("sends a file without text and keeps it available after a failed send", async () => {
+    const field = renderComposer("person", true);
+    const file = new File(["document"], "notes.pdf", {
+      type: "application/pdf",
+    });
+    const picker =
+      field.form!.querySelector<HTMLInputElement>('input[type="file"]')!;
+    fireEvent.change(picker, { target: { files: [file] } });
+    send.mockRejectedValueOnce(new Error("offline"));
+    fireEvent.click(screen.getByRole("button", { name: "send" }));
+    await settle();
+    expect(screen.getByText("notes.pdf")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "send" }));
+    await settle();
+    expect(send).toHaveBeenLastCalledWith({
+      content: "",
+      gif: null,
+      files: [file],
+    });
+    expect(screen.queryByText("notes.pdf")).toBeNull();
+  });
+
+  it("refuses a fifth attachment before sending", () => {
+    const field = renderComposer("person", true);
+    const picker =
+      field.form!.querySelector<HTMLInputElement>('input[type="file"]')!;
+    fireEvent.change(picker, {
+      target: {
+        files: Array.from({ length: 5 }, (_, i) => new File(["x"], i + ".txt")),
+      },
+    });
+    expect(toast.error).toHaveBeenCalledWith("fileLimits");
+    expect(screen.getByRole("button", { name: "send" })).toBeDisabled();
+  });
+
   afterEach(() => {
     vi.unstubAllGlobals();
     // jsdom has no execCommand; drop the one a test put there.

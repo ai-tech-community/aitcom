@@ -2,6 +2,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const m = vi.hoisted(() => ({
+  messageFiles: vi.fn(),
   videos: vi.fn(),
   materials: vi.fn(),
   unused: vi.fn(),
@@ -18,6 +19,9 @@ const m = vi.hoisted(() => ({
 
 vi.mock("@/server/communities/video-uploads-cleanup", () => ({
   cleanupAbandonedUploads: m.videos,
+}));
+vi.mock("@/server/inbox/unused-message-files", () => ({
+  sweepUnusedMessageFiles: m.messageFiles,
 }));
 vi.mock("@/server/media/storage-ownership", () => ({
   ownsStorageContents: m.ownsStorage,
@@ -72,6 +76,7 @@ beforeEach(() => {
     batchesDeleted: 1,
   });
   m.unusedGallery.mockResolvedValue({ scanned: 7, removed: 1, failed: 0 });
+  m.messageFiles.mockResolvedValue({ removed: 2, failed: 0 });
   m.ownsStorage.mockReturnValue(true);
 });
 
@@ -99,6 +104,7 @@ describe("video-uploads-cleanup cron", () => {
       success: true,
       removed: 1,
       failed: 0,
+      unusedMessageFiles: { removed: 2, failed: 0 },
       materials: { removed: 2, failed: 1 },
       unusedVideoFiles: { scanned: 9, removed: 3, failed: 0 },
       unusedFeedImages: { removed: 4, failed: 0 },

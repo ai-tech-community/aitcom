@@ -143,6 +143,33 @@ describe("MessageBody", () => {
     expect(container.children).toHaveLength(2);
   });
 
+  it("shows a private attachment download and rich text for a new message", () => {
+    render(
+      <MessageBody
+        conversationId="c1"
+        isUser
+        message={message({
+          content: "**agenda**",
+          metadata: { richText: true },
+          attachments: [
+            {
+              id: "f1",
+              kind: "file",
+              position: 0,
+              title: "agenda.pdf",
+              bytes: 1024,
+            },
+          ],
+        })}
+      />,
+    );
+    expect(screen.getByText("agenda").tagName).toBe("STRONG");
+    expect(screen.getByRole("link", { name: /agenda.pdf/ })).toHaveAttribute(
+      "href",
+      "/api/inbox/files/c1/f1",
+    );
+  });
+
   it("own words render as plain text", () => {
     const { container } = render(
       <MessageBody

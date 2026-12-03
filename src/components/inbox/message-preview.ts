@@ -1,7 +1,10 @@
+import type { MessageAttachmentView } from "@/server/inbox/message-attachments";
+
 /** What a conversation list knows about a conversation's last message. */
 export type LastMessagePreview = {
   content: string;
-  attachmentKind: "gif" | null;
+  attachmentKind: MessageAttachmentView["kind"] | null;
+  attachmentTitle?: string;
 };
 
 /**
@@ -16,5 +19,5 @@ export function messagePreview(
   if (!last) return null;
   if (last.content.trim()) return last.content;
   if (last.attachmentKind === "gif") return gifLabel;
-  return null;
+  return last.attachmentTitle ?? null;
 }

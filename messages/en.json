@@ -1396,6 +1396,10 @@
     }
   },
   "inbox": {
+    "attachFiles": "Attach files",
+    "fileLimits": "Choose up to four supported files, each 25 MB or smaller.",
+    "removeFile": "Remove {name}",
+    "mentionMember": "Mention a participant",
     "title": "Inbox",
     "search": "Search conversations...",
     "newMessage": "New message",

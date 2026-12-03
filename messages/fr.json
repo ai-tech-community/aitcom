@@ -1396,6 +1396,10 @@
     }
   },
   "inbox": {
+    "attachFiles": "Joindre des fichiers",
+    "fileLimits": "Choisissez jusqu’à quatre fichiers pris en charge de 25 Mo maximum chacun.",
+    "removeFile": "Supprimer {name}",
+    "mentionMember": "Mentionner un participant",
     "title": "Boîte de réception",
     "search": "Rechercher des conversations...",
     "newMessage": "Nouveau message",

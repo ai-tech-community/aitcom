@@ -18,7 +18,11 @@ import {
 } from "@/lib/video-rules";
 
 export type PresignedUpload = { url: string; fields: Record<string, string> };
-export type StoredObject = { contentType: string | null; bytes: number };
+export type StoredObject = {
+  contentType: string | null;
+  bytes: number;
+  lastModified?: Date;
+};
 export type ListedObject = { key: string; lastModified: Date };
 
 /** S3 refused to delete some of the keys; the others are gone. */
@@ -139,6 +143,7 @@ export function createObjectStorage({
         return {
           contentType: head.ContentType ?? null,
           bytes: head.ContentLength ?? 0,
+          ...(head.LastModified ? { lastModified: head.LastModified } : {}),
         };
       } catch (error) {
         if ((error as { name?: string }).name === "NotFound") return null;
