@@ -48,6 +48,8 @@ const STATIC_PAGES = [
   "/jobs",
   "/agents",
   "/ideas",
+  "/about",
+  "/contact",
   "/privacy",
   "/terms",
   "/setup",

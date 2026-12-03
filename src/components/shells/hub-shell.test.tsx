@@ -162,6 +162,8 @@ const memberPaths = [
   "/dashboard/collectors",
 ];
 const sitePaths = [
+  "/about",
+  "/contact",
   "/privacy",
   "/security",
   "/terms",

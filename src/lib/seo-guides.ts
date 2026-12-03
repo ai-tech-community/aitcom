@@ -152,5 +152,8 @@ export function appPathFromGuideHref(href: string): string | null {
   if (startupsRoot) {
     return "/startups";
   }
+  // Any other page with a locale. A dot means a file, such as /agent.md.
+  const localized = /^\/(?:en|nl|fr)(\/[^.]*)?$/.exec(normalized);
+  if (localized) return localized[1] ?? "/";
   return null;
 }

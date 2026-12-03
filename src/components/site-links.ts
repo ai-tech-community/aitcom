@@ -1,7 +1,11 @@
-export const AIT_GITHUB_URL = "https://github.com/ai-tech-community";
+import { AIT_GITHUB_URL } from "@/lib/site-organization";
+
+export { AIT_GITHUB_URL };
 export const AIT_SOURCE_URL = `${AIT_GITHUB_URL}/aitcom`;
 
 export const SITE_LEGAL_LINKS = [
+  { href: "/about", label: "about" },
+  { href: "/contact", label: "contact" },
   { href: "/privacy", label: "privacy" },
   { href: "/terms", label: "terms" },
   { href: "/security", label: "security" },

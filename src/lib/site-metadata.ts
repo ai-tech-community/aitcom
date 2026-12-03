@@ -1,5 +1,11 @@
 import type { Metadata } from "next";
 
+import {
+  AIT_GITHUB_URL,
+  SITE_ADDRESS,
+  SITE_CONTACT_EMAIL,
+} from "@/lib/site-organization";
+
 /**
  * Site-wide title and description for en, nl, and fr.
  * Layout defaults, invite previews, the default Open Graph image, and the
@@ -155,5 +161,17 @@ export function organizationJsonLd(locale: string): Record<string, unknown> {
     url: "https://aitcommunity.org",
     logo: "https://aitcommunity.org/logo.png",
     description: siteMetadataFor(locale).description,
+    // Only profiles we own. The other footer links are not profile URLs.
+    sameAs: [AIT_GITHUB_URL],
+    contactPoint: {
+      "@type": "ContactPoint",
+      contactType: "customer support",
+      email: SITE_CONTACT_EMAIL,
+    },
+    address: {
+      "@type": "PostalAddress",
+      addressLocality: SITE_ADDRESS.locality,
+      addressCountry: SITE_ADDRESS.countryCode,
+    },
   };
 }
