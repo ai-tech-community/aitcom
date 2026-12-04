@@ -15,8 +15,6 @@ import {
 } from "@/components/ui/dialog";
 import { Textarea } from "@/components/ui/textarea";
 
-import { useIntentDialog } from "./use-intent-dialog";
-
 export function PieceInquiry({
   ownerId,
   title,
@@ -29,7 +27,7 @@ export function PieceInquiry({
   defaultOpen?: boolean;
 }) {
   const t = useTranslations("portfolio");
-  const [open, setOpen] = useIntentDialog(defaultOpen);
+  const [open, setOpen] = useState(defaultOpen);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
   const start = api.inbox.startConversation.useMutation();

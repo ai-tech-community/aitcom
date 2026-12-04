@@ -76,13 +76,11 @@ it("publishes the authored project with its uploaded image and opt-in settings",
   expect(push).toHaveBeenCalledWith("/portfolio/me");
 });
 
-it("opens for a guest who came back to add a project, once", () => {
-  window.history.replaceState(null, "", "/en/portfolio?page=1&add=1");
+it("starts open for a guest who came back to add a project", () => {
   render(
     <NextIntlClientProvider locale="en" messages={en}>
       <PieceEditor defaultOpen />
     </NextIntlClientProvider>,
   );
   expect(screen.getByRole("dialog", { name: "Add a project" })).toBeVisible();
-  expect(window.location.search).toBe("?page=1");
 });

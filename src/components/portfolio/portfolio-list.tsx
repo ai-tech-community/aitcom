@@ -11,6 +11,7 @@ import { loadProfileGate } from "@/server/members/profile-access";
 import { db } from "@/server/db";
 import { getPathname, Link } from "@/i18n/navigation";
 import { readPortfolio } from "@/server/members/portfolio";
+import { ClearIntent } from "./clear-intent";
 import { PieceEditor } from "./piece-editor";
 import { PortfolioGallery } from "./portfolio-gallery";
 import { Button } from "@/components/ui/button";
@@ -66,46 +67,50 @@ export async function PortfolioList({
     !ownerId && viewerId
       ? await loadProfileGate(db, { userId: viewerId, viewerId })
       : null;
+  const hasIntent = Boolean(intent.ask ?? intent.add);
   return (
-    <PortfolioGallery
-      standalone={standalone}
-      pieces={pieces}
-      ownerId={ownerId}
-      viewerId={viewerId}
-      available={available}
-      askSignIn={askSignIn}
-      askPieceId={intent.ask}
-      notice={viewerGate && <OwnerOnlyNotice reach={viewerGate.reach} />}
-      shareAction={
-        (isOwner || !ownerId) &&
-        (viewerId && (isOwner || viewerGate) ? (
-          <PieceEditor defaultOpen={intent.add} />
-        ) : (
-          <Button asChild variant="ink" className="rounded-full">
-            <Link
-              href={viewerId ? PROFILE_SETTINGS_HREF : signIn({ add: true })}
-            >
-              {t(viewerId ? "setup" : "signInShare")}
-            </Link>
-          </Button>
-        ))
-      }
-      pagination={
-        (more || page > 1) && (
-          <div className="mt-6 flex justify-center gap-3">
-            {page > 1 && (
-              <Button asChild variant="outline">
-                <Link href={href(page - 1)}>{t("previous")}</Link>
-              </Button>
-            )}
-            {more && (
-              <Button asChild variant="outline">
-                <Link href={href(page + 1)}>{t("next")}</Link>
-              </Button>
-            )}
-          </div>
-        )
-      }
-    />
+    <>
+      {hasIntent && <ClearIntent />}
+      <PortfolioGallery
+        standalone={standalone}
+        pieces={pieces}
+        ownerId={ownerId}
+        viewerId={viewerId}
+        available={available}
+        askSignIn={askSignIn}
+        askPieceId={intent.ask}
+        notice={viewerGate && <OwnerOnlyNotice reach={viewerGate.reach} />}
+        shareAction={
+          (isOwner || !ownerId) &&
+          (viewerId && (isOwner || viewerGate) ? (
+            <PieceEditor defaultOpen={intent.add} />
+          ) : (
+            <Button asChild variant="ink" className="rounded-full">
+              <Link
+                href={viewerId ? PROFILE_SETTINGS_HREF : signIn({ add: true })}
+              >
+                {t(viewerId ? "setup" : "signInShare")}
+              </Link>
+            </Button>
+          ))
+        }
+        pagination={
+          (more || page > 1) && (
+            <div className="mt-6 flex justify-center gap-3">
+              {page > 1 && (
+                <Button asChild variant="outline">
+                  <Link href={href(page - 1)}>{t("previous")}</Link>
+                </Button>
+              )}
+              {more && (
+                <Button asChild variant="outline">
+                  <Link href={href(page + 1)}>{t("next")}</Link>
+                </Button>
+              )}
+            </div>
+          )
+        }
+      />
+    </>
   );
 }

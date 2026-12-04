@@ -31,8 +31,6 @@ import { PROFILE_SETTINGS_HREF } from "@/lib/dashboard-routes";
 import { MY_PORTFOLIO_HREF } from "@/lib/portfolio-routes";
 import { Link, useRouter } from "@/i18n/navigation";
 
-import { useIntentDialog } from "./use-intent-dialog";
-
 export function PieceEditor({
   piece,
   defaultOpen = false,
@@ -44,7 +42,7 @@ export function PieceEditor({
   const router = useRouter();
   const save = api.portfolio.save.useMutation();
   const remove = api.portfolio.remove.useMutation();
-  const [open, setOpen] = useIntentDialog(defaultOpen);
+  const [open, setOpen] = useState(defaultOpen);
   const [pending, setPending] = useState<"upload" | "save" | "remove" | null>(
     null,
   );

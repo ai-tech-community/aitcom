@@ -22,6 +22,9 @@ vi.mock("@/i18n/navigation", () => ({
 vi.mock("@/components/members/owner-only-notice", () => ({
   OwnerOnlyNotice: () => null,
 }));
+vi.mock("./clear-intent", () => ({
+  ClearIntent: () => <div data-testid="clear-intent" />,
+}));
 vi.mock("./piece-editor", () => ({
   PieceEditor: ({ defaultOpen }: { defaultOpen?: boolean }) => (
     <div data-testid="editor" data-open={String(!!defaultOpen)} />
@@ -104,4 +107,15 @@ it("opens only the inquiry the returning guest asked for", async () => {
 it("opens the editor for a returning guest who wanted to add a project", async () => {
   await show("viewer", { intent: { add: true } });
   expect(screen.getByTestId("editor")).toHaveAttribute("data-open", "true");
+});
+
+it("drops the intent from the address even when no dialog can open for it", async () => {
+  await show("ada", { ownerId: "ada", intent: { ask: "a" } });
+  expect(screen.getByTestId("clear-intent")).toBeInTheDocument();
+  expect(screen.queryByTestId("Title a")).toBeNull();
+});
+
+it("leaves an ordinary address alone", async () => {
+  await show("viewer");
+  expect(screen.queryByTestId("clear-intent")).toBeNull();
 });

@@ -31,7 +31,9 @@ export async function generateMetadata({ params }: Pick<Props, "params">) {
   const name = member.profile.displayName;
   const title = t("portfolioBy", { name });
   const bio = member.profile.bio?.trim();
-  const description = bio ? bio.slice(0, 160) : t("metaDescription", { name });
+  const description = bio
+    ? Array.from(bio).slice(0, 160).join("")
+    : t("metaDescription", { name });
   const image = await portfolioPreviewImage(id);
   return {
     title,
