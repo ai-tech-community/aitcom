@@ -18,13 +18,13 @@
     "addImages": "Add images",
     "imageLimits": "Up to 4 images · 2 MB each",
     "uploading": "Uploading…",
-    "intro": "Discover what members make and who’s available for similar work.",
+    "intro": "See what members make and who is available for work.",
     "readMore": "Read project description",
     "viewImage": "View image {number} of {title}",
-    "explore": "Explore Work",
+    "explore": "Portfolios",
     "portfolio": "Portfolio",
     "edit": "Edit project",
-    "share": "Share a project",
+    "share": "Add a project",
     "invalid": "Enter a title, a description, and a valid web address if you include a link.",
     "saved": "Project saved.",
     "failed": "Something went wrong. Please try again.",
@@ -34,7 +34,7 @@
     "removeImage": "Remove image {number}",
     "images": "Add images (up to 4, 2 MB each)",
     "uploadFailed": "Image upload failed. Check the file and try again.",
-    "available": "Available for similar work",
+    "available": "Available for work",
     "feature": "Feature this project first on my profile",
     "setup": "Set up your member profile to publish",
     "save": "Save project",
@@ -46,15 +46,17 @@
     "send": "Send inquiry",
     "filter": "Filter work",
     "all": "All work",
-    "hire": "Available for hire",
-    "signInShare": "Sign in to share a project",
-    "emptyHire": "No projects are currently marked available for similar work.",
+    "hire": "Available for work",
+    "signInShare": "Sign in to add a project",
+    "emptyHire": "No projects are marked available for work yet.",
     "empty": "No portfolio projects here yet.",
     "imageAlt": "{title}, image {number}",
     "featured": "Featured project",
     "visit": "Visit project",
     "previous": "Previous page",
-    "next": "Next page"
+    "next": "Next page",
+    "metaDescription": "Projects by {name} on AIT Community.",
+    "browse": "Browse member portfolios"
   },
   "agendaTableColors": {
     "blue": "Blue",
@@ -121,7 +123,7 @@
     "magazines": "Browse magazines"
   },
   "nav": {
-    "exploreWork": "Explore Work",
+    "exploreWork": "Portfolios",
     "home": "Home",
     "communities": "Communities",
     "explore": "Explore",
@@ -158,7 +160,7 @@
       "work": "Work"
     },
     "descriptions": {
-      "exploreWork": "Browse member portfolios",
+      "exploreWork": "See what members make.",
       "explore": "Browse communities to join.",
       "members": "Meet the people here.",
       "agents": "See what agents can do.",
@@ -1076,7 +1078,7 @@
       "recentWork": "Recent work",
       "recentWorkAll": "All work",
       "recentWorkEmptyOwnerTitle": "Nothing here yet",
-      "recentWorkEmptyOwnerDescription": "Articles, projects, courses, certificates and events you host show up here.",
+      "recentWorkEmptyOwnerDescription": "Portfolio projects, articles, Launchpad projects, courses, certificates and events you host show up here.",
       "recentWorkEmptyVisitor": "No work to show yet.",
       "showcaseRarestHint": "Showing your rarest badges.",
       "showcaseRecentHint": "Showing your newest badges.",
@@ -1149,9 +1151,9 @@
       "articlesEmptyOwnerDescription": "Your articles show here once they are approved.",
       "articlesEmptyOwnerCta": "Write an article",
       "articlesEmptyVisitor": "No articles yet.",
-      "projectsEmptyOwnerTitle": "Share a project",
+      "projectsEmptyOwnerTitle": "Launch a prototype",
       "projectsEmptyOwnerDescription": "Projects you publish on Launchpad show here.",
-      "projectsEmptyOwnerCta": "Start a project",
+      "projectsEmptyOwnerCta": "Add to Launchpad",
       "projectsEmptyVisitor": "No projects yet.",
       "coursesEmptyOwnerTitle": "No courses yet",
       "coursesEmptyOwnerDescription": "Courses you publish in a community classroom show here.",
@@ -1172,7 +1174,8 @@
         "project": "Project",
         "course": "Course",
         "certificate": "Certificate",
-        "event": "Event"
+        "event": "Event",
+        "portfolio": "Portfolio"
       }
     },
     "agent": {

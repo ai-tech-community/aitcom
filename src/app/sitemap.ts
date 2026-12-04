@@ -12,6 +12,7 @@ import {
 } from "@/lib/investigations/startups";
 import { routing } from "@/i18n/routing";
 import { absoluteLocaleUrl } from "@/lib/metadata";
+import { PORTFOLIOS_HREF } from "@/lib/portfolio-routes";
 import { isUnlistedNewsGamePath } from "@/lib/news/indexability";
 import { publicArticleWhere } from "@/server/articles/public-articles";
 import {
@@ -44,6 +45,7 @@ const STATIC_PAGES = [
   "/blog",
   HUB_FORUM_PATH,
   "/members",
+  PORTFOLIOS_HREF,
   "/sponsors",
   "/jobs",
   "/agents",

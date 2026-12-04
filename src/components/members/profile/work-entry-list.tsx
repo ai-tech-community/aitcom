@@ -20,8 +20,9 @@ export async function WorkEntryList({
   showKind?: boolean;
   redesigned?: boolean;
 }) {
-  const [t, tStage, format] = await Promise.all([
+  const [t, tPortfolio, tStage, format] = await Promise.all([
     getTranslations("memberProfile.work"),
+    getTranslations("portfolio"),
     getTranslations("launchpad.stage"),
     getFormatter(),
   ]);
@@ -33,6 +34,16 @@ export async function WorkEntryList({
       return tStage.has(detail.stage) ? tStage(detail.stage) : null;
     }
     if (detail.type === "upcoming") return t("upcoming");
+    if (detail.type === "portfolio") {
+      return (
+        [
+          detail.featured && tPortfolio("featured"),
+          detail.available && tPortfolio("available"),
+        ]
+          .filter(Boolean)
+          .join(" · ") || null
+      );
+    }
     switch (detail.outcome) {
       case "winner":
         return t("certificateWinner");

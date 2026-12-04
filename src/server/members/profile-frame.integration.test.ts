@@ -546,6 +546,7 @@ describe.skipIf(!RUN_DB)("profile frame procedures [DB integration]", () => {
         "certificates",
         "courses",
         "events",
+        "portfolio",
         "projects",
       ]);
       expect(titles(work!.articles)).toEqual([`PF approved ${suffix}`]);

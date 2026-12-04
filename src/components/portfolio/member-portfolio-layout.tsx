@@ -11,6 +11,7 @@ export function MemberPortfolioLayout({
   avatarUrl,
   profileHref,
   profileLabel,
+  actions,
   children,
 }: {
   name: string;
@@ -19,6 +20,8 @@ export function MemberPortfolioLayout({
   avatarUrl?: string | null;
   profileHref: string;
   profileLabel: string;
+  /** Share and contact controls. */
+  actions?: ReactNode;
   children: ReactNode;
 }) {
   return (
@@ -60,6 +63,11 @@ export function MemberPortfolioLayout({
             <ArrowUpRight aria-hidden />
           </Link>
         </Button>
+        {actions && (
+          <div className="col-span-full flex flex-wrap items-center gap-2 lg:justify-center">
+            {actions}
+          </div>
+        )}
       </header>
       <div className="min-w-0">{children}</div>
     </div>

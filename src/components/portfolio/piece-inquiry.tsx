@@ -19,13 +19,15 @@ export function PieceInquiry({
   ownerId,
   title,
   makerName,
+  defaultOpen = false,
 }: {
   ownerId: string;
   title: string;
   makerName?: string;
+  defaultOpen?: boolean;
 }) {
   const t = useTranslations("portfolio");
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(defaultOpen);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
   const start = api.inbox.startConversation.useMutation();

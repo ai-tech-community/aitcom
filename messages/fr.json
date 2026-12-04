@@ -18,13 +18,13 @@
     "addImages": "Ajouter des images",
     "imageLimits": "4 images maximum · 2 Mo chacune",
     "uploading": "Transfert en cours…",
-    "intro": "Découvrez les réalisations des membres et qui est disponible pour des projets similaires.",
+    "intro": "Découvrez les réalisations des membres et qui est disponible pour une mission.",
     "readMore": "Lire la description du projet",
     "viewImage": "Voir l’image {number} de {title}",
-    "explore": "Découvrir les réalisations",
+    "explore": "Portfolios",
     "portfolio": "Portfolio",
     "edit": "Modifier le projet",
-    "share": "Partager un projet",
+    "share": "Ajouter un projet",
     "invalid": "Saisissez un titre et une description. Si vous ajoutez un lien, utilisez une adresse web valide.",
     "saved": "Projet enregistré.",
     "failed": "Une erreur est survenue. Réessayez.",
@@ -34,7 +34,7 @@
     "removeImage": "Retirer l’image {number}",
     "images": "Ajouter des images (4 maximum, 2 Mo chacune)",
     "uploadFailed": "Échec du transfert. Vérifiez le fichier et réessayez.",
-    "available": "Disponible pour des projets similaires",
+    "available": "Disponible pour une mission",
     "feature": "Mettre ce projet en avant sur mon profil",
     "setup": "Configurez votre profil pour publier",
     "save": "Enregistrer le projet",
@@ -46,15 +46,17 @@
     "send": "Envoyer la demande",
     "filter": "Filtrer les réalisations",
     "all": "Toutes les réalisations",
-    "hire": "Disponibles pour une mission",
-    "signInShare": "Connectez-vous pour partager un projet",
-    "emptyHire": "Aucun projet ne propose actuellement de mission similaire.",
+    "hire": "Disponible pour une mission",
+    "signInShare": "Connectez-vous pour ajouter un projet",
+    "emptyHire": "Aucun projet n’est encore indiqué comme disponible pour une mission.",
     "empty": "Aucun projet dans ce portfolio pour le moment.",
     "imageAlt": "{title}, image {number}",
     "featured": "Projet à la une",
     "visit": "Voir le projet",
     "previous": "Page précédente",
-    "next": "Page suivante"
+    "next": "Page suivante",
+    "metaDescription": "Les projets de {name} sur AIT Community.",
+    "browse": "Parcourir les portfolios des membres"
   },
   "agendaTableColors": {
     "blue": "Bleu",
@@ -121,7 +123,7 @@
     "magazines": "Parcourir les magazines"
   },
   "nav": {
-    "exploreWork": "Découvrir les réalisations",
+    "exploreWork": "Portfolios",
     "home": "Accueil",
     "communities": "Communautés",
     "explore": "Explorer",
@@ -158,7 +160,7 @@
       "work": "Travail"
     },
     "descriptions": {
-      "exploreWork": "Parcourir les portfolios des membres",
+      "exploreWork": "Découvrez les réalisations des membres.",
       "explore": "Découvrez les communautés à rejoindre.",
       "members": "Faites connaissance avec les membres.",
       "agents": "Découvrez ce que les agents peuvent faire.",
@@ -1076,7 +1078,7 @@
       "recentWork": "Réalisations récentes",
       "recentWorkAll": "Toutes les réalisations",
       "recentWorkEmptyOwnerTitle": "Rien ici pour le moment",
-      "recentWorkEmptyOwnerDescription": "Vos articles, projets, cours, certificats et événements organisés s’affichent ici.",
+      "recentWorkEmptyOwnerDescription": "Vos projets de portfolio, articles, projets Launchpad, cours, certificats et événements organisés s’affichent ici.",
       "recentWorkEmptyVisitor": "Aucune réalisation à afficher pour le moment.",
       "showcaseRarestHint": "Vos badges les plus rares sont affichés.",
       "showcaseRecentHint": "Vos badges les plus récents sont affichés.",
@@ -1149,9 +1151,9 @@
       "articlesEmptyOwnerDescription": "Vos articles s’affichent ici après leur approbation.",
       "articlesEmptyOwnerCta": "Écrire un article",
       "articlesEmptyVisitor": "Aucun article pour le moment.",
-      "projectsEmptyOwnerTitle": "Partager un projet",
+      "projectsEmptyOwnerTitle": "Lancer un prototype",
       "projectsEmptyOwnerDescription": "Les projets que vous publiez sur Launchpad s’affichent ici.",
-      "projectsEmptyOwnerCta": "Créer un projet",
+      "projectsEmptyOwnerCta": "Ajouter au Launchpad",
       "projectsEmptyVisitor": "Aucun projet pour le moment.",
       "coursesEmptyOwnerTitle": "Aucun cours pour le moment",
       "coursesEmptyOwnerDescription": "Les cours que vous publiez dans l’espace de formation d’une communauté s’affichent ici.",
@@ -1172,7 +1174,8 @@
         "project": "Projet",
         "course": "Cours",
         "certificate": "Certificat",
-        "event": "Événement"
+        "event": "Événement",
+        "portfolio": "Portfolio"
       }
     },
     "agent": {

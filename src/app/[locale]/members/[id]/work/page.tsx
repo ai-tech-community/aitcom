@@ -4,6 +4,10 @@ import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 
 import { isOpenCommunitiesEnabled } from "@/lib/communities/redesign-flag";
+import {
+  readPortfolioIntent,
+  type PortfolioSearchParams,
+} from "@/lib/portfolio-routes";
 import { Link } from "@/i18n/navigation";
 import type { ProfileWork } from "@/server/members/profile-work";
 import {
@@ -56,9 +60,9 @@ export default async function MemberWorkPage({
   searchParams,
 }: {
   params: Params;
-  searchParams: Promise<{ page?: string }>;
+  searchParams: Promise<PortfolioSearchParams>;
 }) {
-  const { id, locale } = await params;
+  const [{ id, locale }, query] = await Promise.all([params, searchParams]);
   const [data, work, t] = await Promise.all([
     requireMemberProfile(id),
     getMemberWork(id, locale),
@@ -79,7 +83,11 @@ export default async function MemberWorkPage({
 
   return (
     <div className="space-y-10">
-      <PortfolioList ownerId={id} pageValue={(await searchParams).page} />
+      <PortfolioList
+        ownerId={id}
+        pageValue={query.page}
+        intent={readPortfolioIntent(query)}
+      />
       {sections.map(({ list, ownerCta }) => (
         <DashboardSection
           headingStyle={headingStyle}

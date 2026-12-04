@@ -9,6 +9,7 @@ const empty = { items: [], hasMore: false };
 const NOW = new Date("2026-10-02T12:00:00Z");
 
 const work: ProfileWork = {
+  portfolio: empty,
   articles: {
     items: [
       {
@@ -149,5 +150,51 @@ describe("upcoming events", () => {
     expect(recentWork(withUpcoming, 10, NOW).map((e) => e.key)).not.toContain(
       "event-5",
     );
+  });
+});
+
+describe("portfolio pieces", () => {
+  const piece = {
+    id: "p1",
+    ownerId: "ada",
+    title: "Old favourite",
+    available: true,
+    featured: true,
+    createdAt: "2020-01-01T00:00:00Z",
+  };
+  const withPortfolio = (featured: boolean): ProfileWork => ({
+    ...work,
+    portfolio: { items: [{ ...piece, featured }], hasMore: false },
+  });
+
+  it("links to the piece in its owner's portfolio", () => {
+    expect(toWorkEntries(withPortfolio(true), NOW).portfolio[0]?.href).toBe(
+      "/portfolio/ada#piece-p1",
+    );
+  });
+
+  it("is recent work even when nothing else is", () => {
+    const only: ProfileWork = {
+      portfolio: withPortfolio(false).portfolio,
+      articles: empty,
+      projects: empty,
+      courses: empty,
+      certificates: empty,
+      events: empty,
+    };
+    expect(recentWork(only, 3, NOW).map((e) => e.key)).toEqual([
+      "portfolio-p1",
+    ]);
+  });
+
+  it("puts only the featured piece ahead of newer work", () => {
+    expect(recentWork(withPortfolio(true), 2, NOW).map((e) => e.key)).toEqual([
+      "portfolio-p1",
+      "event-4",
+    ]);
+    expect(recentWork(withPortfolio(false), 2, NOW).map((e) => e.key)).toEqual([
+      "event-4",
+      "project-2",
+    ]);
   });
 });
