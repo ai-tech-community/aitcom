@@ -8,6 +8,8 @@ const storage = vi.hoisted(() => ({
 }));
 vi.mock("@/env", () => ({ env: {} }));
 vi.mock("@/server/db", () => ({ db: {} }));
+// The router imports reach the Payload config, which needs DATABASE_URL.
+vi.mock("@/server/payload", () => ({ getPayloadClient: vi.fn() }));
 vi.mock("@/server/better-auth", () => ({ auth: {} }));
 vi.mock("@/server/media/object-storage", () => ({
   getObjectStorage: () => storage,
