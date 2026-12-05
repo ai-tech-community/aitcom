@@ -31,7 +31,16 @@ interface RuleSection {
   title: string;
   slug: string;
   icon?: string;
-  content: unknown;
+  /** Text in the forum form's light markdown; the server stores it as Lexical. */
+  content: string;
+}
+
+/** A stored section as `forum.getRules` returns it. */
+interface StoredRuleSection {
+  title?: string | null;
+  slug?: string | null;
+  icon?: string | null;
+  contentText?: string;
 }
 
 const ICON_OPTIONS = [
@@ -79,14 +88,15 @@ export function RulesSettings({ slug }: RulesSettingsProps) {
   useEffect(() => {
     if (rulesData && !initialized) {
       if (rulesData.rules) {
-        const ruleSections = (rulesData.rules as { sections?: RuleSection[] })
-          .sections;
+        const ruleSections = (
+          rulesData.rules as { sections?: StoredRuleSection[] }
+        ).sections;
         if (ruleSections) {
           const current = ruleSections.map((section) => ({
             title: section.title ?? "",
             slug: section.slug ?? "",
             icon: section.icon ?? undefined,
-            content: section.content ?? "",
+            content: section.contentText ?? "",
           }));
           setSections(current);
           setBaseline(current);
@@ -160,6 +170,10 @@ export function RulesSettings({ slug }: RulesSettingsProps) {
       toast.error(t("toastTitleRequired"));
       return;
     }
+    if (sections.some((s) => !s.content.trim())) {
+      toast.error(t("toastContentRequired"));
+      return;
+    }
 
     if (rulesData?.rules) {
       if (!(await confirm({ description: t("publishConfirm") }))) return;
@@ -178,7 +192,7 @@ export function RulesSettings({ slug }: RulesSettingsProps) {
           | "brain"
           | "gavel"
           | undefined,
-        content: typeof s.content === "string" ? s.content : s.content,
+        content: s.content,
       })),
     });
   };
@@ -340,9 +354,7 @@ export function RulesSettings({ slug }: RulesSettingsProps) {
                   <Textarea
                     id={redesigned && index === 0 ? "rule-content" : undefined}
                     aria-label={redesigned ? t("sectionContent") : undefined}
-                    value={
-                      typeof section.content === "string" ? section.content : ""
-                    }
+                    value={section.content}
                     onChange={(e) =>
                       updateSection(index, { content: e.target.value })
                     }

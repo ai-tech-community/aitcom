@@ -50,6 +50,10 @@ import { createForumThread } from "@/server/communities/create-forum-thread";
 import { requireReplyAuthor } from "@/server/communities/forum-write-access";
 import { pinForumThread } from "@/server/communities/pin-forum-thread";
 import { requireRulesAcceptance } from "@/server/communities/rules-acceptance";
+import {
+  ruleLexicalToText,
+  ruleTextToLexical,
+} from "@/server/communities/rules-body";
 import { isOpenCommunitiesEnabled } from "@/lib/communities/redesign-flag";
 import { listForumThreadPage } from "@/server/communities/forum-thread-list";
 import { roleCanModerateThreads } from "@/lib/communities/thread-moderation";
@@ -109,7 +113,18 @@ export const forumRouter = createTRPCRouter({
         }
       }
 
-      return { rules, hasAccepted, acceptedAt };
+      return {
+        rules: {
+          ...rules,
+          // The settings form edits each section as text; see rules-body.
+          sections: rules.sections.map((section) => ({
+            ...section,
+            contentText: ruleLexicalToText(section.content),
+          })),
+        },
+        hasAccepted,
+        acceptedAt,
+      };
     }),
 
   acceptRules: protectedProcedure
@@ -969,7 +984,8 @@ export const forumRouter = createTRPCRouter({
               icon: z
                 .enum(["shield", "users", "flag", "scale", "brain", "gavel"])
                 .optional(),
-              content: z.any(),
+              // Text in the forum form's light markdown, stored as Lexical.
+              content: z.string().trim().min(1).max(10000),
             }),
           )
           .min(1),
@@ -1009,6 +1025,11 @@ export const forumRouter = createTRPCRouter({
         depth: 0,
       });
 
+      const sections = input.sections.map((section) => ({
+        ...section,
+        content: ruleTextToLexical(section.content),
+      }));
+
       if (docs.length === 0) {
         const created = await payload.create({
           collection: "community-rules",
@@ -1016,7 +1037,7 @@ export const forumRouter = createTRPCRouter({
             communityId: community.id,
             version: 1,
             effectiveDate: new Date().toISOString(),
-            sections: input.sections,
+            sections,
           },
         });
         return created;
@@ -1029,7 +1050,7 @@ export const forumRouter = createTRPCRouter({
         data: {
           version: (existing.version ?? 0) + 1,
           effectiveDate: new Date().toISOString(),
-          sections: input.sections,
+          sections,
         },
       });
       return updated;

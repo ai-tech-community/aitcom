@@ -3504,7 +3504,8 @@
         "effectiveDate": "En vigueur depuis le {date}",
         "saveDraft": "Enregistrer le brouillon",
         "saved": "Règles enregistrées",
-        "toastTitleRequired": "Toutes les sections doivent avoir un titre"
+        "toastTitleRequired": "Toutes les sections doivent avoir un titre",
+        "toastContentRequired": "Chaque section doit contenir le texte de la règle"
       },
       "ownership": {
         "title": "Transférer la propriété",
