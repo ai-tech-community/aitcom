@@ -3504,7 +3504,8 @@
         "effectiveDate": "Effective since {date}",
         "saveDraft": "Save draft",
         "saved": "Rules saved",
-        "toastTitleRequired": "All sections must have a title"
+        "toastTitleRequired": "All sections must have a title",
+        "toastContentRequired": "Every section needs some rule text"
       },
       "ownership": {
         "title": "Transfer Ownership",

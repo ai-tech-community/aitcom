@@ -30,7 +30,12 @@ vi.mock("@/trpc/react", () => ({
                 {
                   title: "Original",
                   slug: "original",
-                  content: "Original rule",
+                  // Stored Lexical, as Payload returns it; the form edits
+                  // the text the server derives from it.
+                  content: {
+                    root: { type: "root", children: [{ type: "paragraph" }] },
+                  },
+                  contentText: "Original rule",
                 },
               ],
             },
@@ -84,6 +89,23 @@ it("keeps republishing available and saves edits through the existing rules upda
   expect(mocks.confirm).toHaveBeenCalledTimes(2);
   fireEvent.click(screen.getByRole("button", { name: "Discard" }));
   expect(title).toHaveValue("Original");
+});
+
+it("blocks publishing a section with no rule text", async () => {
+  const { toast } = await import("sonner");
+  const error = vi.spyOn(toast, "error");
+  mocks.mutate.mockClear();
+  renderWithIntl(<RulesSettings slug="makers" />);
+  fireEvent.change(screen.getByDisplayValue("Original rule"), {
+    target: { value: "  " },
+  });
+  fireEvent.click(
+    screen.getByRole("button", { name: "Publish new rules version" }),
+  );
+  await waitFor(() =>
+    expect(error).toHaveBeenCalledWith("Every section needs some rule text"),
+  );
+  expect(mocks.mutate).not.toHaveBeenCalled();
 });
 
 it("uses neutral styling for the redesigned remove-section confirmation", async () => {

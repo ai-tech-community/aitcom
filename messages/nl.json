@@ -3504,7 +3504,8 @@
         "effectiveDate": "Van kracht sinds {date}",
         "saveDraft": "Concept opslaan",
         "saved": "Regels opgeslagen",
-        "toastTitleRequired": "Alle secties moeten een titel hebben"
+        "toastTitleRequired": "Alle secties moeten een titel hebben",
+        "toastContentRequired": "Elke sectie heeft regeltekst nodig"
       },
       "ownership": {
         "title": "Eigenaarschap overdragen",
