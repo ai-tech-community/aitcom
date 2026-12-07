@@ -1,9 +1,6 @@
 "use client";
 
-import {
-  HubBreadcrumb,
-  useHubExtrasTrail,
-} from "@/components/hub-extras/hub-extras-breadcrumb";
+import { useHubExtrasTrail } from "@/components/hub-extras/hub-extras-breadcrumb";
 import type { ReactNode } from "react";
 import { ShellMain } from "@/components/page-main";
 import { useSearchParams } from "next/navigation";
@@ -54,22 +51,6 @@ import {
   ShellNavLink,
   moveGroupFocus,
 } from "./shell-navigation";
-
-const sectionIndexes = new Set([
-  "/startups/insights",
-  "/startups/ai-tools-list",
-  "/news/stories",
-  "/news/stories/drafts",
-  "/news/stories/manage",
-  "/collectors/about",
-  "/blog/my-articles",
-  "/investigations/awesome-ai-oss",
-  "/investigations/awesome-ai-oss/insights",
-  "/investigations/datacenters",
-  "/investigations/datacenters/energy-growth",
-  "/investigations/datacenters/market-power",
-  "/investigations/datacenters/red-flags",
-]);
 
 const localSurfaces: Partial<Record<string, BuiltinSurface>> = {
   "/events": "events",
@@ -155,8 +136,6 @@ export function HubShell({
   const locale = useLocale();
   const landingCopy = useTranslations("redesign.landing");
   const search = useSearchParams();
-  const dashboardPage =
-    pathname === "/dashboard" || pathname.startsWith("/dashboard/");
   const messagesPage = isMessagesPath(pathname);
   const fromCommunity = messagesPage
     ? messageCommunitySlug(search?.get("fromCommunity") ?? undefined)
@@ -217,13 +196,6 @@ export function HubShell({
   const blogArticle = extrasTrail.at(-1)?.key === "article";
   const mainSection = active ?? contextual;
   const sectionHref = mainSection?.href;
-  // These routes own contextual navigation, including their resolved host,
-  // selected hackathon tab, or return link.
-  const hasPageTrail =
-    pathname !== sectionHref &&
-    (sectionHref === "/events" ||
-      sectionHref === "/members" ||
-      sectionHref === "/forum");
   const childLabels = {
     "/magazines": frame("publication"),
     "/events": frame("event"),
@@ -470,14 +442,6 @@ export function HubShell({
                   "hub-content-width mx-auto px-(--hub-content-gutter) py-5 sm:py-7",
               )}
             >
-              {!messagesPage &&
-              extrasTrail.at(-1)?.key !== "company" &&
-              !blogArticle &&
-              !dashboardPage &&
-              !hasPageTrail &&
-              !sectionIndexes.has(pathname) ? (
-                <HubBreadcrumb trail={trail} />
-              ) : null}
               {children}
             </ShellMain>
             <HubLinksFooter groups={publicGroups} />

@@ -7084,8 +7084,6 @@
     },
     "hubExtras": {
       "breadcrumb": {
-        "label": "Breadcrumb",
-        "hub": "AIT Hub",
         "launchpad": "Launchpad",
         "ideas": "Ideas",
         "jobs": "Jobs",

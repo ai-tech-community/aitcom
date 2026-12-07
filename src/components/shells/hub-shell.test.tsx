@@ -237,6 +237,8 @@ describe("Hub frame", () => {
     ["/jobs/fixture-role", "/jobs", "Jobs", "Role"],
     ["/news/stories/drafts/sample", "/news", "News", "Draft"],
     ["/launchpad/new", "/launchpad", "Launchpad", "Submit a project"],
+    ["/launchpad/sample", "/launchpad", "Launchpad", "Project"],
+    ["/portfolio/sample", "/portfolio", "Portfolios", "Portfolio"],
     [
       "/investigations/datacenters",
       "/investigations",
@@ -259,7 +261,7 @@ describe("Hub frame", () => {
     ],
     ["/claim/code", "/agents", "Agents", "Claim an agent"],
   ])(
-    "marks the current section and labels %s",
+    "marks the current section and labels %s without a second breadcrumb",
     (path, current, location, leaf) => {
       data.path = path;
       render(shell(true));
@@ -271,26 +273,16 @@ describe("Hub frame", () => {
         );
       }
       expect(screen.getByTestId("location")).toHaveTextContent(location);
-      const breadcrumb = screen.queryByRole("navigation", {
-        name: "Breadcrumb",
-      });
       if (leaf) {
         expect(screen.getByTestId("section")).toHaveTextContent(leaf);
-        if (
-          path.startsWith("/dashboard/") ||
-          path === "/investigations/datacenters"
-        ) {
-          expect(breadcrumb).toBeNull();
-          return;
-        }
-        expect(breadcrumb).toBeInTheDocument();
-        expect(within(breadcrumb!).getByText(leaf)).toHaveAttribute(
-          "aria-current",
-          "page",
-        );
       } else {
-        expect(breadcrumb).toBeNull();
+        expect(screen.getByTestId("section")).toBeEmptyDOMElement();
       }
+      expect(
+        within(screen.getByRole("main")).queryByRole("navigation", {
+          name: "Breadcrumb",
+        }),
+      ).toBeNull();
     },
   );
 
