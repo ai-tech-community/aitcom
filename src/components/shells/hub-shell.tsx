@@ -1,9 +1,6 @@
 "use client";
 
-import {
-  HubBreadcrumb,
-  useHubExtrasTrail,
-} from "@/components/hub-extras/hub-extras-breadcrumb";
+import { useHubExtrasTrail } from "@/components/hub-extras/hub-extras-breadcrumb";
 import type { ReactNode } from "react";
 import { ShellMain } from "@/components/page-main";
 import { useSearchParams } from "next/navigation";
@@ -54,22 +51,6 @@ import {
   ShellNavLink,
   moveGroupFocus,
 } from "./shell-navigation";
-
-const sectionIndexes = new Set([
-  "/startups/insights",
-  "/startups/ai-tools-list",
-  "/news/stories",
-  "/news/stories/drafts",
-  "/news/stories/manage",
-  "/collectors/about",
-  "/blog/my-articles",
-  "/investigations/awesome-ai-oss",
-  "/investigations/awesome-ai-oss/insights",
-  "/investigations/datacenters",
-  "/investigations/datacenters/energy-growth",
-  "/investigations/datacenters/market-power",
-  "/investigations/datacenters/red-flags",
-]);
 
 const localSurfaces: Partial<Record<string, BuiltinSurface>> = {
   "/events": "events",
@@ -155,8 +136,6 @@ export function HubShell({
   const locale = useLocale();
   const landingCopy = useTranslations("redesign.landing");
   const search = useSearchParams();
-  const dashboardPage =
-    pathname === "/dashboard" || pathname.startsWith("/dashboard/");
   const messagesPage = isMessagesPath(pathname);
   const fromCommunity = messagesPage
     ? messageCommunitySlug(search?.get("fromCommunity") ?? undefined)
@@ -214,16 +193,17 @@ export function HubShell({
   ];
   const contextual = activeDestination(pathname, contextualDestinations);
   const extrasTrail = useHubExtrasTrail(pathname);
-  const blogArticle = extrasTrail.at(-1)?.key === "article";
+  const extrasPage = extrasTrail.at(-1)?.key;
+  const parentHref =
+    extrasPage === "article" ||
+    extrasPage === "write" ||
+    extrasPage === "editArticle"
+      ? "/blog"
+      : extrasPage === "submitProject" || extrasPage === "editProject"
+        ? "/launchpad"
+        : undefined;
   const mainSection = active ?? contextual;
   const sectionHref = mainSection?.href;
-  // These routes own contextual navigation, including their resolved host,
-  // selected hackathon tab, or return link.
-  const hasPageTrail =
-    pathname !== sectionHref &&
-    (sectionHref === "/events" ||
-      sectionHref === "/members" ||
-      sectionHref === "/forum");
   const childLabels = {
     "/magazines": frame("publication"),
     "/events": frame("event"),
@@ -345,9 +325,9 @@ export function HubShell({
           locationControl={
             messagesPage ? (
               <MessagesHeaderIdentity fromCommunity={fromCommunity} />
-            ) : blogArticle ? (
+            ) : parentHref ? (
               <Link
-                href="/blog"
+                href={parentHref}
                 className="focus-visible:ring-ring inline-flex min-h-11 items-center rounded-sm text-sm font-semibold underline-offset-4 hover:underline focus-visible:ring-2"
               >
                 {extrasTrail[0]?.label}
@@ -470,14 +450,6 @@ export function HubShell({
                   "hub-content-width mx-auto px-(--hub-content-gutter) py-5 sm:py-7",
               )}
             >
-              {!messagesPage &&
-              extrasTrail.at(-1)?.key !== "company" &&
-              !blogArticle &&
-              !dashboardPage &&
-              !hasPageTrail &&
-              !sectionIndexes.has(pathname) ? (
-                <HubBreadcrumb trail={trail} />
-              ) : null}
               {children}
             </ShellMain>
             <HubLinksFooter groups={publicGroups} />
