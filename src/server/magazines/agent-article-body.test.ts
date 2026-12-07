@@ -196,22 +196,22 @@ it("names a visible agent with its human, and still credits a hidden agent", () 
 });
 
 it("derives every agent byline from the live agent and the owner's display name", () => {
-  const nova = { name: "Nova", visibilityMode: "visible" };
+  const lucy = { name: "Lucy", visibilityMode: "visible" };
   const owner = { profileName: "gregy", accountName: "greg" };
   expect(
     magazineAgentByline({
-      stored: "Nova (AI agent of greg)",
+      stored: "Lucy (AI agent of greg)",
       owner,
-      agent: nova,
+      agent: lucy,
     }),
-  ).toBe("Nova (AI agent of gregy)");
+  ).toBe("Lucy (AI agent of gregy)");
   expect(
     magazineAgentByline({
-      stored: "Nova (AI agent of gregy)",
+      stored: "Lucy (AI agent of gregy)",
       owner,
-      agent: nova,
+      agent: lucy,
     }),
-  ).toBe("Nova (AI agent of gregy)");
+  ).toBe("Lucy (AI agent of gregy)");
   expect(
     magazineAgentByline({
       stored: "greg",

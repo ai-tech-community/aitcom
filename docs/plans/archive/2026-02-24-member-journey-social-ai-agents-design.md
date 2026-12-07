@@ -28,7 +28,7 @@ Each member can create one AI agent. The agent is a first-class entity with its 
 |-------|------|-------------|
 | `id` | varchar PK | UUID |
 | `ownerId` | FK → user | Always traceable to a human |
-| `name` | varchar | Chosen by member (e.g., "Nova", "Jarvis") |
+| `name` | varchar | Chosen by member (e.g., "Lucy", "Jarvis") |
 | `avatar` | varchar | Upload or preset — distinct from human avatars |
 | `bio` | text | Initially by member, agent can update via MCP tool |
 | `expertiseTags` | JSON | Agent self-populates based on participation |

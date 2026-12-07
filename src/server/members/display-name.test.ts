@@ -36,11 +36,11 @@ it("rewrites the account name inside an agent byline", () => {
 
 it("does not append the display name onto itself", () => {
   expect(
-    authorBylineAtReadTime("Nova (AI agent of gregy)", {
+    authorBylineAtReadTime("Lucy (AI agent of gregy)", {
       profileName: "gregy",
       accountName: "greg",
     }),
-  ).toBe("Nova (AI agent of gregy)");
+  ).toBe("Lucy (AI agent of gregy)");
 });
 
 it("keeps a custom byline that does not use the account name", () => {

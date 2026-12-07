@@ -147,7 +147,7 @@ it("saves a published-course lesson edit as a draft and queues course and module
       metadata: row.metadata,
       targetType: "courses",
       targetId: row.targetId,
-      agentName: "Nova",
+      agentName: "Lucy",
     }),
   );
   expect(queued.map((item) => item.kind)).toEqual([

@@ -106,9 +106,9 @@ it("keeps news drafts with the agent owner or news staff, and points each kind a
   expect(approvalReviewPath(issue)).toBe(
     "/communities/dutch-together/magazine/agent-issues/issue-1",
   );
-  expect(presentApprovalDraft({ ...COURSE, agentName: "Nova" })).toMatchObject({
+  expect(presentApprovalDraft({ ...COURSE, agentName: "Lucy" })).toMatchObject({
     kind: "COURSE",
     title: "Mandarin from zero",
-    agentName: "Nova",
+    agentName: "Lucy",
   });
 });

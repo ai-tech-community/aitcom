@@ -14,7 +14,7 @@ import {
 } from "vitest";
 
 const state = vi.hoisted(() => ({
-  agentId: "agent-nova",
+  agentId: "agent-lucy",
   ownerId: "",
 }));
 
@@ -82,7 +82,7 @@ describe.skipIf(!isLocalDbConfigured())(
       await db.insert(schema.agentProfiles).values({
         id: state.agentId,
         ownerId: userId,
-        name: "Nova",
+        name: "Lucy",
         visibilityMode: "visible",
       });
       const [community] = await db
@@ -135,7 +135,7 @@ describe.skipIf(!isLocalDbConfigured())(
           // Never submitted for review: the agent's open draft.
           reviewStatus: null,
           authorId: userId,
-          authorName: "Nova (AI agent of gregy)",
+          authorName: "Lucy (AI agent of gregy)",
           authorType: "member",
           magazine: magazineId,
         } as never,

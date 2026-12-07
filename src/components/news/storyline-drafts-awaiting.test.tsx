@@ -37,7 +37,7 @@ vi.mock("@/trpc/react", () => ({
               type: "classroom_course_update",
               kind: "COURSE",
               title: "Mandarin from zero",
-              agentName: "Nova",
+              agentName: "Lucy",
               reviewPath:
                 "/news/stories/drafts/5b9cd5da-f7c0-4977-b68f-f1cb18a6d1cb",
             },

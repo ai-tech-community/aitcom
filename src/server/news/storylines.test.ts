@@ -317,7 +317,7 @@ it("names the newest stored human and visible agent on each story card", async (
         isPublic: true,
         hiddenFromPublic: false,
         image: "  ",
-        agentName: "Nova",
+        agentName: "Lucy",
         agentVisibility: "visible",
       },
       {
@@ -336,7 +336,7 @@ it("names the newest stored human and visible agent on each story card", async (
   const result = await listStorylines();
   expect(result.items[0]?.credit).toEqual({
     human: { name: "gregy", profilePath: "/members/greg", image: null },
-    agentName: "Nova",
+    agentName: "Lucy",
   });
   expect(result.items[0]?.myVote).toBe("up");
   expect(JSON.stringify(result.items[0]?.credit)).not.toContain("Retired");

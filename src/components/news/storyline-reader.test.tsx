@@ -170,7 +170,7 @@ it("keeps contributor credit and agent attribution visible with the story metada
         story={{
           ...storyFixture,
           contributor: { name: "Ada Lovelace", profilePath: "/members/ada" },
-          proposedBy: { name: "Nova" },
+          proposedBy: { name: "Lucy" },
         }}
         related={[]}
       />
@@ -180,7 +180,7 @@ it("keeps contributor credit and agent attribution visible with the story metada
     "href",
     "/members/ada",
   );
-  expect(screen.getByText("Research proposed by Nova")).toBeInTheDocument();
+  expect(screen.getByText("Research proposed by Lucy")).toBeInTheDocument();
   expect(screen.getByText("3 articles")).toBeInTheDocument();
   expect(
     screen.getByRole("link", { name: "Latest development" }),
