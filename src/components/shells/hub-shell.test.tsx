@@ -94,7 +94,7 @@ vi.mock("./shell-header", () => ({
     accountUtilities: (close: () => void) => React.ReactNode;
   }) => (
     <header>
-      {locationControl ?? <span data-testid="location">{location}</span>}
+      <span data-testid="location">{locationControl ?? location}</span>
       {leading}
       <span data-testid="section">{section}</span>
       {navigation}
@@ -297,6 +297,27 @@ describe("Hub frame", () => {
     ).toBe(true);
     expect(screen.queryByRole("navigation", { name: "Breadcrumb" })).toBeNull();
   });
+
+  it.each([
+    ["/blog/write", "/blog", "Blog"],
+    ["/blog/edit/field-notes", "/blog", "Blog"],
+    ["/launchpad/new", "/launchpad", "Launchpad"],
+    ["/launchpad/sample/edit", "/launchpad", "Launchpad"],
+  ])(
+    "keeps the editor's return link in the header on %s",
+    (path, href, label) => {
+      data.path = path;
+      render(shell(true));
+      const location = within(screen.getByTestId("location"));
+      expect(location.getByRole("link", { name: label })).toHaveAttribute(
+        "href",
+        href,
+      );
+      expect(
+        screen.queryByRole("navigation", { name: "Breadcrumb" }),
+      ).toBeNull();
+    },
+  );
 
   it.each(["/startups/sample", "/investigations/startups/sample"])(
     "shows the company breadcrumb only in the header on %s",

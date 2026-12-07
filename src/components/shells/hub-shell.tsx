@@ -193,7 +193,15 @@ export function HubShell({
   ];
   const contextual = activeDestination(pathname, contextualDestinations);
   const extrasTrail = useHubExtrasTrail(pathname);
-  const blogArticle = extrasTrail.at(-1)?.key === "article";
+  const extrasPage = extrasTrail.at(-1)?.key;
+  const parentHref =
+    extrasPage === "article" ||
+    extrasPage === "write" ||
+    extrasPage === "editArticle"
+      ? "/blog"
+      : extrasPage === "submitProject" || extrasPage === "editProject"
+        ? "/launchpad"
+        : undefined;
   const mainSection = active ?? contextual;
   const sectionHref = mainSection?.href;
   const childLabels = {
@@ -317,9 +325,9 @@ export function HubShell({
           locationControl={
             messagesPage ? (
               <MessagesHeaderIdentity fromCommunity={fromCommunity} />
-            ) : blogArticle ? (
+            ) : parentHref ? (
               <Link
-                href="/blog"
+                href={parentHref}
                 className="focus-visible:ring-ring inline-flex min-h-11 items-center rounded-sm text-sm font-semibold underline-offset-4 hover:underline focus-visible:ring-2"
               >
                 {extrasTrail[0]?.label}
