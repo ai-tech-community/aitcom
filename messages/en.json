@@ -8308,8 +8308,6 @@
       "restoreWindow": "Restore window",
       "returnToCommunity": "Back to community",
       "returnToNamedCommunity": "Back to {community}",
-      "roomEmpty": "Start the conversation",
-      "roomEmptyHint": "Write the first message below.",
       "roomType": "Chat room",
       "searchEmpty": "No matching conversations",
       "searchEmptyHint": "Try a different name or clear the search.",

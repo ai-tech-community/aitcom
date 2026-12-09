@@ -416,7 +416,8 @@ function ConversationComposer({
               field.selectionEnd,
               event.clipboardData.getData("text/plain"),
             );
-            if (!link) return;
+            // Too long to fit as a link: the browser pastes as usual.
+            if (!link || link.value.length > MESSAGE_MAX_LENGTH) return;
             event.preventDefault();
             format(() => link);
           }}

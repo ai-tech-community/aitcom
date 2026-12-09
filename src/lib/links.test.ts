@@ -87,6 +87,21 @@ describe("splitTextIntoLinks", () => {
     ]);
   });
 
+  it("never lets a label pose as a different site", () => {
+    const [spoof] = splitTextIntoLinks(
+      "[https://paypal.com](https://evil.example/x)",
+    );
+    expect(spoof).toMatchObject({ label: "https://evil.example/x" });
+    const [bare] = splitTextIntoLinks(
+      "[paypal.com/login](https://evil.example)",
+    );
+    expect(bare).toMatchObject({ label: "https://evil.example/" });
+    const [same] = splitTextIntoLinks("[www.x.com](https://x.com/a)");
+    expect(same).toMatchObject({ label: "www.x.com" });
+    const [words] = splitTextIntoLinks("[Event details](https://x.com/a)");
+    expect(words).toMatchObject({ label: "Event details" });
+  });
+
   it("returns plain text unchanged", () => {
     expect(splitTextIntoLinks("no links here")).toEqual([
       { kind: "text", text: "no links here" },

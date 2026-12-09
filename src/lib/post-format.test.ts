@@ -205,3 +205,35 @@ describe("pasteLink", () => {
     );
   });
 });
+
+describe("the Link button, then a paste", () => {
+  it("fills in the address instead of nesting a second link", () => {
+    const edit = insertLink("see the docs", 4, 12);
+    // The browser's own paste replaces the selected "https://".
+    expect(
+      pasteLink(edit.value, edit.start, edit.end, "https://x.com/a"),
+    ).toBeNull();
+    const pasted =
+      edit.value.slice(0, edit.start) +
+      "https://x.com/a" +
+      edit.value.slice(edit.end);
+    expect(pasted).toBe("see [the docs](https://x.com/a)");
+    expect(plainPostText(pasted)).toBe("see the docs");
+  });
+});
+
+describe("links that would not read back", () => {
+  it("are left to the browser's paste", () => {
+    expect(pasteLink("my words", 0, 8, "https://x.com/it's")).toBeNull();
+  });
+});
+
+describe("plainPostText with addresses", () => {
+  it("keeps each labelled link's address for text that leaves the app", () => {
+    expect(
+      plainPostText("See [the docs](https://x.com/a) or https://y.com", {
+        addresses: true,
+      }),
+    ).toBe("See the docs (https://x.com/a) or https://y.com");
+  });
+});

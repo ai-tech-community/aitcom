@@ -1,9 +1,9 @@
 "use client";
 
 import {
-  useEffect,
   useId,
   useState,
+  useSyncExternalStore,
   type ComponentProps,
   type ReactNode,
 } from "react";
@@ -63,6 +63,24 @@ function saveDocked(docked: boolean) {
   } catch {
     // Blocked storage (private browsing): the choice lasts for this visit.
   }
+}
+
+/** Another tab changing the choice updates this one. */
+function subscribeDocked(onChange: () => void) {
+  const listener = (event: StorageEvent) => {
+    if (event.key === DOCKED_KEY) onChange();
+  };
+  window.addEventListener("storage", listener);
+  return () => window.removeEventListener("storage", listener);
+}
+
+/** A heading level below the room's title: 2 under a page's h1, 3 under a window's or sheet's h2. */
+type Level = 2 | 3;
+const headingTag = (level: Level) => (level === 2 ? "h2" : "h3");
+
+/** The room's purpose when it has words, else null. */
+function purposeOf(room: Room): string | null {
+  return room.purpose?.trim() ? room.purpose : null;
 }
 
 /** Faces shown in the header's member button before the count. */
@@ -164,14 +182,17 @@ function RoomDetails({
   slug,
   spaceSlug,
   inWindow,
+  headingLevel,
 }: {
   room: Room;
   slug: string;
   spaceSlug: string;
   inWindow: boolean;
+  headingLevel: Level;
 }) {
   const t = useTranslations("redesign.chat");
   const rooms = useTranslations("communities.rooms");
+  const purpose = purposeOf(room);
   const { closeSpace, openSpace } = useSpaceWindows();
   const utils = api.useUtils();
   const windowRef = { communitySlug: slug, spaceSlug };
@@ -181,12 +202,12 @@ function RoomDetails({
   return (
     <div className="flex flex-col gap-7">
       <section>
-        <SectionLabel as="h2" bordered={false}>
+        <SectionLabel as={headingTag(headingLevel)} bordered={false}>
           {t("aboutRoom")}
         </SectionLabel>
-        {room.purpose ? (
+        {purpose ? (
           <p dir="auto" className="mt-2 text-sm leading-relaxed wrap-anywhere">
-            {room.purpose}
+            {purpose}
           </p>
         ) : null}
         <p className="text-muted-foreground mt-2 flex items-center gap-1.5 text-xs">
@@ -196,7 +217,7 @@ function RoomDetails({
       </section>
       <section>
         <SectionLabel
-          as="h2"
+          as={headingTag(headingLevel)}
           bordered={false}
           marker={false}
           className="flex items-baseline justify-between gap-2"
@@ -299,25 +320,29 @@ function RoomWelcome({
   name,
   slug,
   spaceSlug,
+  headingLevel,
 }: {
   room: Room;
   name: string;
   slug: string;
   spaceSlug: string;
+  headingLevel: Level;
 }) {
   const t = useTranslations("redesign.chat");
+  const Heading = headingTag(headingLevel);
+  const purpose = purposeOf(room);
   return (
     <div data-chat-room-welcome="" className="mt-auto max-w-[60ch] pt-10 pb-2">
       <SpaceAvatar name={name} className="size-12 text-sm" />
-      <h2
+      <Heading
         dir="auto"
         className="mt-4 text-xl font-semibold tracking-tight wrap-anywhere"
       >
         {t("roomWelcome", { name })}
-      </h2>
-      {room.purpose ? (
+      </Heading>
+      {purpose ? (
         <p dir="auto" className="mt-1.5 text-sm leading-relaxed wrap-anywhere">
-          {room.purpose}
+          {purpose}
         </p>
       ) : null}
       <p className="text-muted-foreground mt-3 text-sm leading-relaxed">
@@ -344,33 +369,42 @@ export function RoomFrame({
   const t = useTranslations("redesign.chat");
   const rooms = useTranslations("communities.rooms");
   const detailsId = useId();
-  const [docked, setDocked] = useState(true);
+  // The stored choice is read before paint (none on the server), so an
+  // undocked panel never flashes open; this visit's toggle wins over it.
+  const stored = useSyncExternalStore(subscribeDocked, readDocked, () => null);
+  const [chosen, setChosen] = useState<boolean | null>(null);
+  const docked = chosen ?? stored ?? true;
   const [sheetOpen, setSheetOpen] = useState(false);
   useInboxStream();
 
-  // Read after mount: the server render cannot know the stored choice.
-  useEffect(() => {
-    if (readDocked() === false) setDocked(false);
-  }, []);
-  const toggleDocked = () =>
-    setDocked((show) => {
-      saveDocked(!show);
-      return !show;
-    });
+  const toggleDocked = () => {
+    saveDocked(!docked);
+    setChosen(!docked);
+  };
 
   const name = room.name ?? rooms("untitled");
   const Heading = inWindow ? "h2" : "h1";
   const isPrivate = room.visibility === "private";
-  const details = (
+  const purpose = purposeOf(room);
+  // Below the page's h1, or below the window's or sheet's h2.
+  const level: Level = inWindow ? 3 : 2;
+  const details = (headingLevel: Level) => (
     <RoomDetails
       room={room}
       slug={slug}
       spaceSlug={spaceSlug}
       inWindow={inWindow}
+      headingLevel={headingLevel}
     />
   );
   const welcome: ReactNode = (
-    <RoomWelcome room={room} name={name} slug={slug} spaceSlug={spaceSlug} />
+    <RoomWelcome
+      room={room}
+      name={name}
+      slug={slug}
+      spaceSlug={spaceSlug}
+      headingLevel={level}
+    />
   );
 
   return (
@@ -391,15 +425,19 @@ export function RoomFrame({
             {name}
           </Heading>
           <p className="text-muted-foreground mt-0.5 flex min-w-0 items-center gap-1.5 text-xs leading-tight">
-            {isPrivate ? (
+            {/* The lock speaks only when the words beside it do not say
+                "Private" already. */}
+            {isPrivate && purpose ? (
               <Lock
                 aria-label={rooms("private")}
                 role="img"
                 className="size-3 shrink-0"
               />
+            ) : isPrivate ? (
+              <Lock aria-hidden className="size-3 shrink-0" />
             ) : null}
             <span dir="auto" className="truncate">
-              {room.purpose ?? rooms(isPrivate ? "private" : "public")}
+              {purpose ?? rooms(isPrivate ? "private" : "public")}
             </span>
           </p>
         </div>
@@ -435,7 +473,7 @@ export function RoomFrame({
                 </Button>
               </SheetClose>
             </SheetHeader>
-            <div className="min-h-0 overflow-y-auto p-5">{details}</div>
+            <div className="min-h-0 overflow-y-auto p-5">{details(3)}</div>
           </SheetContent>
         </Sheet>
       </header>
@@ -450,6 +488,7 @@ export function RoomFrame({
             roomAuthors={{ slug, previews: room.memberAvatars }}
             emptyState={welcome}
             placeholder={t("messageRoom", { name })}
+            dayHeadingLevel={level}
           />
         </div>
         {!inWindow ? (
@@ -461,7 +500,7 @@ export function RoomFrame({
               docked && "xl:block",
             )}
           >
-            {docked ? details : null}
+            {docked ? details(2) : null}
           </aside>
         ) : null}
       </div>
@@ -507,9 +546,9 @@ export function RoomLobby({
           {rooms(isPrivate ? "private" : "public")} ·{" "}
           {rooms("memberCount", { count: room.memberCount })}
         </p>
-        {room.purpose ? (
+        {purposeOf(room) ? (
           <p dir="auto" className="mt-5 text-sm leading-relaxed wrap-anywhere">
-            {room.purpose}
+            {purposeOf(room)}
           </p>
         ) : null}
         <div className="mt-6 border-t pt-5">

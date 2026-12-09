@@ -19,6 +19,8 @@ type RoomAuthor = {
   avatarUrl: string | null;
 };
 export type RoomAuthors = { slug: string; previews: readonly RoomAuthor[] };
+/** The level of each day's heading: one below the conversation's title. */
+export type DayHeadingLevel = 2 | 3;
 type MessageAuthor = {
   name: string;
   image: string | null;
@@ -65,6 +67,7 @@ export function RoomTranscript({
   viewer,
   viewerAvatarUrl,
   firstUnreadId,
+  dayHeadingLevel,
 }: {
   messages: readonly ChatMessage[];
   conversationId: string;
@@ -72,6 +75,7 @@ export function RoomTranscript({
   viewer: HubAuthUser | null;
   viewerAvatarUrl?: string | null;
   firstUnreadId?: string;
+  dayHeadingLevel?: DayHeadingLevel;
 }) {
   const t = useTranslations("redesign.chat");
   const byUser = new Map(
@@ -123,6 +127,7 @@ export function RoomTranscript({
       conversationId={conversationId}
       viewerId={viewer?.id}
       firstUnreadId={firstUnreadId}
+      dayHeadingLevel={dayHeadingLevel}
       resolveAuthor={(message) => {
         // For agent rows, senderId identifies the owner, never the speaking agent.
         if (message.senderType !== "human") return null;
@@ -148,13 +153,17 @@ export function ChatTranscript({
   viewerId,
   resolveAuthor,
   firstUnreadId,
+  dayHeadingLevel = 3,
 }: {
   messages: readonly ChatMessage[];
   conversationId: string;
   viewerId?: string;
   firstUnreadId?: string;
   resolveAuthor: (message: ChatMessage) => MessageAuthor | null;
+  /** Defaults to 3, under a conversation title at level 2. */
+  dayHeadingLevel?: DayHeadingLevel;
 }) {
+  const DayHeading = dayHeadingLevel === 2 ? "h2" : "h3";
   const locale = useLocale();
   const t = useTranslations("redesign.chat");
   const inbox = useTranslations("inbox");
@@ -205,12 +214,12 @@ export function ChatTranscript({
       // Each day is a heading and a list of messages, so a screen reader
       // can jump from day to day and step from message to message.
       <section key={day} className="flex flex-col gap-2" data-chat-day="">
-        <h2
+        <DayHeading
           className="border-border bg-background text-muted-foreground sticky top-0 z-20 border-b py-2 font-mono text-xs font-normal"
           data-chat-day-divider=""
         >
           {label}
-        </h2>
+        </DayHeading>
         <ul role="list" className="flex flex-col gap-2">
           {dayGroups.map(renderGroup)}
         </ul>

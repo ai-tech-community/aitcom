@@ -89,7 +89,8 @@ export async function announceToEveryone(
   if (!community) return null;
   if (!(await claim(post.id))) return null;
 
-  const text = plainPostText(post.content ?? "").trim();
+  // An email has no links to click through: keep each labelled link's address.
+  const text = plainPostText(post.content ?? "", { addresses: true }).trim();
   const isVideo = Boolean(post.video?.key);
   // Members have no stored language yet: English until they do.
   const copy = postAnnouncementCopy("en", {

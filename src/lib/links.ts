@@ -71,6 +71,35 @@ export function toHref(candidate: string): string | null {
   }
 }
 
+/** The host a label names when it reads as a web address, else null. */
+function labelHost(label: string): string | null {
+  const bare = label.trim();
+  if (/\s/.test(bare) || !/^(?:https?:\/\/)?[^/.\s]+\.[^/\s]+/i.test(bare)) {
+    return null;
+  }
+  try {
+    return new URL(/^https?:\/\//i.test(bare) ? bare : `https://${bare}`)
+      .hostname;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * The words a labelled link shows. A label that reads as an address must
+ * name where the link goes: `[paypal.com](https://evil.example)` shows the
+ * real address instead, so a link can never pose as another site.
+ */
+function shownLabel(label: string, href: string): string {
+  const words = label.trim();
+  if (!words) return href;
+  const named = labelHost(words);
+  if (named === null) return words;
+  const target = new URL(href).hostname;
+  const strip = (host: string) => host.replace(/^www\./i, "").toLowerCase();
+  return strip(named) === strip(target) ? words : href;
+}
+
 /** Splits text into plain runs and links, in order. Joining `text` restores the input. */
 export function splitTextIntoLinks(text: string): TextSegment[] {
   const segments: TextSegment[] = [];
@@ -87,7 +116,7 @@ export function splitTextIntoLinks(text: string): TextSegment[] {
     }
     segments.push(
       labelled
-        ? { kind: "link", text: raw, href, label: label.trim() || address }
+        ? { kind: "link", text: raw, href, label: shownLabel(label, href) }
         : { kind: "link", text: raw, href },
     );
     cursor = start + raw.length;

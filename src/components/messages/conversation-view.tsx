@@ -37,6 +37,7 @@ import {
   ChatTranscript,
   RoomTranscript,
   TranscriptViewportPosition,
+  type DayHeadingLevel,
   type RoomAuthors,
 } from "./chat-transcript";
 import { ChatAvatar } from "./chat-avatar";
@@ -66,6 +67,8 @@ type ConversationViewProps = {
   emptyState?: ReactNode;
   /** The composer's placeholder; defaults to the generic one. */
   placeholder?: string;
+  /** One level below the title the parent gives the conversation. */
+  dayHeadingLevel?: DayHeadingLevel;
 };
 
 function formatTime(date: Date): string {
@@ -117,6 +120,7 @@ export function ConversationView({
   roomAuthors,
   emptyState,
   placeholder,
+  dayHeadingLevel,
 }: ConversationViewProps) {
   const t = useTranslations("inbox");
   const chat = useTranslations("redesign.chat");
@@ -352,14 +356,10 @@ export function ConversationView({
               <div className="flex flex-1 flex-col items-center justify-center gap-3 p-8 text-center">
                 <MessageSquareIcon className="text-muted-foreground h-8 w-8" />
                 <p className="text-foreground text-sm font-medium">
-                  {redesigned && roomAuthors
-                    ? chat("roomEmpty")
-                    : t("sayHello")}
+                  {t("sayHello")}
                 </p>
                 <p className="text-muted-foreground max-w-xs text-sm">
-                  {redesigned && roomAuthors
-                    ? chat("roomEmptyHint")
-                    : t("sayHelloDescription")}
+                  {t("sayHelloDescription")}
                 </p>
               </div>
             )}
@@ -371,6 +371,7 @@ export function ConversationView({
                 viewer={viewer}
                 viewerAvatarUrl={messagesQuery.data?.viewerAvatarUrl}
                 firstUnreadId={messagesQuery.firstUnreadId}
+                dayHeadingLevel={dayHeadingLevel}
               />
             ) : redesigned ? (
               <ChatTranscript
@@ -378,6 +379,7 @@ export function ConversationView({
                 conversationId={conversationId}
                 viewerId={viewer?.id}
                 firstUnreadId={messagesQuery.firstUnreadId}
+                dayHeadingLevel={dayHeadingLevel}
                 resolveAuthor={(message) =>
                   message.senderId === viewer?.id &&
                   message.senderType === "human"

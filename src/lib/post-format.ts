@@ -113,10 +113,15 @@ export function parsePostText(text: string): Block[] {
 }
 
 /**
- * A post's text with its formatting marks taken out (Reels captions): a
- * labelled link reads as its label.
+ * A post's text with its formatting marks taken out. A labelled link reads
+ * as its label on screen (Reels captions, conversation previews); with
+ * `addresses`, as "label (address)", for text that leaves the app, like an
+ * announcement email, where the reader still needs the address.
  */
-export function plainPostText(text: string): string {
+export function plainPostText(
+  text: string,
+  { addresses = false }: { addresses?: boolean } = {},
+): string {
   return text
     .split("\n")
     .map((line) =>
@@ -124,7 +129,13 @@ export function plainPostText(text: string): string {
         .map((part) =>
           splitTextIntoLinks(part.text)
             .map((piece) =>
-              piece.kind === "link" ? (piece.label ?? piece.text) : piece.text,
+              piece.kind !== "link"
+                ? piece.text
+                : piece.label === undefined
+                  ? piece.text
+                  : addresses && piece.label !== piece.href
+                    ? `${piece.label} (${piece.href})`
+                    : piece.label,
             )
             .join(""),
         )
@@ -288,6 +299,21 @@ function asAddress(text: string): string | null {
   return /\s/.test(trimmed) ? null : toHref(trimmed) && trimmed;
 }
 
+/**
+ * Whether `link` reads back as exactly one labelled link. An address with
+ * characters the link reader stops at (a quote, nested brackets) would
+ * not, and would show as broken text.
+ */
+function readsAsOneLink(link: string): boolean {
+  const pieces = splitTextIntoLinks(link);
+  return (
+    pieces.length === 1 &&
+    pieces[0]!.kind === "link" &&
+    pieces[0]!.text === link &&
+    pieces[0]!.label !== undefined
+  );
+}
+
 /** Square brackets would end the label early: they become round ones. */
 function asLabel(text: string): string {
   return text.trim().replace(/\[/g, "(").replace(/\]/g, ")");
@@ -308,7 +334,7 @@ export function insertLink(
   const before = value.slice(0, start);
   const after = value.slice(end);
   const address = asAddress(selected);
-  if (address) {
+  if (address && readsAsOneLink(`[x](${address})`)) {
     const link = `[](${address})`;
     return {
       value: before + link + after,
@@ -340,11 +366,14 @@ export function pasteLink(
   const selected = value.slice(start, end);
   const address = asAddress(pasted);
   if (!address || !selected.trim() || selected.includes("\n")) return null;
-  if (asAddress(selected)) return null;
+  // Pasting over an address, or over the Link button's "https://"
+  // placeholder, replaces the address: the browser's own paste does that.
+  if (/^\s*https?:/i.test(selected)) return null;
   // Spaces at the edges of the selection stay outside the link.
   const from = start + (selected.length - selected.trimStart().length);
   const to = end - (selected.length - selected.trimEnd().length);
   const link = `[${asLabel(selected)}](${address})`;
+  if (!readsAsOneLink(link)) return null;
   const caret = from + link.length;
   return {
     value: value.slice(0, from) + link + value.slice(to),
