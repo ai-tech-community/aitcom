@@ -439,7 +439,7 @@ function ConversationComposer({
           <div
             id={formatBarId}
             data-chat-format-bar=""
-            className="flex flex-wrap items-center gap-1 px-2"
+            className="flex w-full flex-wrap items-center justify-start gap-1 px-2"
           >
             <FormatButtons text={{ format }} separated={false} />
           </div>

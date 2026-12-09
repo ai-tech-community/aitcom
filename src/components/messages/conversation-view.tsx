@@ -456,7 +456,9 @@ export function ConversationView({
       <div
         hidden={accessDenied}
         className={cn(
-          "border-border border-t p-3 **:data-[slot=input-group]:rounded-lg",
+          "p-3 **:data-[slot=input-group]:rounded-lg",
+          // The redesigned composer is its own bordered box: no rule above.
+          !redesigned && "border-border border-t",
           redesigned &&
             "bg-background shrink-0 **:data-[chat-send]:size-11 **:data-[chat-send]:rounded-md **:data-[slot=input-group]:shadow-none sm:px-6 max-sm:**:data-[chat-toolbar]:[&_button]:size-11 [&_form]:mx-auto [&_form]:max-w-4xl",
         )}
