@@ -1,12 +1,15 @@
 "use client";
 
-import { useCallback, useLayoutEffect, useRef, useState } from "react";
+import { useCallback, useId, useLayoutEffect, useRef, useState } from "react";
 import { FormatButtons } from "@/components/communities/feed/editor/format-buttons";
 import {
   PollBuilder,
   emptyPoll,
 } from "@/components/communities/feed/editor/poll-builder";
-import { ToolbarButton } from "@/components/composer/toolbar-button";
+import {
+  ToolbarButton,
+  ToolbarSeparator,
+} from "@/components/composer/toolbar-button";
 import { pollProblem, type PollChoice } from "@/lib/poll-rules";
 import {
   MESSAGE_FILE_ACCEPT,
@@ -15,7 +18,7 @@ import {
   messageFileType,
 } from "@/lib/message-files";
 import { mentionsIn, type PostMention } from "@/lib/post-mentions";
-import { toggleWrap, type TextEdit } from "@/lib/post-format";
+import { pasteLink, toggleWrap, type TextEdit } from "@/lib/post-format";
 import { PickedFilePreview } from "./picked-file-preview";
 import { InboxMentionMenu } from "./mention-menu";
 import {
@@ -25,6 +28,7 @@ import {
   ImagePlus,
   ChartBar,
   AtSign,
+  Type,
   X,
 } from "lucide-react";
 import { useTranslations } from "next-intl";
@@ -121,6 +125,9 @@ function ConversationComposer({
   const gifButtonRef = useRef<HTMLButtonElement>(null);
   const [gif, setGif] = useState<PickedGif | null>(null);
   const [hasText, setHasText] = useState(false);
+  // The redesigned composer keeps formatting one click away, not always on.
+  const [formatOpen, setFormatOpen] = useState(false);
+  const formatBarId = useId();
   const draftKey =
     redesigned && draftUserId
       ? messageDraftKey(draftUserId, conversationId)
@@ -290,6 +297,8 @@ function ConversationComposer({
       picker.current.click();
     }
   };
+  const uploadDisabled =
+    isPending || !!poll || !!pickedGif || files.length >= MESSAGE_FILE_COUNT;
   const format = (edit: (v: string, s: number, e: number) => TextEdit) => {
     const field = textareaRef.current;
     if (!field) return;
@@ -399,6 +408,18 @@ function ConversationComposer({
           maxLength={MESSAGE_MAX_LENGTH}
           placeholder={placeholder}
           onChange={(event) => saveText(event.currentTarget.value)}
+          onPaste={(event) => {
+            const field = event.currentTarget;
+            const link = pasteLink(
+              field.value,
+              field.selectionStart,
+              field.selectionEnd,
+              event.clipboardData.getData("text/plain"),
+            );
+            if (!link) return;
+            event.preventDefault();
+            format(() => link);
+          }}
           onKeyDown={(event) => {
             if (!human || !(event.ctrlKey || event.metaKey)) return;
             const key = event.key.toLowerCase();
@@ -414,6 +435,15 @@ function ConversationComposer({
             redesigned ? "max-h-28 min-h-11 text-sm" : "min-h-10 text-sm"
           }
         />
+        {redesigned && human && formatOpen ? (
+          <div
+            id={formatBarId}
+            data-chat-format-bar=""
+            className="flex flex-wrap items-center gap-1 px-2"
+          >
+            <FormatButtons text={{ format }} separated={false} />
+          </div>
+        ) : null}
         <PromptInputFooter data-chat-toolbar="">
           <PromptInputTools className="min-w-0 flex-wrap">
             {human && (
@@ -429,40 +459,31 @@ function ConversationComposer({
                   }}
                 />
                 <ToolbarButton
-                  label={t("attachFiles")}
+                  label={t(redesigned ? "attachAnything" : "attachFiles")}
                   icon={<Paperclip />}
-                  disabled={
-                    isPending ||
-                    !!poll ||
-                    !!pickedGif ||
-                    files.length >= MESSAGE_FILE_COUNT
-                  }
+                  disabled={uploadDisabled}
                   onClick={() => pickFiles(MESSAGE_FILE_ACCEPT)}
                 />
-                <ToolbarButton
-                  label={tf("addImage")}
-                  icon={<ImagePlus />}
-                  disabled={
-                    isPending ||
-                    !!poll ||
-                    !!pickedGif ||
-                    files.length >= MESSAGE_FILE_COUNT
-                  }
-                  onClick={() =>
-                    pickFiles("image/jpeg,image/png,image/webp,image/gif")
-                  }
-                />
-                <ToolbarButton
-                  label={tv("add")}
-                  icon={<Film />}
-                  disabled={
-                    isPending ||
-                    !!poll ||
-                    !!pickedGif ||
-                    files.length >= MESSAGE_FILE_COUNT
-                  }
-                  onClick={() => pickFiles(".mp4,.webm,.mov")}
-                />
+                {/* The redesigned composer takes pictures and videos through
+                    the one attach button: its picker accepts every type. */}
+                {!redesigned ? (
+                  <>
+                    <ToolbarButton
+                      label={tf("addImage")}
+                      icon={<ImagePlus />}
+                      disabled={uploadDisabled}
+                      onClick={() =>
+                        pickFiles("image/jpeg,image/png,image/webp,image/gif")
+                      }
+                    />
+                    <ToolbarButton
+                      label={tv("add")}
+                      icon={<Film />}
+                      disabled={uploadDisabled}
+                      onClick={() => pickFiles(".mp4,.webm,.mov")}
+                    />
+                  </>
+                ) : null}
                 <ToolbarButton
                   label={te("addPoll")}
                   icon={<ChartBar />}
@@ -487,7 +508,21 @@ function ConversationComposer({
                 labelClassName={redesigned ? "font-sans text-xs" : undefined}
               />
             ) : null}
-            {human && <FormatButtons text={{ format }} />}
+            {human && redesigned ? (
+              <>
+                <ToolbarSeparator />
+                <ToolbarButton
+                  label={te("formatting")}
+                  icon={<Type />}
+                  aria-pressed={formatOpen}
+                  aria-controls={formatOpen ? formatBarId : undefined}
+                  className="text-muted-foreground hover:text-foreground aria-pressed:bg-secondary aria-pressed:text-foreground"
+                  onClick={() => setFormatOpen((open) => !open)}
+                />
+              </>
+            ) : human ? (
+              <FormatButtons text={{ format }} />
+            ) : null}
           </PromptInputTools>
           <PromptInputSubmit
             aria-busy={isPending}

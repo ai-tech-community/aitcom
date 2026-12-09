@@ -7,7 +7,7 @@
  * can wrap a whole link but never cut one.
  */
 
-import { splitTextIntoLinks } from "./links";
+import { splitTextIntoLinks, toHref } from "./links";
 
 export type Inline = { text: string; bold?: boolean; italic?: boolean };
 export type Line = Inline[];
@@ -112,13 +112,22 @@ export function parsePostText(text: string): Block[] {
   return blocks;
 }
 
-/** A post's text with its formatting marks taken out (Reels captions). */
+/**
+ * A post's text with its formatting marks taken out (Reels captions): a
+ * labelled link reads as its label.
+ */
 export function plainPostText(text: string): string {
   return text
     .split("\n")
     .map((line) =>
       parseInline(line)
-        .map((part) => part.text)
+        .map((part) =>
+          splitTextIntoLinks(part.text)
+            .map((piece) =>
+              piece.kind === "link" ? (piece.label ?? piece.text) : piece.text,
+            )
+            .join(""),
+        )
         .join(""),
     )
     .join("\n");
@@ -270,5 +279,76 @@ export function toggleList(
     value: value.slice(0, from) + block + value.slice(to),
     start: from,
     end: from + block.length,
+  };
+}
+
+/** The text as one web address (spaces around it allowed), or null. */
+function asAddress(text: string): string | null {
+  const trimmed = text.trim();
+  return /\s/.test(trimmed) ? null : toHref(trimmed) && trimmed;
+}
+
+/** Square brackets would end the label early: they become round ones. */
+function asLabel(text: string): string {
+  return text.trim().replace(/\[/g, "(").replace(/\]/g, ")");
+}
+
+/**
+ * The Link button: writes the selection as a labelled link,
+ * `[label](https://)`, with the address selected so a paste fills it in.
+ * A selected address becomes the link's address, with the caret in the
+ * empty label; with nothing selected both are empty, caret in the label.
+ */
+export function insertLink(
+  value: string,
+  start: number,
+  end: number,
+): TextEdit {
+  const selected = value.slice(start, end);
+  const before = value.slice(0, start);
+  const after = value.slice(end);
+  const address = asAddress(selected);
+  if (address) {
+    const link = `[](${address})`;
+    return {
+      value: before + link + after,
+      start: start + 1,
+      end: start + 1,
+    };
+  }
+  const label = asLabel(selected);
+  const link = `[${label}](https://)`;
+  const caret = label
+    ? { start: start + label.length + 3, end: start + link.length - 1 }
+    : { start: start + 1, end: start + 1 };
+  return { value: before + link + after, ...caret };
+}
+
+/**
+ * Pasting a web address over selected words makes those words a link,
+ * `[words](address)`, the way document editors do. Returns null when the
+ * paste is anything else, so the browser pastes as usual: nothing
+ * selected, words over several lines, an address over an address, or a
+ * paste that is not one address.
+ */
+export function pasteLink(
+  value: string,
+  start: number,
+  end: number,
+  pasted: string,
+): TextEdit | null {
+  const selected = value.slice(start, end);
+  const address = asAddress(pasted);
+  if (!address || !selected.trim() || selected.includes("\n")) return null;
+  if (asAddress(selected)) return null;
+  // Spaces at the edges of the selection stay outside the link.
+  const from = start + (selected.length - selected.trimStart().length);
+  const to = end - (selected.length - selected.trimEnd().length);
+  const link = `[${asLabel(selected)}](${address})`;
+  const caret = from + link.length;
+  return {
+    value: value.slice(0, from) + link + value.slice(to),
+    start: caret,
+    end: caret,
   };
 }

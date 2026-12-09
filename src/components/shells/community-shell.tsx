@@ -208,7 +208,7 @@ export function CommunityShell({
     (count, room) => count + (room.unread ?? 0),
     0,
   );
-  const roomUnreadLabel = t("unreadPosts", { count: total });
+  const roomUnreadLabel = t("unreadRoomMessages", { count: total });
   const places = [...spaces, ...roomLinks];
   const destinations = [home, ...places, ...manage];
   const active = activeDestination(pathname, destinations);
@@ -288,7 +288,7 @@ export function CommunityShell({
             compact={inSettings}
           />
           <SpaceGroup
-            title={t("spaces")}
+            title={t("rooms")}
             items={roomLinks}
             active={active}
             pending={roomsPending}

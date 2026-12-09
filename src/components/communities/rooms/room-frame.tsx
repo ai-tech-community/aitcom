@@ -1,16 +1,24 @@
 "use client";
 
-import { useId, useState } from "react";
+import {
+  useEffect,
+  useId,
+  useState,
+  type ComponentProps,
+  type ReactNode,
+} from "react";
 import {
   ArrowUpRight,
+  Link2,
   Lock,
-  PanelRight,
   PanelsTopLeft,
+  Settings,
   Users,
   X,
 } from "lucide-react";
-import { useTranslations } from "next-intl";
-import { Link } from "@/i18n/navigation";
+import { useLocale, useTranslations } from "next-intl";
+import { toast } from "sonner";
+import { getPathname, Link } from "@/i18n/navigation";
 import { ConversationView } from "@/components/messages/conversation-view";
 import { useInboxStream } from "@/components/inbox/use-inbox-stream";
 import { ChatAvatar } from "@/components/messages/chat-avatar";
@@ -29,14 +37,127 @@ import { api, type RouterOutputs } from "@/trpc/react";
 import { useSpaceWindows } from "@/components/communities/explore/space-window-provider";
 import { windowKey } from "@/components/communities/explore/space-window-reducer";
 import { RoomMembersPanel } from "./room-members-panel";
+import { SpaceAvatar } from "./space-avatar";
 
 type Room = RouterOutputs["spaces"]["getRoom"];
 
 const detailsToggle =
   "border border-transparent aria-expanded:border-border aria-expanded:bg-secondary aria-expanded:text-foreground";
 
+/** Whether the room details stay docked on wide screens, across visits. */
+const DOCKED_KEY = "aitcom:room-details-docked";
+
+/** The stored docked choice; null when none is stored or storage is blocked. */
+function readDocked(): boolean | null {
+  try {
+    const stored = window.localStorage.getItem(DOCKED_KEY);
+    return stored === null ? null : stored === "true";
+  } catch {
+    return null;
+  }
+}
+
+function saveDocked(docked: boolean) {
+  try {
+    window.localStorage.setItem(DOCKED_KEY, String(docked));
+  } catch {
+    // Blocked storage (private browsing): the choice lasts for this visit.
+  }
+}
+
+/** Faces shown in the header's member button before the count. */
+const PILE_SIZE = 3;
+
 export const roomFrameHeight =
   "h-[calc(100dvh-var(--shell-top-offset)-var(--shell-header-border)-var(--shell-bottom-offset)-2rem)] min-h-80 lg:h-[calc(100dvh-var(--shell-top-offset)-var(--shell-header-border)-3rem)]";
+
+/** Members with a name to show, in the order the room previews them. */
+function namedMembers(room: Room) {
+  return room.memberAvatars.filter((member) => member.displayName);
+}
+
+/** Copies the room's own page address, for sharing it with others. */
+function useCopyRoomLink(slug: string, spaceSlug: string) {
+  const t = useTranslations("redesign.chat");
+  const locale = useLocale();
+  return async () => {
+    const path = getPathname({
+      href: `/communities/${slug}/spaces/${spaceSlug}`,
+      locale,
+    });
+    try {
+      await navigator.clipboard.writeText(window.location.origin + path);
+      toast.success(t("roomLinkCopied"));
+    } catch {
+      toast.error(t("roomLinkCopyError"));
+    }
+  };
+}
+
+function CopyRoomLinkButton({
+  slug,
+  spaceSlug,
+  className,
+}: {
+  slug: string;
+  spaceSlug: string;
+  className?: string;
+}) {
+  const t = useTranslations("redesign.chat");
+  const copy = useCopyRoomLink(slug, spaceSlug);
+  return (
+    <Button
+      type="button"
+      variant="outline"
+      className={cn("min-h-11 shadow-none", className)}
+      onClick={() => void copy()}
+    >
+      <Link2 aria-hidden />
+      {t("copyRoomLink")}
+    </Button>
+  );
+}
+
+/**
+ * The header's member button: a few faces and the count. It opens the room
+ * details, where the members are listed, so the count is never a dead end.
+ */
+const MemberPile = ({
+  room,
+  ...props
+}: { room: Room } & ComponentProps<typeof Button>) => {
+  const t = useTranslations("redesign.chat");
+  const faces = namedMembers(room).slice(0, PILE_SIZE);
+  const label = t("roomDetailsFor", { count: room.memberCount });
+  return (
+    <Button
+      type="button"
+      variant="ghost"
+      aria-label={label}
+      title={label}
+      {...props}
+      className={cn(detailsToggle, "min-h-11 gap-2 px-2", props.className)}
+    >
+      {faces.length > 0 ? (
+        <span aria-hidden className="flex -space-x-2">
+          {faces.map((member) => (
+            <ChatAvatar
+              key={member.userId}
+              name={member.displayName}
+              image={member.avatarUrl}
+              className="ring-background size-7 text-[0.625rem] ring-2"
+            />
+          ))}
+        </span>
+      ) : (
+        <Users aria-hidden />
+      )}
+      <span aria-hidden className="font-mono text-xs tabular-nums">
+        {room.memberCount}
+      </span>
+    </Button>
+  );
+};
 
 function RoomDetails({
   room,
@@ -54,31 +175,43 @@ function RoomDetails({
   const { closeSpace, openSpace } = useSpaceWindows();
   const utils = api.useUtils();
   const windowRef = { communitySlug: slug, spaceSlug };
-  const shownMembers = room.memberAvatars.filter(
-    (member) => member.displayName,
-  );
+  const shownMembers = namedMembers(room);
+  const isPrivate = room.visibility === "private";
 
   return (
-    <div className="flex flex-col items-start gap-5">
-      {room.purpose ? (
-        <div>
-          <SectionLabel as="h3" bordered={false}>
-            {t("aboutRoom")}
-          </SectionLabel>
-          <p
-            dir="auto"
-            className="text-muted-foreground mt-2 text-sm leading-relaxed wrap-anywhere"
-          >
+    <div className="flex flex-col gap-7">
+      <section>
+        <SectionLabel as="h2" bordered={false}>
+          {t("aboutRoom")}
+        </SectionLabel>
+        {room.purpose ? (
+          <p dir="auto" className="mt-2 text-sm leading-relaxed wrap-anywhere">
             {room.purpose}
           </p>
-        </div>
-      ) : null}
-      <div>
-        <h3 className="text-sm font-semibold">
-          {rooms("memberCount", { count: room.memberCount })}
-        </h3>
+        ) : null}
+        <p className="text-muted-foreground mt-2 flex items-center gap-1.5 text-xs">
+          {isPrivate ? <Lock aria-hidden className="size-3" /> : null}
+          {rooms(isPrivate ? "private" : "public")}
+        </p>
+      </section>
+      <section>
+        <SectionLabel
+          as="h2"
+          bordered={false}
+          marker={false}
+          className="flex items-baseline justify-between gap-2"
+        >
+          <span>
+            <span aria-hidden="true">/ </span>
+            {t("roomMembers")}
+          </span>
+          <span className="tabular-nums">
+            <span className="sr-only">: </span>
+            {room.memberCount}
+          </span>
+        </SectionLabel>
         {shownMembers.length > 0 ? (
-          <ul className="mt-2 space-y-2">
+          <ul className="mt-3 space-y-2.5">
             {shownMembers.map((member) => (
               <li key={member.userId} className="flex items-center gap-2.5">
                 <ChatAvatar
@@ -93,50 +226,104 @@ function RoomDetails({
           </ul>
         ) : null}
         {room.memberCount > shownMembers.length ? (
-          <p className="text-muted-foreground mt-2 text-xs">
+          <p className="text-muted-foreground mt-2.5 text-xs">
             {t("moreRoomMembers", {
               count: room.memberCount - shownMembers.length,
             })}
           </p>
         ) : null}
-      </div>
-      {room.viewerIsAdmin ? (
-        <RoomMembersPanel
-          slug={slug}
-          spaceId={room.id}
-          spaceSlug={spaceSlug}
-          viewerIsAdmin={room.viewerIsAdmin}
-          redesigned
-        />
-      ) : null}
-      {inWindow ? (
-        <Button asChild variant="outline" className="min-h-11 shadow-none">
-          <Link
-            href={`/communities/${slug}/spaces/${spaceSlug}`}
-            onClick={() => closeSpace(windowKey(windowRef))}
+      </section>
+      <div className="flex flex-col items-stretch gap-2 border-t pt-5">
+        <CopyRoomLinkButton slug={slug} spaceSlug={spaceSlug} />
+        {room.viewerIsAdmin ? (
+          <RoomMembersPanel
+            slug={slug}
+            spaceId={room.id}
+            spaceSlug={spaceSlug}
+            viewerIsAdmin={room.viewerIsAdmin}
+            redesigned
+          />
+        ) : null}
+        {inWindow ? (
+          <Button asChild variant="ghost" className="min-h-11 justify-start">
+            <Link
+              href={`/communities/${slug}/spaces/${spaceSlug}`}
+              onClick={() => closeSpace(windowKey(windowRef))}
+            >
+              <ArrowUpRight aria-hidden />
+              {t("openRoom")}
+            </Link>
+          </Button>
+        ) : (
+          <Button
+            type="button"
+            variant="ghost"
+            className="text-muted-foreground hidden min-h-11 justify-start md:inline-flex"
+            onClick={() => {
+              const community = utils.communities.getBySlug.getData({ slug });
+              openSpace({
+                ...windowRef,
+                spaceName: room.name,
+                communityName: community?.name ?? slug,
+              });
+            }}
           >
-            <ArrowUpRight aria-hidden />
-            {t("openRoom")}
-          </Link>
-        </Button>
-      ) : (
-        <Button
-          type="button"
-          variant="ghost"
-          className="text-muted-foreground hidden min-h-11 md:inline-flex"
-          onClick={() => {
-            const community = utils.communities.getBySlug.getData({ slug });
-            openSpace({
-              ...windowRef,
-              spaceName: room.name,
-              communityName: community?.name ?? slug,
-            });
-          }}
-        >
-          <PanelsTopLeft aria-hidden />
-          {t("openInWindow")}
-        </Button>
-      )}
+            <PanelsTopLeft aria-hidden />
+            {t("openInWindow")}
+          </Button>
+        )}
+        {room.viewerIsAdmin ? (
+          <Button
+            asChild
+            variant="ghost"
+            className="text-muted-foreground min-h-11 justify-start"
+          >
+            <Link href={`/communities/${slug}/settings/spaces`}>
+              <Settings aria-hidden />
+              {t("roomSettings")}
+            </Link>
+          </Button>
+        ) : null}
+      </div>
+    </div>
+  );
+}
+
+/**
+ * What an empty room shows: the room introducing itself, the way a place
+ * greets someone walking in, with a way to bring others along. It sits at
+ * the bottom, just above the composer, where the first message will go.
+ */
+function RoomWelcome({
+  room,
+  name,
+  slug,
+  spaceSlug,
+}: {
+  room: Room;
+  name: string;
+  slug: string;
+  spaceSlug: string;
+}) {
+  const t = useTranslations("redesign.chat");
+  return (
+    <div data-chat-room-welcome="" className="mt-auto max-w-[60ch] pt-10 pb-2">
+      <SpaceAvatar name={name} className="size-12 text-sm" />
+      <h2
+        dir="auto"
+        className="mt-4 text-xl font-semibold tracking-tight wrap-anywhere"
+      >
+        {t("roomWelcome", { name })}
+      </h2>
+      {room.purpose ? (
+        <p dir="auto" className="mt-1.5 text-sm leading-relaxed wrap-anywhere">
+          {room.purpose}
+        </p>
+      ) : null}
+      <p className="text-muted-foreground mt-3 text-sm leading-relaxed">
+        {t("roomWelcomeHint")}
+      </p>
+      <CopyRoomLinkButton slug={slug} spaceSlug={spaceSlug} className="mt-4" />
     </div>
   );
 }
@@ -161,6 +348,16 @@ export function RoomFrame({
   const [sheetOpen, setSheetOpen] = useState(false);
   useInboxStream();
 
+  // Read after mount: the server render cannot know the stored choice.
+  useEffect(() => {
+    if (readDocked() === false) setDocked(false);
+  }, []);
+  const toggleDocked = () =>
+    setDocked((show) => {
+      saveDocked(!show);
+      return !show;
+    });
+
   const name = room.name ?? rooms("untitled");
   const Heading = inWindow ? "h2" : "h1";
   const isPrivate = room.visibility === "private";
@@ -172,6 +369,9 @@ export function RoomFrame({
       inWindow={inWindow}
     />
   );
+  const welcome: ReactNode = (
+    <RoomWelcome room={room} name={name} slug={slug} spaceSlug={spaceSlug} />
+  );
 
   return (
     <div
@@ -182,7 +382,7 @@ export function RoomFrame({
       )}
     >
       <header className="flex min-h-16 shrink-0 items-center gap-3 border-b px-3 py-2 sm:px-5">
-        <ChatAvatar kind={isPrivate ? "private-room" : "room"} size="lg" />
+        <SpaceAvatar name={name} className="size-10 text-sm" />
         <div className="min-w-0 flex-1">
           <Heading
             dir="auto"
@@ -190,37 +390,31 @@ export function RoomFrame({
           >
             {name}
           </Heading>
-          <p className="text-muted-foreground mt-0.5 flex flex-wrap items-baseline gap-x-2 text-xs leading-tight">
-            <span>{rooms(isPrivate ? "private" : "public")}</span>
-            <span aria-hidden>·</span>
-            <span>{rooms("memberCount", { count: room.memberCount })}</span>
+          <p className="text-muted-foreground mt-0.5 flex min-w-0 items-center gap-1.5 text-xs leading-tight">
+            {isPrivate ? (
+              <Lock
+                aria-label={rooms("private")}
+                role="img"
+                className="size-3 shrink-0"
+              />
+            ) : null}
+            <span dir="auto" className="truncate">
+              {room.purpose ?? rooms(isPrivate ? "private" : "public")}
+            </span>
           </p>
         </div>
         {!inWindow ? (
-          <Button
-            type="button"
-            variant="ghost"
-            className={cn(detailsToggle, "hidden min-h-11 xl:inline-flex")}
+          <MemberPile
+            room={room}
+            className="hidden xl:inline-flex"
             aria-expanded={docked}
             aria-controls={detailsId}
-            onClick={() => setDocked((show) => !show)}
-          >
-            <PanelRight aria-hidden />
-            {t("details")}
-          </Button>
+            onClick={toggleDocked}
+          />
         ) : null}
         <Sheet open={sheetOpen} onOpenChange={setSheetOpen}>
           <SheetTrigger asChild>
-            <Button
-              type="button"
-              variant="ghost"
-              size="icon"
-              className={cn(detailsToggle, "size-11", !inWindow && "xl:hidden")}
-              aria-label={t("details")}
-              title={t("details")}
-            >
-              <PanelRight aria-hidden />
-            </Button>
+            <MemberPile room={room} className={cn(!inWindow && "xl:hidden")} />
           </SheetTrigger>
           <SheetContent
             showCloseButton={false}
@@ -254,6 +448,8 @@ export function RoomFrame({
             hideHeader
             redesigned
             roomAuthors={{ slug, previews: room.memberAvatars }}
+            emptyState={welcome}
+            placeholder={t("messageRoom", { name })}
           />
         </div>
         {!inWindow ? (
@@ -261,7 +457,7 @@ export function RoomFrame({
             id={detailsId}
             aria-label={t("details")}
             className={cn(
-              "bg-muted/25 hidden w-62 shrink-0 overflow-y-auto border-l p-5",
+              "hidden w-72 shrink-0 overflow-y-auto border-l p-5",
               docked && "xl:block",
             )}
           >
@@ -300,7 +496,7 @@ export function RoomLobby({
       )}
     >
       <div className="mx-auto w-full max-w-lg px-6 py-10 sm:py-16">
-        <ChatAvatar kind={isPrivate ? "private-room" : "room"} size="lg" />
+        <SpaceAvatar name={room.name} className="size-12 text-sm" />
         <Heading
           dir="auto"
           className="mt-4 text-2xl font-semibold tracking-tight wrap-anywhere"

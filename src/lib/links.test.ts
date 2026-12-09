@@ -50,6 +50,43 @@ describe("splitTextIntoLinks", () => {
     ]);
   });
 
+  it("reads a labelled markdown link as one link with its label", () => {
+    const text =
+      "Plans: [Event details](https://bezoek-elburg.nl/agenda/winter/) today";
+    const segments = splitTextIntoLinks(text);
+    expect(segments).toEqual([
+      { kind: "text", text: "Plans: " },
+      {
+        kind: "link",
+        text: "[Event details](https://bezoek-elburg.nl/agenda/winter/)",
+        href: "https://bezoek-elburg.nl/agenda/winter/",
+        label: "Event details",
+      },
+      { kind: "text", text: " today" },
+    ]);
+    expect(segments.map((s) => s.text).join("")).toBe(text);
+    expect(firstLink(text)).toBe("https://bezoek-elburg.nl/agenda/winter/");
+  });
+
+  it("keeps balanced brackets inside a labelled link's address", () => {
+    expect(
+      splitTextIntoLinks("[Mars](https://en.wikipedia.org/wiki/Mars_(planet))"),
+    ).toEqual([
+      {
+        kind: "link",
+        text: "[Mars](https://en.wikipedia.org/wiki/Mars_(planet))",
+        href: "https://en.wikipedia.org/wiki/Mars_(planet)",
+        label: "Mars",
+      },
+    ]);
+  });
+
+  it("never makes a labelled link of a non-web address", () => {
+    expect(splitTextIntoLinks("[click](javascript:alert(1))")).toEqual([
+      { kind: "text", text: "[click](javascript:alert(1))" },
+    ]);
+  });
+
   it("returns plain text unchanged", () => {
     expect(splitTextIntoLinks("no links here")).toEqual([
       { kind: "text", text: "no links here" },

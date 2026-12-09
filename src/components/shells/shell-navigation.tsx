@@ -91,7 +91,8 @@ export function ShellNavLink({
   const Icon = item.icon;
   const descriptionId = useId();
   const unread = item.unread ?? 0;
-  const unreadLabel = unread > 0 ? t("unreadPosts", { count: unread }) : null;
+  const unreadLabel =
+    unread > 0 ? t("unreadRoomMessages", { count: unread }) : null;
   const status = [item.locked ? t("lockedRoom") : null, unreadLabel].filter(
     Boolean,
   );

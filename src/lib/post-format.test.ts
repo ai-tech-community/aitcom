@@ -2,8 +2,10 @@ import { describe, expect, it } from "vitest";
 
 import { firstLink } from "./links";
 import {
+  insertLink,
   parseInline,
   parsePostText,
+  pasteLink,
   plainPostText,
   toggleList,
   toggleWrap,
@@ -139,5 +141,67 @@ describe("toggleList", () => {
     expect(toggleList("a\n\nb", 0, 4, "bullets").value).toBe("- a\n\n- b");
     expect(toggleList("a\nb\nc", 0, 4, "bullets").value).toBe("- a\n- b\nc");
     expect(toggleList("\nabc", 0, 0, "bullets").value).toBe("\nabc");
+  });
+});
+
+describe("labelled links", () => {
+  it("keep bold marks around a labelled link whole", () => {
+    expect(parseInline("**[Docs](https://x.com/a_b_c)** now")).toEqual([
+      { text: "[Docs](https://x.com/a_b_c)", bold: true },
+      { text: " now" },
+    ]);
+  });
+
+  it("read as their label in plain text", () => {
+    expect(plainPostText("See [the docs](https://x.com/a), **now**")).toBe(
+      "See the docs, now",
+    );
+  });
+});
+
+describe("insertLink", () => {
+  it("wraps selected words and selects the address to paste over", () => {
+    const edit = insertLink("go to the docs", 6, 14);
+    expect(edit.value).toBe("go to [the docs](https://)");
+    expect(edit.value.slice(edit.start, edit.end)).toBe("https://");
+  });
+
+  it("uses a selected address as the link and puts the caret in the label", () => {
+    expect(insertLink("x https://x.com/a", 2, 17)).toEqual({
+      value: "x [](https://x.com/a)",
+      start: 3,
+      end: 3,
+    });
+  });
+
+  it("places an empty link with nothing selected", () => {
+    expect(insertLink("hi ", 3, 3)).toEqual({
+      value: "hi [](https://)",
+      start: 4,
+      end: 4,
+    });
+  });
+});
+
+describe("pasteLink", () => {
+  it("turns selected words into a link to the pasted address", () => {
+    expect(pasteLink("read the docs ", 5, 14, "https://x.com/a")).toEqual({
+      value: "read [the docs](https://x.com/a) ",
+      start: 32,
+      end: 32,
+    });
+  });
+
+  it("leaves every other paste to the browser", () => {
+    expect(pasteLink("read", 4, 4, "https://x.com/a")).toBeNull();
+    expect(pasteLink("read", 0, 4, "not an address")).toBeNull();
+    expect(pasteLink("a\nb", 0, 3, "https://x.com/a")).toBeNull();
+    expect(pasteLink("https://old.com/a", 0, 17, "https://x.com/a")).toBeNull();
+  });
+
+  it("turns square brackets in the words into round ones", () => {
+    expect(pasteLink("a [b] c", 0, 7, "https://x.com")?.value).toBe(
+      "[a (b) c](https://x.com)",
+    );
   });
 });

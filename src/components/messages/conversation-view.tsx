@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo } from "react";
+import { useMemo, type ReactNode } from "react";
 import {
   ArrowLeftIcon,
   BotIcon,
@@ -61,6 +61,11 @@ type ConversationViewProps = {
   showConnectionStatus?: boolean;
   roomHref?: string;
   roomAuthors?: RoomAuthors;
+  /** Shown in place of the generic empty state when there are no messages
+   *  yet, e.g. a room introducing itself. */
+  emptyState?: ReactNode;
+  /** The composer's placeholder; defaults to the generic one. */
+  placeholder?: string;
 };
 
 function formatTime(date: Date): string {
@@ -110,6 +115,8 @@ export function ConversationView({
   showConnectionStatus = true,
   roomHref,
   roomAuthors,
+  emptyState,
+  placeholder,
 }: ConversationViewProps) {
   const t = useTranslations("inbox");
   const chat = useTranslations("redesign.chat");
@@ -307,7 +314,10 @@ export function ConversationView({
           <ConversationContent
             className={cn(
               "gap-4 p-4 sm:px-6",
-              redesigned && "mx-auto w-full max-w-4xl gap-3 sm:px-7",
+              // min-h-full + justify-end: a short conversation sits at the
+              // bottom, next to the composer, the way chat reads.
+              redesigned &&
+                "mx-auto min-h-full w-full max-w-4xl justify-end gap-3 sm:px-7",
             )}
           >
             {isAgent && messages.length === 0 && (
@@ -337,7 +347,8 @@ export function ConversationView({
                 )}
               </div>
             )}
-            {!isAgent && messages.length === 0 && (
+            {!isAgent && messages.length === 0 && emptyState}
+            {!isAgent && messages.length === 0 && !emptyState && (
               <div className="flex flex-1 flex-col items-center justify-center gap-3 p-8 text-center">
                 <MessageSquareIcon className="text-muted-foreground h-8 w-8" />
                 <p className="text-foreground text-sm font-medium">
@@ -454,7 +465,7 @@ export function ConversationView({
           key={redesigned ? viewer?.id : undefined}
           conversationId={conversationId}
           draftUserId={viewer?.id}
-          placeholder={t("placeholder")}
+          placeholder={placeholder ?? t("placeholder")}
           kind={composerKind}
           redesigned={redesigned}
         />

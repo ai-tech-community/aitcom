@@ -7,7 +7,7 @@ import { toast } from "sonner";
 
 import { TooltipProvider } from "@/components/ui/tooltip";
 
-import { toggleWrap } from "@/lib/post-format";
+import { toggleWrap, pasteLink } from "@/lib/post-format";
 import { cn } from "@/lib/utils";
 
 import type { MentionPicker } from "./mention-picker";
@@ -154,6 +154,18 @@ export function PostEditor({
             onSelect={mentions?.update}
             onBlur={mentions?.onBlur}
             onPaste={(e) => {
+              const field = e.currentTarget;
+              const link = pasteLink(
+                field.value,
+                field.selectionStart,
+                field.selectionEnd,
+                e.clipboardData.getData("text/plain"),
+              );
+              if (link) {
+                e.preventDefault();
+                text.format(() => link);
+                return;
+              }
               const files = imagesIn(e.clipboardData.files);
               // Office apps put a picture of the selection next to its
               // text: pasting text always wins.

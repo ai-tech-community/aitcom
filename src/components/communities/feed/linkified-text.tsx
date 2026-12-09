@@ -54,8 +54,9 @@ export const USER_LINK_REL = "noopener noreferrer nofollow ugc";
 /**
  * Plain user text with its web links made clickable and, when given, its
  * @mentions shown as members (never inside a link). Links open in a new
- * tab; everything else renders as text, so no user markup ever reaches the
- * DOM.
+ * tab; a `[label](address)` link shows its label. Links read in ink with
+ * an underline, like mentions (orange is kept for the one main action).
+ * Everything else renders as text, so no user markup ever reaches the DOM.
  *
  * Links and mentions carry their own `dir`: that isolates them, so a web
  * address keeps its order inside Hebrew text, and the paragraph's
@@ -75,13 +76,14 @@ export function LinkifiedText({
         segment.kind === "link" ? (
           <a
             key={index}
-            dir="ltr"
+            // An address always reads left to right; a label in its own words.
+            dir={segment.label ? "auto" : "ltr"}
             href={segment.href}
             target="_blank"
             rel={USER_LINK_REL}
-            className="text-primary [overflow-wrap:anywhere] underline-offset-4 hover:underline"
+            className="decoration-foreground/40 hover:decoration-foreground [overflow-wrap:anywhere] underline underline-offset-4 transition-[text-decoration-color]"
           >
-            {segment.text}
+            {segment.label ?? segment.text}
             <span className="sr-only"> ({t("linkOpensInNewTab")})</span>
           </a>
         ) : (

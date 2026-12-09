@@ -61,7 +61,10 @@ vi.mock("@/trpc/react", () => ({
     },
   },
 }));
-vi.mock("next-intl", () => ({ useTranslations: () => (k: string) => k }));
+vi.mock("next-intl", () => ({
+  useTranslations: () => (k: string) => k,
+  useLocale: () => "en",
+}));
 vi.mock("sonner", () => ({ toast: { error: vi.fn() } }));
 vi.mock("@/components/messages/conversation-view", () => ({
   ConversationView: ({ redesigned }: { redesigned: boolean }) => (
