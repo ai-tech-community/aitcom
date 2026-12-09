@@ -752,7 +752,7 @@ describe("CommunityShell", () => {
       within(navigation).getByRole("group", { name: "Community" }),
     ).toContainElement(forum);
     expect(
-      within(navigation).getByRole("group", { name: "Spaces" }),
+      within(navigation).getByRole("group", { name: "Rooms" }),
     ).not.toContainElement(forum);
     expect(screen.getByRole("banner")).toHaveTextContent("Workbench Notes");
     expect(screen.getByRole("banner")).toHaveTextContent("Workshop");
@@ -777,7 +777,7 @@ describe("CommunityShell", () => {
     ).toBeNull();
     expect(
       within(navigation).getByRole("link", {
-        name: "Workshop, 3 unread posts",
+        name: "Workshop, 3 unread messages",
       }),
     ).toHaveAttribute("aria-current", "page");
     expect(
@@ -811,15 +811,15 @@ describe("CommunityShell", () => {
     m.pathname = "/communities/workbench-notes";
     const { update } = renderShell(true, "member");
     expect(
-      screen.getByRole("button", { name: "Spaces, 3 unread posts" }),
+      screen.getByRole("button", { name: "Spaces, 3 unread messages" }),
     ).toBeInTheDocument();
     expect(
-      screen.getByRole("link", { name: "Workshop, 3 unread posts" }),
+      screen.getByRole("link", { name: "Workshop, 3 unread messages" }),
     ).toBeInTheDocument();
     m.pathname = "/communities/workbench-notes/spaces/workshop";
     update();
     expect(
-      screen.getByRole("link", { name: "Workshop, 3 unread posts" }),
+      screen.getByRole("link", { name: "Workshop, 3 unread messages" }),
     ).toHaveAttribute("aria-current", "page");
     m.unreadRooms = new Map();
     update();

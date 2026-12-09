@@ -19,6 +19,8 @@ type RoomAuthor = {
   avatarUrl: string | null;
 };
 export type RoomAuthors = { slug: string; previews: readonly RoomAuthor[] };
+/** The level of each day's heading: one below the conversation's title. */
+export type DayHeadingLevel = 2 | 3;
 type MessageAuthor = {
   name: string;
   image: string | null;
@@ -65,6 +67,7 @@ export function RoomTranscript({
   viewer,
   viewerAvatarUrl,
   firstUnreadId,
+  dayHeadingLevel,
 }: {
   messages: readonly ChatMessage[];
   conversationId: string;
@@ -72,6 +75,7 @@ export function RoomTranscript({
   viewer: HubAuthUser | null;
   viewerAvatarUrl?: string | null;
   firstUnreadId?: string;
+  dayHeadingLevel?: DayHeadingLevel;
 }) {
   const t = useTranslations("redesign.chat");
   const byUser = new Map(
@@ -123,6 +127,7 @@ export function RoomTranscript({
       conversationId={conversationId}
       viewerId={viewer?.id}
       firstUnreadId={firstUnreadId}
+      dayHeadingLevel={dayHeadingLevel}
       resolveAuthor={(message) => {
         // For agent rows, senderId identifies the owner, never the speaking agent.
         if (message.senderType !== "human") return null;
@@ -148,13 +153,17 @@ export function ChatTranscript({
   viewerId,
   resolveAuthor,
   firstUnreadId,
+  dayHeadingLevel = 3,
 }: {
   messages: readonly ChatMessage[];
   conversationId: string;
   viewerId?: string;
   firstUnreadId?: string;
   resolveAuthor: (message: ChatMessage) => MessageAuthor | null;
+  /** Defaults to 3, under a conversation title at level 2. */
+  dayHeadingLevel?: DayHeadingLevel;
 }) {
+  const DayHeading = dayHeadingLevel === 2 ? "h2" : "h3";
   const locale = useLocale();
   const t = useTranslations("redesign.chat");
   const inbox = useTranslations("inbox");
@@ -202,15 +211,19 @@ export function ChatTranscript({
                   : "numeric",
             });
     return (
-      <div key={day} className="flex flex-col gap-2" data-chat-day="">
-        <div
-          className="border-border bg-background text-muted-foreground sticky top-0 z-20 border-b py-2 font-mono text-xs"
+      // Each day is a heading and a list of messages, so a screen reader
+      // can jump from day to day and step from message to message.
+      <section key={day} className="flex flex-col gap-2" data-chat-day="">
+        <DayHeading
+          className="border-border bg-background text-muted-foreground sticky top-0 z-20 border-b py-2 font-mono text-xs font-normal"
           data-chat-day-divider=""
         >
           {label}
-        </div>
-        {dayGroups.map(renderGroup)}
-      </div>
+        </DayHeading>
+        <ul role="list" className="flex flex-col gap-2">
+          {dayGroups.map(renderGroup)}
+        </ul>
+      </section>
     );
   });
 
@@ -225,7 +238,7 @@ export function ChatTranscript({
     const author = resolveAuthor(first);
 
     return (
-      <div
+      <li
         key={first.id}
         data-room-message=""
         data-chat-unread={startsUnread ? "" : undefined}
@@ -280,7 +293,9 @@ export function ChatTranscript({
               >
                 <div
                   dir="auto"
-                  className="min-w-0 py-0.5 text-sm leading-relaxed wrap-anywhere"
+                  // A comfortable line length for reading (DESIGN.md: 65–75
+                  // characters); pictures and polls keep the full width.
+                  className="min-w-0 py-0.5 text-sm leading-relaxed wrap-anywhere [&_ol]:max-w-[72ch] [&_p]:max-w-[72ch] [&_ul]:max-w-[72ch]"
                 >
                   <MessageBody
                     message={message}
@@ -304,7 +319,7 @@ export function ChatTranscript({
                     role="group"
                     aria-label={t("messageActions")}
                     className={cn(
-                      "border-border bg-background pointer-events-none absolute top-0 right-0 z-10 flex gap-1 rounded-md border opacity-0 group-focus-within/chat-message:pointer-events-auto group-focus-within/chat-message:opacity-100 group-hover/chat-message:pointer-events-auto group-hover/chat-message:opacity-100",
+                      "border-border bg-background pointer-events-none absolute end-0 top-0 z-10 flex gap-1 rounded-md border opacity-0 group-focus-within/chat-message:pointer-events-auto group-focus-within/chat-message:opacity-100 group-hover/chat-message:pointer-events-auto group-hover/chat-message:opacity-100",
                       touchActions === message.id &&
                         "pointer-events-auto opacity-100",
                     )}
@@ -329,7 +344,7 @@ export function ChatTranscript({
             ))}
           </div>
         </div>
-      </div>
+      </li>
     );
   }
 }
@@ -368,9 +383,9 @@ export function TranscriptViewportPosition() {
       const unread = content.querySelector<HTMLElement>("[data-chat-unread]");
       if (!unread) return;
       positionedUnread.current = true;
-      const dayHeading = unread.parentElement?.querySelector<HTMLElement>(
-        "[data-chat-day-divider]",
-      );
+      const dayHeading = unread
+        .closest("[data-chat-day]")
+        ?.querySelector<HTMLElement>("[data-chat-day-divider]");
       const offset =
         unread.getBoundingClientRect().top -
         scroll.getBoundingClientRect().top -

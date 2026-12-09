@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo } from "react";
+import { useMemo, type ReactNode } from "react";
 import {
   ArrowLeftIcon,
   BotIcon,
@@ -37,6 +37,7 @@ import {
   ChatTranscript,
   RoomTranscript,
   TranscriptViewportPosition,
+  type DayHeadingLevel,
   type RoomAuthors,
 } from "./chat-transcript";
 import { ChatAvatar } from "./chat-avatar";
@@ -61,6 +62,13 @@ type ConversationViewProps = {
   showConnectionStatus?: boolean;
   roomHref?: string;
   roomAuthors?: RoomAuthors;
+  /** Shown in place of the generic empty state when there are no messages
+   *  yet, e.g. a room introducing itself. */
+  emptyState?: ReactNode;
+  /** The composer's placeholder; defaults to the generic one. */
+  placeholder?: string;
+  /** One level below the title the parent gives the conversation. */
+  dayHeadingLevel?: DayHeadingLevel;
 };
 
 function formatTime(date: Date): string {
@@ -110,6 +118,9 @@ export function ConversationView({
   showConnectionStatus = true,
   roomHref,
   roomAuthors,
+  emptyState,
+  placeholder,
+  dayHeadingLevel,
 }: ConversationViewProps) {
   const t = useTranslations("inbox");
   const chat = useTranslations("redesign.chat");
@@ -307,7 +318,10 @@ export function ConversationView({
           <ConversationContent
             className={cn(
               "gap-4 p-4 sm:px-6",
-              redesigned && "mx-auto w-full max-w-4xl gap-3 sm:px-7",
+              // min-h-full + justify-end: a short conversation sits at the
+              // bottom, next to the composer, the way chat reads.
+              redesigned &&
+                "mx-auto min-h-full w-full max-w-4xl justify-end gap-3 sm:px-7",
             )}
           >
             {isAgent && messages.length === 0 && (
@@ -337,18 +351,15 @@ export function ConversationView({
                 )}
               </div>
             )}
-            {!isAgent && messages.length === 0 && (
+            {!isAgent && messages.length === 0 && emptyState}
+            {!isAgent && messages.length === 0 && !emptyState && (
               <div className="flex flex-1 flex-col items-center justify-center gap-3 p-8 text-center">
                 <MessageSquareIcon className="text-muted-foreground h-8 w-8" />
                 <p className="text-foreground text-sm font-medium">
-                  {redesigned && roomAuthors
-                    ? chat("roomEmpty")
-                    : t("sayHello")}
+                  {t("sayHello")}
                 </p>
                 <p className="text-muted-foreground max-w-xs text-sm">
-                  {redesigned && roomAuthors
-                    ? chat("roomEmptyHint")
-                    : t("sayHelloDescription")}
+                  {t("sayHelloDescription")}
                 </p>
               </div>
             )}
@@ -360,6 +371,7 @@ export function ConversationView({
                 viewer={viewer}
                 viewerAvatarUrl={messagesQuery.data?.viewerAvatarUrl}
                 firstUnreadId={messagesQuery.firstUnreadId}
+                dayHeadingLevel={dayHeadingLevel}
               />
             ) : redesigned ? (
               <ChatTranscript
@@ -367,6 +379,7 @@ export function ConversationView({
                 conversationId={conversationId}
                 viewerId={viewer?.id}
                 firstUnreadId={messagesQuery.firstUnreadId}
+                dayHeadingLevel={dayHeadingLevel}
                 resolveAuthor={(message) =>
                   message.senderId === viewer?.id &&
                   message.senderType === "human"
@@ -445,7 +458,9 @@ export function ConversationView({
       <div
         hidden={accessDenied}
         className={cn(
-          "border-border border-t p-3 **:data-[slot=input-group]:rounded-lg",
+          "p-3 **:data-[slot=input-group]:rounded-lg",
+          // The redesigned composer is its own bordered box: no rule above.
+          !redesigned && "border-border border-t",
           redesigned &&
             "bg-background shrink-0 **:data-[chat-send]:size-11 **:data-[chat-send]:rounded-md **:data-[slot=input-group]:shadow-none sm:px-6 max-sm:**:data-[chat-toolbar]:[&_button]:size-11 [&_form]:mx-auto [&_form]:max-w-4xl",
         )}
@@ -454,7 +469,7 @@ export function ConversationView({
           key={redesigned ? viewer?.id : undefined}
           conversationId={conversationId}
           draftUserId={viewer?.id}
-          placeholder={t("placeholder")}
+          placeholder={placeholder ?? t("placeholder")}
           kind={composerKind}
           redesigned={redesigned}
         />

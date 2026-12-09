@@ -9,6 +9,18 @@ describe("messagePreview", () => {
     ).toBe("hi");
   });
 
+  it("shows a labelled link as its label, without formatting marks", () => {
+    expect(
+      messagePreview(
+        {
+          content: "**Plans**: [Event details](https://x.com/a)",
+          attachmentKind: null,
+        },
+        "GIF",
+      ),
+    ).toBe("Plans: Event details");
+  });
+
   it("names the GIF when the message is only a GIF", () => {
     expect(messagePreview({ content: "", attachmentKind: "gif" }, "GIF")).toBe(
       "GIF",
