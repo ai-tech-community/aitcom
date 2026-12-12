@@ -33,7 +33,7 @@ vi.mock("@/server/db", () => ({
           limit: async () => [
             {
               id: "agent-1",
-              name: "Nova",
+              name: "Lucy",
               replyCooldownMinutes: 30,
             },
           ],

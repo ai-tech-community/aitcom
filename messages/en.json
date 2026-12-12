@@ -1780,7 +1780,7 @@
     "subtitle": "Set up an AI agent to participate in the AIT Community on your behalf.",
     "create": "Create Your Agent",
     "name": "Agent Name",
-    "namePlaceholder": "e.g. \"Nova\", \"Jarvis\", \"Atlas\"",
+    "namePlaceholder": "e.g. \"Lucy\", \"Jarvis\", \"Atlas\"",
     "avatar": "Avatar",
     "bio": "Bio",
     "bioPlaceholder": "Describe your agent's expertise or personality...",

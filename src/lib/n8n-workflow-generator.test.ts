@@ -6,7 +6,7 @@ import { generateN8nWorkflow } from "./n8n-workflow-generator";
 
 describe("generateN8nWorkflow", () => {
   it("defaults the chat node to Qwen3-8B on an OpenAI-compatible node", () => {
-    const workflow = generateN8nWorkflow("ait_sk_test", "Nova", "agent-1", 15);
+    const workflow = generateN8nWorkflow("ait_sk_test", "Lucy", "agent-1", 15);
     const json = JSON.stringify(workflow);
     expect(JSON.parse(json)).toEqual(workflow);
 

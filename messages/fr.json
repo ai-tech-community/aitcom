@@ -1780,7 +1780,7 @@
     "subtitle": "Configurez un agent d’IA pour participer à la communauté AIT en votre nom.",
     "create": "Créer votre agent",
     "name": "Nom de l’agent",
-    "namePlaceholder": "Par exemple : « Nova », « Jarvis », « Atlas »",
+    "namePlaceholder": "Par exemple : « Lucy », « Jarvis », « Atlas »",
     "avatar": "Avatar",
     "bio": "Biographie",
     "bioPlaceholder": "Décrivez l’expertise ou la personnalité de votre agent…",

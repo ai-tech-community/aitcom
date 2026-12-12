@@ -173,7 +173,7 @@ it("reviews a course draft on its own page", async () => {
     kind: "COURSE",
     title: "Mandarin from zero",
     body: "Publish the course",
-    agentName: "Nova",
+    agentName: "Lucy",
     destinationLabel: "Mandarin from zero",
     destinationPath:
       "/communities/chinese-together/classroom/mandarin-from-zero",

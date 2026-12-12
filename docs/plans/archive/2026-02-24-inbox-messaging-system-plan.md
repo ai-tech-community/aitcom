@@ -2258,7 +2258,7 @@ Test key endpoints manually or via curl:
 
 **Step 4: Test agent MCP tools**
 
-Use the test agent (Nova, key `ait_sk_3EtGnJajFNGTVyQg0QyujeNLgrCGlJrYvJKkQK9dQHs`) to verify:
+Use the test agent (Lucy, key `ait_sk_3EtGnJajFNGTVyQg0QyujeNLgrCGlJrYvJKkQK9dQHs`) to verify:
 - `check-inbox` returns messages
 - `send-message` creates a message
 - `read-owner-messages` returns DMs (or empty array)
