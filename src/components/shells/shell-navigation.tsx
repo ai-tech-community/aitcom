@@ -31,8 +31,10 @@ import {
 export const shellIconButton =
   "focus-visible:ring-ring hover:bg-secondary inline-flex size-11 shrink-0 items-center justify-center rounded-md outline-none focus-visible:ring-2 focus-visible:ring-inset";
 
+// Below 390px a label gets its full column: "Evenementen" would otherwise
+// break in the middle of the word.
 export const shellMobileButton =
-  "focus-visible:ring-ring hover:bg-secondary flex min-h-14 min-w-0 flex-col items-center justify-center gap-1 rounded-md p-1 text-center text-xs leading-tight font-medium outline-none focus-visible:ring-2 focus-visible:ring-inset";
+  "focus-visible:ring-ring hover:bg-secondary flex min-h-14 min-w-0 flex-col items-center justify-center gap-1 rounded-md p-1 text-center text-xs leading-tight font-medium max-[389px]:px-0 max-[389px]:tracking-tight outline-none focus-visible:ring-2 focus-visible:ring-inset";
 export const shellActiveTab =
   "bg-secondary text-foreground font-semibold ring-1 ring-inset ring-foreground/50";
 
@@ -69,7 +71,7 @@ export function ShellMobileNav({
     <nav
       aria-label={label}
       data-shell-mobile-nav=""
-      className="border-border bg-background fixed inset-x-0 bottom-0 z-40 grid grid-cols-4 gap-1 border-t px-2 pb-[env(safe-area-inset-bottom)] lg:hidden"
+      className="border-border bg-background fixed inset-x-0 bottom-0 z-40 grid grid-cols-4 gap-1 border-t px-2 pb-[env(safe-area-inset-bottom)] max-[389px]:gap-x-0 max-[389px]:px-1 lg:hidden"
     >
       {children}
     </nav>

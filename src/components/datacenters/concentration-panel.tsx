@@ -1,5 +1,6 @@
 "use client";
 
+import { TableScrollArea } from "@/components/ui/table";
 import { useState } from "react";
 import { Link } from "@/i18n/navigation";
 import {
@@ -114,41 +115,43 @@ export function ConcentrationPanel({
             click a row to see operators + HHI explained
           </span>
         </div>
-        <table className="w-full text-sm">
-          <thead className="text-muted-foreground text-xs tracking-wider uppercase">
-            <tr>
-              <th className="pb-2 text-left">Country</th>
-              <th className="pb-2 text-right">Operators</th>
-              <th className="pb-2 text-right">Top-3 %</th>
-              <th className="pb-2 text-right">HHI</th>
-              <th className="pb-2 pl-3 text-left">Status</th>
-            </tr>
-          </thead>
-          <tbody>
-            {data.slice(0, 12).map((r) => {
-              const band = hhiBand(r.hhi);
-              return (
-                <tr
-                  key={r.country}
-                  onClick={() => setActiveCountry(r)}
-                  className="border-border hover:bg-muted/40 cursor-pointer border-t transition"
-                >
-                  <td className="py-1.5 font-medium">{r.country}</td>
-                  <td className="text-right">{r.operator_count}</td>
-                  <td className="text-right">{r.top3_share}%</td>
-                  <td className="text-right">{Math.round(r.hhi)}</td>
-                  <td className="pl-3">
-                    <span
-                      className={`inline-block rounded ${band.color} px-1.5 py-0.5 text-xs text-white`}
-                    >
-                      {band.label}
-                    </span>
-                  </td>
-                </tr>
-              );
-            })}
-          </tbody>
-        </table>
+        <TableScrollArea label="Operator concentration by country">
+          <table className="w-full text-sm">
+            <thead className="text-muted-foreground text-xs tracking-wider uppercase">
+              <tr>
+                <th className="pb-2 text-left">Country</th>
+                <th className="pb-2 text-right">Operators</th>
+                <th className="pb-2 text-right">Top-3 %</th>
+                <th className="pb-2 text-right">HHI</th>
+                <th className="pb-2 pl-3 text-left">Status</th>
+              </tr>
+            </thead>
+            <tbody>
+              {data.slice(0, 12).map((r) => {
+                const band = hhiBand(r.hhi);
+                return (
+                  <tr
+                    key={r.country}
+                    onClick={() => setActiveCountry(r)}
+                    className="border-border hover:bg-muted/40 cursor-pointer border-t transition"
+                  >
+                    <td className="py-1.5 font-medium">{r.country}</td>
+                    <td className="text-right">{r.operator_count}</td>
+                    <td className="text-right">{r.top3_share}%</td>
+                    <td className="text-right">{Math.round(r.hhi)}</td>
+                    <td className="pl-3">
+                      <span
+                        className={`inline-block rounded ${band.color} px-1.5 py-0.5 text-xs text-white`}
+                      >
+                        {band.label}
+                      </span>
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </TableScrollArea>
         <p className="text-muted-foreground/70 mt-3 text-xs">
           HHI bands: &lt;1500 competitive, 1500–2500 moderate, ≥2500 high. US
           DOJ thresholds.

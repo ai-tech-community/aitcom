@@ -1,5 +1,6 @@
 "use client";
 
+import { TableScrollArea } from "@/components/ui/table";
 import {
   HubExtrasHeading,
   useHubExtras,
@@ -315,11 +316,9 @@ export function CollectorRun({ runId }: { runId: string }) {
                   data.collectorId === "personio-jobs" ? (
                     <JobResults key={afterSeq} rows={rows} />
                   ) : (
-                    <div
-                      tabIndex={redesigned ? 0 : undefined}
-                      role={redesigned ? "region" : undefined}
-                      aria-label={redesigned ? name.title : undefined}
-                      className="border-border overflow-x-auto rounded-lg border"
+                    <TableScrollArea
+                      label={redesigned ? name.title : undefined}
+                      className="border-border rounded-lg border"
                     >
                       <table className="w-full min-w-[640px] border-collapse text-sm">
                         <caption className="sr-only">{t("run.rows")}</caption>
@@ -351,7 +350,7 @@ export function CollectorRun({ runId }: { runId: string }) {
                           ))}
                         </tbody>
                       </table>
-                    </div>
+                    </TableScrollArea>
                   )}
                   <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
                     <span className="text-muted-foreground font-mono text-xs">

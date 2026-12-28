@@ -144,7 +144,7 @@ function RoomList({
       className={cn(
         variant === "panel"
           ? "flex flex-col gap-0.5"
-          : "-mx-6 flex gap-3 overflow-x-auto px-6 pb-1 sm:mx-0 sm:grid sm:grid-cols-2 sm:overflow-visible sm:px-0 lg:grid-cols-4",
+          : "-mx-(--hub-content-gutter) flex gap-3 overflow-x-auto px-(--hub-content-gutter) pb-1 sm:mx-0 sm:grid sm:grid-cols-2 sm:overflow-visible sm:px-0 lg:grid-cols-4",
         className,
       )}
     >

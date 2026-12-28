@@ -39,7 +39,7 @@ export async function MemberDashboardFrame({
       <div
         className={
           sidePanel
-            ? "mt-8 grid gap-8 lg:grid-cols-[minmax(0,1fr)_20rem]"
+            ? "mt-8 grid grid-cols-1 gap-8 lg:grid-cols-[minmax(0,1fr)_20rem]"
             : "mt-8"
         }
       >

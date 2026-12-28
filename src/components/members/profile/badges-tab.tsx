@@ -175,8 +175,8 @@ export function BadgesTab({
           size={profileId ? "md" : "lg"}
         />
         <div className="min-w-0 flex-1 space-y-2">
-          <div className="flex items-start justify-between gap-3">
-            <div className="min-w-0 space-y-0.5">
+          <div className="flex flex-wrap items-start justify-between gap-x-3 gap-y-2">
+            <div className="min-w-0 flex-1 basis-48 space-y-0.5">
               {badgeTitle(lead.badge.slug, name, earned)}
               <p className="text-muted-foreground text-sm">
                 {tBadges(
@@ -264,8 +264,8 @@ export function BadgesTab({
           size="md"
         />
         <div className="min-w-0 flex-1 space-y-1">
-          <div className="flex items-start justify-between gap-3">
-            <div className="min-w-0 space-y-0.5">
+          <div className="flex flex-wrap items-start justify-between gap-x-3 gap-y-2">
+            <div className="min-w-0 flex-1 basis-48 space-y-0.5">
               {badgeTitle(entry.badge.slug, name, earned)}
               <p className="text-muted-foreground text-sm">
                 {tBadges(
@@ -311,7 +311,7 @@ export function BadgesTab({
           >
             {t("groups.tracks")}
           </GroupHeading>
-          <ul className="grid gap-x-8 xl:grid-cols-2">
+          <ul className="grid grid-cols-1 gap-x-8 xl:grid-cols-2">
             {groups.tracks.map(trackRow)}
           </ul>
         </section>
@@ -322,7 +322,7 @@ export function BadgesTab({
           <GroupHeading count={earnedMilestones.length}>
             {t("groups.milestones")}
           </GroupHeading>
-          <ul className="grid gap-x-8 xl:grid-cols-2">
+          <ul className="grid grid-cols-1 gap-x-8 xl:grid-cols-2">
             {groups.milestones.map(singleRow)}
           </ul>
         </section>
@@ -333,7 +333,7 @@ export function BadgesTab({
           <GroupHeading count={groups.limitedEditions.length}>
             {t("groups.limitedEditions")}
           </GroupHeading>
-          <ul className="grid gap-x-8 xl:grid-cols-2">
+          <ul className="grid grid-cols-1 gap-x-8 xl:grid-cols-2">
             {groups.limitedEditions.map(singleRow)}
           </ul>
         </section>
@@ -344,7 +344,7 @@ export function BadgesTab({
           <GroupHeading count={awards.length}>
             {t("groups.awards")}
           </GroupHeading>
-          <ul className="grid gap-x-8 xl:grid-cols-2">
+          <ul className="grid grid-cols-1 gap-x-8 xl:grid-cols-2">
             {awards.map((award) => (
               <li
                 key={award.id}

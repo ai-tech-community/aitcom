@@ -234,8 +234,12 @@ it("patches the affected cached page for read and unread, keeping the cursor", a
   const row = () =>
     screen.getByRole("link", { name: "Notice two" }).closest("li")!;
   fireEvent.click(within(row()).getByRole("button", { name: "Mark as read" }));
+  // The label flips before the action settles, and the button ignores clicks
+  // until it does, so wait for it to accept the next one.
   await waitFor(() =>
-    within(row()).getByRole("button", { name: "Mark as unread" }),
+    expect(
+      within(row()).getByRole("button", { name: "Mark as unread" }),
+    ).toHaveAttribute("aria-disabled", "false"),
   );
   expect(mock.markRead).toHaveBeenCalledWith({ id: "two" });
   expect(data.pages[0]!.notifications[0]!.readAt).toBeNull();

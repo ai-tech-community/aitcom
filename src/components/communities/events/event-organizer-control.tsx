@@ -81,7 +81,10 @@ export function EventOrganizerControl({
         type="button"
         variant="ghost"
         size="sm"
-        className={cn(!info.organizer && "text-warning hover:text-warning")}
+        className={cn(
+          "h-auto min-h-8 max-w-full py-1 text-left wrap-anywhere whitespace-normal",
+          !info.organizer && "text-warning hover:text-warning",
+        )}
         onClick={() => setOpen(true)}
       >
         <UserCog aria-hidden="true" />

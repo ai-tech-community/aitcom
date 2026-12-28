@@ -515,8 +515,8 @@ export function renderLexicalDocument(
     <div
       className={
         options.editorial
-          ? "editorial-body font-magazine-serif text-foreground text-[1.0625rem] leading-8"
-          : "text-foreground leading-7"
+          ? "editorial-body font-magazine-serif text-foreground text-[1.0625rem] leading-8 wrap-break-word"
+          : "text-foreground leading-7 wrap-break-word"
       }
     >
       {children.map((node, i) => renderNode(node, i, ctx))}

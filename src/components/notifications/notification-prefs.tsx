@@ -311,7 +311,7 @@ export function NotificationPrefs() {
                 className={cn(
                   "mt-4",
                   redesigned &&
-                    "grid grid-cols-[minmax(0,1fr)_minmax(4.5rem,0.3fr)_minmax(5rem,0.35fr)]",
+                    "grid grid-cols-[minmax(0,1fr)_minmax(min-content,0.3fr)_minmax(min-content,0.35fr)]",
                 )}
               >
                 <div

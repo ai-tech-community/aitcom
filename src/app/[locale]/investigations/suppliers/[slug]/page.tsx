@@ -1,3 +1,4 @@
+import { TableScrollArea } from "@/components/ui/table";
 import { isOpenCommunitiesEnabled } from "@/lib/communities/redesign-flag";
 import { HubExtrasFrame } from "@/components/hub-extras/hub-extras-frame";
 import type { Metadata } from "next";
@@ -238,7 +239,10 @@ export default async function SupplierDetailPage({ params }: PageProps) {
         {facilities.length === 0 ? (
           <Empty />
         ) : (
-          <div className="border-border overflow-hidden rounded-lg border">
+          <TableScrollArea
+            label="Facilities they supply"
+            className="border-border rounded-lg border"
+          >
             <table className="w-full text-sm">
               <thead className="bg-muted/40 text-muted-foreground text-xs tracking-wider uppercase">
                 <tr>
@@ -320,7 +324,7 @@ export default async function SupplierDetailPage({ params }: PageProps) {
                 ))}
               </tbody>
             </table>
-          </div>
+          </TableScrollArea>
         )}
       </section>
 

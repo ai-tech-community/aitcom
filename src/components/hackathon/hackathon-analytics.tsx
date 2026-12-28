@@ -30,9 +30,9 @@ function StatRow({
 }) {
   return (
     <div>
-      <div className="text-muted-foreground flex items-center justify-between font-mono text-xs">
+      <div className="text-muted-foreground flex items-center justify-between gap-3 font-mono text-xs">
         <span>{label}</span>
-        <span>
+        <span className="text-right">
           {count}
           {detail ? ` · ${detail}` : ""}
         </span>

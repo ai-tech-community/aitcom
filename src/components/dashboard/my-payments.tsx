@@ -210,7 +210,7 @@ export function MyPayments() {
                 {t(order.status)}
               </p>
             </div>
-            <div className="text-right">
+            <div className="sm:text-right">
               <p className="font-mono text-sm">
                 {formatPaymentAmount(order.amount, locale, order.currency)}
               </p>
