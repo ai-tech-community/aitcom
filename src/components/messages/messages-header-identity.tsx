@@ -28,7 +28,9 @@ export function MessagesHeaderIdentity({
       className="flex min-w-0 items-center gap-1 sm:gap-3"
       data-messages-header=""
     >
-      <h1 className="shrink-0 text-sm font-semibold sm:text-base">
+      {/* Below 360px the title and the return link do not both fit. The
+          mobile bar marks Messages as current, so the link keeps the room. */}
+      <h1 className="shrink-0 text-sm font-semibold max-[359px]:sr-only sm:text-base">
         {inbox("messagesKicker")}
       </h1>
       <Link

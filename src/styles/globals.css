@@ -253,6 +253,14 @@
     @apply bg-background text-foreground;
   }
   /*
+   * Browsers never let a fieldset shrink below its widest control
+   * (min-inline-size: min-content), so one long select option pushes a form
+   * past a phone screen. A fieldset here shrinks like any other box.
+   */
+  fieldset {
+    min-inline-size: 0;
+  }
+  /*
    * Fields where members write free text take each line's direction from
    * its first letter, so Hebrew or Arabic is typed right to left in any
    * locale. Same as the browser's own dir="auto" for a textarea, without

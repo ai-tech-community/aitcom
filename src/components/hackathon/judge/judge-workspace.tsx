@@ -86,7 +86,7 @@ export function JudgeWorkspace({ challengeId }: { challengeId: number }) {
             <input
               type="number"
               min={1}
-              className="w-20 border px-2 py-1"
+              className="w-20 shrink-0 border px-2 py-1"
               placeholder="rank"
               value={ranks[t.teamId] ?? ""}
               onChange={(e) =>
@@ -94,7 +94,7 @@ export function JudgeWorkspace({ challengeId }: { challengeId: number }) {
               }
             />
             <input
-              className="flex-1 border px-2 py-1"
+              className="min-w-0 flex-1 border px-2 py-1"
               placeholder="comment (optional)"
               value={comments[t.teamId] ?? ""}
               onChange={(e) =>

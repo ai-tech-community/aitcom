@@ -36,11 +36,11 @@ export function TeamLeaderboard({
 
   return (
     <div className="mt-4">
-      <div className="flex items-center justify-between">
+      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
         <SectionLabel as="span" bordered={false}>
           {t("leaderboard")}
         </SectionLabel>
-        <span className="flex items-center gap-4">
+        <span className="flex flex-wrap items-center gap-x-4 gap-y-1">
           {hasSubmissions && eventSlug ? (
             <Link
               href={`/events/${eventSlug}/projects`}
@@ -64,12 +64,14 @@ export function TeamLeaderboard({
           const privateCount = team.memberCount - team.memberFaces.length;
           return (
             <div key={team.teamId} className="rounded px-2 py-1.5">
-              <div className="flex items-center gap-3 text-sm">
-                <span className="text-muted-foreground w-6 font-mono text-xs">
+              <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm sm:flex-nowrap">
+                <span className="text-muted-foreground w-6 shrink-0 font-mono text-xs">
                   #{team.finalRank ?? i + 1}
                 </span>
-                <span className="flex-1 font-medium">{team.name}</span>
-                <span className="text-muted-foreground truncate font-mono text-xs">
+                <span className="min-w-0 flex-1 basis-[calc(100%-3rem)] font-medium wrap-break-word sm:basis-0">
+                  {team.name}
+                </span>
+                <span className="text-muted-foreground min-w-0 truncate font-mono text-xs">
                   {team.memberFaces.map((face) => face.displayName).join(", ")}
                   {privateCount > 0 ? ` +${privateCount}` : ""}
                 </span>
