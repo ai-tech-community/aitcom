@@ -213,7 +213,7 @@ export function StartupsInsights({
             labelHeader={t("categoryColumn")}
             valueHeader={t("countColumn")}
             labelWidth="w-24 sm:w-28"
-            valueRoom="pr-28"
+            valueRoom="pr-28 sm:pr-40"
             rows={stats.categories.map((row) => ({
               key: row.id,
               label: (

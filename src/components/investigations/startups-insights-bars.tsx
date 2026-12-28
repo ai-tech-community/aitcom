@@ -119,10 +119,15 @@ export function RankedBars({
                     />
                   )}
                 </div>
-                <span className="shrink-0 font-mono text-xs whitespace-nowrap tabular-nums">
+                {/* On phones the note sits under the value, so the bars keep
+                    their length and long translations stay on screen. */}
+                <span className="flex shrink-0 flex-col font-mono text-xs whitespace-nowrap tabular-nums sm:block">
                   {row.display}
                   {row.note ? (
-                    <span className="text-muted-foreground"> · {row.note}</span>
+                    <span className="text-muted-foreground">
+                      <span className="hidden sm:inline"> · </span>
+                      {row.note}
+                    </span>
                   ) : null}
                 </span>
               </div>

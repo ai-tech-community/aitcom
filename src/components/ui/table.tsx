@@ -2,18 +2,44 @@ import * as React from "react";
 
 import { cn } from "@/lib/utils";
 
-function Table({ className, ...props }: React.ComponentProps<"table">) {
+/**
+ * The box a table wider than its column scrolls in, so the page never does.
+ * It is positioned on purpose: `sr-only` text inside a cell is absolutely
+ * positioned, and an unpositioned scroller would not contain it, so the hidden
+ * label would widen the whole page on phones. Give it a `label` when the table
+ * can overflow, so keyboard users can focus and scroll it.
+ */
+function TableScrollArea({
+  className,
+  label,
+  ...props
+}: Omit<React.ComponentProps<"div">, "role" | "tabIndex" | "aria-label"> & {
+  label?: string;
+}) {
   return (
     <div
       data-slot="table-container"
-      className="relative w-full overflow-x-auto"
-    >
+      role={label ? "region" : undefined}
+      aria-label={label}
+      tabIndex={label ? 0 : undefined}
+      className={cn(
+        "focus-visible:ring-ring/50 relative w-full overflow-x-auto outline-none focus-visible:ring-[3px]",
+        className,
+      )}
+      {...props}
+    />
+  );
+}
+
+function Table({ className, ...props }: React.ComponentProps<"table">) {
+  return (
+    <TableScrollArea>
       <table
         data-slot="table"
         className={cn("w-full caption-bottom text-sm", className)}
         {...props}
       />
-    </div>
+    </TableScrollArea>
   );
 }
 
@@ -104,6 +130,7 @@ function TableCaption({
 
 export {
   Table,
+  TableScrollArea,
   TableHeader,
   TableBody,
   TableFooter,

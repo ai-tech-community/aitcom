@@ -1,5 +1,6 @@
 "use client";
 
+import { TableScrollArea } from "@/components/ui/table";
 import { useLocale, useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
 import {
@@ -61,7 +62,10 @@ export function JobResults({ rows }: { rows: readonly Row[] }) {
     return raw;
   }
   return (
-    <div className="border-border overflow-x-auto rounded-lg border">
+    <TableScrollArea
+      label={t("table")}
+      className="border-border rounded-lg border"
+    >
       <table className="w-full min-w-[640px] border-collapse text-sm">
         <caption className="sr-only">{t("table")}</caption>
         <thead>
@@ -200,6 +204,6 @@ export function JobResults({ rows }: { rows: readonly Row[] }) {
           })}
         </tbody>
       </table>
-    </div>
+    </TableScrollArea>
   );
 }

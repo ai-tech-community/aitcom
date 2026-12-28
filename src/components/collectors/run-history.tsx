@@ -1,5 +1,6 @@
 "use client";
 
+import { TableScrollArea } from "@/components/ui/table";
 import * as React from "react";
 import { ListIcon } from "lucide-react";
 import { useTranslations } from "next-intl";
@@ -107,11 +108,9 @@ export function RunHistory() {
           />
         }
       >
-        <div
-          className="border-border overflow-x-auto rounded-lg border"
-          tabIndex={redesigned ? 0 : undefined}
-          role={redesigned ? "region" : undefined}
-          aria-label={redesigned ? t("history.title") : undefined}
+        <TableScrollArea
+          label={redesigned ? t("history.title") : undefined}
+          className="border-border rounded-lg border"
         >
           <table className="w-full min-w-[720px] border-collapse text-[13px]">
             <thead>
@@ -142,7 +141,7 @@ export function RunHistory() {
               ))}
             </tbody>
           </table>
-        </div>
+        </TableScrollArea>
         {typeof nextCursor === "string" ? (
           <div className="flex justify-end pt-3">
             <Button

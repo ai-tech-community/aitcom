@@ -273,7 +273,7 @@ function DashboardSection({
         className,
       )}
     >
-      <div className="border-border flex items-center justify-between gap-3 border-b pb-2">
+      <div className="border-border flex flex-wrap items-center justify-between gap-x-3 gap-y-2 border-b pb-2">
         {headingStyle === "title" ? (
           <h2
             id={headingId}

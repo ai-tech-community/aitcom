@@ -70,14 +70,14 @@ export function CollectorsLanding() {
               >
                 <Link
                   href={`/dashboard/collectors/runs/${run.id}`}
-                  className="min-w-0 flex-1 font-medium hover:underline"
+                  className="min-w-0 basis-full font-medium hover:underline sm:flex-1"
                 >
                   {name.title}
                   {name.detail ? (
                     <>
                       {/* Outside the span, so the link's accessible name
                           keeps the space before the dot. */}{" "}
-                      <span className="text-muted-foreground font-mono text-xs">
+                      <span className="text-muted-foreground font-mono text-xs break-all">
                         · {name.detail}
                       </span>
                     </>

@@ -181,7 +181,7 @@ export function StartupsJobsBoard({
           {t("lead")}
         </p>
 
-        <div className="-mx-4 mt-6 overflow-x-auto px-4 sm:-mx-8 sm:px-8 lg:hidden">
+        <div className="-mx-(--hub-content-gutter) mt-6 overflow-x-auto px-(--hub-content-gutter) lg:hidden">
           <SegmentedControl<TrackingStatus>
             aria-label={t("stages")}
             value={stage}
