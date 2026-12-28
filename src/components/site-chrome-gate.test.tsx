@@ -389,7 +389,6 @@ const inventory: Record<SiteShell, string[]> = {
     "/communities/workbench-notes/settings/autonomy",
     "/communities/workbench-notes/settings/broadcast",
     "/communities/workbench-notes/settings/integrations",
-    "/communities/workbench-notes/settings/magazine",
     "/communities/workbench-notes/settings/news",
     "/communities/workbench-notes/settings/payments",
     "/communities/workbench-notes/gallery",

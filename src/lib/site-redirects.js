@@ -20,6 +20,11 @@
  * The jobs rules stay ahead of the directory rule so
  * `/en/investigations/startups/jobs` still lands on `/en/jobs`.
  *
+ * Magazine settings moved out of community settings. The rule is here and
+ * not a `redirect()` page, because the settings layout is a client component
+ * that shows a skeleton first: a redirect thrown by a page under it never
+ * completed on a direct load.
+ *
  * `/[locale]/startups/ai-tools-list` is one page for every configured
  * locale, so en, nl, and fr each redirect `/tools`.
  */
@@ -47,6 +52,11 @@ export const siteRedirects = [
   {
     source: "/:locale(en|nl|fr)/communities/:slug/jobs",
     destination: "/:locale/jobs",
+    permanent: true,
+  },
+  {
+    source: "/:locale(en|nl|fr)/communities/:slug/settings/magazine",
+    destination: "/:locale/communities/:slug/magazine/settings",
     permanent: true,
   },
   {

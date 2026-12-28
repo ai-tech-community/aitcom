@@ -4,6 +4,7 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 
 import { routing } from "@/i18n/routing";
+import { magazineSettingsPath } from "@/lib/magazines/paths";
 
 import {
   PERMANENT_REDIRECT_STATUS,
@@ -240,6 +241,38 @@ describe("retired section redirects", () => {
       destination: "/en/jobs",
       status: 308,
     });
+  });
+
+  it("308s the old magazine settings address to the magazine area", () => {
+    for (const locale of routing.locales) {
+      for (const slash of ["", "/"]) {
+        expect(
+          resolveConfiguredRedirect(
+            `/${locale}/communities/makers/settings/magazine${slash}`,
+          ),
+        ).toEqual({
+          destination: `/${locale}${magazineSettingsPath("makers")}`,
+          status: 308,
+        });
+      }
+    }
+    // The new address and the other settings pages stay where they are.
+    expect(
+      resolveRedirect("/en/communities/makers/magazine/settings"),
+    ).toBeNull();
+    expect(
+      resolveRedirect("/en/communities/makers/settings/general"),
+    ).toBeNull();
+    // A page here would put the redirect back inside the settings layout,
+    // whose loading state swallows it.
+    expect(
+      existsSync(
+        join(
+          process.cwd(),
+          "src/app/[locale]/communities/[slug]/settings/magazine/page.tsx",
+        ),
+      ),
+    ).toBe(false);
   });
 
   it("is what next.config.js returns after the apex host redirect", () => {
