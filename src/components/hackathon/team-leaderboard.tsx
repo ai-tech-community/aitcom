@@ -68,7 +68,7 @@ export function TeamLeaderboard({
                 <span className="text-muted-foreground w-6 shrink-0 font-mono text-xs">
                   #{team.finalRank ?? i + 1}
                 </span>
-                <span className="min-w-0 flex-1 basis-[calc(100%-3rem)] font-medium wrap-break-word sm:basis-0">
+                <span className="min-w-0 flex-1 basis-[calc(100%-3rem)] font-medium wrap-break-word sm:min-w-40 sm:basis-0">
                   {team.name}
                 </span>
                 <span className="text-muted-foreground min-w-0 truncate font-mono text-xs">
