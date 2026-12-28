@@ -328,9 +328,9 @@ export function HubShell({
             ) : parentHref ? (
               <Link
                 href={parentHref}
-                className="focus-visible:ring-ring inline-flex min-h-11 items-center rounded-sm text-sm font-semibold underline-offset-4 hover:underline focus-visible:ring-2"
+                className="focus-visible:ring-ring inline-flex min-h-11 min-w-0 items-center rounded-sm text-sm font-semibold underline-offset-4 hover:underline focus-visible:ring-2"
               >
-                {extrasTrail[0]?.label}
+                <span className="truncate">{extrasTrail[0]?.label}</span>
               </Link>
             ) : undefined
           }
