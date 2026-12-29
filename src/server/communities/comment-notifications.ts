@@ -2,6 +2,7 @@ import { and, eq, isNull } from "drizzle-orm";
 import type { CollectionAfterChangeHook } from "payload";
 
 import { readMentions } from "@/lib/post-mentions";
+import { clipText } from "@/lib/text-utils";
 import type { db as Db } from "@/server/db";
 import {
   communities,
@@ -17,6 +18,11 @@ import { relationId } from "@/server/gallery/relation-id";
 type Database = typeof Db;
 
 export const COMMENT_NOTIFICATION = "post_comment";
+
+/** `notification.title` holds 255 characters. */
+const TITLE_MAX = 255;
+/** Short enough that a long name does not push the message out of the title. */
+const TITLE_NAME_MAX = 100;
 
 type NewComment = {
   id: number;
@@ -85,7 +91,10 @@ export async function notifyPostAuthor(
     await database.insert(notifications).values({
       userId: authorId,
       type: COMMENT_NOTIFICATION,
-      title: `${commenterName} commented on your ${isVideo ? "video" : "post"} in ${community.name}`,
+      title: clipText(
+        `${clipText(commenterName, TITLE_NAME_MAX)} commented on your ${isVideo ? "video" : "post"} in ${community.name}`,
+        TITLE_MAX,
+      ),
       content: "Open it to read the comment and reply.",
       communityId,
       metadata: {
@@ -123,11 +132,12 @@ export function notifyPostAuthorAfterComment(
     try {
       const postId = relationId(comment.post);
       if (postId === null) return;
+      // Without `req`: Payload rolls back the caller's transaction when a
+      // read fails, and that one is still saving the comment.
       const post = await req.payload.findByID({
         collection: "feed-posts",
         id: postId,
         depth: 0,
-        req,
       });
       const database = await getDatabase();
       const email = await notifyPostAuthor(database, post, comment);

@@ -14,7 +14,10 @@ import type { PostCommentMail } from "./post-comment-mail-copy";
 
 type DB = typeof DbInstance;
 
-/** A busy post emails its author at most once in this window. */
+/**
+ * A busy post emails its author once in this window. Best effort, like the
+ * daily cap: comments saved at the same moment can each pass the check.
+ */
 export const COMMENT_MAIL_POST_WINDOW_MS = 60 * 60 * 1000;
 /** At most this many comment emails to one author a day, over all posts. */
 export const COMMENT_MAIL_DAILY_CAP = 20;

@@ -208,6 +208,19 @@ describe.skipIf(!RUN_DB)("feed.addComment [DB integration]", () => {
     expect(await noticesOf(fx.memberId)).toHaveLength(0);
   }, 20_000);
 
+  it("shortens a title that is too long to store, and still emails", async () => {
+    // Both names at the longest their columns allow.
+    await m.db
+      .update(m.schema.communities)
+      .set({ name: "C".repeat(100) })
+      .where(m.inArray(m.schema.communities.id, [fx.communityId]));
+    await commentAs(fx.memberId, "N".repeat(255), "Hello");
+    const notices = await noticesOf(fx.authorId);
+    expect(notices).toHaveLength(1);
+    expect(notices[0]!.title.length).toBeLessThanOrEqual(255);
+    expect(mail.send).toHaveBeenCalledTimes(1);
+  }, 20_000);
+
   it("says nothing about the author's own comment", async () => {
     await commentAs(fx.authorId, "Author", "One more thing");
     expect(await noticesOf(fx.authorId)).toHaveLength(0);
