@@ -6,6 +6,7 @@ import {
 } from "./feed-attachment-fields";
 
 import { feedPostMentionsBeforeChange } from "@/server/communities/post-mentions";
+import { notifyPostAuthorAfterComment } from "@/server/communities/comment-notifications";
 
 export const FeedComments: CollectionConfig = {
   slug: "feed-comments",
@@ -18,7 +19,12 @@ export const FeedComments: CollectionConfig = {
   // syncFeedPostCounters after its write. A hook that updated the post from
   // inside this create waited forever on the post row the new comment's
   // foreign key had locked.
-  hooks: { beforeChange: [feedPostMentionsBeforeChange()] },
+  // Telling the post's author is a hook, so every write path does it (a
+  // member's comment, an approved agent draft); it only reads the post.
+  hooks: {
+    beforeChange: [feedPostMentionsBeforeChange()],
+    afterChange: [notifyPostAuthorAfterComment()],
+  },
   fields: [
     {
       name: "post",

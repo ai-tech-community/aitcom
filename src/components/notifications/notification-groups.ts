@@ -16,6 +16,7 @@ const groupObjects = new Map<string, readonly [NoticeSubject, string]>([
   ["event_approved", ["event", "eventId"]],
   ["event_rejected", ["event", "eventId"]],
   ["post_mention", ["post", "postId"]],
+  ["post_comment", ["post", "postId"]],
   ["post_reported", ["post", "postId"]],
   ["launchpad_vote", ["project", "projectId"]],
   ["launchpad_comment", ["project", "projectId"]],

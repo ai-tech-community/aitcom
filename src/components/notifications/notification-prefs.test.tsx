@@ -57,6 +57,7 @@ const PREFS = {
   hubMail: {
     dm: true,
     mention: true,
+    postComment: true,
     forumReply: false,
     digest: true,
     agentJob: false,

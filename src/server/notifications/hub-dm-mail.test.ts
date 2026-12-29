@@ -75,6 +75,7 @@ describe("hub mail prefs", () => {
     expect(resolveHubMailPrefs(null)).toEqual({
       dm: true,
       mention: true,
+      postComment: true,
       forumReply: false,
       digest: false,
       agentJob: false,
@@ -83,6 +84,7 @@ describe("hub mail prefs", () => {
     expect(HUB_MAIL_CASES).toEqual([
       "dm",
       "mention",
+      "postComment",
       "forumReply",
       "digest",
       "agentJob",
@@ -94,10 +96,11 @@ describe("hub mail prefs", () => {
     expect(canSendHubMail(prefs, "dm")).toBe(false);
   });
 
-  it("sends DM and mention mail, and stores the other cases for later", () => {
+  it("sends DM, mention and comment mail, and stores the other cases for later", () => {
     const allOn = resolveHubMailPrefs({
       dm: true,
       mention: true,
+      postComment: true,
       forumReply: true,
       digest: true,
       agentJob: true,
@@ -105,6 +108,10 @@ describe("hub mail prefs", () => {
     expect(canSendHubMail(allOn, "dm")).toBe(true);
     expect(canSendHubMail(allOn, "mention")).toBe(true);
     expect(canSendHubMail({ ...allOn, mention: false }, "mention")).toBe(false);
+    expect(canSendHubMail(allOn, "postComment")).toBe(true);
+    expect(
+      canSendHubMail({ ...allOn, postComment: false }, "postComment"),
+    ).toBe(false);
     expect(canSendHubMail(allOn, "forumReply")).toBe(false);
     expect(canSendHubMail(allOn, "digest")).toBe(false);
     expect(canSendHubMail(allOn, "agentJob")).toBe(false);

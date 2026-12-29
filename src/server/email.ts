@@ -27,6 +27,15 @@ import {
   type PostMentionMail,
 } from "@/server/notifications/post-mention-mail-copy";
 import {
+  renderMemberPingHtml,
+  renderMemberPingText,
+  type MemberPingUrls,
+} from "@/server/notifications/member-ping-mail";
+import {
+  postCommentMailCopy,
+  type PostCommentMail,
+} from "@/server/notifications/post-comment-mail-copy";
+import {
   gatedMailRecipient,
   MAIL_TEST_RECIPIENT,
   type MailEnv,
@@ -483,6 +492,28 @@ export async function sendPostMentionEmail(
     subject: postMentionMailCopy(opts.locale, opts.mail).subject,
     html: renderPostMentionHtml(opts.locale, opts.mail, opts.urls),
     text: renderPostMentionText(opts.locale, opts.mail, opts.urls),
+  });
+  return !error;
+}
+
+/** Link-only email to a post's author when someone comments on it. */
+export async function sendPostCommentEmail(
+  to: string,
+  opts: {
+    locale: HubMailLocale;
+    mail: PostCommentMail;
+    urls: MemberPingUrls;
+  },
+) {
+  const resend = getResend();
+  if (!resend) return false;
+  const copy = postCommentMailCopy(opts.locale, opts.mail);
+  const { error } = await resend.emails.send({
+    from: emailFrom(opts.mail.brand ?? { name: opts.mail.communityName }),
+    to,
+    subject: copy.subject,
+    html: renderMemberPingHtml(opts.locale, copy, opts.mail, opts.urls),
+    text: renderMemberPingText(copy, opts.mail, opts.urls),
   });
   return !error;
 }

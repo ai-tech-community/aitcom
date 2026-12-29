@@ -1,10 +1,13 @@
-import {
-  escapeHtml,
-  renderEmailLayout,
-  type EmailBrand,
-} from "@/lib/email/layout";
+import type { EmailBrand } from "@/lib/email/layout";
 
 import type { HubMailLocale } from "./hub-dm-mail-copy";
+import {
+  oneLine,
+  renderMemberPingHtml,
+  renderMemberPingText,
+  type MemberPingCopy,
+  type MemberPingUrls,
+} from "./member-ping-mail";
 
 /** What a mention email says: who, where, and the way back in. */
 export type PostMentionMail = {
@@ -15,15 +18,10 @@ export type PostMentionMail = {
   isVideo: boolean;
 };
 
-/** A member-chosen name on one line (a subject line must not break). */
-function oneLine(text: string): string {
-  return text.replace(/[\r\n\t]+/g, " ").trim();
-}
-
 export function postMentionMailCopy(
   locale: HubMailLocale,
   mail: PostMentionMail,
-) {
+): MemberPingCopy {
   const authorName = oneLine(mail.authorName);
   const communityName = oneLine(mail.communityName);
   if (locale === "fr") {
@@ -55,31 +53,17 @@ export function postMentionMailCopy(
 export function renderPostMentionHtml(
   locale: HubMailLocale,
   mail: PostMentionMail,
-  urls: { post: string; manage: string },
+  urls: MemberPingUrls,
 ): string {
   const copy = postMentionMailCopy(locale, mail);
-  return renderEmailLayout({
-    brand: mail.brand ?? { name: oneLine(mail.communityName) },
-    lang: locale,
-    body: `<p>${escapeHtml(copy.body)}</p>`,
-    action: { label: copy.cta, url: urls.post },
-    footer: `<a href="${escapeHtml(urls.manage)}">${escapeHtml(copy.manage)}</a>`,
-  });
+  return renderMemberPingHtml(locale, copy, mail, urls);
 }
 
 /** The same email as plain text, for mail apps that show no HTML. */
 export function renderPostMentionText(
   locale: HubMailLocale,
   mail: PostMentionMail,
-  urls: { post: string; manage: string },
+  urls: MemberPingUrls,
 ): string {
-  const copy = postMentionMailCopy(locale, mail);
-  return [
-    copy.body,
-    "",
-    `${copy.cta}: ${urls.post}`,
-    "",
-    "—",
-    `${oneLine(mail.communityName)} · ${copy.manage}: ${urls.manage}`,
-  ].join("\n");
+  return renderMemberPingText(postMentionMailCopy(locale, mail), mail, urls);
 }

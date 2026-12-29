@@ -918,6 +918,7 @@ export const hubMailPrefs = appSchema.table("hub_mail_pref", (d) => ({
     .references(() => user.id),
   dm: d.boolean().notNull().default(true),
   mention: d.boolean().notNull().default(true),
+  postComment: d.boolean("post_comment").notNull().default(true),
   forumReply: d.boolean("forum_reply").notNull().default(false),
   digest: d.boolean().notNull().default(false),
   agentJob: d.boolean("agent_job").notNull().default(false),
@@ -951,6 +952,36 @@ export const postMentionMailLog = appSchema.table(
   (t) => [
     uniqueIndex("post_mention_mail_log_uidx").on(t.userId, t.postId),
     index("post_mention_mail_log_user_created_idx").on(t.userId, t.createdAt),
+  ],
+);
+
+/** Emails telling a post's author about a comment: one per comment (the
+ *  unique index is the guard, claimed before sending), kept apart from the
+ *  in-app notifications members can delete; also what the per-author limits
+ *  count. Post and comment ids are Payload ids, without foreign keys: the
+ *  email can be claimed before the comment's save commits. */
+export const postCommentMailLog = appSchema.table(
+  "post_comment_mail_log",
+  (d) => ({
+    id: d
+      .varchar({ length: 255 })
+      .notNull()
+      .primaryKey()
+      .$defaultFn(() => crypto.randomUUID()),
+    userId: d
+      .varchar({ length: 255 })
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    postId: d.integer().notNull(),
+    commentId: d.integer().notNull(),
+    createdAt: d
+      .timestamp({ withTimezone: true })
+      .default(sql`CURRENT_TIMESTAMP`)
+      .notNull(),
+  }),
+  (t) => [
+    uniqueIndex("post_comment_mail_log_uidx").on(t.userId, t.commentId),
+    index("post_comment_mail_log_user_created_idx").on(t.userId, t.createdAt),
   ],
 );
 

@@ -33,6 +33,7 @@ export const notificationPrefsRouter = createTRPCRouter({
       .select({
         dm: hubMailPrefs.dm,
         mention: hubMailPrefs.mention,
+        postComment: hubMailPrefs.postComment,
         forumReply: hubMailPrefs.forumReply,
         digest: hubMailPrefs.digest,
         agentJob: hubMailPrefs.agentJob,
@@ -109,7 +110,7 @@ export const notificationPrefsRouter = createTRPCRouter({
       return { ok: true };
     }),
 
-  /** Toggle one Hub notification-mail case. DM and mention mail send today. */
+  /** Toggle one Hub notification-mail case. `LIVE_HUB_MAIL_CASES` send today. */
   setHubMail: protectedProcedure
     .input(
       z.object({
