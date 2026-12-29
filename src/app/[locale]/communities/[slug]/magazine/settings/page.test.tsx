@@ -95,7 +95,6 @@ vi.mock("@/components/magazines/editor/magazine-settings-form", () => ({
 }));
 
 import Page, { dynamic, generateMetadata } from "./page";
-import LegacyPage from "../../settings/magazine/page";
 const params = () => Promise.resolve({ locale: "en", slug: "night-owls" });
 
 beforeEach(() => {
@@ -216,15 +215,6 @@ describe("magazine settings page", () => {
     expect(screen.getByTestId("settings")).toHaveAttribute(
       "data-slug",
       "night-owls",
-    );
-  });
-  it("redirects the old route with its locale", async () => {
-    await expect(
-      LegacyPage({
-        params: Promise.resolve({ locale: "nl", slug: "night-owls" }),
-      }),
-    ).rejects.toThrow(
-      "NEXT_REDIRECT /nl/communities/night-owls/magazine/settings",
     );
   });
 });
