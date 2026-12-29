@@ -30,18 +30,25 @@ const HUB_MAIL_ROWS: {
   label:
     | "hubMailDm"
     | "hubMailMention"
+    | "hubMailPostComment"
     | "hubMailForumReply"
     | "hubMailDigest"
     | "hubMailAgentJob";
   hint:
     | "hubMailDmHint"
     | "hubMailMentionHint"
+    | "hubMailPostCommentHint"
     | "hubMailForumReplyHint"
     | "hubMailDigestHint"
     | "hubMailAgentJobHint";
 }[] = [
   { case: "dm", label: "hubMailDm", hint: "hubMailDmHint" },
   { case: "mention", label: "hubMailMention", hint: "hubMailMentionHint" },
+  {
+    case: "postComment",
+    label: "hubMailPostComment",
+    hint: "hubMailPostCommentHint",
+  },
   {
     case: "forumReply",
     label: "hubMailForumReply",

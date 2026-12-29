@@ -1,6 +1,7 @@
 export const HUB_MAIL_CASES = [
   "dm",
   "mention",
+  "postComment",
   "forumReply",
   "digest",
   "agentJob",
@@ -10,10 +11,11 @@ export type HubMailCase = (typeof HUB_MAIL_CASES)[number];
 
 export type HubMailPrefs = Record<HubMailCase, boolean>;
 
-/** Absence of a row = these defaults. DM and mention mail are live. */
+/** Absence of a row = these defaults. */
 export const DEFAULT_HUB_MAIL_PREFS: HubMailPrefs = {
   dm: true,
   mention: true,
+  postComment: true,
   forumReply: false,
   digest: false,
   agentJob: false,
@@ -29,11 +31,15 @@ export function resolveHubMailPrefs(
 }
 
 /** The cases that send mail today; the others are stored for later. */
-const LIVE_HUB_MAIL_CASES: readonly HubMailCase[] = ["dm", "mention"];
+const LIVE_HUB_MAIL_CASES: readonly HubMailCase[] = [
+  "dm",
+  "mention",
+  "postComment",
+];
 
 /**
  * Whether a mail case may be sent to a member: only a live case, and only
- * when the member left its toggle on (both are on by default).
+ * when the member left its toggle on (all are on by default).
  */
 export function canSendHubMail(
   prefs: HubMailPrefs,
