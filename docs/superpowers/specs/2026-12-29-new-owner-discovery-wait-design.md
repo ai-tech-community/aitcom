@@ -1,7 +1,7 @@
 # Communities from new accounts wait for an established member
 
 Builds on PR #656 ("List a community in Discover only once it has started").
-That PR must merge first.
+That PR is merged.
 
 ## Why
 
@@ -40,8 +40,8 @@ An account is **established** when it was created at least 7 days ago
 
 A community has **started** when either:
 
-1. an established account other than the creator is an active member and is not
-   hackathon staff in that community; or
+1. an established account other than the creator is an active member and has
+   never been hackathon staff in that community; or
 2. the creator's account is established, and the community meets the rule from
    #656 (a second active member, or visible published content).
 
@@ -50,10 +50,9 @@ Hub is always shown.
 
 Hackathon staff are excluded from (1) because `inviteStaffByEmail` can make an
 existing account an active member without that person's consent. Every other
-path to an active membership needs an action by the person who joins. Known
-limit: removing the staff role leaves the membership, which would then count.
-That takes a hackathon and the email address of an established account, so it
-is accepted here.
+path to an active membership needs an action by the person who joins. Revoked
+staff stay excluded too: revoking keeps the `hackathon_staff` row and the
+membership, so counting only current staff would reopen the gap.
 
 Age is read at query time. A waiting community that meets the #656 rule appears
 when its creator's account turns seven days old, with no job to run. The
@@ -94,7 +93,8 @@ because it reveals when that person signed up.
 **Search engines.** While the status is not `started`, the community's pages
 send `robots: { index: false }`. It is set in the community layout's metadata so
 inner pages (forum, classroom, gallery and the rest) inherit it. It applies to
-unlisted communities too. A page that sets its own `robots` value must not turn
+unlisted communities too, and to the address of a deleted or missing community,
+which today answers 200 with a generic page. A page that sets its own `robots` value must not turn
 indexing back on.
 
 **What the owner sees** (en, nl, fr):
@@ -129,7 +129,7 @@ together:
 | new | new account | one post | no |
 | new | established | none | yes |
 | new | established, invited or pending only | one post | no |
-| new | established, hackathon staff | none | no |
+| new | established, hackathon staff (current or revoked) | none | no |
 | established | none | none | no |
 | established | none | one post | yes |
 | established | new account | none | yes |
