@@ -1,6 +1,16 @@
 /** Loads the Explore page's rooms. Thin DB glue over `live-rooms.ts`. */
 
-import { and, asc, desc, eq, gte, isNull, notInArray, sql } from "drizzle-orm";
+import {
+  and,
+  asc,
+  desc,
+  eq,
+  gte,
+  isNull,
+  notInArray,
+  sql,
+  type SQL,
+} from "drizzle-orm";
 
 import type { db as _db } from "@/server/db";
 import {
@@ -17,6 +27,7 @@ import {
   type LiveRoomRow,
   type QuietRoomRow,
 } from "@/server/communities/live-rooms";
+import { communityStartedSql } from "@/server/communities/community-started";
 import { publicCommunitySql } from "@/server/communities/content-visibility-queries";
 import { createTtlMemo } from "@/server/ttl-memo";
 
@@ -26,10 +37,26 @@ type DB = typeof _db;
 const LIVE_ROOMS_TTL_MS = 60_000;
 
 /**
- * Public, unarchived rooms of public communities (listed and open:
- * `publicCommunitySql`) with at least one message
- * in the window, with distinct people / agents who wrote and the last
- * message time. One grouped query.
+ * The rooms Explore may show: public and unarchived, in a live community
+ * that outsiders can read (`publicCommunitySql`) and that has started, like
+ * the directory on the same page. Room messages do not start a community,
+ * or an advert could list itself by writing in its own room.
+ */
+function exploreRoomSql(): SQL {
+  return and(
+    eq(spaces.kind, "room"),
+    eq(spaces.visibility, "public"),
+    isNull(spaces.archivedAt),
+    publicCommunitySql(),
+    communityStartedSql(),
+    isNull(communities.deletedAt),
+  )!;
+}
+
+/**
+ * Explore rooms (`exploreRoomSql`) with at least one message in the window,
+ * with distinct people / agents who wrote and the last message time. One
+ * grouped query.
  */
 async function loadLiveRoomRows(db: DB, now: Date): Promise<LiveRoomRow[]> {
   const since = new Date(now.getTime() - LIVE_WINDOW_HOURS * 60 * 60 * 1000);
@@ -60,15 +87,7 @@ async function loadLiveRoomRows(db: DB, now: Date): Promise<LiveRoomRow[]> {
         gte(messages.createdAt, since),
       ),
     )
-    .where(
-      and(
-        eq(spaces.kind, "room"),
-        eq(spaces.visibility, "public"),
-        isNull(spaces.archivedAt),
-        publicCommunitySql(),
-        isNull(communities.deletedAt),
-      ),
-    )
+    .where(exploreRoomSql())
     .groupBy(
       spaces.id,
       spaces.slug,
@@ -83,9 +102,8 @@ async function loadLiveRoomRows(db: DB, now: Date): Promise<LiveRoomRow[]> {
 }
 
 /**
- * The quiet pick: public, unarchived rooms of public communities that are
- * not talking, biggest first (active members), then newest — ordered and
- * limited in SQL, so the cost follows what the page shows, not how many
+ * The quiet pick: Explore rooms (`exploreRoomSql`) that are not talking,
+ * biggest first (active members), then newest — ordered and limited in SQL, so the cost follows what the page shows, not how many
  * rooms exist.
  */
 async function loadQuietRoomRows(
@@ -114,11 +132,7 @@ async function loadQuietRoomRows(
     )
     .where(
       and(
-        eq(spaces.kind, "room"),
-        eq(spaces.visibility, "public"),
-        isNull(spaces.archivedAt),
-        publicCommunitySql(),
-        isNull(communities.deletedAt),
+        exploreRoomSql(),
         talkingIds.length > 0
           ? notInArray(spaces.id, [...talkingIds])
           : undefined,

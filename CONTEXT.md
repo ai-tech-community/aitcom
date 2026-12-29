@@ -56,7 +56,10 @@ invited | banned`. Join policy: `open | invite_only | approval_required`.
 Who may read a [[community]]'s content and roster, decided by two separate
 facts and active membership ([[adr-0050-private-communities-follow-the-join-policy]]).
 **Listing** (`isListedInDirectory`) is discoverability: whether the community
-shows in the directory and on the Featured strip. The **join policy** is
+may show in the directory, on the Featured strip and in the sitemap. It shows
+there once it has **started**: a second active member, or something published
+in it (`communityStartedSql`). Its rooms on the Explore page wait for the same.
+The **join policy** is
 consent: a community is **open** when its policy is `open`, and **private**
 otherwise (`invite_only` or `approval_required`), listed or not. A **public
 community** is listed and open. **Content** (forum threads and replies,

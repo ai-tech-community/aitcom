@@ -193,9 +193,9 @@ async function defaultCommunitySlugById(): Promise<
 }
 
 /**
- * Slugs of the live communities on the public directory: listed ones and
- * the Hub (`isPublicDirectoryCommunity`). Their front pages are listed, a
- * private one's too (ADR-0050).
+ * Slugs of the live communities on the public directory: listed ones that
+ * have started, and the Hub (`publicDirectoryCommunitySql`). Their front
+ * pages are listed, a private one's too (ADR-0050).
  */
 async function defaultDirectoryCommunitySlugs(): Promise<string[]> {
   const { db } = await import("@/server/db");

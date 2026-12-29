@@ -12,6 +12,9 @@ const COMMUNITY_ID = sql.raw(`"app"."community"."id"`);
  * something was published in it. An empty community is a name and a
  * description, which is all an advert needs, so discovery waits for the
  * first sign of life. Its owner needs no approval: a first post is enough.
+ * A post hidden for review does not count, on purpose: a reported advert
+ * leaves discovery until a moderator restores it. Room messages do not
+ * count either, or an owner could start a community by talking alone.
  *
  * For queries that select from `communities` under its own name.
  */

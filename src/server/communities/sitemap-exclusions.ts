@@ -3,10 +3,10 @@ import { HUB_SLUG } from "./hub";
 /**
  * Sitemap rules for communities (ADR-0050). Two rules, as on the site:
  *
- * - The **front page** (`/communities/<slug>`) follows listing: a community
- *   on the directory (`isPublicDirectoryCommunity`, the Hub included) keeps
- *   it, even when it is private, because outsiders see who it is and how to
- *   join there. An unlisted community contributes no front page.
+ * - The **front page** (`/communities/<slug>`) follows the directory: a
+ *   community on it (`publicDirectoryCommunitySql`: listed and started, or
+ *   the Hub) keeps it, even when it is private, because outsiders see who
+ *   it is and how to join there. Any other community contributes none.
  * - Every page **inside** (forum thread, event, classroom, and so on)
  *   follows the content rule: a community whose content is members-only
  *   (`hiddenContentCommunityIds`) contributes none, in any locale.
