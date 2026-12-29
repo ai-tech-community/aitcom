@@ -2,7 +2,7 @@
 /**
  * DB-INTEGRATION test for the Explore rooms (`spaces.squareRooms`). Proves,
  * against a REAL local DB, that only public, unarchived rooms of public
- * (listed and open) communities appear: "talking" when someone wrote in the last day (with
+ * (listed and open) communities that have started appear: "talking" when someone wrote in the last day (with
  * distinct people and agents counted apart, and nothing about who wrote or
  * what), the rest as quiet rooms with their member count.
  *
@@ -49,6 +49,7 @@ describe.skipIf(!RUN_DB)("spaces.squareRooms [DB integration]", () => {
     privateRoom: string;
     unlistedRoom: string;
     inviteOnlyRooms: string[];
+    notStartedRooms: string[];
   };
   let fx: Fixture;
 
@@ -112,6 +113,15 @@ describe.skipIf(!RUN_DB)("spaces.squareRooms [DB integration]", () => {
     // Listed but private: its rooms stay off the Explore page (ADR-0050).
     const inviteOnly = await community("invite", true, "invite_only");
     const asksFirst = await community("asks", true, "approval_required");
+    // Public, but nobody joined and nothing was published in it.
+    const notStarted = await community("empty", true);
+    await db.insert(schema.communityMemberships).values([
+      ...[listed, unlisted, inviteOnly, asksFirst].flatMap((communityId) => [
+        { communityId, userId: owner, role: "owner" as const },
+        { communityId, userId: member, role: "member" as const },
+      ]),
+      { communityId: notStarted, userId: owner, role: "owner" as const },
+    ]);
 
     const room = async (
       communityId: string,
@@ -144,6 +154,9 @@ describe.skipIf(!RUN_DB)("spaces.squareRooms [DB integration]", () => {
     const inviteQuiet = await room(inviteOnly, "invite-quiet", "public");
     const asksTalking = await room(asksFirst, "asks-talking", "public");
     const privateCommunityRooms = [inviteTalking, inviteQuiet, asksTalking];
+    const emptyTalking = await room(notStarted, "empty-talking", "public");
+    const emptyQuiet = await room(notStarted, "empty-quiet", "public");
+    const notStartedRooms = [emptyTalking, emptyQuiet];
 
     const now = Date.now();
     const at = (hoursAgo: number) => new Date(now - hoursAgo * 3_600_000);
@@ -203,17 +216,25 @@ describe.skipIf(!RUN_DB)("spaces.squareRooms [DB integration]", () => {
         content: "members only",
         createdAt: at(1),
       },
+      {
+        // The owner talking to themself does not start a community.
+        conversationId: emptyTalking.conversationId,
+        senderId: owner,
+        content: "buy this",
+        createdAt: at(1),
+      },
     ]);
 
     fx = {
       userIds: [owner, member, agent],
-      communityIds: [listed, unlisted, inviteOnly, asksFirst],
+      communityIds: [listed, unlisted, inviteOnly, asksFirst, notStarted],
       spaceIds: [
         talking,
         stale,
         privateRoom,
         unlistedRoom,
         ...privateCommunityRooms,
+        ...notStartedRooms,
       ].map((r) => r.spaceId),
       conversationIds: [
         talking,
@@ -221,12 +242,14 @@ describe.skipIf(!RUN_DB)("spaces.squareRooms [DB integration]", () => {
         privateRoom,
         unlistedRoom,
         ...privateCommunityRooms,
+        ...notStartedRooms,
       ].map((r) => r.conversationId),
       talking: talking.spaceId,
       stale: stale.spaceId,
       privateRoom: privateRoom.spaceId,
       unlistedRoom: unlistedRoom.spaceId,
       inviteOnlyRooms: privateCommunityRooms.map((r) => r.spaceId),
+      notStartedRooms: notStartedRooms.map((r) => r.spaceId),
     };
     m.invalidate();
   });
@@ -242,6 +265,9 @@ describe.skipIf(!RUN_DB)("spaces.squareRooms [DB integration]", () => {
     await db
       .delete(schema.spaces)
       .where(inArray(schema.spaces.id, fx.spaceIds));
+    await db
+      .delete(schema.communityMemberships)
+      .where(inArray(schema.communityMemberships.communityId, fx.communityIds));
     await db
       .delete(schema.communities)
       .where(inArray(schema.communities.id, fx.communityIds));
@@ -264,9 +290,9 @@ describe.skipIf(!RUN_DB)("spaces.squareRooms [DB integration]", () => {
       agents: 1,
     });
     // A room that talked two days ago is quiet; private rooms, and rooms of
-    // unlisted or private communities, never show.
+    // unlisted, private or not yet started communities, never show.
     expect(ours(quiet)).toEqual([fx.stale]);
-    for (const id of fx.inviteOnlyRooms) {
+    for (const id of [...fx.inviteOnlyRooms, ...fx.notStartedRooms]) {
       expect(ours(talking)).not.toContain(id);
       expect(ours(quiet)).not.toContain(id);
     }

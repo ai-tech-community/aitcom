@@ -45,11 +45,14 @@ export function CommunityCreatedWelcome({
     community.themeId !== DEFAULT_COMMUNITY_THEME_ID ||
     Boolean(community.bannerUrl);
   const complete = Number(hasPost) + Number(hasMembers) + Number(hasLook);
+  // The two steps here that put a community in Explore (`communityStartedSql`).
+  const started = hasPost || hasMembers;
+  const joining = tCreation(`joining.${community.joinPolicy}`);
   const visibility = isPublicCommunity(community)
-    ? t("publicAccess")
-    : t(community.isListedInDirectory ? "listedAccess" : "unlistedAccess", {
-        joining: tCreation(`joining.${community.joinPolicy}`),
-      });
+    ? t(started ? "publicStartedAccess" : "publicAccess")
+    : community.isListedInDirectory
+      ? t(started ? "listedStartedAccess" : "listedAccess", { joining })
+      : t("unlistedAccess", { joining });
   const basePath = `/communities/${slug}` as const;
   const publicUrl = communityPublicUrl(basePath);
   const { editor, editorId, expanded, onToggle, toggleDisabled, triggerRef } =

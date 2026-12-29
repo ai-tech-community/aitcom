@@ -215,7 +215,9 @@ export function registerCommunityTools(
         isListedInDirectory: z
           .boolean()
           .default(false)
-          .describe("Whether the community appears in the public directory."),
+          .describe(
+            "Whether the community may appear in the public directory and in browse-communities. It shows there once it has a second member or something published in it, such as a first post.",
+          ),
         logoUrl: z
           .string()
           .url()
@@ -319,7 +321,9 @@ export function registerCommunityTools(
         isListedInDirectory: z
           .boolean()
           .optional()
-          .describe("Whether to list in the public directory."),
+          .describe(
+            "Whether the community may appear in the public directory and in browse-communities. It shows there once it has a second member or something published in it, such as a first post.",
+          ),
         classroomCreatePolicy: z
           .enum(["all_members", "admins_only"])
           .optional()

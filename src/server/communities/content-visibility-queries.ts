@@ -25,6 +25,7 @@ import {
   communityVisibilityOf,
   type CommunityVisibility,
 } from "./content-visibility";
+import { communityStartedSql } from "./community-started";
 import { HUB_SLUG } from "./hub";
 import type { MembershipStatus } from "./invite-policy";
 import {
@@ -67,14 +68,22 @@ export function publicCommunitySql(): SQL {
 }
 
 /**
- * SQL twin of `isPublicDirectoryCommunity`: listed, or the Hub. Listing
- * only, never access.
+ * Communities discovery may present: listed by their owner and started
+ * (`communityStartedSql`). Listing says the owner wants to be found;
+ * started says there is something to find. Never access: a community that
+ * has not started opens by its link and can be joined as usual.
+ */
+export function discoverableCommunitySql(): SQL {
+  return and(eq(communities.isListedInDirectory, true), communityStartedSql())!;
+}
+
+/**
+ * The communities on the public directory: `discoverableCommunitySql`, or
+ * the Hub. Narrower than `isPublicDirectoryCommunity`, which knows the
+ * listing but not whether a community has started.
  */
 export function publicDirectoryCommunitySql(): SQL {
-  return or(
-    eq(communities.isListedInDirectory, true),
-    eq(communities.slug, HUB_SLUG),
-  )!;
+  return or(discoverableCommunitySql(), eq(communities.slug, HUB_SLUG))!;
 }
 
 /** Slugs of the live communities on the public directory. */

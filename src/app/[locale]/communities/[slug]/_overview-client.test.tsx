@@ -229,6 +229,41 @@ describe("community creation handoff", () => {
     expect(screen.getByRole("textbox", { name: "Post body" })).toHaveFocus();
   });
 
+  it.each([
+    { joinPolicy: "open", posts: [], memberCount: 1, text: "publicAccess" },
+    {
+      joinPolicy: "open",
+      posts: [{ id: 1 }],
+      memberCount: 1,
+      text: "publicStartedAccess",
+    },
+    {
+      joinPolicy: "open",
+      posts: [],
+      memberCount: 2,
+      text: "publicStartedAccess",
+    },
+    {
+      joinPolicy: "invite_only",
+      posts: [],
+      memberCount: 1,
+      text: "listedAccess",
+    },
+    {
+      joinPolicy: "invite_only",
+      posts: [{ id: 1 }],
+      memberCount: 1,
+      text: "listedStartedAccess",
+    },
+  ])(
+    "says whether Explore shows the community yet: $text",
+    async ({ text, ...community }) => {
+      Object.assign(state, community);
+      await overview("owner");
+      expect(screen.getByText(text)).toBeInTheDocument();
+    },
+  );
+
   it("keeps the shell's feed order and leaves the cover and referrals to the shell", async () => {
     state.shell = "community";
     state.themeId = "night";

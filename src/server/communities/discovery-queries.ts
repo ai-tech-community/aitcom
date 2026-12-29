@@ -15,7 +15,10 @@ import {
   type ActivityRow,
 } from "@/server/communities/insights";
 import { isPublicDirectoryCommunity } from "@/server/communities/content-visibility";
-import { publicDirectoryCommunitySql } from "@/server/communities/content-visibility-queries";
+import {
+  discoverableCommunitySql,
+  publicDirectoryCommunitySql,
+} from "@/server/communities/content-visibility-queries";
 import type { CommunityCandidate } from "@/server/communities/discovery";
 import type { db as _db } from "@/server/db";
 import { HUB_SLUG } from "./hub";
@@ -53,10 +56,7 @@ async function loadCommunityCandidates(
       and(
         opts.includeHub
           ? publicDirectoryCommunitySql()
-          : and(
-              eq(communities.isListedInDirectory, true),
-              ne(communities.slug, HUB_SLUG),
-            ),
+          : and(discoverableCommunitySql(), ne(communities.slug, HUB_SLUG)),
         isNull(communities.deletedAt),
       ),
     );

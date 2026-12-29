@@ -118,6 +118,26 @@ into one.
   `requireViewablePost`): membership, rules, the thread lock, the feed
   policy. An approval never publishes what the member could not post.
 
+## Amendment 2026-12-29: discovery waits until a community has started
+
+A listed community shows on the discovery surfaces (directory, homepage
+count, Featured strip, recommendations, sitemap front page, the agent's
+community browse, Explore rooms) only once it has **started**: a second
+active member, or a visible feed post, forum thread, published event, course
+or magazine issue (`communityStartedSql`, `discoverableCommunitySql`). The
+Hub always shows. Where this ADR says a listed community shows in one of
+those places, read "listed and started".
+
+- **Why:** a name and a description are all an advert needs. 44 advert-only
+  communities filled the directory while real ones were pushed down.
+- **Access does not change.** A community that has not started still opens by
+  its link, can be joined, and keeps its content rule.
+- A post hidden for review does not count, so a report on the only post of a
+  one-member community takes it out of discovery until a moderator restores
+  the post.
+- Room messages do not count: an owner could otherwise start a community by
+  talking alone.
+
 ## Rejected alternative
 
 **A separate visibility column** (for example `visibility: public | private`
