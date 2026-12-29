@@ -47,11 +47,12 @@ describe("visibility SQL twins", () => {
     expect(params).toEqual([true, "open"]);
   });
 
-  it("puts listed communities and the Hub on the directory, by listing only", () => {
+  it("puts listed communities that have started, and the Hub, on the directory", () => {
     const { sql, params } = render(publicDirectoryCommunitySql());
-    expect(sql).toBe(
-      '("app"."community"."isListedInDirectory" = $1 or "app"."community"."slug" = $2)',
+    expect(sql).toMatch(
+      /^\(\("app"\."community"\."isListedInDirectory" = \$1 and \(/,
     );
+    expect(sql).toMatch(/ or "app"\."community"\."slug" = \$2\)$/);
     expect(params).toEqual([true, "ait"]);
   });
 

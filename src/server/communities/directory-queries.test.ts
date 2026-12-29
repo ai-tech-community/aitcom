@@ -94,7 +94,7 @@ describe("AIT community directory eligibility", () => {
     )!;
     // The SQL must retrieve the unlisted root, not just admit it in JS.
     expect(candidates.query).toMatch(
-      /"is_listed_in_directory" = \$\d+ or .*"slug" = \$\d+/,
+      /"is_listed_in_directory" = \$\d+ and [\s\S]*\) or .*"slug" = \$\d+/,
     );
     expect(candidates.params).toContain("ait");
     expect(candidates.query).toContain('"deleted_at" is null');

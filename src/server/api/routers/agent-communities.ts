@@ -43,6 +43,7 @@ import { cardShowsMemberCount } from "@/server/communities/content-visibility";
 import {
   activeCommunityRole,
   activeMemberCommunityIds,
+  discoverableCommunitySql,
   viewerCommunityAccess,
 } from "@/server/communities/content-visibility-queries";
 import { canAdvise } from "@/server/agents/advisory";
@@ -235,7 +236,7 @@ export const agentCommunityRouter = {
         .as("mc");
 
       const conditions = [
-        eq(communities.isListedInDirectory, true),
+        discoverableCommunitySql(),
         isNull(communities.deletedAt),
       ];
 

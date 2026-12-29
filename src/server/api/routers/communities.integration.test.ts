@@ -40,7 +40,7 @@ describe.skipIf(!RUN_DB)("communities discover [DB integration]", () => {
     await db
       .insert(schema.user)
       .values({ id: owner, email: `${owner}@example.test`, name: "Owner" });
-    // small community (1 member) and large community (3 members), both listed.
+    // small community (2 members, the fewest discovery shows without content) and large community (3 members), both listed.
     const [small] = await db
       .insert(schema.communities)
       .values({
@@ -60,7 +60,7 @@ describe.skipIf(!RUN_DB)("communities discover [DB integration]", () => {
       })
       .returning();
     ids.push(small!.id, large!.id);
-    for (let i = 0; i < 1; i++) {
+    for (let i = 0; i < 2; i++) {
       const u = `m-s-${sfx}-${i}`;
       userIds.push(u);
       await db
@@ -115,7 +115,7 @@ describe.skipIf(!RUN_DB)("communities discover [DB integration]", () => {
     const small = candidates.find((c) => c.communityId === smallId);
     const large = candidates.find((c) => c.communityId === largeId);
 
-    expect(small?.memberCount).toBe(1);
+    expect(small?.memberCount).toBe(2);
     expect(large?.memberCount).toBe(3);
   });
 

@@ -15,7 +15,10 @@
  *     pnpm exec vitest run src/server/communities/directory.integration.test.ts
  */
 
+import { sql as drizzleSql } from "drizzle-orm";
 import { afterEach, beforeAll, beforeEach, describe, expect, it } from "vitest";
+
+import { publicDirectoryCommunitySql } from "@/server/communities/content-visibility-queries";
 
 function looksLikeCloudNeon(url: string): boolean {
   return /neon\.tech|neon\.build|pooler\.[^/]*\.neon/i.test(url);
@@ -409,4 +412,73 @@ describe.skipIf(!RUN_DB)("communities.directory [DB integration]", () => {
     });
     expect(learning.items.map((c) => c.id)).toEqual([fx.open]);
   });
+
+  it("leaves out a listed community until something happens in it", async () => {
+    const { db, schema } = m;
+    const [owner, member] = fx.userIds as [string, string];
+    const [empty] = await db
+      .insert(schema.communities)
+      .values({
+        name: `Directory empty ${fx.suffix}`,
+        slug: `it-dir-empty-${fx.suffix}`,
+        description: "Buy our garage doors",
+        createdBy: owner,
+        isListedInDirectory: true,
+      })
+      .returning({ id: schema.communities.id });
+    const id = empty!.id;
+    fx.communityIds.push(id);
+    await db
+      .insert(schema.communityMemberships)
+      .values({ communityId: id, userId: owner, role: "owner" });
+    const isListed = async () => {
+      m.invalidate();
+      const out = await guest().communities.directory({ q: fx.suffix });
+      return out.items.some((c) => c.id === id);
+    };
+    // The homepage count puts the same rule in a select field.
+    const counted = async () => {
+      const [row] = await db
+        .select({
+          n: drizzleSql<number>`count(*) filter (where ${publicDirectoryCommunitySql()})`.mapWith(
+            Number,
+          ),
+        })
+        .from(schema.communities)
+        .where(m.inArray(schema.communities.id, [id]));
+      return row!.n;
+    };
+
+    expect(await isListed()).toBe(false);
+    expect(await counted()).toBe(0);
+    // It still opens by its link, and anyone may join.
+    const page = await guest().communities.getBySlug({
+      slug: `it-dir-empty-${fx.suffix}`,
+    });
+    expect(page.id).toBe(id);
+
+    const payload = await m.getPayloadClient();
+    const post = await payload.create({
+      collection: "feed-posts",
+      data: {
+        content: "Hello, who is here?",
+        authorId: owner,
+        authorName: "Owner",
+        communityId: id,
+        topicSlug: "general",
+        likeCount: 0,
+        commentCount: 0,
+        visibility: "community",
+      },
+    });
+    expect(await isListed()).toBe(true);
+    expect(await counted()).toBe(1);
+    await payload.delete({ collection: "feed-posts", id: post.id });
+    expect(await isListed()).toBe(false);
+
+    await db
+      .insert(schema.communityMemberships)
+      .values({ communityId: id, userId: member });
+    expect(await isListed()).toBe(true);
+  }, 30_000);
 });
