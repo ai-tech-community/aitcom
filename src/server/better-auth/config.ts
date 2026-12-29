@@ -11,7 +11,11 @@ import {
   enrollForCreatedUser,
   enrollOnSessionCreated,
 } from "@/server/db/enroll-on-auth";
-import { account as accountTable, memberProfiles } from "@/server/db/schema";
+import {
+  account as accountTable,
+  memberProfiles,
+  user as userTable,
+} from "@/server/db/schema";
 import { defaultDisplayName } from "@/server/members/default-display-name";
 import { awardEarlyAdopterIfEligible } from "@/server/badges/engine";
 import { logActivity } from "@/server/agent/activity";
@@ -32,6 +36,7 @@ import {
   resolveSessionCookieDomain,
   resolveTrustedOrigins,
 } from "./base-url";
+import { createBlockedEmailGuard } from "./blocked-email-domains";
 import {
   isEmailVerificationRequired,
   sendVerificationEmail,
@@ -68,6 +73,15 @@ const providerVerificationGuard = createProviderVerificationGuard({
   emailVerificationRequired: isEmailVerificationRequired(env.RESEND_API_KEY),
   release: (userId) => releaseUnprovenPassword(db, userId),
   revert: (userId) => revertProviderVerification(db, userId),
+});
+
+const blockedEmailGuard = createBlockedEmailGuard(async (userId) => {
+  const [row] = await db
+    .select({ email: userTable.email })
+    .from(userTable)
+    .where(eq(userTable.id, userId))
+    .limit(1);
+  return row?.email;
 });
 
 export const auth = betterAuth({
@@ -111,6 +125,7 @@ export const auth = betterAuth({
     },
     session: {
       create: {
+        before: blockedEmailGuard.beforeSessionCreate,
         after: async (session) => {
           // User row is committed by first sign-in. Retries Hub enrolment
           // if user.create.after missed it (email+password / Neon FK).
@@ -135,6 +150,7 @@ export const auth = betterAuth({
         },
       },
       create: {
+        before: blockedEmailGuard.beforeUserCreate,
         after: async (user) => {
           const displayName = defaultDisplayName(user);
           try {
