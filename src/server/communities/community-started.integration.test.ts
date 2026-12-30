@@ -14,6 +14,7 @@ import {
   communityDiscoveryStatusSql,
   communityStartedSql,
 } from "./community-started";
+import { readCommunityDiscovery } from "./community-discovery";
 import { HUB_SLUG } from "./hub";
 
 function looksLikeCloudNeon(url: string): boolean {
@@ -289,6 +290,33 @@ describe.skipIf(!RUN_DB)(
         .values({ communityId: id, userId: memberId });
       await makeStaff(elsewhere, memberId, creatorId, false);
       expect(await status(id)).toBe("started");
+    });
+
+    it("reads the status by address, with the day the creator is established", async () => {
+      const creatorId = await account(2 * DAY);
+      const id = await community(creatorId);
+      const [found] = await db
+        .select({
+          slug: schema.communities.slug,
+          signedUp: schema.user.createdAt,
+        })
+        .from(schema.communities)
+        .innerJoin(
+          schema.user,
+          eq(schema.user.id, schema.communities.createdBy),
+        )
+        .where(eq(schema.communities.id, id));
+      expect(await readCommunityDiscovery(db, found!.slug)).toEqual({
+        status: "needs_established_member",
+        creatorEstablishedAt: new Date(found!.signedUp.getTime() + 7 * DAY),
+      });
+
+      await db
+        .update(schema.communities)
+        .set({ deletedAt: new Date() })
+        .where(eq(schema.communities.id, id));
+      expect(await readCommunityDiscovery(db, found!.slug)).toBeNull();
+      expect(await readCommunityDiscovery(db, `missing-${suffix}`)).toBeNull();
     });
 
     it("always counts the Hub as started", async () => {

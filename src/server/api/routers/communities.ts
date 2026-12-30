@@ -44,6 +44,7 @@ import {
   canRedeemInvite,
 } from "@/server/communities/invite-policy";
 import { logActivity } from "@/server/agent/activity";
+import { readCommunityDiscovery } from "@/server/communities/community-discovery";
 import { loadPublicLiveness } from "@/server/communities/discovery-queries";
 import {
   invalidateDirectorySnapshots,
@@ -338,11 +339,8 @@ export const communitiesRouter = createTRPCRouter({
       // so the members-only panel never mixes it with a fresher (or staler)
       // membership list: right after an invite is accepted that mix reads
       // as "active but may not read", the lapsed-payment message.
-      const { status: viewerMembershipStatus } = await communityStanding(
-        ctx.db,
-        community.id,
-        viewerId,
-      );
+      const { status: viewerMembershipStatus, activeRole } =
+        await communityStanding(ctx.db, community.id, viewerId);
 
       const counts = access.roster
         ? await activeMemberCounts(ctx.db, community.id)
@@ -353,13 +351,26 @@ export const communitiesRouter = createTRPCRouter({
         : { activeContributors: 0, recentThreads: 0 };
 
       // The look is part of who the community is, so every viewer gets it.
-      const [newsSector, themeId] = await Promise.all([
+      const [newsSector, themeId, discovery] = await Promise.all([
         readCommunityNewsSector(ctx.db, community.id),
         readCommunityThemeId(ctx.db, community.id),
+        readCommunityDiscovery(ctx.db, community.slug),
       ]);
+      // Deleted since the read above.
+      if (!discovery) {
+        throw new TRPCError({ code: "NOT_FOUND" });
+      }
 
       return {
         ...community,
+        discovery: {
+          status: discovery.status,
+          creatorEstablishedAt: isCommunityManagerRole(
+            activeRole as CommunityRole | null,
+          )
+            ? discovery.creatorEstablishedAt
+            : null,
+        },
         newsSector,
         themeId,
         viewerCanReadContent: access.content,

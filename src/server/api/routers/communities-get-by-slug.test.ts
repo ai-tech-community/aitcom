@@ -10,6 +10,7 @@ const fake = vi.hoisted(() => ({
   counts: vi.fn(),
   liveness: vi.fn(),
   themeId: vi.fn(),
+  discovery: vi.fn(),
 }));
 vi.mock("@/server/db", () => ({ db: {} }));
 vi.mock("@/env", () => ({
@@ -28,6 +29,9 @@ vi.mock("@/server/payments/access", async (importOriginal) => ({
 vi.mock("@/server/communities/discovery-queries", () => ({
   loadPublicLiveness: fake.liveness,
 }));
+vi.mock("@/server/communities/community-discovery", () => ({
+  readCommunityDiscovery: fake.discovery,
+}));
 vi.mock("@/server/news/sectors", () => ({
   isMissingNewsSectorSchema: () => false,
   readCommunityNewsSector: async () => "ai",
@@ -40,6 +44,8 @@ vi.mock("@/server/communities/theme-store", () => ({
 }));
 
 import { communitiesRouter } from "./communities";
+
+const WAIT_ENDS = new Date("2027-01-01T10:00:00Z");
 
 function row(joinPolicy: JoinPolicy, isListedInDirectory = true) {
   return {
@@ -81,9 +87,54 @@ beforeEach(() => {
   fake.counts.mockResolvedValue([{ memberCount: 40, adminCount: 2 }]);
   fake.liveness.mockResolvedValue({ activeContributors: 6, recentThreads: 3 });
   fake.themeId.mockResolvedValue("plain");
+  fake.discovery.mockResolvedValue({
+    status: "needs_established_member",
+    creatorEstablishedAt: WAIT_ENDS,
+  });
 });
 
 describe("communities.getBySlug", () => {
+  it.each(["owner", "admin", "moderator"])(
+    "tells an active %s why the community is not in discovery, and until when",
+    async (role) => {
+      fake.community.mockResolvedValue(row("open"));
+      fake.membership.mockResolvedValue({ role, status: "active" });
+      const community = await caller("manager").getBySlug({
+        slug: "connect-inspire",
+      });
+      expect(community.discovery).toEqual({
+        status: "needs_established_member",
+        creatorEstablishedAt: WAIT_ENDS,
+      });
+    },
+  );
+
+  // The date gives away the day the creator signed up.
+  it.each([
+    { who: "a guest", viewer: null, membership: undefined },
+    { who: "an outsider", viewer: "outsider", membership: undefined },
+    {
+      who: "a member",
+      viewer: "member",
+      membership: { role: "member", status: "active" },
+    },
+    {
+      who: "a banned admin",
+      viewer: "banned",
+      membership: { role: "admin", status: "banned" },
+    },
+  ])("keeps the date from $who", async ({ viewer, membership }) => {
+    fake.community.mockResolvedValue(row("open"));
+    fake.membership.mockResolvedValue(membership);
+    const community = await caller(viewer).getBySlug({
+      slug: "connect-inspire",
+    });
+    expect(community.discovery).toEqual({
+      status: "needs_established_member",
+      creatorEstablishedAt: null,
+    });
+  });
+
   it("answers NOT_FOUND for a missing community", async () => {
     fake.community.mockResolvedValue(undefined);
     await expect(
