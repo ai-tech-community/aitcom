@@ -1,10 +1,16 @@
+import type { Metadata } from "next";
+
 import type { AppLocale } from "@/i18n/messages";
 import { isOpenCommunitiesEnabled } from "@/lib/communities/redesign-flag";
+import { communitySearchRobots } from "@/server/communities/community-discovery";
 import { db } from "@/server/db";
 import { loadEventHost } from "@/server/events/event-hosts-queries";
 import { getTranslations } from "next-intl/server";
 
-import { resolvePublicHackathonPage } from "@/server/hackathon/resolve-public-hackathon";
+import {
+  findPublicEvent,
+  resolvePublicHackathonPage,
+} from "@/server/hackathon/resolve-public-hackathon";
 import { hubTabStates, type HubTabKey } from "@/server/hackathon/hub-tabs";
 import { HackathonBreadcrumb } from "@/components/hackathon/hub/hackathon-breadcrumb";
 import { HackathonHeader } from "@/components/hackathon/hub/hackathon-header";
@@ -12,6 +18,18 @@ import { HackathonTabBar } from "@/components/hackathon/hub/hackathon-tab-bar";
 import { getHubViewerContext } from "@/server/hackathon/hub-viewer";
 
 export const dynamic = "force-dynamic";
+
+/** The event's own pages follow its community into and out of search. */
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ locale: AppLocale; slug: string }>;
+}): Promise<Metadata> {
+  const { locale, slug } = await params;
+  const event = await findPublicEvent(slug, locale);
+  if (!event?.communityId) return {};
+  return communitySearchRobots(db, { id: event.communityId });
+}
 
 export default async function EventLayout({
   children,

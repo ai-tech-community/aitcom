@@ -1,7 +1,7 @@
 "use client";
 
 import { useId, type Ref } from "react";
-import { useTranslations } from "next-intl";
+import { useFormatter, useTranslations } from "next-intl";
 import { ArrowRight, CalendarDays, ExternalLink } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { ErrorState } from "@/components/ui/error-state";
@@ -37,6 +37,7 @@ export function CommunityCreatedWelcome({
 }) {
   const t = useTranslations("redesign.creation.welcome");
   const tCreation = useTranslations("redesign.creation");
+  const format = useFormatter();
   const { slug } = community;
   const posts = api.feed.getFeed.useQuery({ communitySlug: slug, limit: 1 });
   const hasPost = Boolean(posts.data?.posts.length);
@@ -45,14 +46,21 @@ export function CommunityCreatedWelcome({
     community.themeId !== DEFAULT_COMMUNITY_THEME_ID ||
     Boolean(community.bannerUrl);
   const complete = Number(hasPost) + Number(hasMembers) + Number(hasLook);
-  // The two steps here that put a community in Explore (`communityStartedSql`).
-  const started = hasPost || hasMembers;
   const joining = tCreation(`joining.${community.joinPolicy}`);
-  const visibility = isPublicCommunity(community)
-    ? t(started ? "publicStartedAccess" : "publicAccess")
-    : community.isListedInDirectory
-      ? t(started ? "listedStartedAccess" : "listedAccess", { joining })
-      : t("unlistedAccess", { joining });
+  const listing = isPublicCommunity(community) ? "public" : "listed";
+  const { status, creatorEstablishedAt } = community.discovery;
+  // The server decides (`communityDiscoveryStatusSql`): the steps below do
+  // not put a community in Explore while its creator's account is new.
+  const visibility = !community.isListedInDirectory
+    ? t("unlistedAccess", { joining })
+    : status === "started"
+      ? t(`${listing}StartedAccess`, { joining })
+      : status === "needs_established_member" && creatorEstablishedAt
+        ? t(`${listing}NewOwnerAccess`, {
+            joining,
+            date: format.dateTime(creatorEstablishedAt, { dateStyle: "long" }),
+          })
+        : t(`${listing}Access`, { joining });
   const basePath = `/communities/${slug}` as const;
   const publicUrl = communityPublicUrl(basePath);
   const { editor, editorId, expanded, onToggle, toggleDisabled, triggerRef } =

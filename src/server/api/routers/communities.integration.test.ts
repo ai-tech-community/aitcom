@@ -37,9 +37,13 @@ describe.skipIf(!RUN_DB)("communities discover [DB integration]", () => {
     const sfx = `${Date.now()}-${Math.floor(Math.random() * 1e6)}`;
     const owner = `disc-owner-${sfx}`;
     userIds.push(owner);
-    await db
-      .insert(schema.user)
-      .values({ id: owner, email: `${owner}@example.test`, name: "Owner" });
+    await db.insert(schema.user).values({
+      id: owner,
+      email: `${owner}@example.test`,
+      name: "Owner",
+      // Old enough to count for discovery (`ESTABLISHED_ACCOUNT_DAYS`).
+      createdAt: new Date(Date.now() - 30 * 24 * 60 * 60 * 1000),
+    });
     // small community (2 members, the fewest discovery shows without content) and large community (3 members), both listed.
     const [small] = await db
       .insert(schema.communities)

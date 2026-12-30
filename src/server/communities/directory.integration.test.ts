@@ -122,9 +122,13 @@ describe.skipIf(!RUN_DB)("communities.directory [DB integration]", () => {
     const owner = `it-dir-owner-${suffix}`;
     const member = `it-dir-member-${suffix}`;
     for (const id of [owner, member]) {
-      await db
-        .insert(schema.user)
-        .values({ id, email: `${id}@example.test`, name: id });
+      await db.insert(schema.user).values({
+        id,
+        email: `${id}@example.test`,
+        name: id,
+        // Old enough to count for discovery (`ESTABLISHED_ACCOUNT_DAYS`).
+        createdAt: new Date(Date.now() - 30 * 24 * 60 * 60 * 1000),
+      });
     }
 
     const insertCommunity = async (
@@ -480,5 +484,76 @@ describe.skipIf(!RUN_DB)("communities.directory [DB integration]", () => {
       .insert(schema.communityMemberships)
       .values({ communityId: id, userId: member });
     expect(await isListed()).toBe(true);
+  }, 30_000);
+
+  it("waits for an established member when the creator's account is new", async () => {
+    const { db, schema } = m;
+    const member = fx.userIds[1]!;
+    const creator = `it-dir-new-${fx.suffix}`;
+    await db.insert(schema.user).values({
+      id: creator,
+      email: `${creator}@example.test`,
+      name: creator,
+    });
+    fx.userIds.push(creator);
+    const [row] = await db
+      .insert(schema.communities)
+      .values({
+        name: `Directory new ${fx.suffix}`,
+        slug: `it-dir-new-${fx.suffix}`,
+        createdBy: creator,
+        isListedInDirectory: true,
+      })
+      .returning({ id: schema.communities.id });
+    const id = row!.id;
+    fx.communityIds.push(id);
+    await db
+      .insert(schema.communityMemberships)
+      .values({ communityId: id, userId: creator, role: "owner" });
+    const payload = await m.getPayloadClient();
+    const post = await payload.create({
+      collection: "feed-posts",
+      data: {
+        content: "Buy our garage doors",
+        authorId: creator,
+        authorName: "New",
+        communityId: id,
+        topicSlug: "general",
+        likeCount: 0,
+        commentCount: 0,
+        visibility: "community",
+      },
+    });
+    const isListed = async () => {
+      m.invalidate();
+      const out = await guest().communities.directory({ q: fx.suffix });
+      return out.items.some((c) => c.id === id);
+    };
+    const counted = async () => {
+      const [found] = await db
+        .select({
+          n: drizzleSql<number>`count(*) filter (where ${publicDirectoryCommunitySql()})`.mapWith(
+            Number,
+          ),
+        })
+        .from(schema.communities)
+        .where(m.inArray(schema.communities.id, [id]));
+      return found!.n;
+    };
+
+    expect(await isListed()).toBe(false);
+    expect(await counted()).toBe(0);
+    await db
+      .insert(schema.communityMemberships)
+      .values({ communityId: id, userId: member });
+    await db.insert(schema.activityEvents).values({
+      communityId: id,
+      actorId: member,
+      actorType: "member",
+      action: "community.joined",
+    });
+    expect(await isListed()).toBe(true);
+    expect(await counted()).toBe(1);
+    await payload.delete({ collection: "feed-posts", id: post.id });
   }, 30_000);
 });

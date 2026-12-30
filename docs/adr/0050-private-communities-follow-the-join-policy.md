@@ -122,14 +122,30 @@ into one.
 
 A listed community shows on the discovery surfaces (directory, homepage
 count, Featured strip, recommendations, sitemap front page, the agent's
-community browse, Explore rooms) only once it has **started**: a second
-active member, or a visible feed post, forum thread, published event, course
-or magazine issue (`communityStartedSql`, `discoverableCommunitySql`). The
-Hub always shows. Where this ADR says a listed community shows in one of
+community browse, Explore rooms) only once it has **started**
+(`communityStartedSql`, `discoverableCommunitySql`):
+
+- when its creator's account is **established** (at least seven days old): a
+  second active member, or a visible feed post, forum thread, published event,
+  course or magazine issue;
+- when the creator's account is newer: an established account other than the
+  creator joined, and is an active member. A membership alone is no proof: an
+  organizer can add an account without asking its owner (`addMemberByEmail`,
+  hackathon staff). The proof is the `community.joined` record of their own
+  join, so every new way to join must log one.
+
+The Hub always shows. Where this ADR says a listed community shows in one of
 those places, read "listed and started".
 
 - **Why:** a name and a description are all an advert needs. 44 advert-only
   communities filled the directory while real ones were pushed down.
+- **Why new accounts wait:** those communities came from accounts minutes old.
+  One post, or a second throwaway account, would have been enough to list
+  them. Someone established joining costs a real organizer little. An approval
+  queue was rejected: it needs stored state and makes real organizers wait.
+- **Search engines wait too.** Until a community has started, and once it is
+  deleted, its pages answer `noindex`, listed or not, and so do its events
+  and magazine (`communitySearchRobots`). The sitemap leaves them out.
 - **Access does not change.** A community that has not started still opens by
   its link, can be joined, and keeps its content rule.
 - A post hidden for review does not count, so a report on the only post of a

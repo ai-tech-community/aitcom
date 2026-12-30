@@ -270,6 +270,8 @@ export function useVideoPost(slug: string) {
       void utils.feed.getActivity.invalidate({ communitySlug: slug });
       void utils.feed.getFeed.invalidate();
       void utils.feed.getReels.invalidate({ communitySlug: slug });
+      // A first post can put the community in Explore.
+      void utils.communities.getBySlug.invalidate({ slug });
       setState({ step: "idle" });
       return true;
     } catch (error) {

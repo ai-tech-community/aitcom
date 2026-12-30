@@ -1,4 +1,5 @@
 // @vitest-environment node
+import { eq } from "drizzle-orm";
 import { beforeEach, describe, expect, it } from "vitest";
 
 import { roleCan } from "@/lib/magazines/roles";
@@ -535,6 +536,23 @@ describe.skipIf(!RUN_DB)("magazine read models [DB integration]", () => {
     const asEditor = await page(fx.editorId);
     expect(asEditor!.access).toBe("editor");
     expect(asEditor!.issue.status).toBe("draft");
+  });
+
+  it("the sitemap waits for a magazine's community to start", async () => {
+    const { magazineSitemapPaths } = await import("./sitemap-paths");
+    const c = await community("waiting");
+    const mag = await magazineIn(c, "waiting");
+    const issue = await publishedIssue(c, mag, "Waiting issue", {
+      coverImageUrl: "https://example.test/waiting-cover.png",
+    });
+    const path = `/magazines/${mag.slug}/${issue.slug}`;
+    expect(await magazineSitemapPaths(m)).toContain(path);
+    // The same community, had its creator signed up today.
+    await m.db
+      .update(m.schema.user)
+      .set({ createdAt: new Date() })
+      .where(eq(m.schema.user.id, fx.editorId));
+    expect(await magazineSitemapPaths(m)).not.toContain(path);
   });
 
   it("a hidden magazine leaves the home and the sitemap but its pages still open", async () => {

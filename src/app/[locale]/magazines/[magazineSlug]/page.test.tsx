@@ -8,6 +8,7 @@ import { issueCard, shelfData } from "@/components/magazines/test-fixtures";
 import type { MagazineShelfData } from "@/server/magazines/reading";
 
 const state = vi.hoisted(() => ({
+  communityRobots: vi.fn(async (): Promise<object> => ({})),
   data: null as MagazineShelfData | null,
   calls: [] as unknown[],
 }));
@@ -31,6 +32,9 @@ vi.mock("@/server/better-auth/server", () => ({
   getSession: async () => ({ user: { id: "viewer-1" } }),
 }));
 vi.mock("@/server/db", () => ({ db: {} }));
+vi.mock("@/server/communities/community-discovery", () => ({
+  communitySearchRobots: state.communityRobots,
+}));
 vi.mock("@/i18n/navigation", () => ({
   Link: ({ href, children }: { href: string; children: React.ReactNode }) => (
     <a href={href}>{children}</a>
@@ -117,4 +121,14 @@ describe("magazine shelf page", () => {
     });
     await expect(MagazineShelfPage({ params })).resolves.toBeTruthy();
   });
+});
+
+it("stays out of search while its community has not started", async () => {
+  state.data = shelfData();
+  state.communityRobots.mockResolvedValueOnce({ robots: { index: false } });
+  expect((await generateMetadata({ params })).robots).toEqual({ index: false });
+  expect(state.communityRobots).toHaveBeenLastCalledWith(
+    {},
+    { slug: "amsterdam-ai" },
+  );
 });

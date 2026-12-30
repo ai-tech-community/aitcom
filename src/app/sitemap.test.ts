@@ -9,6 +9,9 @@ vi.mock("@/server/db", () => ({ db: {} }));
 vi.mock("@/server/communities/content-visibility-queries", () => ({
   hiddenContentCommunityIds: vi.fn(async () => []),
 }));
+vi.mock("@/server/communities/community-discovery", () => ({
+  unstartedCommunityIds: vi.fn(async () => []),
+}));
 vi.mock("@/server/events/public-event-access", () => ({
   hiddenEventCommunityIds: vi.fn(async () => []),
 }));
@@ -942,5 +945,46 @@ describe("retired section sitemap exclusion", () => {
         [...dropped, ...kept].map((url) => ({ url })),
       ).map((entry) => entry.url),
     ).toEqual(kept);
+  });
+});
+
+describe("communities that have not started", () => {
+  it("lists none of their threads and events", async () => {
+    const { unstartedCommunityIds } =
+      await import("@/server/communities/community-discovery");
+    vi.mocked(unstartedCommunityIds).mockResolvedValueOnce(["waiting-id"]);
+    const docs = (kind: string) => [
+      { slug: `${kind}-advert`, communityId: "waiting-id" },
+      { slug: `${kind}-real`, communityId: "started-id" },
+    ];
+    const find = vi.fn(async ({ collection }: { collection: string }) => ({
+      docs:
+        collection === "events"
+          ? docs("event")
+          : collection === "forum-threads"
+            ? docs("thread")
+            : [],
+    }));
+    const urls = urlsOf(
+      await buildSitemapEntries(
+        async () => ({ find }) as never,
+        async () =>
+          new Map([
+            ["waiting-id", "waiting"],
+            ["started-id", "started"],
+          ]),
+        async () => [],
+        async () => [],
+        undefined,
+        async () => new Map(),
+        async () => [],
+        undefined,
+        async () => [],
+        async () => ["started"],
+      ),
+    ).join("\n");
+    expect(urls).toContain("/events/event-real");
+    expect(urls).toContain("/communities/started/forum/thread-real");
+    expect(urls).not.toContain("advert");
   });
 });

@@ -18,6 +18,10 @@ const state = vi.hoisted(() => ({
   themeId: "plain",
   joinPolicy: "open",
   posts: [] as unknown[],
+  discovery: { status: "needs_first_activity" } as {
+    status: string;
+    creatorEstablishedAt?: Date | null;
+  },
   invites: [] as unknown[],
   writeText: vi.fn().mockResolvedValue(undefined),
 }));
@@ -28,8 +32,17 @@ vi.mock("@/components/site-chrome-gate", () => ({
   useSiteShell: () => state.shell,
 }));
 vi.mock("next-intl", () => ({
-  useTranslations: () => (key: string, values?: { complete?: number }) =>
-    values?.complete !== undefined ? `${key} ${values.complete}` : key,
+  useTranslations:
+    () => (key: string, values?: { complete?: number; date?: string }) => {
+      const shown = values?.complete ?? values?.date;
+      return shown !== undefined ? `${key} ${shown}` : key;
+    },
+  useFormatter: () => ({
+    dateTime: (date: Date, options: Intl.DateTimeFormatOptions) =>
+      new Intl.DateTimeFormat("en", { ...options, timeZone: "UTC" }).format(
+        date,
+      ),
+  }),
 }));
 vi.mock("@/i18n/navigation", () => ({
   Link: (props: ComponentProps<"a">) => <a {...props} />,
@@ -49,6 +62,7 @@ vi.mock("@/trpc/react", () => ({
             isListedInDirectory: true,
             joinPolicy: state.joinPolicy,
             memberCount: state.memberCount,
+            discovery: state.discovery,
             themeId: state.themeId,
             liveness: { activeContributors: 0, recentThreads: 0 },
           },
@@ -100,6 +114,8 @@ vi.mock("@/components/communities/feed/feed-page", () => ({
   },
 }));
 
+const WAIT_ENDS = new Date("2027-01-01T10:00:00Z");
+
 async function overview(role: "owner" | "member") {
   const params = Promise.resolve({ slug: "sketch-club" });
   await act(async () => {
@@ -122,6 +138,7 @@ afterEach(() => {
     memberCount: 1,
     joinPolicy: "open",
     posts: [],
+    discovery: { status: "needs_first_activity" },
     invites: [],
   });
   vi.restoreAllMocks();
@@ -230,39 +247,60 @@ describe("community creation handoff", () => {
   });
 
   it.each([
-    { joinPolicy: "open", posts: [], memberCount: 1, text: "publicAccess" },
     {
       joinPolicy: "open",
-      posts: [{ id: 1 }],
-      memberCount: 1,
-      text: "publicStartedAccess",
+      status: "needs_first_activity",
+      text: "publicAccess",
     },
+    { joinPolicy: "open", status: "started", text: "publicStartedAccess" },
     {
       joinPolicy: "open",
-      posts: [],
-      memberCount: 2,
-      text: "publicStartedAccess",
+      status: "needs_established_member",
+      text: "publicNewOwnerAccess January 1, 2027",
     },
     {
       joinPolicy: "invite_only",
-      posts: [],
-      memberCount: 1,
+      status: "needs_first_activity",
       text: "listedAccess",
     },
     {
       joinPolicy: "invite_only",
-      posts: [{ id: 1 }],
-      memberCount: 1,
+      status: "started",
       text: "listedStartedAccess",
+    },
+    {
+      joinPolicy: "invite_only",
+      status: "needs_established_member",
+      text: "listedNewOwnerAccess January 1, 2027",
     },
   ])(
     "says whether Explore shows the community yet: $text",
-    async ({ text, ...community }) => {
-      Object.assign(state, community);
+    async ({ joinPolicy, status, text }) => {
+      Object.assign(state, {
+        joinPolicy,
+        discovery: { status, creatorEstablishedAt: WAIT_ENDS },
+      });
       await overview("owner");
       expect(screen.getByText(text)).toBeInTheDocument();
     },
   );
+
+  it("does not promise a new owner that a first post is enough", async () => {
+    Object.assign(state, {
+      posts: [{ id: 1 }],
+      memberCount: 2,
+      discovery: {
+        status: "needs_established_member",
+        creatorEstablishedAt: WAIT_ENDS,
+      },
+    });
+    await overview("owner");
+    expect(screen.getByRole("status")).toHaveTextContent("progress 2");
+    expect(
+      screen.getByText("publicNewOwnerAccess January 1, 2027"),
+    ).toBeInTheDocument();
+    expect(screen.queryByText("publicStartedAccess")).not.toBeInTheDocument();
+  });
 
   it("keeps the shell's feed order and leaves the cover and referrals to the shell", async () => {
     state.shell = "community";

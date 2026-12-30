@@ -1,3 +1,5 @@
+import type { Where } from "payload";
+
 import {
   articleHref,
   readableArticleIssueIds,
@@ -9,6 +11,8 @@ import {
   magazinePath,
 } from "@/lib/magazines/paths";
 
+import { unstartedCommunityIds } from "@/server/communities/community-discovery";
+
 import type { Deps, PayloadClient } from "./deps";
 import { loadIssuePlaces } from "./issue-places";
 import { hiddenMagazineIds } from "./listing";
@@ -18,7 +22,8 @@ import { loadIssueReadScope } from "./readable-issues";
  * Every magazine URL a signed-out visitor may open, for the sitemap
  * (spec Decision 8: the anonymous scope, whoever asks): the `/magazines`
  * home, each shelf with a public issue, each public issue, and each
- * published article in one. The sitemap is cached for its revalidate
+ * published article in one. A community that has not started contributes
+ * none: its pages answer `noindex` (ADR-0050). The sitemap is cached for its revalidate
  * window, so it may lag a visibility change by that long; access itself
  * never lags (ADR-0042).
  */
@@ -27,11 +32,17 @@ export async function magazineSitemapPaths(
 ): Promise<string[]> {
   const { db, payload } = deps;
   const scope = await loadIssueReadScope(db, null);
-  const hidden = await hiddenMagazineIds(payload);
+  const [hidden, unstarted] = await Promise.all([
+    hiddenMagazineIds(payload),
+    unstartedCommunityIds(db),
+  ]);
+  const narrow: Where[] = [];
+  if (hidden.length > 0) narrow.push({ magazine: { not_in: hidden } });
+  if (unstarted.length > 0) narrow.push({ communityId: { not_in: unstarted } });
   const issueIds = await readableArticleIssueIds(
     payload,
     scope,
-    hidden.length > 0 ? { magazine: { not_in: hidden } } : undefined,
+    narrow.length > 0 ? { and: narrow } : undefined,
   );
   const articleWhere = readableMagazineArticleWhere(issueIds);
   if (articleWhere === null) return [MAGAZINES_HOME_PATH];

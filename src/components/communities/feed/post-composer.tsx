@@ -199,6 +199,8 @@ export function PostComposer({
       setPoll(null);
       void utils.feed.getFeed.invalidate();
       void utils.feed.getActivity.invalidate({ communitySlug: slug });
+      // A first post can put the community in Explore.
+      void utils.communities.getBySlug.invalidate({ slug });
     },
     onError: (error) => {
       const code = error.data?.code;

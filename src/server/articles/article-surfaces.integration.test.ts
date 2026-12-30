@@ -142,11 +142,15 @@ describe.skipIf(!RUN_DB)("article surfaces [DB integration]", () => {
       articleIds: [],
     };
     const userIds = [fx.editorId, fx.memberId, fx.outsiderId, fx.agentOwnerId];
-    await db
-      .insert(schema.user)
-      .values(
-        userIds.map((id) => ({ id, email: `${id}@example.test`, name: id })),
-      );
+    await db.insert(schema.user).values(
+      userIds.map((id) => ({
+        id,
+        email: `${id}@example.test`,
+        name: id,
+        // Old enough to count for discovery (`ESTABLISHED_ACCOUNT_DAYS`).
+        createdAt: new Date(Date.now() - 30 * 24 * 60 * 60 * 1000),
+      })),
+    );
     await db
       .insert(schema.memberProfiles)
       .values(userIds.map((userId) => ({ userId, displayName: userId })));

@@ -1,10 +1,24 @@
+import type { Metadata } from "next";
+
 import { loadHubAuthSeed } from "@/server/better-auth/hub-session-server";
 import { api, HydrateClient } from "@/trpc/server";
 import { isOpenCommunitiesEnabled } from "@/lib/communities/redesign-flag";
+import { communitySearchRobots } from "@/server/communities/community-discovery";
+import { db } from "@/server/db";
 
 import { CommunityLayoutClient } from "./_community-layout-client";
 
 export const dynamic = "force-dynamic";
+
+/** Every page in here inherits this, unless it sets its own `robots`. */
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ slug: string; locale: string }>;
+}): Promise<Metadata> {
+  const { slug } = await params;
+  return communitySearchRobots(db, { slug });
+}
 
 export default async function CommunityLayout({
   children,

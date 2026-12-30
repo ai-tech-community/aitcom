@@ -204,12 +204,22 @@ async function defaultDirectoryCommunitySlugs(): Promise<string[]> {
   return directoryCommunitySlugs(db);
 }
 
-/** Communities whose threads a signed-out visitor may not read (ADR-0030). */
+/**
+ * Communities whose inside pages stay out: a signed-out visitor may not
+ * read them (ADR-0030), or the community has not started, and its pages
+ * answer `noindex` (ADR-0050).
+ */
 async function defaultHiddenCommunityIds(): Promise<string[]> {
   const { db } = await import("@/server/db");
   const { hiddenContentCommunityIds } =
     await import("@/server/communities/content-visibility-queries");
-  return hiddenContentCommunityIds(db, null);
+  const { unstartedCommunityIds } =
+    await import("@/server/communities/community-discovery");
+  const [hidden, unstarted] = await Promise.all([
+    hiddenContentCommunityIds(db, null),
+    unstartedCommunityIds(db),
+  ]);
+  return [...new Set([...hidden, ...unstarted])];
 }
 
 /** Communities whose events a signed-out visitor may not see. */

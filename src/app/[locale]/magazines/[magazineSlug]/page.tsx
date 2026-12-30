@@ -10,6 +10,7 @@ import { isShelfIndexable } from "@/lib/magazines/indexing";
 import { magazinePath } from "@/lib/magazines/paths";
 import { buildOgMeta, localeAlternates } from "@/lib/metadata";
 import { getSession } from "@/server/better-auth/server";
+import { communitySearchRobots } from "@/server/communities/community-discovery";
 import { db } from "@/server/db";
 import { loadMagazineShelf } from "@/server/magazines/reading";
 import { getPayloadClient } from "@/server/payload";
@@ -59,7 +60,9 @@ export async function generateMetadata({
     description,
     ...buildOgMeta(magazine.name, description, community.name),
     alternates: await localeAlternates(magazinePath(magazine)),
-    ...(indexable ? {} : { robots: { index: false } }),
+    ...(indexable
+      ? await communitySearchRobots(db, { slug: community.slug })
+      : { robots: { index: false } }),
   };
 }
 

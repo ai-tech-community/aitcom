@@ -86,9 +86,13 @@ describe.skipIf(!RUN_DB)("spaces.squareRooms [DB integration]", () => {
       (r) => `it-live-${r}-${suffix}`,
     ) as [string, string, string];
     for (const id of [owner, member, agent]) {
-      await db
-        .insert(schema.user)
-        .values({ id, email: `${id}@example.test`, name: id });
+      await db.insert(schema.user).values({
+        id,
+        email: `${id}@example.test`,
+        name: id,
+        // Old enough to count for discovery (`ESTABLISHED_ACCOUNT_DAYS`).
+        createdAt: new Date(Date.now() - 30 * 24 * 60 * 60 * 1000),
+      });
     }
 
     const community = async (

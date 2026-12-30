@@ -11,9 +11,14 @@ const state = vi.hoisted(() => ({
   prefetchSpaces: vi.fn(),
   prefetchRooms: vi.fn(),
   prefetch: vi.fn<(input: { slug: string }) => Promise<void>>(),
+  robots: vi.fn(),
 }));
 
 vi.mock("server-only", () => ({}));
+vi.mock("@/server/db", () => ({ db: {} }));
+vi.mock("@/server/communities/community-discovery", () => ({
+  communitySearchRobots: state.robots,
+}));
 vi.mock("@/lib/communities/redesign-flag", () => ({
   isOpenCommunitiesEnabled: () => state.redesigned,
 }));
@@ -55,7 +60,7 @@ vi.mock("./_community-layout-client", () => ({
   ),
 }));
 
-import CommunityLayout, { dynamic } from "./layout";
+import CommunityLayout, { dynamic, generateMetadata } from "./layout";
 
 const params = () => Promise.resolve({ locale: "en", slug: "belong" });
 
@@ -65,6 +70,17 @@ beforeEach(() => {
   state.prefetchRooms.mockReset();
   state.prefetch.mockReset();
   state.prefetch.mockResolvedValue(undefined);
+});
+
+describe("community layout metadata", () => {
+  it.each([{ robots: { index: false } }, {}])(
+    "gives every page of the community its search rule: %o",
+    async (rule) => {
+      state.robots.mockResolvedValue(rule);
+      expect(await generateMetadata({ params: params() })).toEqual(rule);
+      expect(state.robots).toHaveBeenCalledWith({}, { slug: "belong" });
+    },
+  );
 });
 
 describe("community layout", () => {

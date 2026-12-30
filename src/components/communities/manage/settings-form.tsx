@@ -1,8 +1,8 @@
 "use client";
 
 import { useRef, useState } from "react";
-import { useTranslations } from "next-intl";
-import { api } from "@/trpc/react";
+import { useFormatter, useTranslations } from "next-intl";
+import { api, type RouterOutputs } from "@/trpc/react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -41,10 +41,17 @@ interface SettingsFormProps {
     feedPostPolicy: "all_members" | "admins_only";
     newsSector: NewsSector;
   };
+  /** Whether the directory shows it yet, for the listing switch. */
+  discovery: RouterOutputs["communities"]["getBySlug"]["discovery"];
 }
 
-export function SettingsForm({ slug, initialData }: SettingsFormProps) {
+export function SettingsForm({
+  slug,
+  initialData,
+  discovery,
+}: SettingsFormProps) {
   const t = useTranslations("communities.manage");
+  const format = useFormatter();
   const copy = useTranslations("redesign.adminSettings.general");
   const redesigned = isOpenCommunitiesEnabled();
   const sectors = useTranslations("newsSectors");
@@ -91,6 +98,16 @@ export function SettingsForm({ slug, initialData }: SettingsFormProps) {
 
   const descriptionCannotBeRemoved =
     redesigned && !!saved.description && !description;
+
+  const { status, creatorEstablishedAt } = discovery;
+  const listingDescription =
+    status === "started"
+      ? t("listedInDirectoryStarted")
+      : status === "needs_established_member" && creatorEstablishedAt
+        ? t("listedInDirectoryNewOwner", {
+            date: format.dateTime(creatorEstablishedAt, { dateStyle: "long" }),
+          })
+        : t("listedInDirectoryDescription");
 
   useSettingsExitWarning(dirty || isUploading || isUploadingBanner);
 
@@ -465,9 +482,7 @@ export function SettingsForm({ slug, initialData }: SettingsFormProps) {
           <Label htmlFor="listed">
             {redesigned ? copy("listedInDirectory") : t("listedInDirectory")}
           </Label>
-          <p className="text-muted-foreground text-sm">
-            {t("listedInDirectoryDescription")}
-          </p>
+          <p className="text-muted-foreground text-sm">{listingDescription}</p>
         </div>
         <Switch
           id="listed"

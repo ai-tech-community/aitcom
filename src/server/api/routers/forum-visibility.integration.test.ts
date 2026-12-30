@@ -108,7 +108,13 @@ describe.skipIf(!RUN_DB)(
       memberId = `vis-member-${sfx}`;
       outsiderId = `vis-outsider-${sfx}`;
       await db.insert(schema.user).values([
-        { id: memberId, email: `${memberId}@example.test`, name: "Member" },
+        {
+          id: memberId,
+          email: `${memberId}@example.test`,
+          name: "Member",
+          // Old enough to count for discovery (`ESTABLISHED_ACCOUNT_DAYS`).
+          createdAt: new Date(Date.now() - 30 * 24 * 60 * 60 * 1000),
+        },
         {
           id: outsiderId,
           email: `${outsiderId}@example.test`,
