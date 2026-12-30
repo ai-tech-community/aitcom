@@ -11,13 +11,13 @@ const state = vi.hoisted(() => ({
   prefetchSpaces: vi.fn(),
   prefetchRooms: vi.fn(),
   prefetch: vi.fn<(input: { slug: string }) => Promise<void>>(),
-  discovery: vi.fn(),
+  robots: vi.fn(),
 }));
 
 vi.mock("server-only", () => ({}));
 vi.mock("@/server/db", () => ({ db: {} }));
 vi.mock("@/server/communities/community-discovery", () => ({
-  readCommunityDiscovery: state.discovery,
+  communitySearchRobots: state.robots,
 }));
 vi.mock("@/lib/communities/redesign-flag", () => ({
   isOpenCommunitiesEnabled: () => state.redesigned,
@@ -73,39 +73,14 @@ beforeEach(() => {
 });
 
 describe("community layout metadata", () => {
-  it.each(["needs_first_activity", "needs_established_member"])(
-    "keeps a community out of search engines while it %s",
-    async (status) => {
-      state.discovery.mockResolvedValue({ status });
-      expect(await generateMetadata({ params: params() })).toEqual({
-        robots: { index: false },
-      });
-      expect(state.discovery).toHaveBeenCalledWith({}, "belong");
+  it.each([{ robots: { index: false } }, {}])(
+    "gives every page of the community its search rule: %o",
+    async (rule) => {
+      state.robots.mockResolvedValue(rule);
+      expect(await generateMetadata({ params: params() })).toEqual(rule);
+      expect(state.robots).toHaveBeenCalledWith({}, { slug: "belong" });
     },
   );
-
-  it("lets search engines index a community that has started", async () => {
-    state.discovery.mockResolvedValue({ status: "started" });
-    expect(await generateMetadata({ params: params() })).toEqual({});
-  });
-
-  // A deleted community's address still answers 200.
-  it("keeps the address of a missing or deleted community out", async () => {
-    state.discovery.mockResolvedValue(null);
-    expect(await generateMetadata({ params: params() })).toEqual({
-      robots: { index: false },
-    });
-  });
-
-  it("does not hide a community because its status cannot be read", async () => {
-    const logged = vi.spyOn(console, "error").mockImplementation(() => {
-      // Expected here; asserted below.
-    });
-    state.discovery.mockRejectedValue(new Error("database is away"));
-    expect(await generateMetadata({ params: params() })).toEqual({});
-    expect(logged).toHaveBeenCalledOnce();
-    logged.mockRestore();
-  });
 });
 
 describe("community layout", () => {

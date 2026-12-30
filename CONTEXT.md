@@ -60,7 +60,7 @@ may show in the directory, on the Featured strip and in the sitemap. It shows
 there once it has **started** (`communityStartedSql`): a second active member,
 or something published in it. When its creator's account is less than seven days
 old, only an **established** member, whose account is at least seven days old
-and who joined by their own action, starts it. Its rooms on the Explore page
+and whose own join is on record (`community.joined`), starts it. Its rooms on the Explore page
 wait for the same.
 The **join policy** is
 consent: a community is **open** when its policy is `open`, and **private**

@@ -8,6 +8,7 @@ import { issuePage } from "@/components/magazines/test-fixtures";
 import type { IssuePageData } from "@/server/magazines/reading";
 
 const state = vi.hoisted(() => ({
+  communityRobots: vi.fn(async (): Promise<object> => ({})),
   data: null as IssuePageData | null,
   gate: null as { community: { slug: string } } | null,
   viewerId: "viewer-1" as string | null,
@@ -37,6 +38,9 @@ vi.mock("@/server/better-auth/server", () => ({
     state.viewerId ? { user: { id: state.viewerId } } : null,
 }));
 vi.mock("@/server/db", () => ({ db: {} }));
+vi.mock("@/server/communities/community-discovery", () => ({
+  communitySearchRobots: state.communityRobots,
+}));
 vi.mock("@/i18n/navigation", () => ({
   Link: ({ href, children }: { href: string; children: React.ReactNode }) => (
     <a href={href}>{children}</a>
@@ -215,5 +219,15 @@ describe("members-only reading destination", () => {
       expect(metadata.title).toBe("This issue is for community members");
       expect(metadata.openGraph).toBeUndefined();
     },
+  );
+});
+
+it("stays out of search while its community has not started", async () => {
+  state.data = issuePage();
+  state.communityRobots.mockResolvedValueOnce({ robots: { index: false } });
+  expect((await generateMetadata({ params })).robots).toEqual({ index: false });
+  expect(state.communityRobots).toHaveBeenLastCalledWith(
+    {},
+    { slug: "amsterdam-ai" },
   );
 });

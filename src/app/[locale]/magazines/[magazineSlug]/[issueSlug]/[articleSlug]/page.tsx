@@ -23,6 +23,7 @@ import {
 } from "@/lib/metadata";
 import { listArticleComments } from "@/server/articles/article-comments";
 import { getSession } from "@/server/better-auth/server";
+import { communitySearchRobots } from "@/server/communities/community-discovery";
 import { db } from "@/server/db";
 import {
   loadMagazineArticlePage,
@@ -112,7 +113,7 @@ export async function generateMetadata({
     // The effective visibility, so an unconfirmed public issue in an
     // unlisted community stays out of search (F10).
     ...(isMagazineArticleIndexable(issue, article, magazine)
-      ? {}
+      ? await communitySearchRobots(db, { slug: issue.community.slug })
       : { robots: { index: false } }),
   };
 }

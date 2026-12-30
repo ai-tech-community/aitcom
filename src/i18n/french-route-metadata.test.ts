@@ -109,6 +109,9 @@ vi.mock("next-intl/server", () => ({
 }));
 
 vi.mock("@/server/db", () => ({ db: {} }));
+vi.mock("@/server/communities/community-discovery", () => ({
+  communitySearchRobots: async () => ({}),
+}));
 
 vi.mock("@/server/better-auth/server", () => ({
   getSession: async () => null,

@@ -39,9 +39,12 @@ function creatorEstablishedSql(): SQL {
 
 /**
  * Someone with an established account, other than the creator, chose to
- * join. Hackathon staff do not count: an organizer can add an account by
- * email without asking its owner. Neither do former staff, because taking
- * the role away leaves the membership that came with it.
+ * join. The membership alone does not say so: an organizer can add an
+ * account by email without asking its owner, on the members screen or as
+ * hackathon staff. The proof is the `community.joined` record every real
+ * join leaves (`activateMembership`), by the member or by their own agent.
+ * The members screen marks its records `admin_add`; adding staff leaves
+ * none. A new way to join must log one, or its members do not count here.
  */
 function establishedMemberJoinedSql(): SQL {
   return sql`exists (
@@ -50,10 +53,15 @@ function establishedMemberJoinedSql(): SQL {
     where m."community_id" = ${COMMUNITY_ID} and m."status" = 'active'
       and m."user_id" <> ${COMMUNITY_CREATOR}
       and u."created_at" <= ${ESTABLISHED_SINCE}
-      and not exists (
-        select 1 from "app"."hackathon_staff" s
-        join "public"."challenges" ch on ch."id" = s."challenge_id"
-        where s."user_id" = m."user_id" and ch."community_id" = ${COMMUNITY_ID}
+      and exists (
+        select 1 from "app"."activity_event" j
+        where j."community_id" = ${COMMUNITY_ID}
+          and j."action" = 'community.joined'
+          and (
+            j."actor_id" = m."user_id"
+            or (j."actor_type" = 'agent' and j."metadata"->>'onBehalfOf' = m."user_id")
+          )
+          and j."metadata"->>'via' is distinct from 'admin_add'
       )
   )`;
 }

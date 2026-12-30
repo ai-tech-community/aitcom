@@ -16,6 +16,7 @@ import {
   localeAlternates,
 } from "@/lib/metadata";
 import { getSession } from "@/server/better-auth/server";
+import { communitySearchRobots } from "@/server/communities/community-discovery";
 import { db } from "@/server/db";
 import {
   loadIssuePage,
@@ -94,7 +95,9 @@ export async function generateMetadata({
         ? buildOgImageMeta(title, description, issue.coverImageUrl)
         : buildOgMeta(issue.title, description, magazine.name)),
     alternates: await localeAlternates(issuePath(magazine, issue)),
-    ...(indexable ? {} : { robots: { index: false } }),
+    ...(indexable
+      ? await communitySearchRobots(db, { slug: community.slug })
+      : { robots: { index: false } }),
   };
 }
 

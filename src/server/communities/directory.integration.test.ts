@@ -546,6 +546,12 @@ describe.skipIf(!RUN_DB)("communities.directory [DB integration]", () => {
     await db
       .insert(schema.communityMemberships)
       .values({ communityId: id, userId: member });
+    await db.insert(schema.activityEvents).values({
+      communityId: id,
+      actorId: member,
+      actorType: "member",
+      action: "community.joined",
+    });
     expect(await isListed()).toBe(true);
     expect(await counted()).toBe(1);
     await payload.delete({ collection: "feed-posts", id: post.id });

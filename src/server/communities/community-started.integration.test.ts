@@ -14,7 +14,11 @@ import {
   communityDiscoveryStatusSql,
   communityStartedSql,
 } from "./community-started";
-import { readCommunityDiscovery } from "./community-discovery";
+import {
+  communitySearchRobots,
+  readCommunityDiscovery,
+  unstartedCommunityIds,
+} from "./community-discovery";
 import { HUB_SLUG } from "./hub";
 
 function looksLikeCloudNeon(url: string): boolean {
@@ -35,6 +39,12 @@ const DAY = 24 * 60 * MINUTE;
 const NEW = 0;
 const OLD = 30 * DAY;
 
+type Joined =
+  | "itself"
+  | "through its agent"
+  | "added by an organizer"
+  | "no record";
+
 describe.skipIf(!RUN_DB)(
   "when a community has started [DB integration]",
   () => {
@@ -43,7 +53,6 @@ describe.skipIf(!RUN_DB)(
     let suffix: string;
     let userIds: string[];
     let communityIds: string[];
-    let challengeIds: number[];
 
     beforeAll(async () => {
       [{ db }, schema] = await Promise.all([
@@ -56,7 +65,6 @@ describe.skipIf(!RUN_DB)(
       suffix = `${Date.now()}${Math.floor(Math.random() * 1e6)}`;
       userIds = [];
       communityIds = [];
-      challengeIds = [];
     });
 
     afterEach(async () => {
@@ -65,15 +73,10 @@ describe.skipIf(!RUN_DB)(
           sql`delete from "public"."feed_posts" where "community_id" = ${id}`,
         );
       }
-      for (const id of challengeIds) {
-        await db
-          .delete(schema.hackathonStaff)
-          .where(eq(schema.hackathonStaff.challengeId, id));
-        await db.execute(
-          sql`delete from "public"."challenges" where "id" = ${id}`,
-        );
-      }
       if (communityIds.length > 0) {
+        await db
+          .delete(schema.activityEvents)
+          .where(inArray(schema.activityEvents.communityId, communityIds));
         await db
           .delete(schema.communityMemberships)
           .where(
@@ -119,31 +122,33 @@ describe.skipIf(!RUN_DB)(
 
     async function writePost(communityId: string, authorId: string) {
       await db.execute(sql`
-      insert into "public"."feed_posts"
-        ("content", "author_id", "author_name", "community_id", "topic_slug")
-      values ('Hello', ${authorId}, 'Author', ${communityId}, 'general')`);
+    insert into "public"."feed_posts"
+      ("content", "author_id", "author_name", "community_id", "topic_slug")
+    values ('Hello', ${authorId}, 'Author', ${communityId}, 'general')`);
     }
 
-    async function makeStaff(
+    /** The membership, and the record a real join leaves (`activateMembership`). */
+    async function addMember(
       communityId: string,
       userId: string,
-      grantedBy: string,
-      revoked: boolean,
+      joined: Joined,
+      status: "active" | "invited" | "pending_approval",
     ) {
-      const result = await db.execute<{ id: number }>(sql`
-      insert into "public"."challenges"
-        ("title", "slug", "description", "type", "creator_id", "community_id")
-      values ('Hackathon', ${`it-started-${challengeIds.length}-${suffix}`},
-        '{}'::jsonb, 'open-ended', ${grantedBy}, ${communityId})
-      returning "id"`);
-      const challengeId = Number(result.rows[0]!.id);
-      challengeIds.push(challengeId);
-      await db.insert(schema.hackathonStaff).values({
-        challengeId,
-        userId,
-        role: "judge",
-        grantedBy,
-        revokedAt: revoked ? new Date() : null,
+      await db
+        .insert(schema.communityMemberships)
+        .values({ communityId, userId, status });
+      if (joined === "no record") return;
+      const byAgent = joined === "through its agent";
+      await db.insert(schema.activityEvents).values({
+        actorId: byAgent ? `agent-${userId}` : userId,
+        actorType: byAgent ? "agent" : "member",
+        action: "community.joined",
+        communityId,
+        metadata: byAgent
+          ? { onBehalfOf: userId }
+          : joined === "added by an organizer"
+            ? { via: "admin_add", role: "member" }
+            : null,
       });
     }
 
@@ -162,8 +167,8 @@ describe.skipIf(!RUN_DB)(
 
     type Other = {
       age: number;
-      membership?: "invited" | "pending_approval" | "banned";
-      staff?: "current" | "revoked";
+      membership?: "invited" | "pending_approval";
+      joined?: Joined;
     };
     it.each<{
       name: string;
@@ -206,16 +211,22 @@ describe.skipIf(!RUN_DB)(
         expected: "needs_established_member",
       },
       {
-        name: "hackathon staff may have been added without asking, so do not count",
+        name: "an established member who joined through their agent counts",
         creator: NEW,
-        other: { age: OLD, staff: "current" },
+        other: { age: OLD, joined: "through its agent" },
+        expected: "started",
+      },
+      {
+        name: "someone an organizer added without asking does not count",
+        creator: NEW,
+        other: { age: OLD, joined: "added by an organizer" },
         post: true,
         expected: "needs_established_member",
       },
       {
-        name: "removing the staff role does not make them count",
+        name: "hackathon staff, whose membership has no join record, do not count",
         creator: NEW,
-        other: { age: OLD, staff: "revoked" },
+        other: { age: OLD, joined: "no record" },
         post: true,
         expected: "needs_established_member",
       },
@@ -241,14 +252,12 @@ describe.skipIf(!RUN_DB)(
       const id = await community(creatorId);
       if (other) {
         const otherId = await account(other.age);
-        await db.insert(schema.communityMemberships).values({
-          communityId: id,
-          userId: otherId,
-          status: other.membership ?? "active",
-        });
-        if (other.staff) {
-          await makeStaff(id, otherId, creatorId, other.staff === "revoked");
-        }
+        await addMember(
+          id,
+          otherId,
+          other.joined ?? "itself",
+          other.membership ?? "active",
+        );
       }
       if (post) await writePost(id, creatorId);
       expect(await status(id)).toBe(expected);
@@ -280,16 +289,47 @@ describe.skipIf(!RUN_DB)(
       expect(await status(id)).toBe("needs_established_member");
     });
 
-    it("counts a member who is staff of another community's hackathon", async () => {
+    it("needs the member's own join, in this community, through the real API", async () => {
+      const { createCaller } = await import("@/server/api/root");
+      const as = (userId: string) =>
+        createCaller({
+          db,
+          headers: new Headers(),
+          session: { user: { id: userId }, session: {} } as never,
+        });
       const creatorId = await account(NEW);
       const id = await community(creatorId);
       const elsewhere = await community(creatorId);
-      const memberId = await account(OLD);
-      await db
-        .insert(schema.communityMemberships)
-        .values({ communityId: id, userId: memberId });
-      await makeStaff(elsewhere, memberId, creatorId, false);
+      const added = await account(OLD);
+      const joiner = await account(OLD);
+
+      await as(creatorId).communities.addMemberByEmail({
+        slug: `it-started-0-${suffix}`,
+        email: `${added}@example.test`,
+        role: "member",
+      });
+      // Joining the creator's other community says nothing about this one.
+      await as(added).communities.join({ slug: `it-started-1-${suffix}` });
+      expect(await status(id)).toBe("needs_established_member");
+      expect(await status(elsewhere)).toBe("started");
+
+      await as(joiner).communities.join({ slug: `it-started-0-${suffix}` });
       expect(await status(id)).toBe("started");
+    });
+
+    it("lists the communities search engines must leave alone", async () => {
+      const waiting = await community(await account(NEW));
+      const creatorId = await account(OLD);
+      const started = await community(creatorId);
+      await writePost(started, creatorId);
+      const [hub] = await db
+        .select({ id: schema.communities.id })
+        .from(schema.communities)
+        .where(eq(schema.communities.slug, HUB_SLUG));
+      const ids = await unstartedCommunityIds(db);
+      expect(ids).toContain(waiting);
+      expect(ids).not.toContain(started);
+      expect(ids).not.toContain(hub!.id);
     });
 
     it("reads the status by address, with the day the creator is established", async () => {
@@ -306,7 +346,10 @@ describe.skipIf(!RUN_DB)(
           eq(schema.user.id, schema.communities.createdBy),
         )
         .where(eq(schema.communities.id, id));
-      expect(await readCommunityDiscovery(db, found!.slug)).toEqual({
+      expect(await communitySearchRobots(db, { id })).toEqual({
+        robots: { index: false },
+      });
+      expect(await readCommunityDiscovery(db, { slug: found!.slug })).toEqual({
         status: "needs_established_member",
         creatorEstablishedAt: new Date(found!.signedUp.getTime() + 7 * DAY),
       });
@@ -315,8 +358,12 @@ describe.skipIf(!RUN_DB)(
         .update(schema.communities)
         .set({ deletedAt: new Date() })
         .where(eq(schema.communities.id, id));
-      expect(await readCommunityDiscovery(db, found!.slug)).toBeNull();
-      expect(await readCommunityDiscovery(db, `missing-${suffix}`)).toBeNull();
+      expect(
+        await readCommunityDiscovery(db, { slug: found!.slug }),
+      ).toBeNull();
+      expect(
+        await readCommunityDiscovery(db, { slug: `missing-${suffix}` }),
+      ).toBeNull();
     });
 
     it("always counts the Hub as started", async () => {

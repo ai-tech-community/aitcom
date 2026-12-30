@@ -40,19 +40,21 @@ An account is **established** when it was created at least 7 days ago
 
 A community has **started** when either:
 
-1. an established account other than the creator is an active member and has
-   never been hackathon staff in that community; or
+1. an established account other than the creator is an active member, and its
+   own join is on record; or
 2. the creator's account is established, and the community meets the rule from
    #656 (a second active member, or visible published content).
 
 "Creator" is `community.created_by`, which does not change when roles do. The
 Hub is always shown.
 
-Hackathon staff are excluded from (1) because `inviteStaffByEmail` can make an
-existing account an active member without that person's consent. Every other
-path to an active membership needs an action by the person who joins. Revoked
-staff stay excluded too: revoking keeps the `hackathon_staff` row and the
-membership, so counting only current staff would reopen the gap.
+A membership alone does not prove that someone chose to join. An organizer can
+add an existing account by email on the members screen (`addMemberByEmail`) or as
+hackathon staff, without asking that person. Every real join (open join, invite,
+approved request, payment, or the member's own agent) writes a `community.joined`
+activity record. The members screen writes one marked `admin_add`, and adding
+staff writes none. So (1) asks for a `community.joined` record of the member that
+is not `admin_add`.
 
 Age is read at query time. A waiting community that meets the #656 rule appears
 when its creator's account turns seven days old, with no job to run. The
@@ -60,11 +62,11 @@ sitemap follows within its one-hour cache.
 
 ## Approaches
 
-| Approach | Trade-off |
-| --- | --- |
-| **An established member joins (chosen)** | No work for operators and no migration. A patient spammer can wait seven days. |
-| Operators approve each new community | Strongest, but needs a queue, a screen and stored state, and makes genuine organizers wait. |
-| Only #656 | Nothing to build, but one post gets an advert listed. |
+| Approach                                 | Trade-off                                                                                   |
+| ---------------------------------------- | ------------------------------------------------------------------------------------------- |
+| **An established member joins (chosen)** | No work for operators and no migration. A patient spammer can wait seven days.              |
+| Operators approve each new community     | Strongest, but needs a queue, a screen and stored state, and makes genuine organizers wait. |
+| Only #656                                | Nothing to build, but one post gets an advert listed.                                       |
 
 An account-age rule on its own was also rejected: Belong, MLOps Community
 Amsterdam and Experts Live India were created within about an hour of sign-up.
@@ -97,6 +99,11 @@ unlisted communities too, and to the address of a deleted or missing community,
 which today answers 200 with a generic page. A page that sets its own `robots` value must not turn
 indexing back on.
 
+The community's events (`/events/<slug>`) and magazine live outside that layout,
+so they apply the same rule themselves. The sitemap leaves out everything inside
+a community that has not started. This is about search engines only: its public
+events still show on the Events page, and its issues on the Magazines page.
+
 **What the owner sees** (en, nl, fr):
 
 - `community-created-welcome.tsx` stops working out `started` in the browser
@@ -123,16 +130,18 @@ communities that #656 keeps, 13 stay. `fisicas-baxi-mod` (creator signed up on
 Integration tests against a real database, for the predicate and the status
 together:
 
-| Creator | Other active member | Content | Started |
-| --- | --- | --- | --- |
-| new | none | one post | no |
-| new | new account | one post | no |
-| new | established | none | yes |
-| new | established, invited or pending only | one post | no |
-| new | established, hackathon staff (current or revoked) | none | no |
-| established | none | none | no |
-| established | none | one post | yes |
-| established | new account | none | yes |
+| Creator     | Other active member                              | Content  | Started |
+| ----------- | ------------------------------------------------ | -------- | ------- |
+| new         | none                                             | one post | no      |
+| new         | new account                                      | one post | no      |
+| new         | established                                      | none     | yes     |
+| new         | established, invited or pending only             | one post | no      |
+| new         | established, added by an organizer (`admin_add`) | one post | no      |
+| new         | established, hackathon staff (no join record)    | one post | no      |
+| new         | established, joined through their agent          | none     | yes     |
+| established | none                                             | none     | no      |
+| established | none                                             | one post | yes     |
+| established | new account                                      | none     | yes     |
 
 Also: the exact seven-day boundary; the Hub; the date is absent for visitors and
 ordinary members; metadata has `index: false` before starting and not after, on

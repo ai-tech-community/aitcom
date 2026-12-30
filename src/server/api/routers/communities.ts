@@ -354,7 +354,7 @@ export const communitiesRouter = createTRPCRouter({
       const [newsSector, themeId, discovery] = await Promise.all([
         readCommunityNewsSector(ctx.db, community.id),
         readCommunityThemeId(ctx.db, community.id),
-        readCommunityDiscovery(ctx.db, community.slug),
+        readCommunityDiscovery(ctx.db, { id: community.id }),
       ]);
       // Deleted since the read above.
       if (!discovery) {
