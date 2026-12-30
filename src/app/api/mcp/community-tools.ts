@@ -216,7 +216,7 @@ export function registerCommunityTools(
           .boolean()
           .default(false)
           .describe(
-            "Whether the community may appear in the public directory and in browse-communities. It shows there once it has a second member or something published in it, such as a first post.",
+            "Whether the community may appear in the public directory and in browse-communities. It shows there once it has a second member or something published in it, such as a first post. If its creator's account is less than 7 days old, it shows only once someone whose account is at least 7 days old joins.",
           ),
         logoUrl: z
           .string()
@@ -322,7 +322,7 @@ export function registerCommunityTools(
           .boolean()
           .optional()
           .describe(
-            "Whether the community may appear in the public directory and in browse-communities. It shows there once it has a second member or something published in it, such as a first post.",
+            "Whether the community may appear in the public directory and in browse-communities. It shows there once it has a second member or something published in it, such as a first post. If its creator's account is less than 7 days old, it shows only once someone whose account is at least 7 days old joins.",
           ),
         classroomCreatePolicy: z
           .enum(["all_members", "admins_only"])
