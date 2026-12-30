@@ -44,7 +44,11 @@ describe("SettingsForm", () => {
     render(
       <NextIntlClientProvider locale="en" messages={en}>
         <ConfirmProvider>
-          <SettingsForm slug="makers" initialData={initialData} />
+          <SettingsForm
+            slug="makers"
+            initialData={initialData}
+            discovery={{ status: "started", creatorEstablishedAt: null }}
+          />
         </ConfirmProvider>
       </NextIntlClientProvider>,
     );
@@ -70,7 +74,11 @@ it("blocks description removal and saves an edited description with the same pay
     render(
       <NextIntlClientProvider locale="en" messages={en}>
         <ConfirmProvider>
-          <SettingsForm slug="makers" initialData={initialData} />
+          <SettingsForm
+            slug="makers"
+            initialData={initialData}
+            discovery={{ status: "started", creatorEstablishedAt: null }}
+          />
         </ConfirmProvider>
       </NextIntlClientProvider>,
     );
@@ -104,3 +112,40 @@ it("blocks description removal and saves an edited description with the same pay
     state.redesigned = false;
   }
 });
+
+it.each([
+  {
+    discovery: { status: "started" as const, creatorEstablishedAt: null },
+    text: "Show this community in Discover",
+  },
+  {
+    discovery: {
+      status: "needs_first_activity" as const,
+      creatorEstablishedAt: null,
+    },
+    text: "Show this community in Discover, once it has a first post or a second member",
+  },
+  {
+    discovery: {
+      status: "needs_established_member" as const,
+      creatorEstablishedAt: new Date("2027-01-01T10:00:00Z"),
+    },
+    text: "Show this community in Discover, once someone who has been here for a week joins, or from January 1, 2027 once it has a first post or a second member",
+  },
+])(
+  "says what the listing switch does while $discovery.status",
+  ({ discovery, text }) => {
+    render(
+      <NextIntlClientProvider locale="en" messages={en} timeZone="UTC">
+        <ConfirmProvider>
+          <SettingsForm
+            slug="makers"
+            initialData={initialData}
+            discovery={discovery}
+          />
+        </ConfirmProvider>
+      </NextIntlClientProvider>,
+    );
+    expect(screen.getByText(text)).toBeInTheDocument();
+  },
+);

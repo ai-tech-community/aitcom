@@ -34,6 +34,7 @@ const m = vi.hoisted(() => ({
     onError?: (error: { data?: { code: string } }) => void;
     onSuccess?: () => void;
   },
+  communityRefreshed: vi.fn(),
   toastSuccess: vi.fn(),
   toastError: vi.fn(),
   toastInfo: vi.fn(),
@@ -99,6 +100,7 @@ vi.mock("@/trpc/react", () => ({
         getFeed: { invalidate: vi.fn() },
         getActivity: { invalidate: vi.fn() },
       },
+      communities: { getBySlug: { invalidate: m.communityRefreshed } },
     }),
     topics: { list: { useQuery: () => ({ data: undefined }) } },
     feed: {
@@ -321,6 +323,14 @@ describe("PostComposer on community home", () => {
     act(() => m.postMutation.onSuccess?.());
     expect(screen.getByRole("button", { name: "Start a post" })).toHaveFocus();
     expect(window.localStorage.length).toBe(0);
+  });
+
+  it("reads the community again after a post, which can put it in Explore", () => {
+    renderComposer({ home: true });
+    act(() => m.postMutation.onSuccess?.());
+    expect(m.communityRefreshed).toHaveBeenCalledExactlyOnceWith({
+      slug: "mlops",
+    });
   });
 
   it("keeps the failed draft and attachment until discard is confirmed", async () => {

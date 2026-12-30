@@ -37,6 +37,7 @@ vi.mock("@/trpc/react", () => ({
         getFeed: { invalidate: m.invalidate },
         getReels: { invalidate: m.invalidate },
       },
+      communities: { getBySlug: { invalidate: m.invalidate } },
     }),
     feed: {
       createVideoUpload: {
@@ -182,6 +183,8 @@ describe("useVideoPost", () => {
       height: 1280,
     });
     expect(m.invalidate).toHaveBeenCalledWith({ communitySlug: "mlops" });
+    // A first post can put the community in Explore.
+    expect(m.invalidate).toHaveBeenCalledWith({ slug: "mlops" });
   });
 
   it.each([

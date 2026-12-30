@@ -50,6 +50,7 @@ export default function GeneralSettingsPage({
       <SettingsForm
         key={slug}
         slug={slug}
+        discovery={community.discovery}
         initialData={{
           name: community.name,
           description: community.description,
