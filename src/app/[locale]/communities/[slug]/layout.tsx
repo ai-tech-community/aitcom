@@ -1,10 +1,37 @@
+import type { Metadata } from "next";
+
 import { loadHubAuthSeed } from "@/server/better-auth/hub-session-server";
 import { api, HydrateClient } from "@/trpc/server";
 import { isOpenCommunitiesEnabled } from "@/lib/communities/redesign-flag";
+import { readCommunityDiscovery } from "@/server/communities/community-discovery";
+import { db } from "@/server/db";
 
 import { CommunityLayoutClient } from "./_community-layout-client";
 
 export const dynamic = "force-dynamic";
+
+/**
+ * Keeps a community's pages out of search engines until it has started, or
+ * an advert would get what it came for by its link alone. Inner pages
+ * inherit this unless they set their own `robots`. A deleted or missing
+ * community is kept out too: its address still answers 200.
+ */
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ slug: string; locale: string }>;
+}): Promise<Metadata> {
+  const { slug } = await params;
+  try {
+    const discovery = await readCommunityDiscovery(db, slug);
+    if (discovery?.status === "started") return {};
+  } catch (error) {
+    // Never take a live community out of search over a failed read.
+    console.error("[communities] reading the discovery status failed", error);
+    return {};
+  }
+  return { robots: { index: false } };
+}
 
 export default async function CommunityLayout({
   children,
